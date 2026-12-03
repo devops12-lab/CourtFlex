@@ -27,6 +27,10 @@ Club_and_OpenPlay_features.txt
 # Scratch files from analysis runs
 /.analysis-tmp/
 /tmp/
+.tmp-backups.*
 
 # Downloaded PHP 8.5 CLI for running the Laravel API
 /.php85/
+
+# Local Cloudflare deploy scratch (prod DNS/tunnel backups, API payloads)
+/.cf-deploy/
