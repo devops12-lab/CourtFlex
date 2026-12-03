@@ -15,7 +15,8 @@ export const databaseBackupSchema = z.object({
   database_name: z.string(),
   backup_type: backupType,
   backup_type_label: z.string(),
-  file_size: z.number(),
+  // Null until the dump finishes: a queued backup has no file yet.
+  file_size: z.number().nullable(),
   status: backupStatus,
   status_label: z.string(),
   started_at: z.string().nullable(),

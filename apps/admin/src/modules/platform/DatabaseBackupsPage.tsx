@@ -115,8 +115,8 @@ function hasOverdueSchedule(schedules: BackupSchedule[]): boolean {
   return schedules.some((schedule) => schedule.is_enabled && hasPassed(schedule.next_run_at));
 }
 
-function bytes(size: number): string {
-  if (!size) return "0 KB";
+function bytes(size: number | null): string {
+  if (!size) return "—";
   const units = ["KB", "MB", "GB"];
   let value = size / 1024;
   let unit = 0;
@@ -222,7 +222,7 @@ export function DatabaseBackupsPage() {
   const active = rows.find((backup) => backup.status === "pending" || backup.status === "processing") ?? null;
   const usage = rows
     .filter((backup) => backup.status === "completed")
-    .reduce((total, backup) => total + backup.file_size, 0);
+    .reduce((total, backup) => total + (backup.file_size ?? 0), 0);
   const nextScheduled = nextEnabledSchedule(schedules.data ?? []);
   const scheduleOverdue = hasOverdueSchedule(schedules.data ?? []);
 
