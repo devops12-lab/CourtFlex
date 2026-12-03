@@ -1,8 +1,12 @@
 # Production stack for the CourtFlex frontend.
 #
-# Joins the backend's Docker network so the SPA can call /api, /sanctum and
-# /storage on its own origin. Published on the Docker bridge gateway only:
-# the Cloudflare tunnel (172.16.0.2) reaches it, the public internet does not.
+# Standalone on purpose: it reaches Laravel through the backend's published
+# nginx port (172.16.0.1:9000) instead of joining the backend compose network,
+# so a backend redeploy can never be blocked by this container and the
+# frontend cannot reach MySQL or Redis.
+#
+# Published on the Docker bridge gateway only: the Cloudflare tunnel
+# (172.16.0.2) reaches it, the public internet does not.
 
 name: courtflex-frontend
 
@@ -14,16 +18,9 @@ services:
     restart: unless-stopped
     ports:
       - "172.16.0.1:9100:80"
-    networks:
-      - backend
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/manifest.webmanifest"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 5s
-
-networks:
-  backend:
-    external: true
-    name: courtflex-backend_courtflex_internal
