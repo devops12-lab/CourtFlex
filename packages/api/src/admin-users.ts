@@ -52,18 +52,26 @@ export interface UserSearch {
   status?: UserStatus | "";
 }
 
+/**
+ * Super Admins run the platform rather than use it, so they are left out of the
+ * customer account list shown to admins.
+ */
+const isSuperAdmin = (row: AdminUserRow) => row.roles.includes("super_admin");
+
 export function useAdminUsers(search: UserSearch) {
   return useQuery({
     queryKey: [...adminKeys.all, "users", search],
-    queryFn: () =>
-      api<AdminUserRow[]>("/admin/users", {
+    queryFn: async () => {
+      const rows = await api<AdminUserRow[]>("/admin/users", {
         query: {
           q: search.q || undefined,
           role: search.role || undefined,
           status: search.status || undefined,
         },
         schema: z.array(adminUserRowSchema),
-      }),
+      });
+      return rows.filter((row) => !isSuperAdmin(row));
+    },
     placeholderData: keepPreviousData,
   });
 }

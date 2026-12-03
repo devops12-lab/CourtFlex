@@ -245,11 +245,14 @@ export function UsersPage() {
           {(p) => (
             <Select {...p} value={role} onChange={(e) => set("role", e.target.value)}>
               <option value="">Everyone</option>
-              {(Object.keys(roleLabels) as UserRole[]).map((r) => (
-                <option key={r} value={r}>
-                  {roleLabels[r]}
-                </option>
-              ))}
+              {(Object.keys(roleLabels) as UserRole[])
+                // Super Admins aren't in this list, so filtering by them would always be empty.
+                .filter((r) => r !== "super_admin")
+                .map((r) => (
+                  <option key={r} value={r}>
+                    {roleLabels[r]}
+                  </option>
+                ))}
             </Select>
           )}
         </Field>
