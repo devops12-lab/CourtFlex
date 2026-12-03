@@ -112,6 +112,10 @@ immutable. Serve the manifest as `application/manifest+json`. The worker is scop
 
 Full install, deployment, header and notification details are in `PWA.md` § G, § M and § N.
 
+The production image does all of the above itself: `docker compose up -d --build` builds
+`apps/player/dist` in a Node stage and serves it with nginx (`deploy/nginx/default.conf`), which also
+proxies `/api`, `/sanctum` and `/storage` to the Laravel backend on the same origin.
+
 ## How it's put together
 
 ```

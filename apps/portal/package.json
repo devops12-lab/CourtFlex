@@ -8,6 +8,7 @@
     "dev:staff": "vite --config vite.staff.config.ts",
     "build": "tsc -p tsconfig.json && vite build",
     "build:site": "tsc -p tsconfig.json && vite build --outDir ../player/dist/owner --emptyOutDir",
+    "build:staff": "tsc -p tsconfig.json && vite build --config vite.staff.config.ts --outDir ../player/dist/staff --emptyOutDir",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --globals"

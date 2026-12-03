@@ -4,7 +4,7 @@
   "packageManager": "pnpm@9.15.9",
   "scripts": {
     "dev": "pnpm --parallel --filter @courtflex/player --filter @courtflex/portal --filter @courtflex/admin run \"/^dev/\"",
-    "build": "pnpm --filter @courtflex/player build && pnpm --filter @courtflex/portal build:site && pnpm --filter @courtflex/admin build:site",
+    "build": "pnpm --filter @courtflex/player build && pnpm --filter @courtflex/portal build:site && pnpm --filter @courtflex/portal build:staff && pnpm --filter @courtflex/admin build:site",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "lint": "eslint .",
