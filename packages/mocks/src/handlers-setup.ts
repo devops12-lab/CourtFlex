@@ -13,7 +13,7 @@ import type {
   OperatingHours,
   PriceRuleInput,
   ScheduleException,
-  StaffInviteInput,
+  StaffCreateInput,
   StaffMember,
   Weekday,
 } from "@courtflex/api";
@@ -35,6 +35,7 @@ import {
   users,
   weekdayOf,
 } from "./db";
+import { passwords } from "./player-db";
 import { todayIn } from "@courtflex/api";
 import {
   API,
@@ -465,64 +466,49 @@ export const setupHandlers = [
     await latency();
     const auth = authorizeChange(String(params.club), "manageClubStaff");
     if (auth.error) return auth.error;
-    const body = (await request.json()) as StaffInviteInput;
+    const body = (await request.json()) as StaffCreateInput;
+    const name = body.name?.trim() ?? "";
     const email = body.email?.trim().toLowerCase() ?? "";
+    const password = body.password ?? "";
     const errors: Record<string, string[]> = {};
-    if (!EMAIL_RE.test(email)) errors.email = ["Enter the email they'll sign in with."];
-    if (!assignable.includes(body.role_key)) errors.role_key = ["Choose a role."];
-    const existing = users.find((u) => u.email === email);
-    if (!existing && !body.name?.trim())
-      errors.name = ["Enter their name. They don't have a CourtFlex account yet."];
-    if (
-      existing &&
-      memberships.some(
-        (m) => m.club_id === auth.club.id && m.user_id === existing.id && m.status !== "removed",
-      )
-    ) {
-      errors.email = ["This person is already on this venue's staff."];
-    }
+    if (name.length < 2) errors.name = ["Enter their full name."];
+    if (!EMAIL_RE.test(email)) errors.email = ["Enter a valid email address."];
+    else if (users.some((u) => u.email === email))
+      errors.email = ["This email already has a CourtFlex account."];
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password))
+      errors.password = ["Use at least 8 characters with a letter and a number."];
     if (Object.keys(errors).length) return invalid(errors);
     const limit = planLimit(auth.club.id, "staff");
     if (limit && staffCount(auth.club.id) >= limit.limit) {
       return fail(
         403,
-        `The ${limit.plan} plan allows ${limit.limit} staff accounts, including invites. Change plan or remove someone first.`,
+        `The ${limit.plan} plan allows ${limit.limit} staff accounts, including the owner. Change plan or remove someone first.`,
       );
     }
 
-    // One global identity per person (§4.1): invite the existing account, or create a placeholder.
-    const user =
-      existing ??
-      (() => {
-        const u = {
-          id: nextId("u"),
-          name: body.name.trim(),
-          email,
-          super_admin: false,
-          has_player_profile: false,
-          home_city: null,
-          phone: null,
-        };
-        users.push(u);
-        return u;
-      })();
-    const removed = memberships.find((m) => m.club_id === auth.club.id && m.user_id === user.id);
-    const m = removed ?? {
+    // Owner-created staff are active accounts with a password, not invitations.
+    const user = {
+      id: nextId("u"),
+      name,
+      email,
+      super_admin: false,
+      has_player_profile: false,
+      home_city: null,
+      phone: null,
+    };
+    users.push(user);
+    passwords[user.id] = password;
+
+    const m = {
       id: nextId("cm"),
       club_id: auth.club.id,
       user_id: user.id,
-      role_key: body.role_key,
-      status: "invited" as const,
-      invited_by: auth.user.id,
-      joined_at: null,
+      role_key: "front_desk" as const,
+      status: "active" as const,
+      invited_by: null,
+      joined_at: new Date().toISOString(),
     };
-    Object.assign(m, {
-      role_key: body.role_key,
-      status: "invited",
-      invited_by: auth.user.id,
-      joined_at: null,
-    });
-    if (!removed) memberships.push(m);
+    memberships.push(m);
     return ok(staffMember(m, auth.user.id), 201);
   }),
 

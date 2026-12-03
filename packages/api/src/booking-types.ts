@@ -14,7 +14,8 @@ import type {
   WalletAccount,
 } from "./types";
 
-export type BookingMinutes = 60 | 90 | 120 | 180;
+/** A court booking starts at 60 minutes. There is no upper limit. */
+export type BookingMinutes = number;
 
 /** The price the server will charge, worked out before the player confirms. */
 export interface BookingQuote {
@@ -42,7 +43,7 @@ export interface PlayerBookingInput {
   duration_minutes: BookingMinutes;
   /** The total the player saw. If the server's price differs, the booking is refused so they can review it. */
   expected_total: Money;
-  /** One of the ways the venue takes payment. GCash and Maya hold the court for 30 minutes. */
+  /** One of the ways the venue takes payment. GCash and Maya hold the court for the platform's payment window. */
   payment_method: BookingPayMethod;
   notes?: string;
 }
@@ -124,6 +125,8 @@ export interface VenueBookingDay {
     indoor_outdoor: "indoor" | "outdoor";
     surface_type: string;
     base_price: Money;
+    /** The court's first gallery photo, when the venue uploaded one. */
+    image_url?: string | null;
     /** One per row; null where the court is closed at that hour. */
     cells: Array<DayCell | null>;
   }>;

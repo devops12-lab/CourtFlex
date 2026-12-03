@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import {
-  ArrowLeftRight,
   Award,
   CalendarDays,
   Check,
   ChevronDown,
+  ChevronRight,
   Ellipsis,
   LayoutGrid,
   LogOut,
@@ -13,6 +13,7 @@ import {
   Settings,
   Sun,
   Swords,
+  UserRound,
   Users,
   Trophy,
   Wallet,
@@ -29,9 +30,10 @@ import {
   usePlatformSettings,
 } from "@courtflex/api";
 import { cn, ErrorState, OfflineBanner, Sheet, Skeleton, Wordmark } from "@courtflex/ui";
-import { AnnouncementBanner } from "@courtflex/features";
+import { NotificationBell, NotificationInboxProvider } from "@courtflex/features";
 import { ClubContext, roleLabels, useClubContext, type ClubContextValue } from "../app/club-context";
 import { FullPageLoading } from "../app/guards";
+import { isStaffPortal } from "../app/portal-base";
 import { NotFoundPage } from "../modules/clubs/NotFoundPage";
 
 interface NavItem {
@@ -43,23 +45,57 @@ interface NavItem {
   end?: boolean;
 }
 
-const nav: NavItem[] = [
-  { to: "", label: "Today", icon: Sun, anyOf: ["viewBookings"], end: true },
-  { to: "bookings", label: "Bookings", icon: CalendarDays, anyOf: ["viewBookings"] },
+const navGroups: Array<{ label: string; items: NavItem[] }> = [
   {
-    to: "open-play",
-    label: "Open play",
-    icon: Trophy,
-    anyOf: ["manageOpenPlay", "checkInOpenPlay", "approvePlayerOpenPlay"],
+    label: "Front desk",
+    items: [
+      { to: "", label: "Today", icon: Sun, anyOf: ["viewBookings"], end: true },
+      { to: "bookings", label: "Bookings", icon: CalendarDays, anyOf: ["viewBookings"] },
+      {
+        to: "open-play",
+        label: "Open play",
+        icon: Trophy,
+        anyOf: ["manageOpenPlay", "checkInOpenPlay", "approvePlayerOpenPlay"],
+      },
+    ],
   },
-  { to: "matches", label: "Matches", icon: Swords, anyOf: ["viewBookings"] },
-  { to: "tournaments", label: "Tournaments", icon: Award, anyOf: ["viewBookings"] },
-  { to: "payments", label: "Payments", icon: Wallet, anyOf: ["viewClubReports"] },
-  { to: "courts", label: "Courts", icon: LayoutGrid, anyOf: ["manageCourts", "manageCourtSchedules"] },
-  { to: "staff", label: "Staff", icon: Users, anyOf: ["manageClubStaff"] },
-  { to: "settings", label: "Settings", icon: Settings, anyOf: ["updateClub"] },
-  { to: "subscription", label: "Plan", icon: Receipt, anyOf: ["manageClubSubscription"] },
+  {
+    label: "Competition",
+    items: [
+      { to: "matches", label: "Matches", icon: Swords, anyOf: ["viewBookings"] },
+      { to: "tournaments", label: "Tournaments", icon: Award, anyOf: ["viewBookings"] },
+    ],
+  },
+  {
+    label: "Business",
+    items: [
+      { to: "payments", label: "Payments", icon: Wallet, anyOf: ["viewClubReports"] },
+      { to: "courts", label: "Courts", icon: LayoutGrid, anyOf: ["manageCourts", "manageCourtSchedules"] },
+      { to: "staff", label: "Staff", icon: Users, anyOf: ["manageClubStaff"] },
+    ],
+  },
+  {
+    label: "Venue",
+    items: [
+      { to: "settings", label: "Settings", icon: Settings, anyOf: ["updateClub"] },
+      { to: "subscription", label: "Plan & billing", icon: Receipt, anyOf: ["manageClubSubscription"] },
+    ],
+  },
+  {
+    // Everyone has a profile, whatever their role: it's where their own account lives.
+    label: "You",
+    items: [{ to: "profile", label: "Profile", icon: UserRound, anyOf: allPermissions }],
+  },
 ];
+const nav: NavItem[] = navGroups.flatMap((group) => group.items);
+
+const initials = (name: string | undefined) =>
+  (name ?? "Owner")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 
 /** Phones fit four tabs; anything more goes under "More". */
 const PHONE_TABS = 4;
@@ -115,66 +151,112 @@ export function ClubLayout() {
 
   return (
     <ClubContext.Provider value={value}>
-      <div className="flex min-h-dvh flex-col md:flex-row">
-        {/* Sidebar, tablet and up */}
-        <aside className="hidden w-56 shrink-0 flex-col border-r court-line bg-court-surface md:flex lg:w-64">
-          <div className="flex h-16 items-center px-5">
-            <Link to="/" aria-label="CourtFlex home">
-              <Wordmark />
-            </Link>
-          </div>
-          <nav aria-label="Venue" className="flex flex-col gap-0.5 px-3 pt-4">
-            {items.map(({ to, label, icon: Icon, end }) => (
-              <NavLink
-                key={label}
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  cn(
-                    "flex h-11 items-center gap-3 rounded-sm border-l-2 px-3 font-semibold transition-colors",
-                    isActive
-                      ? "border-ball bg-court-raised text-line"
-                      : "border-transparent text-line-dim hover:bg-court-raised/60 hover:text-line",
-                  )
-                }
-              >
-                <Icon className="size-4" aria-hidden />
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="mt-auto border-t court-line p-4">
-            <UserBlock />
-          </div>
-        </aside>
+      <NotificationInboxProvider
+        config={{ scope: "venue", pathPrefix: `/v/${clubSlug ?? value.club.slug}`, audience: "owners" }}
+      >
+        <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
+          {/* Sidebar, desktop and up */}
+          <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
+            <div className="shrink-0 border-b border-line/10 px-4 pt-5 pb-4">
+              <div className="flex items-center justify-between gap-3">
+                <Link to="/" aria-label="CourtFlex home" className="inline-flex px-1">
+                  <Wordmark />
+                </Link>
+                <NotificationBell />
+              </div>
+              <div className="mt-4 flex items-center justify-between gap-3 px-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-field uppercase">
+                  <span className="size-1.5 rounded-full bg-field" aria-hidden />
+                  {isStaffPortal() ? "Venue staff" : "Venue owner"}
+                </span>
+                <span className="truncate text-[0.7rem] text-line-dim">Operations</span>
+              </div>
+              <div className="mt-3 rounded-2xl border border-line/10 bg-court-deep/30 p-2">
+                <ClubSwitcher />
+              </div>
+            </div>
+            <nav aria-label="Venue" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-5">
+              {navGroups.map((group) => {
+                const groupItems = group.items.filter((n) => items.includes(n));
+                if (groupItems.length === 0) return null;
+                return (
+                  <div key={group.label}>
+                    <p className="mb-1.5 px-3 text-[0.63rem] font-bold tracking-[0.16em] text-line-dim/70 uppercase">
+                      {group.label}
+                    </p>
+                    <div className="flex flex-col gap-0.5">
+                      {groupItems.map(({ to, label, icon: Icon, end }) => (
+                        <NavLink
+                          key={label}
+                          to={to}
+                          end={end}
+                          className={({ isActive }) =>
+                            cn(
+                              "relative flex h-10.5 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
+                              isActive
+                                ? "app-active-nav"
+                                : "text-line-dim hover:bg-court-raised/45 hover:text-line",
+                            )
+                          }
+                        >
+                          {({ isActive }) => (
+                            <>
+                              <span
+                                aria-hidden
+                                className={cn(
+                                  "absolute top-1/2 left-0 h-5 w-0.5 -translate-y-1/2 rounded-full bg-ball transition-opacity",
+                                  isActive ? "opacity-100" : "opacity-0",
+                                )}
+                              />
+                              <span
+                                className={cn(
+                                  "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
+                                  isActive ? "bg-ball/12 text-ball" : "text-line-dim/80",
+                                )}
+                              >
+                                <Icon className="size-4" aria-hidden />
+                              </span>
+                              {label}
+                            </>
+                          )}
+                        </NavLink>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </nav>
+            <div className="shrink-0 border-t border-line/10 p-3">
+              <UserBlock />
+            </div>
+          </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <OfflineBanner />
-          <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b court-line bg-court-deep/95 px-4 backdrop-blur sm:px-6">
-            <Link
-              to="/"
-              className="grid size-11 shrink-0 place-items-center md:hidden"
-              aria-label="CourtFlex home"
-            >
-              <Wordmark compact />
-            </Link>
-            <ClubSwitcher />
-            <div className="ml-auto md:hidden">
-              <UserBlock compact />
-            </div>
-          </header>
-          <AnnouncementBanner audience="owners" />
-          <TrialBanner />
-          <main className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10">
-            <div key={pathname} className="page-enter">
-              <Outlet />
-            </div>
-          </main>
+          <div className="flex min-w-0 flex-1 flex-col lg:pl-72">
+            <OfflineBanner />
+            <header className="app-topbar sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b px-4 pt-[env(safe-area-inset-top)] sm:px-6 lg:hidden">
+              <Link to="/" className="grid size-10 shrink-0 place-items-center" aria-label="CourtFlex home">
+                <Wordmark compact className="size-8" />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <ClubSwitcher />
+              </div>
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                <NotificationBell />
+                <UserBlock compact />
+              </div>
+            </header>
+            <TrialBanner />
+            <main className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
+              <div key={pathname} className="page-enter">
+                <Outlet />
+              </div>
+            </main>
+          </div>
+
+          {/* Bottom bar, phones */}
+          <PhoneNav items={items} />
         </div>
-
-        {/* Bottom bar, phones */}
-        <PhoneNav items={items} />
-      </div>
+      </NotificationInboxProvider>
     </ClubContext.Provider>
   );
 }
@@ -202,14 +284,20 @@ function ClubSwitcher() {
   }, [open]);
 
   const label = (
-    <span className="min-w-0 text-left">
-      <span className="block truncate leading-tight font-expanded font-bold">{club.name}</span>
-      <span className="flex gap-2 truncate text-xs text-line-dim">
-        <span>
-          {club.city}, {club.province}
-        </span>
-        <span className="border-l court-line pl-2">
-          {superAdmin ? "Super Admin" : roleLabels[membership.role_key]}
+    <span className="flex min-w-0 items-center gap-2.5 text-left">
+      {/* On 320px phones the venue name needs this room more than the initials do. */}
+      <span className="hidden size-9 shrink-0 place-items-center rounded-xl border border-line/15 bg-linear-to-br from-court-raised to-court-outer text-[0.65rem] font-extrabold tracking-wide text-line min-[360px]:grid">
+        {initials(club.name)}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-sm leading-tight font-bold tracking-[-0.01em]">{club.name}</span>
+        <span className="mt-0.5 flex gap-2 truncate text-[0.68rem] text-line-dim">
+          <span className="truncate">
+            {club.city}, {club.province}
+          </span>
+          <span className="hidden shrink-0 border-l court-line pl-2 sm:inline">
+            {superAdmin ? "Super Admin" : roleLabels[membership.role_key]}
+          </span>
         </span>
       </span>
     </span>
@@ -224,11 +312,14 @@ function ClubSwitcher() {
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="-ml-2 flex min-w-0 items-center gap-2 rounded-sm px-2 py-1.5 hover:bg-court-surface"
+        className="-ml-1 flex max-w-full min-w-0 items-center gap-2 rounded-xl px-1 py-1 transition-colors hover:bg-court-raised/50 sm:px-2"
       >
         {label}
         <ChevronDown
-          className={cn("size-4 shrink-0 text-line-dim transition-transform", open && "rotate-180")}
+          className={cn(
+            "size-4 shrink-0 text-line-dim transition-transform duration-200",
+            open && "rotate-180",
+          )}
           aria-hidden
         />
       </button>
@@ -236,13 +327,13 @@ function ClubSwitcher() {
         <ul
           role="listbox"
           aria-label="Switch venue"
-          className="absolute top-full left-0 z-40 mt-2 w-72 border border-line-faint bg-court-raised py-1 shadow-[0_16px_40px_rgba(5,11,20,0.7)]"
+          className="absolute top-full left-0 z-40 mt-2 w-[max(100%,16rem)] max-w-[calc(100vw-5rem)] overflow-hidden rounded-2xl border border-line/20 bg-court-raised p-1.5 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.9)]"
         >
           {memberships.map((m) => (
             <li key={m.club_id} role="option" aria-selected={m.club_id === club.id}>
               <button
                 type="button"
-                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-court-surface"
+                className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-court-surface"
                 onClick={() => {
                   setOpen(false);
                   navigate(`/v/${m.club_slug}`);
@@ -266,52 +357,37 @@ function UserBlock({ compact }: { compact?: boolean }) {
   const me = useMe();
   const logout = useLogout();
   const signOut = () => logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
-  // Owners and staff who also play switch sides without signing in again.
-  const plays = !!me.data?.has_player_profile;
 
   if (compact) {
+    // The avatar opens your profile; signing out lives there now, so a thumb can't end a shift by accident.
     return (
-      <div className="flex items-center gap-1">
-        {plays && (
-          <a
-            href="/home"
-            className="grid size-10 place-items-center rounded-full text-line-dim hover:bg-court-surface hover:text-line"
-            aria-label="Switch to the player app"
-          >
-            <ArrowLeftRight className="size-5" />
-          </a>
-        )}
-        <button
-          type="button"
-          onClick={signOut}
-          className="grid size-10 place-items-center rounded-full text-line-dim hover:bg-court-surface hover:text-line"
-          aria-label={`Sign out ${me.data?.name ?? ""}`}
-        >
-          <LogOut className="size-5" />
-        </button>
-      </div>
+      <Link
+        to="profile"
+        className="grid size-10 place-items-center rounded-full border border-line/15 bg-court-raised/50 text-xs font-bold text-line-dim transition-colors hover:border-ball/40 hover:text-line"
+        aria-label="Your profile"
+        title="Your profile"
+      >
+        {initials(me.data?.name)}
+      </Link>
     );
   }
   return (
-    <div className="flex flex-col gap-3">
-      {plays && (
-        <a
-          href="/home"
-          className="flex h-10 items-center gap-2 rounded-full border border-line-faint px-4 text-sm font-semibold hover:border-line-dim"
-        >
-          <ArrowLeftRight className="size-4" aria-hidden />
-          Switch to player app
-        </a>
-      )}
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{me.data?.name}</p>
-          <p className="truncate text-xs text-line-dim">{me.data?.email}</p>
-        </div>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-1.5 rounded-2xl border border-line/10 bg-court-deep/35 p-2.5 transition-colors focus-within:border-line/25 hover:border-line/20">
+        <Link to="profile" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line/20 bg-linear-to-br from-court-raised to-court-outer text-xs font-bold text-line">
+            {initials(me.data?.name)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{me.data?.name}</span>
+            <span className="block truncate text-[0.68rem] text-line-dim">{me.data?.email}</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-line-dim" aria-hidden />
+        </Link>
         <button
           type="button"
           onClick={signOut}
-          className="grid size-9 place-items-center rounded-full text-line-dim hover:bg-court-raised hover:text-line"
+          className="grid size-8 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-raised hover:text-line"
           aria-label="Sign out"
           title="Sign out"
         >
@@ -350,7 +426,21 @@ function TrialBanner() {
         Players can't find or book it, and changes are turned off. Your bookings and payments are kept.
         {club.status_reason && <span className="mt-1 block">Reason: {club.status_reason}</span>}
         <span className="mt-1 block">
-          Questions? Contact CourtFlex support at {settings.support_email} or {settings.support_phone}.
+          Questions? Contact CourtFlex support at {settings.support_email} or {settings.support_phone}
+          {settings.support_facebook_url && (
+            <>
+              , or visit our{" "}
+              <a
+                href={settings.support_facebook_url}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold underline underline-offset-4"
+              >
+                Facebook page
+              </a>
+            </>
+          )}
+          .
         </span>
       </div>
     );
@@ -411,26 +501,44 @@ function PhoneNav({ items }: { items: NavItem[] }) {
   const restActive = rest.some((i) => pathname.split("/").includes(i.to));
   const tabClass = (active: boolean) =>
     cn(
-      "flex h-16 flex-1 flex-col items-center justify-center gap-1 border-t-2 text-xs font-semibold",
-      active ? "border-ball text-line" : "border-transparent text-line-dim",
+      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.63rem] font-semibold transition-colors",
+      active ? "text-ball" : "text-line-dim",
     );
 
   return (
     <>
       <nav
         aria-label="Venue"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t court-line bg-court-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 lg:hidden"
       >
         {tabs.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={label} to={to} end={end} className={({ isActive }) => tabClass(isActive)}>
-            <Icon className="size-5" aria-hidden />
-            {label}
+            {({ isActive }) => (
+              <>
+                <span
+                  className={cn(
+                    "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
+                    isActive ? "bg-ball/14" : "",
+                  )}
+                >
+                  <Icon className="size-[1.15rem]" aria-hidden />
+                </span>
+                <span className="max-w-full truncate">{label}</span>
+              </>
+            )}
           </NavLink>
         ))}
         {overflow && (
           <button type="button" className={tabClass(restActive)} onClick={() => setMoreOpen(true)}>
-            <Ellipsis className="size-5" aria-hidden />
-            More
+            <span
+              className={cn(
+                "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
+                restActive ? "bg-ball/14" : "",
+              )}
+            >
+              <Ellipsis className="size-[1.15rem]" aria-hidden />
+            </span>
+            <span>More</span>
           </button>
         )}
       </nav>

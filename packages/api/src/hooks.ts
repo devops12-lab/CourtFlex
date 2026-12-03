@@ -12,14 +12,18 @@ import {
   clubSchema,
   courtSchema,
   dailySummarySchema,
+  clubPaymentMethodSchema,
   meSchema,
   paymentRecordSchema,
   playerSearchSchema,
   subscriptionSchema,
+  clubPlansSchema,
+  subscriptionPaymentChannelsSchema,
 } from "./schemas";
 import { z } from "zod";
 
 import type {
+  AccountInput,
   AdjustmentInput,
   AvailabilitySlot,
   BookingDetail,
@@ -32,18 +36,28 @@ import type {
   Court,
   CourtDetail,
   CourtInput,
+  CourtImage,
   DailySummary,
   ISODate,
   Me,
   OperatingHours,
+  ClubPaymentMethod,
+  ClubPaymentMethodInput,
+  ClubPlan,
+  ClubRole,
+  ChoosePlanInput,
+  PaySubscriptionInvoiceInput,
   PaymentAdjustment,
   PaymentRecord,
+  PasswordChangeInput,
   PlayerSearchResult,
   PriceRuleInput,
   RecordPaymentInput,
+  RenewSubscriptionInput,
   ScheduleException,
-  StaffInviteInput,
+  StaffCreateInput,
   StaffMember,
+  SubscriptionPaymentChannel,
   UUID,
   WalkInBookingInput,
 } from "./types";
@@ -63,7 +77,11 @@ export const queryKeys = {
   availability: (courtId: UUID, date: ISODate, minutes: number) =>
     ["courts", courtId, "availability", date, minutes] as const,
   subscription: (clubId: UUID) => ["clubs", clubId, "subscription"] as const,
+  clubPlans: (clubId: UUID) => ["clubs", clubId, "subscription", "plans"] as const,
+  subscriptionPaymentChannels: (clubId: UUID) =>
+    ["clubs", clubId, "subscription", "payment-channels"] as const,
   playerSearch: (clubId: UUID, q: string) => ["clubs", clubId, "players", q] as const,
+  tenantPaymentMethods: (tenantId: UUID) => ["tenants", tenantId, "payment-methods"] as const,
 };
 
 /** Availability and money must never look fresher than they are. */
@@ -80,6 +98,11 @@ export function useMe() {
     // "Not signed in" is an answer, not a failure: don't ask again each time another part of the page
     // reads it. Asking again would put the page back into its loading state and reopen it, in a loop.
     retryOnMount: false,
+    // Who is signed in doesn't change because someone looked at another tab or reconnected. Asking
+    // again is also destructive for visitors: their answer is a 401 with no data, so the refetch
+    // resets the query to "loading" and the whole page drops to its loader, losing their input.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 
@@ -100,6 +123,24 @@ export function useLogout() {
   });
 }
 
+/** Saves the person's own name and phone; the server hands back the fresh Me. */
+export function useUpdateAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: AccountInput) =>
+      api<Me>("/account", { method: "PATCH", body: input, schema: meSchema }),
+    onSuccess: (me) => qc.setQueryData(queryKeys.me, me),
+  });
+}
+
+/** Changing a password needs the current one, so a borrowed session can't take the account. */
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (input: PasswordChangeInput) =>
+      api<void>("/account/password", { method: "POST", body: input }),
+  });
+}
+
 // ── Club ──────────────────────────────────────────────────
 
 export function useClub(clubId: UUID | undefined) {
@@ -117,11 +158,81 @@ export function useCourts(clubId: UUID) {
   });
 }
 
+/** The channels a venue accepts at checkout (and for session or entry fees). */
+export function useTenantPaymentMethods(tenantId: UUID | undefined, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.tenantPaymentMethods(tenantId ?? ""),
+    queryFn: () =>
+      api<ClubPaymentMethod[]>(`/players/tenants/${tenantId}/payment-methods`, {
+        schema: z.array(clubPaymentMethodSchema),
+      }),
+    enabled: !!tenantId && enabled,
+  });
+}
+
 export function useSubscription(clubId: UUID, enabled = true) {
   return useQuery({
     queryKey: queryKeys.subscription(clubId),
     queryFn: () => api<ClubSubscription>(`/clubs/${clubId}/subscription`, { schema: subscriptionSchema }),
     enabled,
+  });
+}
+
+export function useClubPlans(clubId: UUID, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.clubPlans(clubId),
+    queryFn: () => api<ClubPlan[]>(`/clubs/${clubId}/subscription/plans`, { schema: clubPlansSchema }),
+    enabled,
+  });
+}
+
+export function useSubscriptionPaymentChannels(clubId: UUID, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.subscriptionPaymentChannels(clubId),
+    queryFn: () =>
+      api<SubscriptionPaymentChannel[]>(`/clubs/${clubId}/subscription/payment-methods`, {
+        schema: subscriptionPaymentChannelsSchema,
+      }),
+    enabled,
+  });
+}
+
+export function useChooseClubPlan(clubId: UUID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ChoosePlanInput) =>
+      api<ClubSubscription>(`/clubs/${clubId}/subscription/plan`, {
+        method: "POST",
+        body: input,
+        schema: subscriptionSchema,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.subscription(clubId) }),
+  });
+}
+
+export function useRenewClubSubscription(clubId: UUID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: RenewSubscriptionInput) =>
+      api<ClubSubscription>(`/clubs/${clubId}/subscription/renew`, {
+        method: "POST",
+        body: input,
+        schema: subscriptionSchema,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.subscription(clubId) }),
+  });
+}
+
+export function usePaySubscriptionInvoice(clubId: UUID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: PaySubscriptionInvoiceInput & { invoiceId: string }) =>
+      api<ClubSubscription>(`/clubs/${clubId}/subscription/invoices/${input.invoiceId}/pay`, {
+        method: "POST",
+        body: { payment_method: input.payment_method, reference: input.reference },
+        schema: subscriptionSchema,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.subscription(clubId) }),
   });
 }
 
@@ -321,6 +432,153 @@ export function useSavePriceRules(clubId: UUID, courtId: UUID) {
   });
 }
 
+// ── Court photos ──────────────────────────────────────────
+
+export function useAddCourtImages(clubId: UUID, courtId: UUID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (files: File[]) => {
+      const form = new FormData();
+      files.forEach((file) => form.append("images[]", file));
+      return api<Court>(`/clubs/${clubId}/courts/${courtId}/images`, {
+        method: "POST",
+        body: form,
+        schema: courtSchema,
+      });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["clubs", clubId, "courts"] });
+    },
+  });
+}
+
+export function useDeleteCourtImage(clubId: UUID, courtId: UUID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (imageId: string) =>
+      api<Court>(`/clubs/${clubId}/courts/${courtId}/images/${imageId}`, {
+        method: "DELETE",
+        schema: courtSchema,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["clubs", clubId, "courts"] });
+    },
+  });
+}
+
+export function useReorderCourtImages(clubId: UUID, courtId: UUID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (images: CourtImage[]) =>
+      api<Court>(`/clubs/${clubId}/courts/${courtId}/images/reorder`, {
+        method: "POST",
+        body: { image_ids: images.map((image) => Number(image.id)) },
+        schema: courtSchema,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["clubs", clubId, "courts"] });
+    },
+  });
+}
+
+// ── Payment channels ──────────────────────────────────────
+
+export function usePaymentMethods(clubId: UUID) {
+  return useQuery({
+    queryKey: ["clubs", clubId, "payment-methods"],
+    queryFn: () =>
+      api<ClubPaymentMethod[]>(`/clubs/${clubId}/payment-methods`, {
+        schema: z.array(clubPaymentMethodSchema),
+      }),
+  });
+}
+
+export function useSavePaymentMethod(clubId: UUID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: ClubPaymentMethodInput }) => {
+      const form = new FormData();
+      form.append("name", input.name);
+      form.append("type", input.type);
+      if (input.account_name) form.append("account_name", input.account_name);
+      if (input.account_number) form.append("account_number", input.account_number);
+      if (input.instructions) form.append("instructions", input.instructions);
+      if (input.is_active !== undefined) form.append("is_active", input.is_active ? "1" : "0");
+      if (input.sort_order !== undefined) form.append("sort_order", String(input.sort_order));
+      if (input.qr_image) form.append("qr_image", input.qr_image);
+
+      // PHP only parses multipart bodies on POST, so an update is a POST with
+      // Laravel's _method override rather than a real PATCH.
+      if (id) form.append("_method", "PATCH");
+
+      return api<ClubPaymentMethod>(`/clubs/${clubId}/payment-methods${id ? `/${id}` : ""}`, {
+        method: "POST",
+        body: form,
+        schema: clubPaymentMethodSchema,
+      });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["clubs", clubId, "payment-methods"] });
+    },
+  });
+}
+
+// ── Organizer payment methods ─────────────────────
+
+/** The signed-in organizer's channels for sessions and tournaments they host. */
+export function useOrganizerPaymentMethods() {
+  return useQuery({
+    queryKey: ["organizer", "payment-methods"],
+    queryFn: () =>
+      api<ClubPaymentMethod[]>("/organizer/payment-methods", {
+        schema: z.array(clubPaymentMethodSchema),
+      }),
+  });
+}
+
+export function useSaveOrganizerPaymentMethod() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: ClubPaymentMethodInput }) => {
+      const form = new FormData();
+      form.append("name", input.name);
+      form.append("type", input.type);
+      if (input.account_name) form.append("account_name", input.account_name);
+      if (input.account_number) form.append("account_number", input.account_number);
+      if (input.instructions) form.append("instructions", input.instructions);
+      if (input.is_active !== undefined) form.append("is_active", input.is_active ? "1" : "0");
+      if (input.sort_order !== undefined) form.append("sort_order", String(input.sort_order));
+      if (input.qr_image) form.append("qr_image", input.qr_image);
+      if (id) form.append("_method", "PATCH");
+
+      return api<ClubPaymentMethod>(`/organizer/payment-methods${id ? `/${id}` : ""}`, {
+        method: "POST",
+        body: form,
+        schema: clubPaymentMethodSchema,
+      });
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["organizer", "payment-methods"] }),
+  });
+}
+
+export function useDeleteOrganizerPaymentMethod() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/organizer/payment-methods/${id}`, { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["organizer", "payment-methods"] }),
+  });
+}
+
+export function useDeletePaymentMethod(clubId: UUID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/clubs/${clubId}/payment-methods/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["clubs", clubId, "payment-methods"] });
+    },
+  });
+}
+
 export function useClosures(clubId: UUID) {
   return useQuery({
     queryKey: ["clubs", clubId, "closures"],
@@ -373,10 +631,10 @@ export function useStaff(clubId: UUID) {
   });
 }
 
-export function useInviteStaff(clubId: UUID) {
+export function useCreateStaff(clubId: UUID) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: StaffInviteInput) =>
+    mutationFn: (input: StaffCreateInput) =>
       api<StaffMember>(`/clubs/${clubId}/staff`, { method: "POST", body: input, schema: staffMemberSchema }),
     onSettled: () => invalidateClubDay(qc, clubId),
   });
@@ -385,13 +643,7 @@ export function useInviteStaff(clubId: UUID) {
 export function useUpdateStaffRole(clubId: UUID) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      membershipId,
-      role_key,
-    }: {
-      membershipId: UUID;
-      role_key: StaffInviteInput["role_key"];
-    }) =>
+    mutationFn: ({ membershipId, role_key }: { membershipId: UUID; role_key: Exclude<ClubRole, "owner"> }) =>
       api<StaffMember>(`/clubs/${clubId}/staff/${membershipId}`, {
         method: "PATCH",
         body: { role_key },

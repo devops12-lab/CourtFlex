@@ -1,10 +1,12 @@
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useSearchParams } from "react-router";
-import { formatDateLong, shiftDate, todayIn, useCalendar } from "@courtflex/api";
-import { Button, ErrorState, Input, PaymentDot, Skeleton, useOnline } from "@courtflex/ui";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Plus } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import { formatDateLong, formatTime, shiftDate, todayIn, useCalendar } from "@courtflex/api";
+import { Button, ErrorState, Input, PaymentDot, Skeleton, cn, useOnline } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
+import { PortalEyebrow, PortalPage, PortalSection } from "../../shared/PageChrome";
 import { CourtGrid } from "./CourtGrid";
 import { useBookingSheets } from "./BookingSheets";
+import { useNow } from "./use-now";
 
 export function BookingsPage() {
   const { club, can } = useClubContext();
@@ -16,65 +18,125 @@ export function BookingsPage() {
   const calendar = useCalendar(club.id, date);
   const { openBooking, openWalkIn, sheets } = useBookingSheets();
   const online = useOnline();
+  const now = useNow();
   const canWalkIn = can("createWalkInBooking") && !club.read_only && club.settings.allow_walk_ins && online;
 
+  const dayNumber = Math.round(
+    (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000,
+  );
+  const dayWord =
+    dayNumber === 0 ? "Today" : dayNumber === 1 ? "Tomorrow" : dayNumber === -1 ? "Yesterday" : null;
+  const bookings = (calendar.data?.blocks ?? []).filter((b) => b.booking);
+  const bookedHours =
+    Math.round(
+      (bookings.reduce((min, b) => min + (Date.parse(b.ends_at) - Date.parse(b.starts_at)), 0) / 3_600_000) *
+        10,
+    ) / 10;
+
   return (
-    <div className="mx-auto max-w-7xl">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-expanded font-bold sm:text-3xl">Bookings</h1>
-          <p className="mt-1 text-line-dim">
-            {formatDateLong(date, tz)}
-            {date === today ? ", today" : ""}
-          </p>
+    <PortalPage>
+      <section aria-labelledby="bookings-title" className="app-hero px-5 pt-5 pb-5 sm:px-7 sm:py-6">
+        <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="app-eyebrow">
+              <PortalEyebrow icon={CalendarDays}>Court calendar</PortalEyebrow>
+            </p>
+            <h1 id="bookings-title" className="app-page-title mt-3">
+              Bookings
+            </h1>
+            <p className="app-page-lede">
+              {formatDateLong(date, tz)}
+              {dayWord && (
+                <>
+                  <span aria-hidden>{" · "}</span>
+                  {dayWord}
+                </>
+              )}
+              {calendar.data && (
+                <>
+                  <span aria-hidden>{" · "}</span>
+                  {bookings.length} {bookings.length === 1 ? "booking" : "bookings"}, {bookedHours}h booked
+                </>
+              )}
+            </p>
+          </div>
+          {canWalkIn && (
+            <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:[&>*]:flex-1 max-sm:[&>*]:justify-center">
+              <Button variant="primary" size="lg" onClick={() => openWalkIn({ date })}>
+                <Plus className="size-4" aria-hidden />
+                New walk-in
+              </Button>
+              <Link
+                to=".."
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-line/20 bg-court-raised/40 px-5 text-sm font-semibold text-line transition hover:border-line/35 hover:bg-court-raised/70 max-sm:w-full"
+              >
+                Back to today
+              </Link>
+            </div>
+          )}
         </div>
-        {canWalkIn && (
-          <Button variant="primary" onClick={() => openWalkIn({ date })}>
-            <Plus className="size-4" aria-hidden />
-            New walk-in
+      </section>
+
+      <PortalSection
+        className="mt-4 sm:mt-6"
+        title="Court board"
+        description="Tap an open slot to start a walk-in, or a booking to manage it."
+        icon={Clock3}
+        action={
+          date === today && (
+            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-field/25 bg-field/8 px-3 text-[0.68rem] font-bold tracking-[0.1em] text-field uppercase">
+              <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-field" />
+              <span className="font-condensed tracking-normal">{formatTime(now.toISOString(), tz)}</span>
+            </span>
+          )
+        }
+        bodyClassName="p-2 sm:p-3"
+      >
+        <div className="mb-2 rounded-xl border border-line/10 bg-court-deep/30 px-2.5 py-2 sm:px-3">
+          <Legend />
+        </div>
+        <div className="mb-2 flex flex-wrap items-center gap-2 px-1">
+          <div className="flex items-center gap-1 rounded-full border border-line/12 bg-court-deep/40 p-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setDate(shiftDate(date, -1))}
+              aria-label="Previous day"
+              className="size-9 rounded-full px-0"
+            >
+              <ChevronLeft className="size-4" aria-hidden />
+            </Button>
+            <label className="sr-only" htmlFor="cal-date">
+              Go to date
+            </label>
+            <Input
+              id="cal-date"
+              type="date"
+              value={date}
+              onChange={(e) => e.target.value && setDate(e.target.value)}
+              className="h-9 w-[9.4rem] border-0 bg-transparent px-1 text-center text-sm font-semibold font-condensed shadow-none focus:bg-court-deep/60"
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setDate(shiftDate(date, 1))}
+              aria-label="Next day"
+              className="size-9 rounded-full px-0"
+            >
+              <ChevronRight className="size-4" aria-hidden />
+            </Button>
+          </div>
+          <Button
+            size="sm"
+            variant={date === today ? "ghost" : "secondary"}
+            onClick={() => setDate(today)}
+            disabled={date === today}
+            className={cn("rounded-full", date === today && "text-line-dim")}
+          >
+            Today
           </Button>
-        )}
-      </div>
+        </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => setDate(shiftDate(date, -1))}
-          aria-label="Previous day"
-        >
-          <ChevronLeft className="size-4" />
-        </Button>
-        <Button
-          size="sm"
-          variant={date === today ? "ghost" : "secondary"}
-          onClick={() => setDate(today)}
-          disabled={date === today}
-        >
-          Today
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => setDate(shiftDate(date, 1))}
-          aria-label="Next day"
-        >
-          <ChevronRight className="size-4" />
-        </Button>
-        <label className="sr-only" htmlFor="cal-date">
-          Go to date
-        </label>
-        <Input
-          id="cal-date"
-          type="date"
-          value={date}
-          onChange={(e) => e.target.value && setDate(e.target.value)}
-          className="h-9 w-auto text-sm"
-        />
-        <Legend />
-      </div>
-
-      <div className="mt-5">
         {calendar.isPending && <Skeleton className="h-[480px]" />}
         {calendar.error && <ErrorState message={calendar.error.message} onRetry={() => calendar.refetch()} />}
         {calendar.data && (
@@ -87,37 +149,34 @@ export function BookingsPage() {
             }
           />
         )}
-      </div>
+      </PortalSection>
       {sheets}
-    </div>
+    </PortalPage>
   );
 }
 
 function Legend() {
   return (
-    <ul
-      className="ml-auto hidden flex-wrap items-center gap-x-5 gap-y-2 text-xs text-line-dim lg:flex"
-      aria-label="Legend"
-    >
-      <li className="flex items-center gap-1.5">
+    <ul className="flex flex-wrap items-center gap-1.5 text-[0.72rem] text-line-dim" aria-label="Legend">
+      <li className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-deep/50 px-2.5 py-1">
         <PaymentDot status="unpaid" /> Unpaid
       </li>
-      <li className="flex items-center gap-1.5">
+      <li className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-deep/50 px-2.5 py-1">
         <PaymentDot status="partially_paid" /> Part paid
       </li>
-      <li className="flex items-center gap-1.5">
+      <li className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-deep/50 px-2.5 py-1">
         <PaymentDot status="paid" /> Paid
       </li>
-      <li className="flex items-center gap-1.5">
-        <span className="h-3 w-4 rounded-[2px] border-l-[3px] border-court-outer-bright bg-court-outer" />{" "}
+      <li className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-deep/50 px-2.5 py-1">
+        <span className="h-3 w-4 rounded-[3px] border-l-[3px] border-court-outer-bright bg-court-outer" />{" "}
         Open play
       </li>
-      <li className="flex items-center gap-1.5">
-        <span className="h-3 w-4 rounded-[2px] border border-line-faint bg-[repeating-linear-gradient(135deg,var(--color-line-faint)_0_3px,transparent_3px_6px)]" />
+      <li className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-deep/50 px-2.5 py-1">
+        <span className="h-3 w-4 rounded-[3px] border border-line-faint bg-[repeating-linear-gradient(135deg,var(--color-line-faint)_0_3px,transparent_3px_6px)]" />
         Maintenance
       </li>
-      <li className="flex items-center gap-1.5">
-        <span className="h-3 w-4 rounded-[2px] border border-dashed border-signal-amber" /> Pending
+      <li className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-deep/50 px-2.5 py-1">
+        <span className="h-3 w-4 rounded-[3px] border border-dashed border-signal-amber" /> Pending
       </li>
     </ul>
   );

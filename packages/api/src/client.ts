@@ -2,9 +2,16 @@ import type { ZodType } from "zod";
 import type { ApiEnvelope, ApiValidationBody } from "./types";
 
 let baseUrl = "/api/v1";
+let sanctum = false;
 
-export function configureApi(options: { baseUrl: string }) {
+/**
+ * @param options.sanctum true when talking to the Laravel API, so the CSRF
+ * cookie is fetched before the first request that changes something. The mock
+ * API has no such endpoint, so it stays off by default.
+ */
+export function configureApi(options: { baseUrl: string; sanctum?: boolean }) {
   baseUrl = options.baseUrl.replace(/\/$/, "");
+  sanctum = options.sanctum ?? false;
 }
 
 // ── Simulated offline (for development and tests) ─────────
@@ -67,6 +74,27 @@ function readCookie(name: string): string | undefined {
   return match?.[1] ? decodeURIComponent(match[1]) : undefined;
 }
 
+/**
+ * Laravel only sets the XSRF-TOKEN cookie after this call, and rejects any
+ * POST without it as a 419. Requests share one in-flight fetch.
+ */
+let csrfCookie: Promise<void> | undefined;
+
+function ensureCsrfCookie(): Promise<void> {
+  csrfCookie ??= fetch(new URL("/sanctum/csrf-cookie", new URL(baseUrl, window.location.origin)), {
+    credentials: "include",
+    headers: { Accept: "application/json" },
+  })
+    .then(() => undefined)
+    .catch(() => {
+      // Let the next unsafe request try again.
+      csrfCookie = undefined;
+    });
+  return csrfCookie;
+}
+
+const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
+
 const offlineError = () =>
   new ApiError(0, { message: "Can't reach CourtFlex. Check your connection and try again." }, "network");
 
@@ -91,8 +119,13 @@ export async function api<T>(
     if (value !== undefined && value !== "") url.searchParams.set(key, value);
   }
 
+  if (sanctum && !safeMethods.has(init.method ?? "GET") && !readCookie("XSRF-TOKEN")) {
+    await ensureCsrfCookie();
+  }
+
+  const isForm = init.body instanceof FormData;
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (init.body !== undefined) headers["Content-Type"] = "application/json";
+  if (init.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   const xsrf = readCookie("XSRF-TOKEN");
   if (xsrf) headers["X-XSRF-TOKEN"] = xsrf;
 
@@ -102,7 +135,8 @@ export async function api<T>(
       method: init.method ?? "GET",
       headers,
       credentials: "include",
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      body:
+        init.body === undefined ? undefined : isForm ? (init.body as FormData) : JSON.stringify(init.body),
     });
   } catch {
     throw offlineError();

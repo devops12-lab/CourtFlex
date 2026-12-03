@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 import type { PlayFormat, PlayTime, PlayerProfile, SkillLevel } from "@courtflex/api";
 import { ApiError, useMe, useSaveLocation, useSaveProfile } from "@courtflex/api";
 import { Button, cn, Field, Input, Segmented, Skeleton, useOnline } from "@courtflex/ui";
@@ -16,6 +16,9 @@ export const skillDescriptions: Record<Exclude<SkillLevel, "all">, string> = {
 };
 
 const steps = ["About you", "Where you live", "How you play"] as const;
+/** Keep the post-onboarding destination on this site. */
+const safeNext = (next: string | null) =>
+  next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : null;
 
 /** Three short steps before the first game: name and level, home barangay, preferences. */
 export function OnboardingPage() {
@@ -23,6 +26,8 @@ export function OnboardingPage() {
   const saveProfile = useSaveProfile();
   const saveLocation = useSaveLocation();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const next = safeNext(params.get("next"));
   const online = useOnline();
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
@@ -35,7 +40,7 @@ export function OnboardingPage() {
   if (me.isPending) return <Skeleton className="m-6 h-40" />;
   if (!me.data) return <Navigate to="/login" replace />;
   if (!me.data.email_verified) return <Navigate to="/verify" replace />;
-  if (!me.data.needs_onboarding) return <Navigate to="/home" replace />;
+  if (!me.data.needs_onboarding) return <Navigate to={next ?? "/home"} replace />;
 
   const displayName = name || me.data.name;
   const error = saveProfile.error ?? saveLocation.error;
@@ -55,7 +60,7 @@ export function OnboardingPage() {
         onSuccess: () =>
           saveLocation.mutate(
             { barangay_id: barangay! },
-            { onSuccess: () => navigate("/home", { replace: true }) },
+            { onSuccess: () => navigate(next ?? "/home", { replace: true }) },
           ),
       },
     );

@@ -3,20 +3,20 @@
 import type { MatchFormat } from "./scoring";
 import type { MatchStatus, MatchType } from "./match-types";
 import type { StandingRow } from "./bracket";
-import type { ISODateTime, Money, PersonRef, UUID } from "./types";
+import type { ClubPaymentMethod, ISODateTime, Money, PersonRef, UUID } from "./types";
 
 export type TournamentFormat = "single_elimination" | "round_robin" | "pool_knockout";
 export type TournamentStatus = "registration" | "in_progress" | "completed" | "cancelled";
 
-/** Who runs it: a venue (court owner) or a community club. */
+/** Who runs it: a venue (court owner), a community club, or a club-less organizer. */
 export interface TournamentHost {
-  type: "venue" | "community";
+  type: "venue" | "community" | "personal";
   id: UUID;
   name: string;
 }
 
 export interface TournamentInput {
-  host: { type: "venue" | "community"; id: UUID };
+  host: { type: "venue" | "community" | "personal"; id: UUID };
   name: string;
   description: string;
   match_type: MatchType;
@@ -35,6 +35,16 @@ export interface TournamentInput {
   pools?: number | null;
 }
 
+/** Organizers can change these while entries are still open. */
+export interface TournamentEditInput {
+  name: string;
+  description: string;
+  starts_at: ISODateTime;
+  registration_closes_at: ISODateTime;
+  capacity: number;
+  entry_fee: Money;
+}
+
 /** A player, or a doubles team, in the draw. */
 export interface EntryRef {
   id: UUID;
@@ -46,6 +56,19 @@ export interface TournamentEntry extends EntryRef {
   players: PersonRef[];
   /** The rating the seeding used (doubles: the team's average). */
   rating: number;
+  /** `pending_payment` until the organizer confirms an online entry fee. */
+  status: string;
+  payment_method: string | null;
+  payment_reference: string | null;
+  /** The GCash or Maya screenshot sent with the entry fee. */
+  receipt_url: string | null;
+  payment_status: "none" | "pending" | "paid" | "cash" | "rejected";
+}
+
+export interface TournamentPlacement {
+  position: 1 | 2 | 3 | 4;
+  label: string;
+  entry: EntryRef;
 }
 
 export interface TournamentMatchView {
@@ -79,9 +102,13 @@ export interface TournamentSummary {
   capacity: number;
   entry_fee: Money;
   champion: EntryRef | null;
+  /** The signed-in account runs this tournament (it created it or hosts it). */
+  can_manage: boolean;
 }
 
 export interface TournamentDetail extends TournamentSummary {
+  /** Channels the organizer accepts for the entry fee; the venue's while they have none. */
+  payment_channels: ClubPaymentMethod[];
   description: string;
   game: MatchFormat;
   courts: Array<{ id: UUID; name: string }>;
@@ -90,6 +117,8 @@ export interface TournamentDetail extends TournamentSummary {
   matches: TournamentMatchView[];
   /** Round robin: one table; pool play: one per pool. */
   standings: Array<{ pool: string | null; rows: Array<StandingRow & { entry: EntryRef }> }>;
+  /** Finished tournaments: champion then 1st, 2nd and 3rd runner-up. */
+  podium: TournamentPlacement[];
   my_entry_id: UUID | null;
   can_manage: boolean;
   can_register: boolean;
@@ -98,8 +127,8 @@ export interface TournamentDetail extends TournamentSummary {
   cancel_reason: string | null;
 }
 
-/** Venues and clubs the viewer can run a tournament for. */
+/** Venues, clubs and the account itself (for a club-less organizer) a tournament can run under. */
 export interface TournamentHostOption extends TournamentHost {
-  /** A venue hosts at itself; a club picks a venue. */
+  /** A venue hosts at itself; a club or organizer picks a venue. */
   venue_id: UUID | null;
 }

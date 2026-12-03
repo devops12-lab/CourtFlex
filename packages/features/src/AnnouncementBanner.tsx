@@ -28,7 +28,7 @@ export function AnnouncementBanner({ audience }: { audience: "players" | "owners
     localStorage.setItem(KEY, JSON.stringify(next.slice(-50)));
   };
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-2 px-3 pt-3 sm:px-6">
       {shown.map((a) => {
         const Icon = a.tone === "warning" ? TriangleAlert : Info;
         return (
@@ -36,10 +36,10 @@ export function AnnouncementBanner({ audience }: { audience: "players" | "owners
             key={a.id}
             aria-label={`Announcement: ${a.title}`}
             className={cn(
-              "flex items-start gap-3 border-b px-4 py-3 text-sm sm:px-6",
+              "flex items-start gap-3 rounded-md border px-4 py-3 text-sm backdrop-blur sm:px-5",
               a.tone === "warning"
-                ? "border-signal-amber/50 bg-signal-amber/10"
-                : "border-field/40 bg-field/10",
+                ? "border-signal-amber/35 bg-signal-amber/10"
+                : "border-field/30 bg-field/8",
             )}
           >
             <Icon

@@ -20,3 +20,13 @@ club_join_screenshot/
 
 # Internal notes kept locally, not published
 Club_and_OpenPlay_features.txt
+
+# Laravel API, checked out separately from its own repo
+/backend/
+
+# Scratch files from analysis runs
+/.analysis-tmp/
+/tmp/
+
+# Downloaded PHP 8.5 CLI for running the Laravel API
+/.php85/

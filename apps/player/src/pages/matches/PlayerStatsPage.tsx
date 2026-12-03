@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link, useParams } from "react-router";
+import { ArrowRight, Swords, UsersRound } from "lucide-react";
 import type { MatchType, PlayerStats, RatingSummary } from "@courtflex/api";
 import { usePlayerStats } from "@courtflex/api";
-import { cn, ErrorState, Segmented, Skeleton } from "@courtflex/ui";
+import { cn, ErrorState, PageHeader, Segmented, Skeleton } from "@courtflex/ui";
+import { PageBack } from "../../components/PageBack";
+import { PlayerAvatar } from "../../components/PlayerAvatar";
 import { MatchCard } from "./MatchesPages";
 
 const TZ = "Asia/Manila";
@@ -13,7 +16,7 @@ const skillLabel = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 export function PlayerStatsPage() {
   const { playerId } = useParams();
   const q = usePlayerStats(playerId);
-  if (q.isPending) return <Skeleton className="mx-auto h-[36rem] max-w-3xl rounded-[28px]" />;
+  if (q.isPending) return <Skeleton className="mx-auto h-[36rem] max-w-6xl rounded-[28px]" />;
   if (q.error)
     return (
       <div className="mx-auto max-w-lg py-10">
@@ -29,40 +32,68 @@ function Stats({ s, mine }: { s: PlayerStats; mine: boolean }) {
   );
   const winRate = s.totals.played ? Math.round((s.totals.wins / s.totals.played) * 100) : null;
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8">
-      <header>
-        <p className="text-sm text-line-dim">
-          {skillLabel(s.player.skill)}
-          {s.player.home_city ? ` · ${s.player.home_city}` : ""}
-        </p>
-        <h1 className="mt-1 text-3xl font-expanded sm:text-4xl">{mine ? "My stats" : s.player.name}</h1>
-        {s.ranks.length > 0 && (
-          <ul aria-label="Rankings" className="mt-3 flex flex-wrap gap-2">
-            {s.ranks.map((r) => (
-              <li key={`${r.type}-${r.area.scope}`}>
-                <Link
-                  to={`/rankings?type=${r.type}&scope=${r.area.scope}&area=${r.area.id}`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line-faint px-3 text-sm hover:border-line-dim"
-                >
-                  <span className={cn("text-base font-condensed tabular-nums", r.rank === 1 && "text-ball")}>
-                    #{r.rank}
-                  </span>
-                  <span className="text-line-dim">
-                    {r.type} in {r.area.name.split(",")[0]}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </header>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-7">
+      <div>
+        <PageBack to={mine ? "/me" : "/rankings"}>{mine ? "Profile & games" : "Rankings"}</PageBack>
+        <PageHeader
+          eyebrow={
+            <>
+              {skillLabel(s.player.skill)}
+              {s.player.home_city ? ` · ${s.player.home_city}` : ""}
+            </>
+          }
+          title={
+            <span className="flex items-center gap-3">
+              <PlayerAvatar
+                name={s.player.name}
+                src={s.player.avatar_url}
+                style={s.player.avatar_style}
+                size="sm"
+              />
+              <span>{mine ? "My stats" : s.player.name}</span>
+            </span>
+          }
+          description="Ratings, record and form across every competitive game you've played."
+          actions={
+            <Link
+              to={mine ? "/me/profile" : "/rankings"}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line/25 bg-court-raised/45 px-5 text-sm font-semibold transition hover:border-line/40 hover:bg-court-raised"
+            >
+              {mine ? "Edit profile" : "View rankings"}
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          }
+        >
+          {s.ranks.length > 0 && (
+            <ul aria-label="Rankings" className="mt-3 flex flex-wrap gap-2">
+              {s.ranks.map((r) => (
+                <li key={`${r.type}-${r.area.scope}`}>
+                  <Link
+                    to={`/rankings?type=${r.type}&scope=${r.area.scope}&area=${r.area.id}`}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line-faint px-3 text-sm hover:border-line-dim"
+                  >
+                    <span
+                      className={cn("text-base font-condensed tabular-nums", r.rank === 1 && "text-ball")}
+                    >
+                      #{r.rank}
+                    </span>
+                    <span className="text-line-dim">
+                      {r.type} in {r.area.name.split(",")[0]}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </PageHeader>
+      </div>
 
       <section aria-label="Ratings" className="grid gap-4 sm:grid-cols-2">
         <RatingCard r={s.ratings.singles} />
         <RatingCard r={s.ratings.doubles} />
       </section>
 
-      <section aria-label="Record" className="flex flex-wrap items-end gap-x-10 gap-y-4">
+      <section aria-label="Record" className="app-card flex flex-wrap items-end gap-x-10 gap-y-4 p-5 sm:p-6">
         <dl className="flex gap-8">
           <div>
             <dt className="text-sm text-line-dim">Played</dt>
@@ -100,10 +131,7 @@ function Stats({ s, mine }: { s: PlayerStats; mine: boolean }) {
         )}
       </section>
 
-      <section
-        aria-labelledby="chart-h"
-        className="rounded-2xl border border-line-faint bg-court-surface p-4 sm:p-5"
-      >
+      <section aria-labelledby="chart-h" className="app-card p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 id="chart-h" className="text-lg font-expanded">
             {type === "singles" ? "Singles" : "Doubles"} rating over time
@@ -151,18 +179,30 @@ function Stats({ s, mine }: { s: PlayerStats; mine: boolean }) {
 }
 
 function RatingCard({ r }: { r: RatingSummary }) {
+  const Icon = r.type === "singles" ? Swords : UsersRound;
   return (
-    <div className="rounded-2xl border border-line-faint bg-court-surface p-5">
-      <p className="flex items-center justify-between gap-2 text-sm text-line-dim">
-        {r.type === "singles" ? "Singles" : "Doubles"} rating
+    <div className="app-card relative overflow-hidden p-5 sm:p-6">
+      <span
+        aria-hidden
+        className={cn("absolute inset-x-0 top-0 h-0.5", r.type === "singles" ? "bg-field/70" : "bg-ball/70")}
+      />
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm font-semibold text-line-dim">
+          {r.type === "singles" ? "Singles" : "Doubles"} rating
+        </p>
+        <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-line/12 bg-court-raised/35 text-line-dim">
+          <Icon className="size-4" aria-hidden />
+        </span>
+      </div>
+      <div className="mt-1 flex flex-wrap items-end gap-2">
+        <p className="text-5xl leading-none font-extrabold font-condensed tabular-nums">{r.rating}</p>
         {r.provisional && (
-          <span className="rounded-full border border-dashed border-signal-amber px-2 py-0.5 text-xs font-semibold text-signal-amber">
+          <span className="mb-1 rounded-full border border-dashed border-signal-amber px-2 py-0.5 text-[0.62rem] font-semibold text-signal-amber">
             Provisional
           </span>
         )}
-      </p>
-      <p className="mt-1 text-5xl font-condensed tabular-nums">{r.rating}</p>
-      <p className="mt-1 text-sm text-line-dim">
+      </div>
+      <p className="mt-2 text-sm leading-relaxed text-line-dim">
         {r.games === 0
           ? "No rated matches yet. Competitive matches count once they're confirmed."
           : `${r.wins} won, ${r.losses} lost in ${r.games} rated ${r.games === 1 ? "match" : "matches"}.`}

@@ -1,13 +1,28 @@
 // Super Admin: every user account (A3). Search, look at an account across the
 // system, suspend or reactivate it with a reason, and send a password reset.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 import { api } from "./client";
+import { adminUserDetailSchema, adminUserRowSchema } from "./admin-user-schemas";
 import { adminKeys } from "./admin-hooks";
 import type { AuditEntry } from "./admin-types";
 import type { ClubRole, ISODateTime, PersonRef, UUID } from "./types";
 
 /** What someone is on CourtFlex. One account can be several. */
-export type UserRole = "super_admin" | "venue_staff" | "club_admin" | "player";
+export type UserRole = "super_admin" | "venue_staff" | "club_admin" | "organizer" | "player";
+
+/** A role the Super Admin can grant when creating an account. */
+export type CreatableRole = "player" | "owner" | "staff" | "organizer" | "super_admin";
+
+export interface CreateAdminUserInput {
+  name: string;
+  email: string;
+  phone?: string;
+  password: string;
+  role: CreatableRole;
+  /** Required for owner, staff and organizer accounts. */
+  venue_id?: string;
+}
 
 export type UserStatus = "active" | "suspended" | "unverified";
 
@@ -47,6 +62,7 @@ export function useAdminUsers(search: UserSearch) {
           role: search.role || undefined,
           status: search.status || undefined,
         },
+        schema: z.array(adminUserRowSchema),
       }),
     placeholderData: keepPreviousData,
   });
@@ -55,8 +71,18 @@ export function useAdminUsers(search: UserSearch) {
 export function useAdminUser(id: string | undefined) {
   return useQuery({
     queryKey: [...adminKeys.all, "user", id],
-    queryFn: () => api<AdminUserDetail>(`/admin/users/${id}`),
+    queryFn: () => api<AdminUserDetail>(`/admin/users/${id}`, { schema: adminUserDetailSchema }),
     enabled: !!id,
+  });
+}
+
+/** Creates an account in any role, with the venue granted for venue-scoped roles. */
+export function useCreateAdminUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateAdminUserInput) =>
+      api<AdminUserRow>("/admin/users", { method: "POST", body: input, schema: adminUserRowSchema }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.all }),
   });
 }
 
@@ -70,12 +96,37 @@ export function useUserStatus(id: string) {
   });
 }
 
-/** Emails the person a link to choose a new password. The mock API returns the link instead. */
+export interface UpdateAdminUserInput {
+  name: string;
+  email: string;
+  phone?: string | null;
+}
+
+/** Corrects the profile details on an account. Roles and status have their own actions. */
+export function useUpdateAdminUser(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: UpdateAdminUserInput) =>
+      api<AdminUserRow>(`/admin/users/${id}`, { method: "PATCH", body: input, schema: adminUserRowSchema }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.all }),
+  });
+}
+
+/** Closes the account and anonymises it; bookings and payments stay on record. */
+export function useDeleteAdminUser(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { reason?: string }) =>
+      api<{ deleted: true }>(`/admin/users/${id}`, { method: "DELETE", body: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.all }),
+  });
+}
+
+/** Emails the person a link to choose a new password. */
 export function useSendPasswordReset(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      api<{ sent: true; mock_reset_url?: string }>(`/admin/users/${id}/password-reset`, { method: "POST" }),
+    mutationFn: () => api<{ sent: true }>(`/admin/users/${id}/password-reset`, { method: "POST" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.all }),
   });
 }

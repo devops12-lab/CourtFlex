@@ -60,6 +60,9 @@ export function AuthShell({
   intro,
   aside = defaultAside,
   wide,
+  cardClassName,
+  fill,
+  compact,
   below,
   children,
 }: {
@@ -68,12 +71,18 @@ export function AuthShell({
   aside?: AuthAside;
   /** Longer forms (onboarding) get a wider card. */
   wide?: boolean;
+  /** A per-page width override for the card. */
+  cardClassName?: string;
+  /** A chat-style card that keeps one height while its conversation scrolls. */
+  fill?: boolean;
+  /** On phones, pulls the card in so a short sign-in screen never needs scrolling. */
+  compact?: boolean;
   /** Anything that sits under the card, like the demo accounts. */
   below?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="relative isolate min-h-dvh overflow-hidden">
+    <div className="relative isolate min-h-dvh overflow-clip">
       <OfflineBanner />
       {/* Two rings, like the lines of a court seen up close: a thin green one, a heavy one behind the card. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -84,22 +93,43 @@ export function AuthShell({
 
       <div
         className={cn(
-          "mx-auto grid min-h-dvh max-w-6xl items-center gap-12 px-4 py-10 sm:px-8",
+          "mx-auto grid min-h-dvh max-w-6xl items-center gap-12 px-4 pt-[max(2.5rem,calc(env(safe-area-inset-top)+0.5rem))] pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+0.5rem))] sm:px-8",
+          // The installed app draws under the status bar and home indicator.
+          compact &&
+            "max-sm:pt-[max(0.75rem,calc(env(safe-area-inset-top)+0.25rem))] max-sm:pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.25rem))]",
           wide ? "lg:grid-cols-[4fr_7fr]" : "lg:grid-cols-[5fr_4fr] lg:gap-20",
         )}
       >
         <AsideCopy aside={aside} />
 
-        <div className="page-enter mx-auto w-full max-w-[30rem] lg:max-w-none">
-          <main className="rounded-[28px] border border-line-faint bg-court-surface/95 px-6 py-9 shadow-[0_40px_90px_-40px_rgb(0_0_0/0.9)] backdrop-blur sm:px-8">
-            <div className="text-center">
+        <div className={cn("page-enter mx-auto w-full max-w-[30rem] min-w-0 lg:max-w-none", cardClassName)}>
+          <main
+            className={cn(
+              "rounded-[28px] border border-line-faint bg-court-surface/95 px-6 py-9 shadow-[0_40px_90px_-40px_rgb(0_0_0/0.9)] backdrop-blur sm:px-8",
+              compact && "max-sm:rounded-[24px] max-sm:px-4 max-sm:py-3.5",
+              fill && "flex h-[58rem] flex-col overflow-hidden lg:h-[52rem]",
+            )}
+          >
+            <div className="shrink-0 text-center">
               <Link to="/" aria-label="CourtFlex home" className="inline-block">
-                <Wordmark size="lg" />
+                <Wordmark size="lg" className={compact ? "max-sm:hidden" : undefined} />
+                {compact && <Wordmark size="md" className="sm:hidden" />}
               </Link>
-              <h1 className="mt-6 text-[1.85rem] leading-tight font-expanded">{title}</h1>
-              {intro && <div className="mt-2 text-line-dim">{intro}</div>}
+              <h1
+                className={cn(
+                  "mt-6 text-[1.85rem] leading-tight font-expanded",
+                  compact && "max-sm:mt-2 max-sm:text-[1.65rem]",
+                )}
+              >
+                {title}
+              </h1>
+              {intro && (
+                <div className={cn("mt-2 text-line-dim", compact && "max-sm:mt-1 max-sm:text-sm")}>
+                  {intro}
+                </div>
+              )}
             </div>
-            <hr className="my-7 border-line-faint" />
+            <hr className={cn("my-7 shrink-0 border-line-faint", compact && "max-sm:my-1.5")} />
             {children}
           </main>
           {below}
@@ -199,7 +229,7 @@ export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>,
         onClick={() => setShown((s) => !s)}
         aria-pressed={shown}
         title={shown ? "Hide password" : "Show password"}
-        className="absolute top-1/2 right-2 grid size-10 -translate-y-1/2 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-raised hover:text-line"
+        className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-raised hover:text-line"
       >
         {shown ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
         <span className="sr-only">{shown ? "Hide what you typed" : "Show what you typed"}</span>
@@ -210,31 +240,22 @@ export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>,
 
 /** The big gold submit button on the card. */
 export const authSubmit =
-  "h-14 w-full rounded-2xl text-base hover:shadow-[0_14px_36px_-12px_rgb(252_191_14/0.6)]";
+  "h-12 w-full rounded-2xl text-base hover:shadow-[0_14px_36px_-12px_rgb(252_191_14/0.6)] sm:h-14";
 
 /** "New to CourtFlex? Create an account" and "Back to CourtFlex", under the button. */
 export function AuthFooter({ prompt, to, action }: { prompt: string; to: string; action: string }) {
   return (
-    <div className="mt-6 flex flex-col items-center gap-3 text-center">
-      <p className="text-line-dim">
+    <div className="mt-3 flex flex-col items-center gap-2 text-center sm:mt-6 sm:gap-3">
+      <p className="text-sm text-line-dim sm:text-base">
         {prompt}{" "}
         <Link to={to} className="tap font-semibold text-ball underline-offset-4 hover:underline">
           {action} →
         </Link>
       </p>
-      <Link to="/" className="tap text-sm text-line-dim hover:text-line">
+      {/* The logo above already goes home, so phones skip this extra row. */}
+      <Link to="/" className="tap hidden text-sm text-line-dim hover:text-line sm:inline-flex">
         Back to CourtFlex
       </Link>
     </div>
-  );
-}
-
-/** Shown only while the mock API runs, in place of the email the real backend sends. */
-export function MockHint({ children }: { children: ReactNode }) {
-  if (import.meta.env.VITE_USE_MOCKS === "false") return null;
-  return (
-    <p className="mt-6 rounded-xl border border-dashed border-line-faint px-3 py-2 text-sm text-line-dim">
-      <span className="font-semibold text-line">Mock API:</span> {children}
-    </p>
   );
 }

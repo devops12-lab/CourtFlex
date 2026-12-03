@@ -6,6 +6,8 @@ import type {
   CourtPublic,
   CourtSummary,
   PlayerHome,
+  OrganizerApplication,
+  OrganizerSignupInput,
   OwnerSignupInput,
   OwnerSignupResult,
   ProfileInput,
@@ -33,6 +35,7 @@ import {
 import { platformSettings, reviewKey, reviews } from "./admin-db";
 import { distanceKm, geoById, geoChain, geoChildren } from "./geo";
 import { participants, sessionStatus, sessions } from "./open-play-db";
+import { organizerApplicationForEmail, organizerApplications } from "./organizer-db";
 import {
   AMENITIES,
   MOCK_VERIFICATION_CODE,
@@ -69,6 +72,13 @@ function signedIn() {
   return user
     ? { user, error: null }
     : { user: null, error: fail(401, "Your session has ended. Sign in again.") };
+}
+
+async function avatarDataUrl(file: Blob): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return `data:${file.type};base64,${btoa(binary)}`;
 }
 
 function passwordErrors(password: string, confirmation: string): Record<string, string[]> | null {
@@ -233,6 +243,8 @@ export const playerHandlers = [
     if (!["public", "members", "private"].includes(body.visibility))
       errors.visibility = ["Choose who can see your profile."];
     if ((body.bio ?? "").length > 280) errors.bio = ["Keep it under 280 characters."];
+    if (body.avatar_style && !["male", "female"].includes(body.avatar_style))
+      errors.avatar_style = ["Choose a male, female or initials avatar."];
     if (Object.keys(errors).length) return invalid(errors);
     const p = (profiles[auth.user.id] ??= {
       user_id: auth.user.id,
@@ -241,6 +253,7 @@ export const playerHandlers = [
       play_formats: ["doubles"],
       preferred_times: [],
       visibility: "public",
+      avatar_style: null,
       barangay_id: null,
       location_verified: false,
     });
@@ -251,9 +264,31 @@ export const playerHandlers = [
       preferred_times: body.preferred_times ?? [],
       visibility: body.visibility,
     });
+    if ("avatar_style" in body) p.avatar_style = body.avatar_style ?? null;
     skills[auth.user.id] = body.skill_level;
     auth.user.has_player_profile = true;
     return ok(profileView(auth.user.id));
+  }),
+
+  http.post(`${API}/players/profile/avatar`, async ({ request }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const file = (await request.formData()).get("avatar");
+    if (!(file instanceof Blob)) return invalid({ avatar: ["Choose an image to upload."] });
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type))
+      return invalid({ avatar: ["Use a PNG, JPG or WebP image."] });
+    if (file.size > 2_000_000) return invalid({ avatar: ["That image is over 2 MB."] });
+    auth.user.avatar = await avatarDataUrl(file);
+    return ok({ avatar: auth.user.avatar });
+  }),
+
+  http.delete(`${API}/players/profile/avatar`, async () => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    auth.user.avatar = null;
+    return ok({ avatar: null });
   }),
 
   http.patch(`${API}/player/location`, async ({ request }) => {
@@ -448,6 +483,99 @@ export const playerHandlers = [
     return ok(results);
   }),
 
+  // ── Organizer sign-up ───────────────────────────────────
+  // The account is created but stays locked until a Super Admin approves it.
+  http.post(`${API}/organizer-signup`, async ({ request }) => {
+    await latency();
+    const body = (await request.json()) as Partial<OrganizerSignupInput>;
+    const email = body.email?.trim().toLowerCase() ?? "";
+    const phone = body.phone?.replace(/[\s-]/g, "") ?? "";
+    const errors: Record<string, string[]> = {};
+
+    if (!body.name?.trim() || body.name.trim().length < 2) errors.name = ["Enter your full name."];
+    if (!EMAIL_RE.test(email)) errors.email = ["Enter a valid email. We reply there."];
+    else if (users.some((u) => u.email === email)) {
+      errors.email =
+        organizerApplicationForEmail(email)?.status === "pending"
+          ? ["You already applied with this email. We are reviewing it."]
+          : ["This email already has a CourtFlex account. Sign in instead."];
+    }
+    if (!PHONE_RE.test(phone)) errors.phone = ["Enter your mobile number, like 09171234567."];
+    for (const [k, m] of Object.entries(
+      passwordErrors(body.password ?? "", body.password_confirmation ?? "") ?? {},
+    ))
+      errors[k] = m;
+    // The form stays short: the crew's own details come after approval, so anything
+    // extra here is optional and only kept for the reviewer.
+    if (!body.accept_terms) errors.accept_terms = ["Agree to the organizer terms to apply."];
+    if (Object.keys(errors).length) return invalid(errors);
+
+    const userId = nextId("u");
+    users.push({
+      id: userId,
+      name: body.name!.trim(),
+      email,
+      super_admin: false,
+      has_player_profile: false,
+      home_city: body.city?.trim() || null,
+      phone: phone.replace(/^\+63/, "0"),
+    });
+    passwords[userId] = body.password!;
+
+    const communityName = body.community_name?.trim() || body.name!.trim();
+    const application: OrganizerApplication = {
+      id: nextId("oa"),
+      reference: `ORG-${String(organizerApplications.length + 1).padStart(6, "0")}`,
+      status: "pending",
+      community_name: communityName,
+      community_type: body.community_type ?? "group",
+      city: body.city?.trim() ?? "",
+      province: body.province?.trim() ?? "",
+      about: body.about?.trim() || "Applied to organize on CourtFlex.",
+      experience: body.experience?.trim() || null,
+      social_link: body.social_link?.trim() || null,
+      submitted_at: new Date().toISOString(),
+      reviewed_at: null,
+      review_note: null,
+      reviewed_by: null,
+      applicant: {
+        id: userId,
+        name: body.name!.trim(),
+        email,
+        phone: phone.replace(/^\+63/, "0"),
+        avatar_url: null,
+        account_status: "pending",
+      },
+    };
+    organizerApplications.push(application);
+
+    return ok(
+      {
+        application_id: application.id,
+        status: "pending_review",
+        name: application.applicant.name,
+        email,
+        community_name: communityName,
+        submitted_at: application.submitted_at,
+      },
+      201,
+    );
+  }),
+
+  http.get(`${API}/organizer-signup/status`, async ({ request }) => {
+    await latency();
+    const email = new URL(request.url).searchParams.get("email")?.trim().toLowerCase() ?? "";
+    const application = organizerApplicationForEmail(email);
+    if (!application) return ok({ status: null });
+    return ok({
+      status: application.status,
+      community_name: application.community_name,
+      submitted_at: application.submitted_at,
+      reviewed_at: application.reviewed_at,
+      review_note: application.status === "rejected" ? application.review_note : null,
+    });
+  }),
+
   // ── Owner sign-up (R6) ──────────────────────────────────
   http.post(`${API}/owner-signup/code`, async ({ request }) => {
     await latency();
@@ -525,8 +653,11 @@ export const playerHandlers = [
     if (!chain) errors["venue.barangay_id"] = ["Choose the venue's barangay."];
     if (!v?.address?.trim()) errors["venue.address"] = ["Enter the street, building or landmark."];
     const count = Number(v?.court_count);
-    if (!Number.isInteger(count) || count < 1 || count > 10)
-      errors["venue.court_count"] = ["Choose 1 to 10 courts. You can add more on a paid plan."];
+    const courtLimit = platformSettings.trial_max_courts;
+    if (!Number.isInteger(count) || count < 1 || count > courtLimit)
+      errors["venue.court_count"] = [
+        `Choose 1 to ${courtLimit} courts. The trial starts on the Starter plan.`,
+      ];
     const phone = v?.contact_phone?.replace(/[\s-]/g, "") ?? "";
     if (!PHONE_RE.test(phone))
       errors["venue.contact_phone"] = ["Enter the venue's mobile number, like 09171234567."];
@@ -673,6 +804,8 @@ export const playerHandlers = [
       court_code: c.court_code,
       currency: "PHP",
       status: c.status,
+      // The demo data carries no court photos.
+      images: [],
       venue: {
         id: club.id,
         slug: club.slug,

@@ -92,11 +92,16 @@ export const announcements: MockAnnouncement[] = [
 
 export const platformSettings = {
   trial_days: 14,
+  trial_max_courts: 4,
+  booking_hold_minutes: 2,
+  max_player_clubs: 3,
   venue_signups_open: true,
   support_email: "support@courtflex.test",
   support_phone: "0917 555 0100",
+  support_facebook_url: "",
 };
 
 /** "Contact CourtFlex support at support@… or 0917 …" */
 export const supportLine = () =>
-  `Contact CourtFlex support at ${platformSettings.support_email} or ${platformSettings.support_phone}.`;
+  `Contact CourtFlex support at ${platformSettings.support_email} or ${platformSettings.support_phone}.` +
+  (platformSettings.support_facebook_url ? ` Facebook: ${platformSettings.support_facebook_url}.` : "");

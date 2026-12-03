@@ -1,15 +1,28 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { ChevronLeft, Plus, X } from "lucide-react";
+import { ChevronLeft, LayoutGrid, Plus, X } from "lucide-react";
 import type { CourtDetail, OperatingHours, PriceRuleInput, Weekday } from "@courtflex/api";
 import { formatMoney, useCourt, useSaveCourtHours, useSavePriceRules, useUpdateCourt } from "@courtflex/api";
-import { Button, cn, ErrorState, Input, Select, Skeleton, Tabs, useOnline, useToast } from "@courtflex/ui";
+import {
+  Button,
+  cn,
+  ErrorState,
+  Input,
+  PageHeader,
+  Select,
+  Skeleton,
+  Tabs,
+  useOnline,
+  useToast,
+} from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
 import { FormError, ReadOnlyNote, fieldError } from "../../shared/FormFeedback";
-import { halfHours, weekdays } from "../../shared/time-options";
+import { PortalEyebrow, PortalPage } from "../../shared/PageChrome";
+import { closeHalfHours, halfHours, weekdays } from "../../shared/time-options";
 import { CourtForm, courtStatusLabels } from "./CourtForm";
+import { CourtPhotosTab } from "./CourtPhotosTab";
 
-type Tab = "details" | "hours" | "rates";
+type Tab = "details" | "photos" | "hours" | "rates";
 
 export function CourtDetailPage() {
   const { courtId } = useParams();
@@ -18,7 +31,7 @@ export function CourtDetailPage() {
   const [tab, setTab] = useState<Tab>("details");
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <PortalPage>
       <Link
         to=".."
         relative="path"
@@ -28,7 +41,7 @@ export function CourtDetailPage() {
         Courts
       </Link>
 
-      {court.isPending && <Skeleton className="mt-4 h-64" />}
+      {court.isPending && <Skeleton className="mt-4 h-64 rounded-lg" />}
       {court.error && (
         <div className="mt-4">
           <ErrorState message={court.error.message} onRetry={() => court.refetch()} />
@@ -36,46 +49,56 @@ export function CourtDetailPage() {
       )}
       {court.data && (
         <>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-expanded font-bold sm:text-3xl">{court.data.name}</h1>
+          <PageHeader
+            className="mt-3"
+            eyebrow={<PortalEyebrow icon={LayoutGrid}>Court settings</PortalEyebrow>}
+            title={court.data.name}
+            description="Details, opening hours, and the rates players pay."
+          >
             <span
               className={cn(
-                "inline-flex h-6 items-center rounded-sm border px-2 text-xs font-semibold",
+                "mt-3 inline-flex h-7 items-center rounded-full border px-3 text-xs font-semibold",
                 court.data.status === "active"
-                  ? "border-line/60"
+                  ? "border-field/35 bg-field/10 text-field"
                   : "border-dashed border-signal-amber text-signal-amber",
               )}
             >
               {courtStatusLabels[court.data.status]}
             </span>
-          </div>
-          <div className="mt-4">
+          </PageHeader>
+          <div className="mt-5 max-w-4xl sm:mt-6">
             <ReadOnlyNote />
+            <Tabs
+              className="mt-4"
+              label={`${court.data.name} settings`}
+              value={tab}
+              onChange={setTab}
+              items={[
+                { value: "details", label: "Details" },
+                {
+                  value: "photos",
+                  label: `Photos${court.data.images?.length ? ` (${court.data.images.length})` : ""}`,
+                },
+                { value: "hours", label: "Opening hours" },
+                { value: "rates", label: "Rates" },
+              ]}
+            >
+              {(t) =>
+                t === "details" ? (
+                  <DetailsTab court={court.data} />
+                ) : t === "photos" ? (
+                  <CourtPhotosTab key={court.data.id} court={court.data} />
+                ) : t === "hours" ? (
+                  <HoursTab key={court.data.id} court={court.data} />
+                ) : (
+                  <RatesTab key={court.data.id} court={court.data} />
+                )
+              }
+            </Tabs>
           </div>
-          <Tabs
-            className="mt-6"
-            label={`${court.data.name} settings`}
-            value={tab}
-            onChange={setTab}
-            items={[
-              { value: "details", label: "Details" },
-              { value: "hours", label: "Opening hours" },
-              { value: "rates", label: "Rates" },
-            ]}
-          >
-            {(t) =>
-              t === "details" ? (
-                <DetailsTab court={court.data} />
-              ) : t === "hours" ? (
-                <HoursTab key={court.data.id} court={court.data} />
-              ) : (
-                <RatesTab key={court.data.id} court={court.data} />
-              )
-            }
-          </Tabs>
         </>
       )}
-    </div>
+    </PortalPage>
   );
 }
 
@@ -114,7 +137,7 @@ function HoursTab({ court }: { court: CourtDetail }) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-5"
+      className="app-card flex flex-col gap-5 p-5 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate(hours, {
@@ -123,7 +146,9 @@ function HoursTab({ court }: { court: CourtDetail }) {
       }}
     >
       <p className="max-w-prose text-line-dim">
-        Players can only book inside these hours. For a one-off closure, add it on the Courts page.
+        Players can only book inside these hours. A close that is earlier than the open runs past midnight, so
+        6:00 AM to 3:00 AM stays open late. For a court that never closes, open at 12:00 AM and close at 12:00
+        AM (next day). For a one-off closure, add it on the Courts page.
       </p>
       <fieldset disabled={disabled}>
         <legend className="sr-only">Opening hours by day</legend>
@@ -168,6 +193,7 @@ function HoursTab({ court }: { court: CourtDetail }) {
                         label={`${w.label} closes`}
                         value={h.closes_at}
                         onChange={(v) => update(w.value, { closes_at: v })}
+                        times={closeHalfHours}
                       />
                     </span>
                   )}
@@ -200,10 +226,12 @@ function TimeSelect({
   label,
   value,
   onChange,
+  times = halfHours,
 }: {
   label: string;
   value: string | null;
   onChange: (v: string) => void;
+  times?: { value: string; label: string }[];
 }) {
   return (
     <Select
@@ -212,7 +240,7 @@ function TimeSelect({
       onChange={(e) => onChange(e.target.value)}
       className="h-10 w-32 font-condensed"
     >
-      {halfHours.map((t) => (
+      {times.map((t) => (
         <option key={t.value} value={t.value}>
           {t.label}
         </option>
@@ -249,7 +277,7 @@ function RatesTab({ court }: { court: CourtDetail }) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-5"
+      className="app-card flex flex-col gap-5 p-5 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate(
@@ -313,6 +341,7 @@ function RatesTab({ court }: { court: CourtDetail }) {
                       label={`Rate ${i + 1} until`}
                       value={r.ends_at}
                       onChange={(v) => update(r.key, { ends_at: v })}
+                      times={closeHalfHours}
                     />
                     <div className="relative">
                       <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-line-dim">

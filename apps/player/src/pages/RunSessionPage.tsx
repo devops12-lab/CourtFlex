@@ -1,26 +1,23 @@
-import { Link, useParams, useNavigate } from "react-router";
-import { ChevronLeft } from "lucide-react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useSession } from "@courtflex/api";
 import { ErrorState, Skeleton } from "@courtflex/ui";
 import { SessionConsole } from "@courtflex/features";
 import { NotFound } from "./NotFound";
+import { PageBack } from "../components/PageBack";
 
 /** The host's view: check-in, fees, and the live court queue. */
 export function RunSessionPage() {
   const { sessionId } = useParams();
   const session = useSession(sessionId);
   const navigate = useNavigate();
+  // Served at /sessions/:id/run for players and /organizer/sessions/:id/run for organizers.
+  const inOrganizer = useLocation().pathname.startsWith("/organizer");
   return (
-    <div className="mx-auto max-w-5xl">
-      <Link
-        to=".."
-        relative="path"
-        className="tap inline-flex items-center gap-1 text-sm font-semibold text-line-dim hover:text-line"
-      >
-        <ChevronLeft className="size-4" aria-hidden />
-        Session page
-      </Link>
-      <div className="mt-4">
+    <div className="mx-auto w-full max-w-6xl">
+      <PageBack to={inOrganizer ? "/organizer/sessions" : `/sessions/${sessionId}`}>
+        {inOrganizer ? "Sessions" : "Session page"}
+      </PageBack>
+      <div>
         {session.isPending && <Skeleton className="h-96" />}
         {session.error && <ErrorState message={session.error.message} onRetry={() => session.refetch()} />}
         {session.data && !session.data.can_manage && (
@@ -28,10 +25,11 @@ export function RunSessionPage() {
         )}
         {session.data?.can_manage && (
           <SessionConsole
-            openMatch={(id) => navigate(`/matches/${id}`)}
+            openMatch={(id) => navigate(inOrganizer ? `/organizer/matches/${id}` : `/matches/${id}`)}
             session={session.data}
             canRefund={session.data.organizer.type === "community"}
             canEdit
+            onDeleted={() => navigate(inOrganizer ? "/organizer/sessions" : "/sessions")}
             editLink={
               <Link
                 to="../edit"

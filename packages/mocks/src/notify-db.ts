@@ -27,6 +27,7 @@ export const defaultPrefs = (): NotificationPreferences => ({
   bookings: { in_app: true, email: true },
   clubs: { in_app: true, email: false },
   friends: { in_app: true, email: false },
+  platform: { in_app: true, email: false },
 });
 
 export const prefsOf = (userId: string) => (notificationPrefs[userId] ??= defaultPrefs());

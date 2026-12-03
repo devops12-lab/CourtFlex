@@ -17,7 +17,7 @@ export function BookingStatusBadge({ status, className }: { status: BookingStatu
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold",
+        "inline-flex h-6 items-center rounded-full border bg-court-deep/25 px-2.5 text-xs font-semibold",
         s.className,
         className,
       )}
@@ -103,7 +103,10 @@ export function SubscriptionStatusBadge({ status }: { status: SubscriptionStatus
           : "border-signal-red/70 text-signal-red";
   return (
     <span
-      className={cn("inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold", tone)}
+      className={cn(
+        "inline-flex h-6 items-center rounded-full border bg-court-deep/25 px-2.5 text-xs font-semibold",
+        tone,
+      )}
     >
       {subscriptionLabels[status]}
     </span>

@@ -468,8 +468,8 @@ function receiptFor(b: Booking, body: Partial<BookingReceiptInput>, actor: Perso
   expireHolds();
   if (b.payment_method !== "gcash" && b.payment_method !== "maya")
     return fail(409, "This booking is paid at the court, so there's no receipt to send.");
-  if (b.status === "expired")
-    return fail(409, "The 30-minute hold ended, so the court was freed. Book again.");
+  if (b.status === "cancelled" || b.status === "expired")
+    return fail(409, "This booking was cancelled, so the court was freed. Book again.");
   if (b.status !== "pending") return fail(409, "This booking isn't waiting for a payment.");
   if (b.receipt?.status === "in_review")
     return fail(409, "Your receipt is already with the venue. You'll see here when it's checked.");

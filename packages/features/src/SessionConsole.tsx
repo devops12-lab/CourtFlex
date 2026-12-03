@@ -1,6 +1,13 @@
 import { useState, type ReactNode } from "react";
 import type { SessionDetail } from "@courtflex/api";
-import { ApiError, formatDateShort, formatTime, formatTimeRange, useSessionAction } from "@courtflex/api";
+import {
+  ApiError,
+  formatDateShort,
+  formatTime,
+  formatTimeRange,
+  useDeleteSession,
+  useSessionAction,
+} from "@courtflex/api";
 import { Button, Field, Sheet, Tabs, Textarea, useOnline, useToast } from "@courtflex/ui";
 import { CapacityPips } from "./SessionCard";
 import { PlayersPanel } from "./PlayersPanel";
@@ -15,7 +22,7 @@ export function SessionHeading({ session: s, children }: { session: SessionDetai
     <header className="flex flex-col gap-3">
       <p className="text-sm text-line-dim">
         {s.organizer.name}
-        {s.organizer.type === "community" ? `, playing at ${s.venue.name}` : ""}
+        {s.organizer.type !== "venue" ? `, playing at ${s.venue.name}` : ""}
       </p>
       <h1 className="text-2xl leading-tight font-expanded font-bold sm:text-3xl">{s.title}</h1>
       <p className="text-2xl font-semibold font-condensed">
@@ -85,6 +92,7 @@ export function SessionConsole({
   canEdit,
   editLink,
   openMatch,
+  onDeleted,
 }: {
   session: SessionDetail;
   /** Opens a match's Live Scorer; defaults to a page load to /matches/:id. */
@@ -94,6 +102,8 @@ export function SessionConsole({
   actions?: ReactNode;
   canEdit: boolean;
   editLink?: ReactNode;
+  /** Where to go once the session has been deleted. */
+  onDeleted?: () => void;
 }) {
   const started = session.status === "live" || session.status === "completed";
   const [tab, setTab] = useState<Tab>(started ? "queue" : "players");
@@ -106,6 +116,9 @@ export function SessionConsole({
           {actions}
           {canEdit && upcoming && editLink}
           {canEdit && upcoming && <CancelSessionButton session={session} />}
+          {canEdit && (upcoming || session.status === "cancelled") && (
+            <DeleteSessionButton session={session} onDeleted={onDeleted} />
+          )}
         </div>
       </SessionHeading>
       <Tabs
@@ -139,7 +152,65 @@ export function SessionConsole({
   );
 }
 
-function CancelSessionButton({ session }: { session: SessionDetail }) {
+/** Removes an upcoming session outright instead of cancelling it. */
+export function DeleteSessionButton({
+  session,
+  onDeleted,
+}: {
+  session: SessionDetail;
+  onDeleted?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const remove = useDeleteSession(session.id);
+  const toast = useToast();
+  const online = useOnline();
+  const close = () => {
+    remove.reset();
+    setOpen(false);
+  };
+  return (
+    <>
+      <Button variant="ghost" onClick={() => setOpen(true)} disabled={!online}>
+        Delete session
+      </Button>
+      <Sheet
+        open={open}
+        onClose={close}
+        title={`Delete ${session.title}?`}
+        description="This removes the session and everyone registered for it. It can't be undone. If money was collected, cancel it instead so the payments stay on record."
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button onClick={close}>Keep it</Button>
+            <Button
+              variant="danger"
+              loading={remove.isPending}
+              onClick={() =>
+                remove.mutate(undefined, {
+                  onSuccess: () => {
+                    toast({ tone: "success", message: "Session deleted." });
+                    close();
+                    onDeleted?.();
+                  },
+                })
+              }
+            >
+              Delete session
+            </Button>
+          </div>
+        }
+      >
+        {remove.error && <p className="text-sm text-signal-red">{remove.error.message}</p>}
+        <p className="text-sm text-line-dim">
+          {session.registered_count === 0
+            ? "No one is registered yet."
+            : `${session.registered_count} ${session.registered_count === 1 ? "player is" : "players are"} registered and lose their spot.`}
+        </p>
+      </Sheet>
+    </>
+  );
+}
+
+export function CancelSessionButton({ session }: { session: SessionDetail }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const cancel = useSessionAction(session.id);

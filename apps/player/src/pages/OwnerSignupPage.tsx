@@ -24,6 +24,7 @@ import {
 import { Button, cn, Field, Input, Segmented, Select, Skeleton, useOnline } from "@courtflex/ui";
 import { pesos } from "@courtflex/features";
 import { LocationPicker } from "./LocationPicker";
+import { PageBack } from "../components/PageBack";
 import type { Pin } from "../components/PinPicker";
 
 const PinPicker = lazy(() => import("../components/PinPicker"));
@@ -82,23 +83,30 @@ function loadDraft(): Draft {
 
 const PHONE_RE = /^(\+?63|0)9\d{9}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const TIMES = Array.from({ length: 38 }, (_, i) => {
-  const mins = 5 * 60 + i * 30;
+/** Midnight to midnight, so a venue that never closes can open 12:00 AM and close 12:00 AM. */
+const TIMES = Array.from({ length: 49 }, (_, i) => {
+  const mins = i * 30;
   return `${String(Math.floor(mins / 60)).padStart(2, "0")}:${mins % 60 ? "30" : "00"}`;
 });
 const clock = (hm: string) => {
   const [h, m] = hm.split(":").map(Number);
-  return `${h! % 12 === 0 ? 12 : h! % 12}:${String(m).padStart(2, "0")} ${h! < 12 ? "AM" : "PM"}`;
+  const hour = h! % 24;
+  return `${hour % 12 === 0 ? 12 : hour % 12}:${String(m).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}${h === 24 ? " (next day)" : ""}`;
 };
 
 type Errors = Partial<Record<string, string>>;
 
-function venueProblems(v: VenueDraft): Errors {
+function venueProblems(v: VenueDraft, maxCourts: number): Errors {
   const e: Errors = {};
   if (v.name.trim().length < 3) e["venue.name"] = "Enter the venue's name, as players will see it.";
   if (!v.pin) e["venue.pin"] = "Put the pin on your venue: tap the map, or use your location.";
   if (!v.barangay_id) e["venue.barangay_id"] = "Choose the venue's barangay.";
   if (!v.address.trim()) e["venue.address"] = "Enter the street, building or landmark.";
+  if (v.court_count < 1 || v.court_count > maxCourts)
+    e["venue.court_count"] =
+      maxCourts === 1
+        ? "The Starter trial allows one court."
+        : `Choose 1 to ${maxCourts} courts. The trial starts on the Starter plan.`;
   if (!PHONE_RE.test(v.contact_phone.replace(/[\s-]/g, "")))
     e["venue.contact_phone"] = "Enter the venue's mobile number, like 09171234567.";
   if (v.contact_email.trim() && !EMAIL_RE.test(v.contact_email.trim()))
@@ -166,6 +174,12 @@ export function OwnerSignupPage() {
     setD((x) => ({ ...x, courts: { ...x.courts, [k]: value } }));
     setErrors((e) => ({ ...e, [`courts.${k}`]: undefined }));
   };
+  // The trial runs on the Starter plan: a saved draft may hold more courts
+  // than the venue's plan allows, so bring it back in range.
+  const maxCourts = settings.trial_max_courts;
+  useEffect(() => {
+    if (d.venue.court_count > maxCourts) setVenue("court_count", maxCourts);
+  }, [maxCourts, d.venue.court_count]);
   const go = (step: Step) => {
     setD((x) => ({ ...x, step }));
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -185,14 +199,14 @@ export function OwnerSignupPage() {
   };
 
   const next = () => {
-    const e = d.step === 0 ? venueProblems(d.venue) : ownerProblems();
+    const e = d.step === 0 ? venueProblems(d.venue, maxCourts) : ownerProblems();
     setErrors(e);
     if (Object.keys(e).length) return;
     go((d.step + 1) as Step);
   };
 
   const submit = () => {
-    const e = { ...venueProblems(d.venue), ...ownerProblems(), ...courtProblems(d.courts) };
+    const e = { ...venueProblems(d.venue, maxCourts), ...ownerProblems(), ...courtProblems(d.courts) };
     setErrors(e);
     const keys = Object.keys(e);
     if (keys.length)
@@ -266,7 +280,7 @@ export function OwnerSignupPage() {
   };
 
   if (done) return <Submitted result={done} />;
-  if (me.isPending) return <Skeleton className="mx-auto h-[36rem] max-w-3xl rounded-[28px]" />;
+  if (me.isPending) return <Skeleton className="mx-auto h-[36rem] max-w-6xl rounded-[28px]" />;
   if (!settings.venue_signups_open) {
     return (
       <div className="mx-auto max-w-xl py-10 text-center">
@@ -279,7 +293,22 @@ export function OwnerSignupPage() {
           >
             {settings.support_email}
           </a>{" "}
-          or {settings.support_phone}.
+          or {settings.support_phone}
+          {settings.support_facebook_url && (
+            <>
+              {" "}
+              or visit our{" "}
+              <a
+                href={settings.support_facebook_url}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-ball underline underline-offset-4"
+              >
+                Facebook page
+              </a>
+            </>
+          )}
+          .
         </p>
         <Link to="/join" className="mt-8 inline-block font-semibold text-ball underline underline-offset-4">
           Back to Join CourtFlex
@@ -289,15 +318,9 @@ export function OwnerSignupPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl py-4 sm:py-8">
-      <Link
-        to="/join"
-        className="tap inline-flex items-center gap-1 text-sm font-semibold text-line-dim hover:text-line"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        Join CourtFlex
-      </Link>
-      <header className="mt-4">
+    <div className="mx-auto w-full max-w-6xl py-4 sm:py-8">
+      <PageBack to="/join">Join CourtFlex</PageBack>
+      <header className="max-w-3xl">
         <p className="text-xs font-bold tracking-[0.16em] text-field uppercase">For venues</p>
         <h1 className="mt-2 text-3xl leading-tight font-expanded sm:text-5xl">
           List your venue on CourtFlex
@@ -308,7 +331,7 @@ export function OwnerSignupPage() {
         </p>
       </header>
 
-      <ol aria-label="Steps" className="mt-8 grid grid-cols-3 gap-2">
+      <ol aria-label="Steps" className="mt-8 grid max-w-3xl grid-cols-3 gap-2">
         {STEPS.map((label, i) => (
           <li key={label} aria-current={i === d.step ? "step" : undefined} className="flex flex-col gap-2">
             <span
@@ -324,13 +347,15 @@ export function OwnerSignupPage() {
         ))}
       </ol>
 
-      <section className="mt-6 rounded-[28px] border border-line-faint bg-court-surface p-5 sm:p-8">
-        {d.step === 0 && <VenueStep v={d.venue} set={setVenue} errors={errors} />}
+      <section className="mt-6 max-w-3xl rounded-[28px] border border-line-faint bg-court-surface p-5 sm:p-8">
+        {d.step === 0 && (
+          <VenueStep v={d.venue} set={setVenue} errors={errors} maxCourts={maxCourts} />
+        )}
 
         {d.step === 1 &&
           (signedIn ? (
             <div>
-              <h2 className="text-2xl font-expanded">Your account</h2>
+              <h2 className="text-2xl font-extrabold tracking-[-0.02em]">Your account</h2>
               <p className="mt-3 flex items-start gap-3 rounded-2xl border border-field/40 bg-field/10 p-4">
                 <Check className="mt-0.5 size-5 shrink-0 text-field" aria-hidden />
                 <span>
@@ -403,10 +428,12 @@ function VenueStep({
   v,
   set,
   errors,
+  maxCourts,
 }: {
   v: VenueDraft;
   set: (k: keyof VenueDraft, value: VenueDraft[keyof VenueDraft]) => void;
   errors: Errors;
+  maxCourts: number;
 }) {
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
@@ -430,7 +457,7 @@ function VenueStep({
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="flex items-center gap-2 text-2xl font-expanded">
+        <h2 className="flex items-center gap-2 text-2xl font-extrabold tracking-[-0.02em]">
           <Building2 className="size-6 text-field" aria-hidden />
           Your venue
         </h2>
@@ -493,10 +520,16 @@ function VenueStep({
         )}
       </Field>
       <div className="grid gap-5 sm:grid-cols-3">
-        <Field label="Number of courts" hint="1 to 10 on the trial." error={errors["venue.court_count"]}>
+        <Field
+          label="Number of courts"
+          hint={
+            maxCourts === 1 ? "The Starter trial includes one court." : `1 to ${maxCourts} on the Starter trial.`
+          }
+          error={errors["venue.court_count"]}
+        >
           {(p) => (
             <Select {...p} value={v.court_count} onChange={(e) => set("court_count", Number(e.target.value))}>
-              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+              {Array.from({ length: maxCourts }, (_, i) => i + 1).map((n) => (
                 <option key={n} value={n}>
                   {n} {n === 1 ? "court" : "courts"}
                 </option>
@@ -564,7 +597,7 @@ function AccountStep({
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-2xl font-expanded">Your account</h2>
+        <h2 className="text-2xl font-extrabold tracking-[-0.02em]">Your account</h2>
         <p className="mt-1 text-sm text-line-dim">
           You'll sign in with this to run the venue.{" "}
           <Link
@@ -682,9 +715,6 @@ function AccountStep({
         {!verify.isSuccess && errors["owner.code"] && !sendCode.data && (
           <p className="mt-2 text-sm text-signal-red">{errors["owner.code"]}</p>
         )}
-        {sendCode.data && !verify.isSuccess && import.meta.env.VITE_USE_MOCKS !== "false" && (
-          <p className="mt-2 text-xs text-line-dim">Mock API: the code is 246810.</p>
-        )}
       </div>
     </div>
   );
@@ -705,7 +735,7 @@ function CourtsStep({
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="flex items-center gap-2 text-2xl font-expanded">
+        <h2 className="flex items-center gap-2 text-2xl font-extrabold tracking-[-0.02em]">
           <Clock3 className="size-6 text-field" aria-hidden />
           Your courts
         </h2>

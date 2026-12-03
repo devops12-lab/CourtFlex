@@ -1,20 +1,32 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
-import type { ClubRole, StaffInviteInput, StaffMember } from "@courtflex/api";
+import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, Plus, UserPlus, UserRound, Users } from "lucide-react";
+import type { ClubRole, StaffMember } from "@courtflex/api";
 import {
   formatDateShort,
-  useInviteStaff,
+  useCreateStaff,
   useRemoveStaff,
   useStaff,
   useSubscription,
   useUpdateStaffRole,
 } from "@courtflex/api";
-import { Button, cn, DataTable, ErrorState, Field, Input, Sheet, useOnline, useToast } from "@courtflex/ui";
+import {
+  Button,
+  cn,
+  DataTable,
+  ErrorState,
+  Field,
+  Input,
+  PageHeader,
+  Sheet,
+  useOnline,
+  useToast,
+} from "@courtflex/ui";
 import { roleLabels, useClubContext } from "../../app/club-context";
 import { NotFoundPage } from "../clubs/NotFoundPage";
 import { FormError, ReadOnlyNote, fieldError } from "../../shared/FormFeedback";
+import { PortalEyebrow, PortalPage } from "../../shared/PageChrome";
 
-type AssignableRole = StaffInviteInput["role_key"];
+type AssignableRole = Exclude<ClubRole, "owner">;
 
 /** What each role can do, in the words staff use. The server enforces the real permissions. */
 export const roleDescriptions: Record<ClubRole, string> = {
@@ -32,32 +44,41 @@ export function StaffPage() {
   const { club, can } = useClubContext();
   const allowed = can("manageClubStaff");
   const staff = useStaff(club.id);
-  const [inviting, setInviting] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<StaffMember | null>(null);
 
   if (!allowed) return <NotFoundPage message="Only the venue owner can manage staff." />;
   const editable = (m: StaffMember) => m.role_key !== "owner" && !m.is_you && !club.read_only;
+  const rows = staff.data ?? [];
+  const active = rows.filter((m) => m.status === "active").length;
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-expanded font-bold sm:text-3xl">Staff</h1>
-          <p className="mt-1 max-w-prose text-line-dim">
-            Everyone who works at {club.name}. Each person signs in with their own CourtFlex account.
-          </p>
-        </div>
-        {!club.read_only && (
-          <Button variant="primary" onClick={() => setInviting(true)}>
-            <Plus className="size-4" aria-hidden />
-            Invite staff
-          </Button>
-        )}
-      </div>
-      <div className="mt-4 flex flex-col gap-2">
+    <PortalPage>
+      <PageHeader
+        eyebrow={<PortalEyebrow icon={Users}>Your team</PortalEyebrow>}
+        title="Staff"
+        description={`Everyone who works at ${club.name}. Each front desk account signs in with its own email and password.`}
+        actions={
+          !club.read_only ? (
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              <Plus className="size-4" aria-hidden />
+              Create staff
+            </Button>
+          ) : undefined
+        }
+      />
+      <div className="mt-4">
         <ReadOnlyNote />
-        <StaffUsage />
       </div>
+
+      {staff.data && rows.length > 0 && (
+        <div className="app-card mt-5 grid grid-cols-2 divide-x divide-line/10 overflow-hidden sm:mt-6">
+          <StaffCount label="Team" value={rows.length} />
+          <StaffCount label="Active" value={active} tone="field" />
+        </div>
+      )}
+
+      <StaffUsage />
 
       <div className="mt-6">
         {staff.error ? (
@@ -92,7 +113,7 @@ export function StaffPage() {
                 header: "Status",
                 cell: (m) =>
                   m.status === "invited" ? (
-                    <span className="text-signal-amber">Invite sent</span>
+                    <span className="text-signal-amber">Setup pending</span>
                   ) : (
                     <span>Active</span>
                   ),
@@ -108,22 +129,42 @@ export function StaffPage() {
         )}
       </div>
 
-      <section className="mt-12 border-t-2 border-line pt-6" aria-labelledby="roles-h">
-        <h2 id="roles-h" className="text-xl font-expanded font-bold">
-          What each role can do
-        </h2>
-        <dl className="mt-4 border-t court-line">
+      <section className="app-panel mt-6 overflow-hidden sm:mt-8" aria-labelledby="roles-h">
+        <div className="border-b border-line/10 px-4 py-3.5 sm:px-5">
+          <h2 id="roles-h" className="text-base font-bold tracking-[-0.02em] sm:text-lg">
+            What each role can do
+          </h2>
+          <p className="mt-0.5 text-sm text-line-dim">The server enforces the real permissions.</p>
+        </div>
+        <dl className="divide-y divide-line/10 px-4 sm:px-5">
           {(Object.keys(roleDescriptions) as ClubRole[]).map((r) => (
-            <div key={r} className="grid gap-1 border-b court-line py-3 sm:grid-cols-[10rem_1fr] sm:gap-6">
+            <div key={r} className="grid gap-1 py-3.5 sm:grid-cols-[10rem_1fr] sm:gap-6">
               <dt className="font-semibold">{roleLabels[r]}</dt>
-              <dd className="text-line-dim">{roleDescriptions[r]}</dd>
+              <dd className="text-sm text-line-dim sm:text-base">{roleDescriptions[r]}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <InviteSheet open={inviting} onClose={() => setInviting(false)} />
+      <CreateStaffSheet open={creating} onClose={() => setCreating(false)} />
       <MemberSheet member={selected} onClose={() => setSelected(null)} />
+    </PortalPage>
+  );
+}
+
+function StaffCount({ label, value, tone }: { label: string; value: number; tone?: "field" | "amber" }) {
+  return (
+    <div className="min-w-0 px-3 py-3.5 sm:px-5">
+      <p className="truncate text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">{label}</p>
+      <p
+        className={cn(
+          "mt-1 text-2xl leading-none font-extrabold font-condensed",
+          tone === "field" && "text-field",
+          tone === "amber" && "text-signal-amber",
+        )}
+      >
+        {value}
+      </p>
     </div>
   );
 }
@@ -133,12 +174,50 @@ function StaffUsage() {
   const sub = useSubscription(club.id, can("manageClubSubscription"));
   const e = sub.data?.entitlements.find((x) => x.feature_key === "staff");
   if (!e || e.usage === undefined || !Number.isFinite(Number(e.limit_value))) return null;
-  const full = e.usage >= Number(e.limit_value);
+  const limit = Number(e.limit_value);
+  const full = e.usage >= limit;
+  const pct = limit > 0 ? Math.min((e.usage / limit) * 100, 100) : 0;
   return (
-    <p className={cn("text-sm", full ? "text-signal-amber" : "text-line-dim")}>
-      {e.usage} of {e.limit_value} staff accounts on the {sub.data!.plan.name} plan, including invites and
-      you.
-    </p>
+    <div
+      className={cn("app-panel mt-4 overflow-hidden p-4 sm:mt-5 sm:p-5", full && "border-signal-amber/35")}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className={cn(
+              "grid size-9 shrink-0 place-items-center rounded-xl border",
+              full
+                ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
+                : "border-field/25 bg-field/10 text-field",
+            )}
+          >
+            <Users className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold">Staff accounts</p>
+            <p className="text-sm text-line-dim">
+              {e.usage} of {e.limit_value} on the {sub.data!.plan.name} plan
+            </p>
+          </div>
+        </div>
+        <span
+          className={cn(
+            "shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold",
+            full
+              ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
+              : "border-line/10 bg-court-raised/40 text-line-dim",
+          )}
+        >
+          {full ? "Plan limit reached" : `${limit - e.usage} available`}
+        </span>
+      </div>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-court-raised">
+        <span
+          className={cn("block h-full rounded-full", full ? "bg-signal-amber" : "bg-field")}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -181,18 +260,36 @@ function RolePicker({
   );
 }
 
-function InviteSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+const createStaffFormId = "create-staff-form";
+
+function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { club } = useClubContext();
-  const invite = useInviteStaff(club.id);
+  const create = useCreateStaff(club.id);
   const toast = useToast();
   const online = useOnline();
-  const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [role, setRole] = useState<AssignableRole>("front_desk");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "";
+  const passwordChecks = [
+    { label: "8+ characters", met: password.length >= 8 },
+    { label: "A letter", met: /[A-Za-z]/.test(password) },
+    { label: "A number", met: /\d/.test(password) },
+  ];
   const close = () => {
-    invite.reset();
-    setEmail("");
+    create.reset();
     setName("");
+    setEmail("");
+    setPassword("");
+    setShowPassword(false);
     onClose();
   };
 
@@ -200,22 +297,57 @@ function InviteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
     <Sheet
       open={open}
       onClose={close}
-      title="Invite staff"
-      description="They get access once they sign in with this email."
+      title="Create front desk staff"
+      description="Set up a ready-to-use account for the person at the counter. No invite email needed."
+      footer={
+        <div className="flex flex-col gap-2.5">
+          <Button
+            type="submit"
+            form={createStaffFormId}
+            variant="primary"
+            size="lg"
+            loading={create.isPending}
+            disabled={!online}
+            className="h-12 w-full justify-between px-5"
+          >
+            <span className="inline-flex items-center gap-2">
+              <UserPlus className="size-4" aria-hidden />
+              {create.isPending ? "Creating account…" : "Create front desk account"}
+            </span>
+            <ArrowRight className="size-4" aria-hidden />
+          </Button>
+          <p
+            className={cn(
+              "flex items-center justify-center gap-1.5 text-center text-xs leading-relaxed",
+              online ? "text-line-dim" : "text-signal-amber",
+            )}
+          >
+            {online ? (
+              <>
+                <Lock className="size-3.5 shrink-0" aria-hidden />
+                They can sign in immediately with this password.
+              </>
+            ) : (
+              "Reconnect to create this account."
+            )}
+          </p>
+        </div>
+      }
     >
       {open && (
         <form
+          id={createStaffFormId}
           noValidate
-          className="flex flex-col gap-5"
+          className="flex flex-col"
           onSubmit={(e) => {
             e.preventDefault();
-            invite.mutate(
-              { email, name, role_key: role },
+            create.mutate(
+              { name, email, password },
               {
                 onSuccess: (m) => {
                   toast({
                     tone: "success",
-                    message: `Invite sent to ${m.user.email} as ${roleLabels[m.role_key].toLowerCase()}.`,
+                    message: `Front desk account created for ${m.user.email}.`,
                   });
                   close();
                 },
@@ -223,33 +355,153 @@ function InviteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
             );
           }}
         >
-          <Field label="Email" error={fieldError(invite.error, "email")}>
-            {(p) => (
-              <Input
-                {...p}
-                type="email"
-                autoComplete="off"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            )}
-          </Field>
-          <Field
-            label="Name"
-            hint="Needed if they don't have a CourtFlex account yet."
-            error={fieldError(invite.error, "name")}
-          >
-            {(p) => (
-              <Input {...p} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
-            )}
-          </Field>
-          <RolePicker value={role} onChange={setRole} name="invite-role" />
-          <FormError error={invite.error} fields={["email", "name", "role_key"]} />
-          <div>
-            <Button type="submit" variant="primary" size="lg" loading={invite.isPending} disabled={!online}>
-              Send invite
-            </Button>
+          <div className="relative overflow-hidden rounded-2xl border border-ball/20 bg-court-deep/30 p-4 [background:radial-gradient(20rem_9rem_at_100%_0%,rgb(252_191_14/0.1),transparent_70%),linear-gradient(145deg,rgb(255_255_255/0.035),transparent_55%),rgb(0_19_33/0.38)]">
+            <span
+              aria-hidden
+              className="absolute -top-14 -right-10 size-36 rounded-full border border-ball/10 shadow-[0_0_0_1.75rem_rgb(252_191_14/0.025)]"
+            />
+            <div className="relative flex items-start gap-3">
+              <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-ball/30 bg-ball/10 text-ball shadow-[0_1px_0_rgb(255_255_255/0.08)_inset]">
+                {initials ? (
+                  <span className="text-sm font-extrabold tracking-[-0.03em]">{initials}</span>
+                ) : (
+                  <UserPlus className="size-5" aria-hidden />
+                )}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[0.62rem] font-bold tracking-[0.16em] text-ball uppercase">
+                  Front desk access
+                </p>
+                <p className="mt-1 truncate text-base font-bold">{name.trim() || "New team member"}</p>
+                <p className="mt-0.5 truncate text-xs text-line-dim">
+                  {email.trim() || "Their sign-in email"}
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line/15 bg-court-deep/45 px-2.5 py-1 text-[0.62rem] font-bold text-line-dim">
+                <Lock className="size-3" aria-hidden />
+                Fixed
+              </span>
+            </div>
+            <ul className="relative mt-3 flex flex-wrap gap-1.5">
+              {["Walk-ins", "Payments", "Cancellations"].map((ability) => (
+                <li
+                  key={ability}
+                  className="inline-flex items-center gap-1 rounded-full border border-line/10 bg-court-deep/30 px-2 py-1 text-[0.62rem] font-semibold text-line-dim"
+                >
+                  <Check className="size-3 text-field" aria-hidden />
+                  {ability}
+                </li>
+              ))}
+            </ul>
           </div>
+
+          <div className="mt-6 flex items-center gap-3">
+            <span className="app-eyebrow">Account details</span>
+            <span className="h-px flex-1 bg-line/10" aria-hidden />
+            <span className="text-[0.62rem] text-line-dim">All required</span>
+          </div>
+
+          <div className="mt-4 flex flex-col gap-4">
+            <Field label="Full name" error={fieldError(create.error, "name")}>
+              {(p) => (
+                <div className="relative">
+                  <UserRound
+                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
+                    aria-hidden
+                  />
+                  <Input
+                    {...p}
+                    className="h-12 pl-10"
+                    autoComplete="name"
+                    autoCapitalize="words"
+                    placeholder="Ana Reyes"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </div>
+              )}
+            </Field>
+
+            <Field label="Email" error={fieldError(create.error, "email")}>
+              {(p) => (
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
+                    aria-hidden
+                  />
+                  <Input
+                    {...p}
+                    className="h-12 pl-10"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="ana@yourvenue.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+              )}
+            </Field>
+
+            <div>
+              <Field label="Password" error={fieldError(create.error, "password")}>
+                {(p) => (
+                  <div className="relative">
+                    <Lock
+                      className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
+                      aria-hidden
+                    />
+                    <Input
+                      {...p}
+                      className="h-12 pr-12 pl-10"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      placeholder="Create a password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword((shown) => !shown)}
+                      className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-full text-line-dim transition hover:bg-court-raised hover:text-line"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="size-4" aria-hidden />
+                      ) : (
+                        <Eye className="size-4" aria-hidden />
+                      )}
+                    </button>
+                  </div>
+                )}
+              </Field>
+              <div className="mt-2 flex flex-wrap gap-1.5" aria-live="polite">
+                {passwordChecks.map((check) => (
+                  <span
+                    key={check.label}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[0.62rem] font-semibold transition-colors",
+                      check.met
+                        ? "border-field/25 bg-field/10 text-field"
+                        : "border-line/10 bg-court-deep/25 text-line-dim",
+                    )}
+                  >
+                    <Check className={cn("size-3", !check.met && "text-line-dim/35")} aria-hidden />
+                    {check.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {create.error && (
+            <div className="mt-5 rounded-xl border border-signal-red/20 bg-signal-red/[0.045] p-3">
+              <FormError error={create.error} fields={["name", "email", "password"]} />
+            </div>
+          )}
         </form>
       )}
     </Sheet>
@@ -280,7 +532,7 @@ function MemberSheet({ member, onClose }: { member: StaffMember | null; onClose:
       title={member?.user.name ?? ""}
       description={
         member
-          ? `${member.user.email}. ${member.status === "invited" ? "Invite sent, not signed in yet." : "Active."}`
+          ? `${member.user.email}. ${member.status === "invited" ? "Setup pending." : "Active."}`
           : undefined
       }
     >

@@ -9,9 +9,10 @@ export default tseslint.config(
     ignores: [
       "**/dist/**",
       "**/node_modules/**",
-      "**/public/mockServiceWorker.js",
       "**/test-results/**",
       "**/playwright-report/**",
+      // The Laravel API is its own app with its own tooling.
+      "backend/**",
     ],
   },
   js.configs.recommended,

@@ -17,6 +17,7 @@ import type {
   PlayerBooking,
 } from "@courtflex/api";
 import { formatTimeRange, shiftDate, todayIn } from "@courtflex/api";
+import { platformSettings } from "./admin-db";
 import {
   TZ,
   bookings,
@@ -35,9 +36,11 @@ import {
   unbookableReason,
 } from "./db";
 
-export const PLAYER_DURATIONS = [60, 90, 120, 180] as const;
-/** How long a GCash or Maya booking holds the court while the player sends a receipt. */
-export const HOLD_MINUTES = 30;
+/**
+ * How long a GCash or Maya booking holds the court while the player sends a
+ * receipt: the Super Admin's platform setting, in minutes.
+ */
+export const holdMinutes = () => platformSettings.booking_hold_minutes;
 
 /** The ways a venue takes payment for app bookings, in the order players see them. */
 export function payMethodsFor(club: Club): BookingPayMethod[] {
@@ -125,7 +128,7 @@ export function createBooking(req: NewBooking): CreateResult {
     created_by: req.actor ?? person(req.actorId),
     created_at: createdAt,
     payment_method: req.paymentMethod ?? null,
-    hold_expires_at: held ? new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString() : null,
+    hold_expires_at: held ? new Date(Date.now() + holdMinutes() * 60_000).toISOString() : null,
     receipt: null,
   };
   bookings.push(booking);
@@ -177,7 +180,11 @@ export function checkPlayerRequest(
   }
 
   const minutes = Number(input.duration_minutes);
-  if (!PLAYER_DURATIONS.includes(minutes as 60)) errors.duration_minutes = ["Choose 1, 1.5 or 2 hours."];
+  if (!Number.isInteger(minutes) || minutes < 60) {
+    errors.duration_minutes = ["Choose at least 1 hour."];
+  } else if (minutes % 30 !== 0) {
+    errors.duration_minutes = ["Choose a length in 30-minute steps."];
+  }
 
   const start = new Date(input.starts_at ?? "");
   if (!input.starts_at || Number.isNaN(start.getTime())) {

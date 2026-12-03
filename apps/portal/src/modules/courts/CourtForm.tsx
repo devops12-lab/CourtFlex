@@ -55,7 +55,7 @@ export function CourtForm({
   return (
     <form
       noValidate
-      className="flex flex-col gap-5"
+      className="app-card flex flex-col gap-5 p-5 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit({ ...v, base_price: v.base_price.trim() });

@@ -9,13 +9,15 @@ interface SheetProps {
   description?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** A wider side panel for scoreboards and other two-up content. */
+  wide?: boolean;
 }
 
 /**
  * Side panel on wide screens, bottom sheet on phones. Built on <dialog> so
  * focus trapping, Escape and the backdrop come from the browser.
  */
-export function Sheet({ open, onClose, title, description, children, footer }: SheetProps) {
+export function Sheet({ open, onClose, title, description, children, footer, wide }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -41,14 +43,16 @@ export function Sheet({ open, onClose, title, description, children, footer }: S
       }}
       aria-labelledby={titleId}
       className={cn(
-        "m-0 max-w-none bg-court-surface p-0 text-line backdrop:bg-[#050b14]/75",
-        "fixed inset-x-0 top-auto bottom-0 max-h-[92dvh] w-full rounded-t-md border-t-2 border-line",
-        "sm:inset-y-0 sm:right-0 sm:left-auto sm:h-dvh sm:max-h-dvh sm:w-[30rem] sm:rounded-none sm:border-t-0 sm:border-l-2",
+        "m-0 max-w-none bg-court-surface p-0 text-line backdrop:bg-[#050b14]/80 backdrop:backdrop-blur-sm",
+        "fixed inset-x-0 top-auto bottom-0 max-h-[92dvh] w-full rounded-t-[1.75rem] border-t border-line/30 shadow-[0_-30px_80px_-30px_rgb(0_0_0/0.9)]",
+        "[background:linear-gradient(165deg,rgb(255_255_255/0.04),transparent_38%),radial-gradient(36rem_18rem_at_100%_0%,rgb(0_210_154/0.06),transparent_65%),var(--color-court-surface)]",
+        "sm:inset-y-0 sm:right-0 sm:left-auto sm:h-dvh sm:max-h-dvh sm:rounded-none sm:border-t-0 sm:border-l sm:border-line/25",
+        wide ? "sm:w-[min(56rem,100vw)]" : "sm:w-[32rem]",
       )}
     >
       {open && (
         <div className="flex h-full max-h-[inherit] flex-col">
-          <header className="flex items-start gap-4 border-b court-line px-5 pt-5 pb-4">
+          <header className="flex items-start gap-4 border-b court-line px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="text-xl leading-tight font-expanded font-bold">
                 {title}
@@ -64,9 +68,9 @@ export function Sheet({ open, onClose, title, description, children, footer }: S
               <X className="size-5" />
             </button>
           </header>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">{children}</div>
           {footer && (
-            <footer className="border-t court-line px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <footer className="border-t court-line bg-court-deep/40 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-6">
               {footer}
             </footer>
           )}

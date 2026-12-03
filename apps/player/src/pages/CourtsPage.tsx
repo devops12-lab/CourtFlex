@@ -184,23 +184,38 @@ export function CourtsPage() {
   return (
     <div className="-mx-4 -mt-6 sm:-mx-6 md:-mt-6">
       {/* Search band */}
-      <section className="border-b court-line bg-court-surface/40 px-4 pt-8 pb-7 sm:px-6">
-        <div className="mx-auto max-w-6xl">
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            <span className="font-bold tracking-[0.18em] text-ball uppercase">
+      <section className="relative border-b border-line/10 bg-court-surface/30 px-4 pt-8 pb-7 sm:px-6 sm:pt-10">
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          <span className="absolute -top-24 right-0 size-[28rem] rounded-full bg-[radial-gradient(circle,rgb(0_210_154/0.1),transparent_65%)]" />
+          <span className="absolute top-1/2 -left-48 size-[30rem] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgb(252_191_14/0.06),transparent_68%)]" />
+        </div>
+        <div className="relative mx-auto max-w-6xl">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="app-eyebrow">
+              <span
+                className="size-1.5 rounded-full bg-field shadow-[0_0_0_4px_rgb(0_210_154/0.12)]"
+                aria-hidden
+              />
               Pickleball courts near you
+            </p>
+            <span className="app-kicker">
+              <span className="size-1.5 rounded-full bg-field" aria-hidden />
+              Live availability
             </span>
-            <span aria-hidden className="hidden h-4 border-l border-line-faint sm:block" />
-            <span className="text-line-dim">Search, compare and book from the web</span>
-          </p>
-          <h1 className="mt-3 text-4xl leading-tight font-expanded sm:text-5xl">
-            Discover Courts.{" "}
-            <mark className="rounded-lg bg-ball box-decoration-clone px-2 text-ball-ink">Book. Play.</mark>
+          </div>
+          <h1 className="mt-4 max-w-4xl text-[2.65rem] leading-[0.96] font-expanded tracking-[-0.05em] min-[380px]:text-5xl lg:text-[3.8rem]">
+            Discover courts.
+            <br />
+            <span className="text-ball">Book. Play.</span>
           </h1>
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-line-dim sm:text-lg">
+            Compare real rates and open hours, then lock in your court in a few taps. No app needed.
+          </p>
 
           <form
             role="search"
-            className="mt-6 flex max-w-4xl flex-col gap-2 rounded-2xl border border-line-faint bg-court-deep/70 p-2 shadow-[0_20px_50px_-30px_rgb(0_0_0/0.9)] sm:flex-row sm:items-center"
+            aria-label="Search courts"
+            className="mt-6 flex max-w-4xl flex-col gap-2 rounded-[1.4rem] border border-line/20 bg-court-deep/80 p-2 shadow-[0_28px_70px_-32px_rgb(0_0_0/0.95)] backdrop-blur-xl transition-colors focus-within:border-ball/45 sm:flex-row sm:items-center"
             onSubmit={(e) => {
               e.preventDefault();
               update({ q: draft.trim() || null });
@@ -225,52 +240,80 @@ export function CourtsPage() {
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Chip pressed={today} onClick={() => update({ today: today ? null : "1" })}>
-              Available today
+              <span className="sm:hidden">Today</span>
+              <span className="hidden sm:inline">Available today</span>
             </Chip>
             <Chip pressed={near} onClick={toggleNear} busy={finding}>
               Nearby
             </Chip>
-            <Menu label={io ? (io === "indoor" ? "Indoor" : "Outdoor") : "Indoor / Outdoor"} on={!!io}>
-              {(close) =>
-                (["", "indoor", "outdoor"] as const).map((v) => (
-                  <MenuItem
-                    key={v || "any"}
-                    selected={io === v}
-                    onClick={() => {
-                      update({ io: v || null });
-                      close();
-                    }}
-                  >
-                    {v === "" ? "Any court" : v === "indoor" ? "Indoor" : "Outdoor"}
-                  </MenuItem>
-                ))
-              }
-            </Menu>
-            <Menu label={maxPrice ? `Under ${pesos(maxPrice)}` : "Price"} on={!!maxPrice}>
-              {(close) =>
-                [0, ...PRICES].map((p) => (
-                  <MenuItem
-                    key={p}
-                    selected={maxPrice === p}
-                    onClick={() => {
-                      update({ max: p ? String(p) : null });
-                      close();
-                    }}
-                  >
-                    {p ? `Under ${pesos(p)} an hour` : "Any price"}
-                  </MenuItem>
-                ))
-              }
-            </Menu>
+            {/* Phones fold court type and price into Filters, so Filters stays in view. */}
+            <div className="hidden sm:contents">
+              <Menu label={io ? (io === "indoor" ? "Indoor" : "Outdoor") : "Indoor / Outdoor"} on={!!io}>
+                {(close) =>
+                  (["", "indoor", "outdoor"] as const).map((v) => (
+                    <MenuItem
+                      key={v || "any"}
+                      selected={io === v}
+                      onClick={() => {
+                        update({ io: v || null });
+                        close();
+                      }}
+                    >
+                      {v === "" ? "Any court" : v === "indoor" ? "Indoor" : "Outdoor"}
+                    </MenuItem>
+                  ))
+                }
+              </Menu>
+              <Menu label={maxPrice ? `Under ${pesos(maxPrice)}` : "Price"} on={!!maxPrice}>
+                {(close) =>
+                  [0, ...PRICES].map((p) => (
+                    <MenuItem
+                      key={p}
+                      selected={maxPrice === p}
+                      onClick={() => {
+                        update({ max: p ? String(p) : null });
+                        close();
+                      }}
+                    >
+                      {p ? `Under ${pesos(p)} an hour` : "Any price"}
+                    </MenuItem>
+                  ))
+                }
+              </Menu>
+            </div>
             <Menu
               label="Filters"
               icon={<SlidersHorizontal className="size-4" aria-hidden />}
-              on={!!surface || amenities.length > 0}
-              count={(surface ? 1 : 0) + amenities.length}
+              on={!!surface || amenities.length > 0 || !!io || !!maxPrice}
+              count={(surface ? 1 : 0) + amenities.length + (io ? 1 : 0) + (maxPrice ? 1 : 0)}
               wide
             >
               {() => (
                 <div className="flex flex-col gap-4 p-2">
+                  <fieldset className="lg:hidden">
+                    <legend className="mb-2 text-sm font-semibold">Court type</legend>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(["", "indoor", "outdoor"] as const).map((v) => (
+                        <Pill key={v || "any"} on={io === v} onClick={() => update({ io: v || null })}>
+                          {v === "" ? "Any" : v === "indoor" ? "Indoor" : "Outdoor"}
+                        </Pill>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset className="lg:hidden">
+                    <legend className="mb-2 text-sm font-semibold">Maximum price</legend>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[0, ...PRICES].map((p) => (
+                        <Pill
+                          key={p || "any"}
+                          on={maxPrice === p}
+                          onClick={() => update({ max: p ? String(p) : null })}
+                        >
+                          {p ? `Under ${pesos(p)}` : "Any"}
+                        </Pill>
+                      ))}
+                    </div>
+                  </fieldset>
                   <fieldset>
                     <legend className="mb-2 text-sm font-semibold">Surface</legend>
                     <div className="flex flex-wrap gap-1.5">
@@ -323,13 +366,13 @@ export function CourtsPage() {
             )}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-field/40 bg-field/10 px-3 font-semibold text-field">
-              <CircleCheck className="size-4" aria-hidden />
+          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+            <span className="inline-flex h-8 items-center gap-2 rounded-full border border-field/30 bg-field/8 px-3 text-xs font-semibold text-field">
+              <CircleCheck className="size-3.5" aria-hidden />
               Book on the web
               <span className="font-normal text-line-dim">· no app needed</span>
             </span>
-            <span className="ml-1 text-line-dim">Popular:</span>
+            <span className="ml-1 text-xs font-semibold tracking-wide text-line-dim uppercase">Popular</span>
             {POPULAR.map((c) => (
               <button
                 key={c}
@@ -337,8 +380,8 @@ export function CourtsPage() {
                 aria-pressed={q === c}
                 onClick={() => update({ q: q === c ? null : c })}
                 className={cn(
-                  "inline-flex h-9 items-center rounded-full border px-3 transition-colors",
-                  q === c ? "border-ball text-ball" : "border-line-faint hover:border-line-dim",
+                  "inline-flex h-9 items-center rounded-full border px-3 whitespace-nowrap transition-colors",
+                  q === c ? "border-ball bg-ball/8 text-ball" : "border-line-faint hover:border-line-dim",
                 )}
               >
                 {c}
@@ -368,7 +411,7 @@ export function CourtsPage() {
         <div ref={resultsTop} className="mx-auto max-w-6xl scroll-mt-24">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div aria-live="polite">
-              <h2 id="results-h" className="text-3xl font-expanded">
+              <h2 id="results-h" className="app-page-title">
                 {results.isPending
                   ? "Finding courts…"
                   : `${list.length} ${list.length === 1 ? "venue" : "venues"} found`}
@@ -382,16 +425,16 @@ export function CourtsPage() {
                 Compare availability, price and location.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-2 text-sm text-line-dim">
-                Sort by
-                <span className="relative">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
+              <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-line-dim sm:flex-none">
+                <span className="shrink-0">Sort</span>
+                <span className="relative min-w-0 flex-1 sm:flex-none">
                   <select
                     value={sort}
                     onChange={(e) =>
                       update({ sort: e.target.value === "recommended" ? null : e.target.value })
                     }
-                    className="h-11 appearance-none rounded-full border border-line-faint bg-court-surface pr-9 pl-4 font-semibold text-line focus:border-ball/70 focus:outline-none"
+                    className="h-11 w-full appearance-none rounded-full border border-line-faint bg-court-surface pr-9 pl-4 font-semibold text-line focus:border-ball/70 focus:outline-none sm:w-auto"
                   >
                     {SORTS.map((s) => (
                       <option key={s.value} value={s.value}>
@@ -408,7 +451,7 @@ export function CourtsPage() {
               <div
                 role="radiogroup"
                 aria-label="View"
-                className="flex rounded-full border border-line-faint bg-court-surface p-1"
+                className="flex w-full rounded-full border border-line-faint bg-court-surface p-1 sm:w-auto"
               >
                 {(
                   [
@@ -424,7 +467,7 @@ export function CourtsPage() {
                     aria-checked={view === value}
                     onClick={() => update({ view: value === "grid" ? null : value }, true)}
                     className={cn(
-                      "inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
+                      "inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors sm:flex-none sm:px-4",
                       view === value ? "bg-line text-court-deep" : "text-line-dim hover:text-line",
                     )}
                   >
@@ -469,10 +512,15 @@ export function CourtsPage() {
               )}
 
               {list.length > 0 && view === "grid" && (
-                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ul
+                  className={cn(
+                    "grid gap-4 sm:grid-cols-2",
+                    list.length === 1 ? "lg:grid-cols-1" : "xl:grid-cols-2",
+                  )}
+                >
                   {shown.map((v) => (
                     <li key={v.id}>
-                      <VenueCard venue={v} />
+                      <VenueCard venue={v} wide={shown.length === 1} />
                     </li>
                   ))}
                 </ul>
@@ -563,10 +611,24 @@ function Badges({ venue: v }: { venue: VenueResult }) {
 function Photo({ venue: v, className }: { venue: VenueResult; className?: string }) {
   return (
     <div className={cn("relative overflow-hidden bg-court-outer", className)}>
-      <ClubCover name={v.name} url={v.cover_url} className="h-full w-full" />
-      <span className="absolute top-3 left-3 rounded-full bg-court-deep/85 px-3 py-1 text-xs font-semibold backdrop-blur">
+      <ClubCover
+        name={v.name}
+        url={v.cover_url}
+        className="h-full w-full transition-transform duration-500 group-hover:scale-[1.025]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-court-deep/55 via-transparent to-court-deep/15"
+      />
+      <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-line/20 bg-court-deep/80 px-3 py-1 text-xs font-semibold backdrop-blur">
+        <span className="size-1.5 rounded-full bg-field" aria-hidden />
         {courtType(v)}
       </span>
+      {v.next_free_at && (
+        <span className="absolute right-3 bottom-3 rounded-full border border-ball/25 bg-court-deep/80 px-3 py-1 text-xs font-semibold text-ball backdrop-blur">
+          Free today from {formatTime(v.next_free_at, TZ)}
+        </span>
+      )}
     </div>
   );
 }
@@ -574,39 +636,44 @@ function Photo({ venue: v, className }: { venue: VenueResult; className?: string
 const nextFree = (v: VenueResult) =>
   !v.bookable ? "—" : v.next_free_at ? formatTime(v.next_free_at, TZ) : "Full";
 
-function VenueCard({ venue: v }: { venue: VenueResult }) {
+function VenueCard({ venue: v, wide }: { venue: VenueResult; wide?: boolean }) {
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-[22px] border border-line-faint bg-court-surface transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-line-dim/60 hover:shadow-[0_24px_50px_-28px_rgb(0_0_0/0.9)]">
-      <Photo venue={v} className="h-40" />
-      <div className="flex flex-1 flex-col p-4">
+    <article
+      className={cn(
+        "app-card app-card-hover group flex h-full flex-col overflow-hidden",
+        wide && "sm:grid sm:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]",
+      )}
+    >
+      <Photo venue={v} className={cn("h-48", wide ? "sm:h-full sm:min-h-[23rem]" : "sm:h-44")} />
+      <div className={cn("flex flex-1 flex-col p-5", wide && "sm:p-6")}>
         <Badges venue={v} />
-        <h3 className="mt-3 text-lg leading-snug font-bold">
-          <Link to={`/venues/${v.slug}`} className="hover:underline">
+        <h3 className={cn("mt-3 text-xl leading-snug font-bold tracking-[-0.02em]", wide && "sm:text-2xl")}>
+          <Link to={`/venues/${v.slug}`} className="transition-colors hover:text-ball">
             {v.name}
           </Link>
         </h3>
-        <p className="mt-2 flex gap-1.5 text-sm text-line-dim">
+        <p className="mt-2 flex gap-1.5 text-sm leading-relaxed text-line-dim">
           <MapPin className="mt-0.5 size-4 shrink-0 text-field" aria-hidden />
           <span className="line-clamp-2">
             {v.address}, {v.city}, {v.province}
             {v.distance_km !== null ? ` · ${v.distance_km} km away` : ""}
           </span>
         </p>
-        <dl className="mt-4 grid grid-cols-3 divide-x divide-line-faint rounded-2xl border border-line-faint text-center">
+        <dl className="mt-4 grid grid-cols-3 divide-x divide-line-faint overflow-hidden rounded-2xl border border-line-faint bg-court-deep/25 text-center">
           <Stat label="Courts" value={String(v.courts.length)} />
           <Stat label="Type" value={courtType(v).replace("Indoor and outdoor", "Both")} />
           <Stat label="Today" value={nextFree(v)} accent={!!v.next_free_at} />
         </dl>
         <Amenities list={v.amenities} />
-        <div className="mt-auto pt-4">
-          <div className="border-t court-line pt-3">
-            <p className="text-xs font-semibold tracking-wide text-line-dim uppercase">From</p>
+        <div className="mt-5 flex items-end justify-between gap-4 border-t court-line pt-4">
+          <div className="shrink-0">
+            <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-line-dim uppercase">From</p>
             <p className="text-2xl font-extrabold font-condensed">
               {pesos(v.price_from)}
               <span className="text-sm font-normal text-line-dim">/hr</span>
             </p>
           </div>
-          <MainAction venue={v} className="mt-3 w-full" />
+          <MainAction venue={v} className="min-w-0 flex-1 sm:max-w-52" />
         </div>
       </div>
     </article>
@@ -615,7 +682,7 @@ function VenueCard({ venue: v }: { venue: VenueResult }) {
 
 function VenueListRow({ venue: v }: { venue: VenueResult }) {
   return (
-    <article className="grid overflow-hidden rounded-[22px] border border-line-faint bg-court-surface md:grid-cols-[15rem_1fr_15rem]">
+    <article className="app-card grid overflow-hidden md:grid-cols-[15rem_1fr_15rem]">
       <Photo venue={v} className="h-44 md:h-full" />
       <div className="p-5">
         <Badges venue={v} />
@@ -719,14 +786,14 @@ function MapView({ venues, me }: { venues: VenueResult[]; me: { lat: number; lng
   const side = selected ? venues.filter((v) => v.id === selected) : venues;
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-      <div className="h-[65vh] min-h-96 overflow-hidden rounded-[22px] border border-line-faint">
+      <div className="h-[65vh] min-h-96 overflow-hidden rounded-lg border border-line/20 shadow-[var(--shadow-panel)]">
         <Suspense fallback={<Skeleton className="h-full" />}>
           <VenueMap venues={venues} selectedId={selected} onSelect={onSelect} me={me} />
         </Suspense>
       </div>
       <ul className="flex max-h-[65vh] flex-col gap-3 overflow-y-auto">
         {side.map((v) => (
-          <li key={v.id} className="rounded-2xl border border-line-faint bg-court-surface p-4">
+          <li key={v.id} className="app-card p-4">
             <Badges venue={v} />
             <h3 className="mt-2 font-bold">
               <Link to={`/venues/${v.slug}`} className="hover:underline">
@@ -802,8 +869,10 @@ function SideCard({
   action: string;
 }) {
   return (
-    <div className="rounded-[22px] border border-line-faint bg-court-surface p-5">
-      <Icon className="size-6 text-field" aria-hidden />
+    <div className="app-card p-5">
+      <span className="grid size-10 place-items-center rounded-full border border-field/25 bg-field/10 text-field">
+        <Icon className="size-5" aria-hidden />
+      </span>
       <h3 className="mt-3 text-lg leading-snug font-bold">{title}</h3>
       <p className="mt-1 text-sm text-line-dim">{body}</p>
       <Link
@@ -837,7 +906,7 @@ function Chip({
       aria-busy={busy || undefined}
       onClick={onClick}
       className={cn(
-        "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
+        "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
         pressed ? "border-ball bg-ball/10 text-ball" : "border-line-faint hover:border-line-dim",
       )}
     >
@@ -899,7 +968,7 @@ function Menu({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
+          "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
           on ? "border-ball bg-ball/10 text-ball" : "border-line-faint hover:border-line-dim",
         )}
       >
@@ -909,14 +978,42 @@ function Menu({
         <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
       </button>
       {open && (
-        <div
-          className={cn(
-            "absolute top-full left-0 z-30 mt-2 rounded-2xl border border-line-faint bg-court-raised p-1.5 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.9)]",
-            wide ? "w-[min(22rem,calc(100vw-2rem))]" : "min-w-52",
-          )}
-        >
-          {children(() => setOpen(false))}
-        </div>
+        <>
+          <div
+            aria-hidden
+            onClick={() => setOpen(false)}
+            className={cn(
+              "fixed inset-0 z-30 bg-court-deep/65 backdrop-blur-sm",
+              wide ? "lg:hidden" : "sm:hidden",
+            )}
+          />
+          <div
+            className={cn(
+              "absolute top-full left-0 z-40 mt-2 rounded-2xl border border-line-faint bg-court-raised p-1.5 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.9)]",
+              wide
+                ? "max-lg:fixed max-lg:inset-x-3 max-lg:top-auto max-lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:mt-0 max-lg:max-h-[75dvh] max-lg:w-auto max-lg:overflow-y-auto max-lg:rounded-3xl max-lg:p-3 lg:right-0 lg:left-auto"
+                : "max-sm:fixed max-sm:inset-x-3 max-sm:top-auto max-sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:mt-0 max-sm:max-h-[75dvh] max-sm:w-auto max-sm:overflow-y-auto max-sm:rounded-3xl max-sm:p-3",
+              wide ? "w-[min(22rem,calc(100vw-2rem))]" : "min-w-52 max-sm:min-w-0",
+            )}
+          >
+            <div
+              className={cn(
+                "mb-2 flex items-center justify-between gap-3 border-b border-line/10 px-1 pb-2.5",
+                wide ? "lg:hidden" : "sm:hidden",
+              )}
+            >
+              <p className="font-bold">{label}</p>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="rounded-full bg-line px-3.5 py-1.5 text-xs font-bold text-court-deep"
+              >
+                Done
+              </button>
+            </div>
+            {children(() => setOpen(false))}
+          </div>
+        </>
       )}
     </div>
   );
@@ -949,5 +1046,6 @@ function MenuItem({
 
 export function clock(hm: string) {
   const [h, m] = hm.split(":").map(Number);
-  return `${h! % 12 === 0 ? 12 : h! % 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h! < 12 ? "AM" : "PM"}`;
+  const hour = h! % 24; // "24:00" is midnight at the end of the day
+  return `${hour % 12 === 0 ? 12 : hour % 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${hour < 12 ? "AM" : "PM"}`;
 }

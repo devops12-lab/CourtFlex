@@ -21,6 +21,7 @@ import { completeMatch, replaceVoidedMatch, tournaments } from "./tournament-db"
 import { canManageTournament } from "./handlers-tournaments";
 import { skillOf } from "./open-play-db";
 import { board, homeAreas } from "./ranking-db";
+import { profiles } from "./player-db";
 import { API, authorize, fail, invalid, latency, ok, sessionUser } from "./http-helpers";
 
 const isSuperAdmin = (uid: string | undefined) => !!users.find((u) => u.id === uid)?.super_admin;
@@ -547,7 +548,14 @@ export const matchHandlers = [
         .sort((a, b) => a.created_at.localeCompare(b.created_at))
         .map((e) => ({ at: e.created_at, rating: e.new }));
     const result: PlayerStats = {
-      player: { id: u.id, name: u.name, home_city: u.home_city, skill: skillOf(u.id) },
+      player: {
+        id: u.id,
+        name: u.name,
+        home_city: u.home_city,
+        skill: skillOf(u.id),
+        avatar_url: u.avatar ?? null,
+        avatar_style: profiles[u.id]?.avatar_style ?? null,
+      },
       ratings: { singles: summary1("singles"), doubles: summary1("doubles") },
       totals: {
         played: finished.length,

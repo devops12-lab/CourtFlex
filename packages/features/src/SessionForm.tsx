@@ -1,18 +1,39 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
+import {
+  AlertCircle,
+  CalendarDays,
+  Check,
+  Clock3,
+  MapPin,
+  Minus,
+  Plus,
+  Sparkles,
+  Users,
+  Wallet,
+} from "lucide-react";
 import type {
   ClubListing,
-  OrganizerType,
+  HostType,
   SessionDetail,
   SessionInput,
   SessionType,
   SkillLevel,
 } from "@courtflex/api";
-import { ApiError, shiftDate, todayIn, useCourtOptions } from "@courtflex/api";
-import { Button, cn, Field, Input, Select, Textarea, useOnline } from "@courtflex/ui";
+import { ApiError, shiftDate, todayIn, useCourtOptions, useVenueHours } from "@courtflex/api";
+import {
+  Button,
+  cn,
+  Field,
+  type FieldControlProps,
+  Input,
+  SearchSelect,
+  Select,
+  Textarea,
+  useOnline,
+} from "@courtflex/ui";
 import { pesos, sessionTypeLabels, skillLabels } from "./labels";
 
 const TZ = "Asia/Manila";
-const toInstant = (date: string, time: string) => new Date(`${date}T${time}:00+08:00`).toISOString();
 const localDate = (iso: string) => todayIn(TZ, new Date(iso));
 const localTime = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", {
@@ -22,14 +43,53 @@ const localTime = (iso: string) =>
     timeZone: TZ,
   }).format(new Date(iso));
 
-const times = Array.from({ length: 36 }, (_, i) => {
-  const h = 5 + Math.floor(i / 2);
-  const m = i % 2 ? "30" : "00";
-  return {
-    value: `${String(h).padStart(2, "0")}:${m}`,
-    label: `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? "AM" : "PM"}`,
-  };
-});
+/** A half-hour a session can start or end on, kept as minutes past midnight of the chosen day. */
+interface TimeSlot {
+  value: string;
+  label: string;
+  minutes: number;
+}
+
+const clockValue = (minutes: number) => {
+  const h = Math.floor(minutes / 60) % 24;
+  const m = Math.round(minutes % 60);
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+};
+
+const clockLabel = (value: string) => {
+  const [h = 0, m = 0] = value.split(":").map(Number);
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+
+const makeSlot = (minutes: number): TimeSlot => {
+  const value = clockValue(minutes);
+  return { value, label: clockLabel(value), minutes };
+};
+
+/** 5 AM to 10:30 PM, shown until the venue's own hours arrive. */
+const fallbackSlots = Array.from({ length: 36 }, (_, i) => makeSlot(5 * 60 + i * 30));
+
+/**
+ * The half-hours between the venue opening and closing, with a close after
+ * midnight kept on the same line as minutes past midnight (so 06:00-03:00
+ * offers 6 AM through 3 AM and the duration still adds up).
+ */
+const windowSlots = (opensAt: string | null, closesAt: string | null, date: string): TimeSlot[] => {
+  if (!opensAt || !closesAt) return [];
+
+  const midnight = new Date(`${date}T00:00:00+08:00`).getTime();
+  const open = Math.round((new Date(opensAt).getTime() - midnight) / 60_000);
+  const close = Math.round((new Date(closesAt).getTime() - midnight) / 60_000);
+
+  if (!Number.isFinite(open) || !Number.isFinite(close)) return [];
+  if (close <= open) return [];
+
+  const slots: TimeSlot[] = [];
+
+  for (let m = open; m <= close && slots.length <= 48; m += 30) slots.push(makeSlot(m));
+
+  return slots;
+};
 
 const deadlines = [
   { hours: 0, label: "When it starts" },
@@ -39,8 +99,24 @@ const deadlines = [
   { hours: 24, label: "The day before" },
 ];
 
+const dayFull = (date: string) =>
+  new Intl.DateTimeFormat("en-PH", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    timeZone: TZ,
+  }).format(new Date(`${date}T12:00:00+08:00`));
+
+const durationText = (minutes: number) => {
+  if (minutes <= 0) return "—";
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} hr${h === 1 ? "" : "s"}` : `${h} hr ${m} min`;
+};
+
 export interface HostOption {
-  type: OrganizerType;
+  type: HostType;
   id: string;
   name: string;
 }
@@ -69,7 +145,14 @@ export function SessionForm({
   onSubmit: (input: SessionInput) => void;
 }) {
   const online = useOnline();
-  const tomorrow = shiftDate(todayIn(TZ), 1);
+  const formId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const today = todayIn(TZ);
+  const tomorrow = shiftDate(today, 1);
+  const saturday = useMemo(() => {
+    const day = new Date(`${today}T12:00:00+08:00`).getDay();
+    return shiftDate(today, (6 - day + 7) % 7 || 7);
+  }, [today]);
+
   const [host, setHost] = useState(
     existing
       ? `${existing.organizer.type}:${existing.organizer.id}`
@@ -77,7 +160,7 @@ export function SessionForm({
         ? `${hosts[0].type}:${hosts[0].id}`
         : "",
   );
-  const [hostType, hostId] = host.split(":") as [OrganizerType, string];
+  const [hostType, hostId] = host.split(":") as [HostType, string];
   const clubHost = hostType === "community";
   const [venueId, setVenueId] = useState(existing?.venue.id ?? "");
   const [date, setDate] = useState(existing ? localDate(existing.starts_at) : tomorrow);
@@ -102,8 +185,48 @@ export function SessionForm({
   const [membersOnly, setMembersOnly] = useState(existing?.members_only ?? false);
 
   const venue = hostType === "venue" ? hostId : venueId;
-  const startsAt = toInstant(date, from);
-  const endsAt = toInstant(date, to);
+  // The pickers follow the venue's own hours for that day: a court open
+  // 06:00-03:00 offers 6 AM through 3 AM the next morning and nothing else.
+  const venueHours = useVenueHours(venue || undefined, date);
+  const slots = useMemo(() => {
+    const own = windowSlots(venueHours.data?.opens_at ?? null, venueHours.data?.closes_at ?? null, date);
+    return own.length >= 3 ? own : fallbackSlots;
+  }, [venueHours.data, date]);
+
+  const slotAt = (index: number): TimeSlot =>
+    slots[Math.min(Math.max(index, 0), slots.length - 1)] ?? makeSlot(0);
+  /** The first start that is still two slots before closing. */
+  const startSlots = slots.slice(0, -2);
+  const fromIndex = Math.max(
+    startSlots.findIndex((t) => t.value === from),
+    0,
+  );
+  const fromValue = slotAt(fromIndex).value;
+  // At least an hour and at most six, and never past closing.
+  const endSlots = slots.slice(fromIndex + 2, fromIndex + 13);
+  const endIndex =
+    fromIndex +
+    2 +
+    Math.max(
+      endSlots.findIndex((t) => t.value === to),
+      0,
+    );
+  const toValue = slotAt(endIndex).value;
+  const venueWindow = venueHours.data?.opens_at && venueHours.data?.closes_at ? slots : null;
+  const windowLabel = venueWindow ? `${slotAt(0).label} – ${slotAt(slots.length - 1).label}` : null;
+
+  const atMinutes = (minutes: number) =>
+    new Date(new Date(`${date}T00:00:00+08:00`).getTime() + minutes * 60_000).toISOString();
+  const startsAt = atMinutes(slotAt(fromIndex).minutes);
+  const endsAt = atMinutes(slotAt(endIndex).minutes);
+  const durationMinutes = slotAt(endIndex).minutes - slotAt(fromIndex).minutes;
+  const timeError = !Number.isFinite(durationMinutes)
+    ? "Choose a start and end time."
+    : durationMinutes <= 0
+      ? "Pick an end time after the start time."
+      : durationMinutes < 60 || durationMinutes > 360
+        ? "Sessions run between 1 and 6 hours."
+        : null;
   const options = useCourtOptions(venue || undefined, startsAt, endsAt, existing?.id);
   const err = (f: string) => (error instanceof ApiError ? error.field(f) : undefined);
   const courtErrors = error instanceof ApiError ? (error.errors.court_ids ?? []) : [];
@@ -113,11 +236,57 @@ export function SessionForm({
     [options.data, courtIds],
   );
   const hostVenues = venues.filter((v) => v.accepts_community_sessions);
+  // Every venue is listed so hosts can see what exists; ones that don't take
+  // outside sessions are shown but can't be picked.
+  const venueOptions = venues.map((v) => ({
+    value: v.id,
+    label: v.name,
+    hint: v.accepts_community_sessions ? v.city : `${v.city} · not taking outside sessions`,
+    disabled: !v.accepts_community_sessions,
+  }));
+  const hostName = hosts.find((h) => `${h.type}:${h.id}` === host)?.name ?? existing?.organizer.name ?? "You";
+  const communityVenue = hostVenues.find((v) => v.id === venueId);
+  const venueName =
+    hostType === "venue"
+      ? (hosts.find((h) => h.type === "venue" && h.id === hostId)?.name ??
+        existing?.venue.name ??
+        "Your venue")
+      : (communityVenue?.name ?? existing?.venue.name ?? "Choose a venue");
+  const venueCity = communityVenue?.city ?? existing?.venue.city;
+  const selectedCourts = (options.data ?? []).filter((c) => courtIds.includes(c.id));
+  const datePresets = [
+    { label: "Today", value: today },
+    { label: "Tomorrow", value: tomorrow },
+    { label: "Saturday", value: saturday },
+  ];
+  const generalError = error && !(error instanceof ApiError && error.status === 422) ? error.message : null;
+  const capacityNumber = Number(capacity);
+  const stepCapacity = (delta: number) =>
+    setCapacity(
+      String(Math.min(64, Math.max(4, (Number.isFinite(capacityNumber) ? capacityNumber : 4) + delta))),
+    );
+  const missing = !online
+    ? "You're offline. Reconnect to save this session."
+    : !host
+      ? "Choose who you're hosting as."
+      : !venue
+        ? "Choose a venue to continue."
+        : courtIds.length === 0
+          ? options.isPending
+            ? "Checking court availability…"
+            : options.error
+              ? "Court availability couldn't load. Check the venue and try again."
+              : options.data?.length
+                ? "Pick at least one court."
+                : "No courts available at this venue."
+          : !title.trim()
+            ? "Give your session a name."
+            : timeError;
 
   return (
     <form
       noValidate
-      className="flex flex-col gap-10"
+      className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-6"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit({
@@ -140,274 +309,601 @@ export function SessionForm({
         });
       }}
     >
-      <Section title="Who and where">
-        {hosts.length > 1 && !existing ? (
-          <Field label="Host as" error={err("organizer_id")}>
-            {(p) => (
-              <Select {...p} value={host} onChange={(e) => (setHost(e.target.value), setCourtIds([]))}>
-                {hosts.map((h) => (
-                  <option key={`${h.type}:${h.id}`} value={`${h.type}:${h.id}`}>
-                    {h.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        ) : (
-          <p>
-            Hosted by{" "}
-            <strong className="font-semibold">
-              {hosts.find((h) => `${h.type}:${h.id}` === host)?.name ?? existing?.organizer.name}
-            </strong>
-          </p>
-        )}
-        {hostType === "community" && (
-          <Field
-            label="Venue"
-            hint="Only venues that host community sessions are listed. Some approve sessions before they go public."
-            error={err("venue_id")}
-          >
-            {(p) => (
-              <Select
-                {...p}
-                value={venueId}
-                disabled={!!existing}
-                onChange={(e) => (setVenueId(e.target.value), setCourtIds([]))}
-              >
-                <option value="">Choose a venue</option>
-                {hostVenues.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name}, {v.city}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        )}
-      </Section>
+      <div className="flex min-w-0 flex-col gap-4">
+        <Section
+          step="01"
+          icon={MapPin}
+          title="Where you're playing"
+          description="Choose who you're hosting as and the venue holding the courts."
+        >
+          {hosts.length > 1 && !existing ? (
+            <Field label="Host as" error={err("organizer_id")}>
+              {(p) => (
+                <Select {...p} value={host} onChange={(e) => (setHost(e.target.value), setCourtIds([]))}>
+                  {hosts.map((h) => (
+                    <option key={`${h.type}:${h.id}`} value={`${h.type}:${h.id}`}>
+                      {h.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          ) : null}
 
-      <Section title="When and which courts">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Date" error={err("starts_at")}>
-            {(p) => (
-              <Input
-                {...p}
-                type="date"
-                min={todayIn(TZ)}
-                value={date}
-                onChange={(e) => e.target.value && setDate(e.target.value)}
-              />
-            )}
-          </Field>
-          <Field label="Starts">
-            {(p) => (
-              <Select {...p} value={from} onChange={(e) => setFrom(e.target.value)}>
-                {times.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label="Ends" error={err("ends_at")}>
-            {(p) => (
-              <Select {...p} value={to} onChange={(e) => setTo(e.target.value)}>
-                {times.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        </div>
-        <fieldset>
-          <legend className="mb-1.5 text-sm font-medium">Courts</legend>
-          {!venue && <p className="text-sm text-line-dim">Choose a venue to see its courts.</p>}
-          {venue && options.isPending && <p className="text-sm text-line-dim">Checking courts…</p>}
-          {options.data && (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {options.data.map((c) => {
-                const on = courtIds.includes(c.id);
-                return (
-                  <label
-                    key={c.id}
-                    className={cn(
-                      "flex items-center justify-between gap-3 rounded-sm border px-3 py-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
-                      !c.available &&
-                        !on &&
-                        "cursor-not-allowed border-transparent bg-court-surface text-line-dim",
-                      c.available && !on && "cursor-pointer border-line-faint hover:border-line",
-                      on && "cursor-pointer border-ball bg-ball/10",
-                    )}
-                  >
-                    <input
-                      type="checkbox"
-                      className="sr-only"
-                      checked={on}
-                      disabled={!c.available && !on}
-                      onChange={() =>
-                        setCourtIds((ids) => (on ? ids.filter((x) => x !== c.id) : [...ids, c.id]))
-                      }
-                    />
-                    <span>
-                      <span className="block font-semibold">{c.name}</span>
-                      <span className="block text-xs capitalize">
-                        {c.available ? c.indoor_outdoor : c.reason}
-                      </span>
-                    </span>
-                    {c.available && hostType === "community" && (
-                      <span className="text-sm font-condensed">{pesos(c.price)}</span>
-                    )}
-                  </label>
-                );
-              })}
+          <div className="flex items-center gap-3 rounded-xl border border-line/10 bg-court-deep/25 p-3.5">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/8 text-ball">
+              <Users className="size-4" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">Hosting as</p>
+              <p className="mt-0.5 truncate text-sm font-bold">{hostName}</p>
+            </div>
+            <span className="hidden shrink-0 items-center rounded-full border border-line/12 bg-court-surface/40 px-2.5 py-1 text-[0.6rem] font-semibold text-line-dim sm:inline-flex">
+              {clubHost ? "Community club" : hostType === "personal" ? "Your account" : "Venue"}
+            </span>
+          </div>
+
+          {hostType !== "venue" ? (
+            <Field
+              label="Venue"
+              hint="Search the venue list. Some venues don't take outside sessions; ask them to turn that on. Others approve sessions before they go public."
+              error={err("venue_id")}
+            >
+              {(p) => (
+                <SearchSelect
+                  {...p}
+                  value={venueId}
+                  placeholder={venues.length === 0 ? "No venues available yet" : "Choose a venue"}
+                  searchPlaceholder="Search venues…"
+                  emptyLabel="No venues match that search"
+                  options={venueOptions}
+                  disabled={!!existing || venues.length === 0}
+                  onChange={(value) => (setVenueId(value), setCourtIds([]))}
+                />
+              )}
+            </Field>
+          ) : (
+            <div className="flex items-center gap-3 rounded-xl border border-line/10 bg-court-deep/20 p-3.5">
+              <MapPin className="size-4 shrink-0 text-field" aria-hidden />
+              <div className="min-w-0">
+                <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">Venue</p>
+                <p className="mt-0.5 truncate text-sm font-semibold">{venueName}</p>
+                {venueCity && <p className="truncate text-xs text-line-dim">{venueCity}</p>}
+              </div>
             </div>
           )}
-          {courtErrors.map((m) => (
-            <p key={m} className="mt-2 text-sm text-signal-red">
-              {m}
-            </p>
-          ))}
-          {hostType === "community" && courtIds.length > 0 && (
-            <p className="mt-3 text-sm">
-              Court fee: <strong className="font-semibold font-condensed">{pesos(courtFee)}</strong>, paid to
-              the venue on the day.
-            </p>
-          )}
-        </fieldset>
-      </Section>
+        </Section>
 
-      <Section title="The session">
-        <Field label="Name" error={err("title")}>
-          {(p) => (
-            <Input
-              {...p}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Friday Night Rally"
-            />
-          )}
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Type">
-            {(p) => (
-              <Select {...p} value={type} onChange={(e) => setType(e.target.value as SessionType)}>
-                {(Object.keys(sessionTypeLabels) as SessionType[]).map((t) => (
-                  <option key={t} value={t}>
-                    {sessionTypeLabels[t]}
-                  </option>
+        <Section
+          step="02"
+          icon={CalendarDays}
+          title="When you play"
+          description="Courts are checked against the venue's live schedule as you pick."
+        >
+          <div className="flex flex-col gap-4">
+            <div>
+              <p className="text-sm font-semibold">Date</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {datePresets.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setDate(preset.value)}
+                    className={cn(
+                      "inline-flex h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+                      date === preset.value
+                        ? "border-ball/55 bg-ball/10 text-ball"
+                        : "border-line/15 text-line-dim hover:border-line/30 hover:text-line",
+                    )}
+                  >
+                    {preset.label}
+                  </button>
                 ))}
-              </Select>
-            )}
-          </Field>
-          <Field label="Skill level">
-            {(p) => (
-              <Select {...p} value={level} onChange={(e) => setLevel(e.target.value as SkillLevel)}>
-                {(Object.keys(skillLabels) as SkillLevel[]).map((l) => (
-                  <option key={l} value={l}>
-                    {skillLabels[l]}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        </div>
-        <Field label="Description (optional)">
-          {(p) => (
-            <Textarea
-              {...p}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Paddle stack rotation. Beginners welcome."
-            />
-          )}
-        </Field>
-      </Section>
+              </div>
+              <Field label="Or pick a date" error={err("starts_at")} className="mt-3">
+                {(p) => (
+                  <Input
+                    {...p}
+                    type="date"
+                    min={today}
+                    value={date}
+                    onChange={(e) => e.target.value && setDate(e.target.value)}
+                    className="max-w-56"
+                  />
+                )}
+              </Field>
+              <p className="mt-2 text-xs text-line-dim">{dayFull(date)}</p>
+            </div>
 
-      <Section title="Players and fees">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Most players" hint={`About 4 to 6 per court.`} error={err("capacity")}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Starts">
+                {(p) => (
+                  <Select {...p} value={fromValue} onChange={(e) => setFrom(e.target.value)}>
+                    {startSlots.map((t) => (
+                      <option key={t.minutes} value={t.value}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              <Field label="Ends" error={err("ends_at")}>
+                {(p) => (
+                  <Select {...p} value={toValue} onChange={(e) => setTo(e.target.value)}>
+                    {endSlots.map((t) => (
+                      <option key={t.minutes} value={t.value}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            </div>
+
+            <p className="text-xs text-line-dim">
+              {!venue
+                ? "Follow the venue's opening hours."
+                : windowLabel
+                  ? `Venue hours ${windowLabel}. Pick a start and end inside them.`
+                  : venueHours.data
+                    ? "The courts are closed that day. Pick another date."
+                    : "Follow the venue's opening hours."}
+            </p>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/10 bg-court-deep/20 px-3.5 py-3">
+              <span className="inline-flex items-center gap-2 text-sm font-semibold">
+                <Clock3 className="size-4 text-field" aria-hidden />
+                {clockLabel(fromValue)} — {clockLabel(toValue)}
+              </span>
+              <span
+                className={cn(
+                  "rounded-full border px-2.5 py-1 text-[0.62rem] font-semibold",
+                  timeError
+                    ? "border-signal-red/30 bg-signal-red/8 text-signal-red"
+                    : "border-line/12 bg-court-surface/40 text-line-dim",
+                )}
+              >
+                {timeError ? "Check the times" : durationText(durationMinutes)}
+              </span>
+            </div>
+            {timeError && (
+              <p role="alert" className="flex items-start gap-2 text-sm text-signal-red">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {timeError}
+              </p>
+            )}
+
+            <fieldset className="min-w-0">
+              <legend className="text-sm font-semibold">Courts</legend>
+              <div className="mt-1 flex items-center justify-between gap-3">
+                <p className="text-xs text-line-dim">
+                  Pick every court you want held. You can choose more than one.
+                </p>
+                {courtIds.length > 0 && (
+                  <span className="shrink-0 text-xs font-semibold text-field">
+                    {courtIds.length} selected
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-3">
+                {!venue ? (
+                  <div className="flex items-center gap-2 rounded-xl border border-dashed border-line/15 bg-court-deep/15 px-3.5 py-3 text-sm text-line-dim">
+                    <MapPin className="size-4 shrink-0" aria-hidden />
+                    Choose a venue to see its courts.
+                  </div>
+                ) : options.isPending ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="h-16 animate-pulse rounded-xl bg-court-raised/45" />
+                    <div className="h-16 animate-pulse rounded-xl bg-court-raised/45" />
+                  </div>
+                ) : options.error ? (
+                  <p className="rounded-xl border border-signal-red/25 bg-signal-red/6 p-3 text-sm text-signal-red">
+                    {options.error.message}
+                  </p>
+                ) : options.data?.length ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {options.data.map((c) => {
+                      const on = courtIds.includes(c.id);
+                      return (
+                        <label
+                          key={c.id}
+                          className={cn(
+                            "flex items-center gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
+                            !c.available &&
+                              !on &&
+                              "cursor-not-allowed border-line/8 bg-court-deep/15 opacity-60",
+                            c.available && !on && "cursor-pointer border-line/12 hover:border-line/28",
+                            on &&
+                              "cursor-pointer border-ball/55 bg-ball/8 shadow-[0_10px_28px_-24px_rgb(252_191_14/0.8)]",
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={on}
+                            disabled={!c.available && !on}
+                            onChange={() =>
+                              setCourtIds((ids) => (on ? ids.filter((x) => x !== c.id) : [...ids, c.id]))
+                            }
+                          />
+                          <span
+                            aria-hidden
+                            className={cn(
+                              "grid size-7 shrink-0 place-items-center rounded-full border transition-colors",
+                              on ? "border-ball bg-ball text-ball-ink" : "border-line/20 text-transparent",
+                            )}
+                          >
+                            <Check className="size-4" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold">{c.name}</span>
+                            <span
+                              className={cn(
+                                "block truncate text-xs capitalize",
+                                c.available ? "text-line-dim" : "text-signal-amber",
+                              )}
+                            >
+                              {c.available ? c.indoor_outdoor : c.reason}
+                            </span>
+                          </span>
+                          {c.available && clubHost && (
+                            <span className="shrink-0 text-xs font-semibold font-condensed text-line-dim">
+                              {pesos(c.price)}
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="rounded-xl border border-dashed border-line/15 bg-court-deep/15 p-3 text-sm text-line-dim">
+                    No courts are available at this venue yet.
+                  </p>
+                )}
+              </div>
+
+              {courtErrors.map((m) => (
+                <p key={m} role="alert" className="mt-2 text-sm text-signal-red">
+                  {m}
+                </p>
+              ))}
+
+              {clubHost && selectedCourts.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl border border-field/20 bg-field/6 px-3.5 py-3">
+                  <span className="text-xs text-line-dim">
+                    Court fee for {selectedCourts.length} {selectedCourts.length === 1 ? "court" : "courts"}
+                  </span>
+                  <strong className="text-sm font-semibold font-condensed text-field">
+                    {pesos(courtFee)}
+                  </strong>
+                  <span className="w-full text-[0.68rem] text-line-dim">Paid to {venueName} on the day.</span>
+                </div>
+              )}
+            </fieldset>
+          </div>
+        </Section>
+
+        <Section
+          step="03"
+          icon={Sparkles}
+          title="The session"
+          description="Give players a clear name and set the level they can expect."
+        >
+          <Field label="Session name" error={err("title")}>
             {(p) => (
               <Input
                 {...p}
-                type="number"
-                min={4}
-                max={64}
-                value={capacity}
-                onChange={(e) => setCapacity(e.target.value)}
-                className="font-condensed"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Friday Night Rally"
               />
             )}
           </Field>
-          <Field label="Fee" hint="0 for free." error={err("fee")}>
-            {(p) => <Money {...p} value={fee} onChange={setFee} />}
-          </Field>
-          {clubHost && (
-            <Field label="Member fee" hint="What club members pay." error={err("member_fee")}>
-              {(p) => <Money {...p} value={memberFee} onChange={setMemberFee} />}
-            </Field>
-          )}
-        </div>
-        <Field label="Registration closes" error={err("registration_deadline")}>
-          {(p) => (
-            <Select
-              {...p}
-              value={deadline}
-              onChange={(e) => setDeadline(Number(e.target.value))}
-              className="sm:w-60"
-            >
-              {deadlines.map((d) => (
-                <option key={d.hours} value={d.hours}>
-                  {d.label}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        {clubHost && (
-          <label className="flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              checked={membersOnly}
-              onChange={(e) => setMembersOnly(e.target.checked)}
-              className="mt-1 size-4 accent-[var(--color-ball)]"
-            />
-            <span>
-              <span className="block font-semibold">Members only</span>
-              <span className="block text-sm text-line-dim">
-                Only active members of the club can register.
-              </span>
-            </span>
-          </label>
-        )}
-      </Section>
 
-      {error && !(error instanceof ApiError && error.status === 422) && (
-        <p role="alert" className="border-l-2 border-signal-red pl-3 text-sm">
-          {error.message}
-        </p>
-      )}
-      <div>
-        <Button type="submit" variant="primary" size="lg" loading={pending} disabled={!online || !host}>
-          {submitLabel}
-        </Button>
+          <fieldset>
+            <legend className="text-sm font-semibold">Type</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {(Object.keys(sessionTypeLabels) as SessionType[]).map((t) => (
+                <label
+                  key={t}
+                  className={cn(
+                    "flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-2.5 py-2 text-center text-xs font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
+                    type === t
+                      ? "border-ball/55 bg-ball/8 text-ball"
+                      : "border-line/12 bg-court-deep/20 text-line-dim hover:border-line/28 hover:text-line",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={`${formId}-session-type`}
+                    className="sr-only"
+                    checked={type === t}
+                    onChange={() => setType(t)}
+                  />
+                  {sessionTypeLabels[t]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-sm font-semibold">Skill level</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {(Object.keys(skillLabels) as SkillLevel[]).map((l) => (
+                <label
+                  key={l}
+                  className={cn(
+                    "inline-flex h-9 cursor-pointer items-center rounded-full border px-3 text-xs font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
+                    level === l
+                      ? "border-ball/55 bg-ball/8 text-ball"
+                      : "border-line/12 bg-court-deep/20 text-line-dim hover:border-line/28 hover:text-line",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={`${formId}-skill-level`}
+                    className="sr-only"
+                    checked={level === l}
+                    onChange={() => setLevel(l)}
+                  />
+                  {skillLabels[l]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <Field
+            label="Description (optional)"
+            hint="Tell players how the rotation works, what to bring, or who it's for."
+          >
+            {(p) => (
+              <Textarea
+                {...p}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Paddle stack rotation. Beginners welcome."
+                className="min-h-24"
+              />
+            )}
+          </Field>
+        </Section>
+
+        <Section
+          step="04"
+          icon={Wallet}
+          title="Players and fees"
+          description="Set the size of the session, what players pay, and when registration closes."
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Most players" hint="About 4 to 6 per court." error={err("capacity")}>
+              {(p) => (
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="size-11 shrink-0 px-0"
+                    aria-label="Fewer players"
+                    onClick={() => stepCapacity(-2)}
+                  >
+                    <Minus className="size-4" aria-hidden />
+                  </Button>
+                  <Input
+                    {...p}
+                    type="number"
+                    min={4}
+                    max={64}
+                    value={capacity}
+                    onChange={(e) => setCapacity(e.target.value)}
+                    className="w-full text-center text-lg font-condensed"
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="size-11 shrink-0 px-0"
+                    aria-label="More players"
+                    onClick={() => stepCapacity(2)}
+                  >
+                    <Plus className="size-4" aria-hidden />
+                  </Button>
+                </div>
+              )}
+            </Field>
+
+            <Field label="Registration closes" error={err("registration_deadline")}>
+              {(p) => (
+                <Select {...p} value={deadline} onChange={(e) => setDeadline(Number(e.target.value))}>
+                  {deadlines.map((d) => (
+                    <option key={d.hours} value={d.hours}>
+                      {d.label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </div>
+
+          <div className={cn("grid gap-4", clubHost && "sm:grid-cols-2")}>
+            <Field
+              label={clubHost ? "Guest fee" : "Entry fee"}
+              hint={clubHost ? "What non-members pay." : "What each player pays. Set 0 for free."}
+              error={err("fee")}
+            >
+              {(p) => <Money {...p} value={fee} onChange={setFee} />}
+            </Field>
+            {clubHost && (
+              <Field label="Member fee" hint="What club members pay." error={err("member_fee")}>
+                {(p) => <Money {...p} value={memberFee} onChange={setMemberFee} />}
+              </Field>
+            )}
+          </div>
+
+          {clubHost && (
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line/10 bg-court-deep/20 p-3.5">
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">Members only</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-line-dim">
+                  Only active members of the club can register.
+                </span>
+              </span>
+              <span className="relative inline-flex shrink-0">
+                <input
+                  type="checkbox"
+                  className="peer sr-only"
+                  checked={membersOnly}
+                  onChange={(e) => setMembersOnly(e.target.checked)}
+                />
+                <span
+                  aria-hidden
+                  className="h-6 w-11 rounded-full border border-line/20 bg-court-raised transition-colors peer-checked:border-ball/60 peer-checked:bg-ball/80 peer-focus-visible:outline-2 peer-focus-visible:outline-ball"
+                />
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute top-1 left-1 size-4 rounded-full bg-line transition-transform peer-checked:translate-x-5 peer-checked:bg-ball-ink"
+                />
+              </span>
+            </label>
+          )}
+        </Section>
       </div>
+
+      <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-6">
+        <section className="app-panel overflow-hidden" aria-labelledby="session-preview-h">
+          <header className="flex items-center justify-between gap-3 border-b border-line/10 px-4 py-3.5">
+            <h2 id="session-preview-h" className="app-eyebrow">
+              Session preview
+            </h2>
+            <span className="rounded-full border border-line/12 bg-court-surface/40 px-2.5 py-1 text-[0.6rem] font-semibold text-line-dim">
+              {existing ? "Editing" : "Draft"}
+            </span>
+          </header>
+          <div className="p-4">
+            <h3 className="text-lg leading-snug font-bold tracking-[-0.02em]">
+              {title.trim() || "Your session"}
+            </h3>
+            <p className="mt-1 text-sm text-line-dim">
+              {dayFull(date)} · {clockLabel(fromValue)} — {clockLabel(toValue)}
+            </p>
+
+            <dl className="mt-4 flex flex-col gap-2.5 text-xs">
+              <PreviewRow icon={MapPin} label="Venue" value={venueName} />
+              <PreviewRow
+                icon={Users}
+                label="Players"
+                value={`${Number.isFinite(capacityNumber) && capacityNumber > 0 ? capacityNumber : "—"} max`}
+              />
+              <PreviewRow
+                icon={Wallet}
+                label={clubHost ? "Guest fee" : "Entry fee"}
+                value={Number(fee) > 0 ? `${pesos(fee)} / player` : "Free"}
+              />
+              {clubHost && (
+                <PreviewRow
+                  icon={Wallet}
+                  label="Member fee"
+                  value={Number(memberFee) > 0 ? `${pesos(memberFee)} / player` : "Free"}
+                />
+              )}
+              <PreviewRow
+                icon={CalendarDays}
+                label="Courts"
+                value={
+                  courtIds.length > 0
+                    ? `${courtIds.length} ${courtIds.length === 1 ? "court" : "courts"}`
+                    : "None yet"
+                }
+              />
+              {clubHost && courtIds.length > 0 && (
+                <PreviewRow icon={Clock3} label="Court fee" value={pesos(courtFee)} />
+              )}
+            </dl>
+
+            <div className="mt-4 rounded-xl border border-line/10 bg-court-deep/20 p-3 text-[0.7rem] leading-relaxed text-line-dim">
+              {hostType === "community"
+                ? "Some venues approve community sessions before they go public. You'll see the status on the session page."
+                : "Courts are held as soon as you save, so they can't be booked by anyone else."}
+            </div>
+          </div>
+        </section>
+
+        <section className="app-panel p-4" aria-label="Save session">
+          {generalError && (
+            <p
+              role="alert"
+              className="mb-3 flex items-start gap-2 rounded-xl border border-signal-red/25 bg-signal-red/6 p-3 text-sm text-signal-red"
+            >
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {generalError}
+            </p>
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            className="w-full"
+            loading={pending}
+            disabled={!!missing}
+          >
+            {submitLabel}
+          </Button>
+          <p className="mt-2 text-center text-[0.68rem] leading-relaxed text-line-dim">
+            {missing ?? "You can edit these details after saving."}
+          </p>
+        </section>
+      </aside>
     </form>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  step,
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  step: string;
+  icon: typeof MapPin;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="flex flex-col gap-4 border-t-2 border-line pt-5">
-      <h2 className="text-xl font-expanded font-bold">{title}</h2>
-      {children}
+    <section className="app-panel">
+      <header className="flex items-start gap-3 border-b border-line/10 px-4 py-4 sm:px-5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/8 text-ball">
+          <Icon className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[0.58rem] font-bold tracking-[0.16em] text-line-dim uppercase">Step {step}</p>
+          <h2 className="mt-0.5 text-lg font-bold tracking-[-0.02em]">{title}</h2>
+          <p className="mt-0.5 max-w-prose text-xs leading-relaxed text-line-dim">{description}</p>
+        </div>
+      </header>
+      <div className="flex flex-col gap-4 p-4 sm:p-5">{children}</div>
     </section>
   );
 }
 
-function Money({ value, onChange, ...rest }: { value: string; onChange: (v: string) => void; id: string }) {
+function PreviewRow({ icon: Icon, label, value }: { icon: typeof MapPin; label: string; value: string }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <dt className="inline-flex shrink-0 items-center gap-1.5 text-line-dim">
+        <Icon className="size-3.5" aria-hidden />
+        {label}
+      </dt>
+      <dd className="min-w-0 truncate text-right font-semibold text-line">{value}</dd>
+    </div>
+  );
+}
+
+function Money({
+  value,
+  onChange,
+  ...rest
+}: { value: string; onChange: (v: string) => void } & FieldControlProps) {
   return (
     <div className="relative">
       <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-line-dim">₱</span>

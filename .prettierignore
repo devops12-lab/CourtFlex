@@ -1,5 +1,6 @@
 dist
 node_modules
+backend
 pnpm-lock.yaml
 apps/portal/public/mockServiceWorker.js
 *.md

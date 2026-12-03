@@ -14,10 +14,12 @@ import type {
   LedgerKind,
   MembershipPlan,
   MembershipReceiptInput,
+  MemberStatus,
   MemberSummary,
   MyClub,
   OpenPlaySession,
   OrganizerType,
+  PaymentReview,
   PlanInput,
   QueueState,
   RevenueReport,
@@ -32,6 +34,7 @@ import {
   clubProfileSchema,
   ledgerEntrySchema,
   memberSummarySchema,
+  paymentReviewSchema,
   planSchema,
   queueSchema,
   revenueSchema,
@@ -44,6 +47,8 @@ const sessions = z.array(sessionSchema);
 
 /** Everything about clubs and open play lives under one key, so a change refreshes all views of it. */
 const OP = ["op"] as const;
+/** Receipts waiting for a decision, shared by the organizer dashboard's card. */
+const PAYMENT_REVIEWS = ["payments", "reviews"] as const;
 const org = (type: OrganizerType, id: UUID) => `/organizers/${type}/${id}`;
 
 function useRefreshAll() {
@@ -51,6 +56,7 @@ function useRefreshAll() {
   return () =>
     Promise.all([
       qc.invalidateQueries({ queryKey: OP }),
+      qc.invalidateQueries({ queryKey: PAYMENT_REVIEWS }),
       // Venue calendars and money views change too.
       qc.invalidateQueries({ queryKey: ["clubs"] }),
       qc.invalidateQueries({ queryKey: ["courts"] }),
@@ -98,6 +104,15 @@ export function useCreateCommunity() {
 export function useUpdateCommunity(id: UUID) {
   return useOpMutation((input: CommunityInput) =>
     api<ClubProfile>(`/communities/${id}`, { method: "PATCH", body: input, schema: clubProfileSchema }),
+  );
+}
+
+/** Deletes the club along with its members and the events it hosted. */
+export function useDeleteCommunity(id: UUID) {
+  return useOpMutation(() =>
+    api<{ deleted: true; sessions: number; tournaments: number }>(`/communities/${id}`, {
+      method: "DELETE",
+    }),
   );
 }
 
@@ -242,6 +257,19 @@ export function useSession(id: UUID | undefined) {
   });
 }
 
+/** GCash and Maya receipts on this organizer's sessions and tournaments, newest first. */
+export function usePaymentReviews() {
+  return useQuery({
+    queryKey: PAYMENT_REVIEWS,
+    queryFn: () =>
+      api<PaymentReview[]>("/organizer/payment-reviews", {
+        schema: z.array(paymentReviewSchema),
+      }),
+    // A player can send a receipt while the dashboard is still open.
+    refetchInterval: 30_000,
+  });
+}
+
 export function useCreateSession() {
   return useOpMutation((input: SessionInput) =>
     api<OpenPlaySession>("/open-play", { method: "POST", body: input, schema: sessionSchema }),
@@ -254,6 +282,10 @@ export function useUpdateSession(id: UUID) {
   );
 }
 
+export function useDeleteSession(id: UUID) {
+  return useOpMutation(() => api<{ deleted: true }>(`/open-play/${id}`, { method: "DELETE" }));
+}
+
 export function useSessionAction(id: UUID) {
   return useOpMutation(
     ({
@@ -262,6 +294,10 @@ export function useSessionAction(id: UUID) {
     }: {
       action: "join" | "leave" | "waitlist" | "cancel" | "approve" | "reject";
       reason?: string;
+      /** Paid sessions: the channel, reference and screenshot the player submits. */
+      payment_method?: string;
+      reference?: string;
+      receipt?: string;
     }) =>
       api<SessionDetail>(`/open-play/${id}/${action}`, { method: "POST", body, schema: sessionDetailSchema }),
   );
@@ -275,6 +311,16 @@ export function useParticipantAction(sessionId: UUID) {
       method: "POST",
       schema: sessionDetailSchema,
     }),
+  );
+}
+
+export function useSessionPaymentDecision(sessionId: UUID) {
+  return useOpMutation(
+    ({ participantId, decision }: { participantId: UUID; decision: "confirm" | "reject" }) =>
+      api<SessionDetail>(`/open-play/${sessionId}/participants/${participantId}/payment/${decision}`, {
+        method: "POST",
+        schema: sessionDetailSchema,
+      }),
   );
 }
 
@@ -392,6 +438,30 @@ export function useCourtOptions(
   });
 }
 
+export interface VenueHours {
+  date: string;
+  /** ISO instant the courts open; null when they are closed that day. */
+  opens_at: string | null;
+  /** ISO instant they close, which is the next morning for a 06:00-03:00 day. */
+  closes_at: string | null;
+}
+
+const venueHours = z.object({
+  date: z.string(),
+  opens_at: z.string().nullable(),
+  closes_at: z.string().nullable(),
+}) as z.ZodType<VenueHours>;
+
+/** The venue's opening window for one day, for the session time pickers. */
+export function useVenueHours(venueId: UUID | undefined, date: string) {
+  return useQuery({
+    queryKey: [...OP, "venue-hours", venueId, date],
+    queryFn: () => api<VenueHours>(`/venues/${venueId}/hours`, { query: { date }, schema: venueHours }),
+    enabled: !!venueId && !!date,
+    staleTime: 5 * 60_000,
+  });
+}
+
 // ── Money ─────────────────────────────────────────────────
 
 export function useLedger(
@@ -439,15 +509,28 @@ export function usePlayerDirectory(search: string) {
   });
 }
 
+/**
+ * Memberships that use up one of a player's club slots: current, waiting and suspended
+ * ones. How many slots there are comes from PlatformSettings.max_player_clubs.
+ */
+export const usesClubSlot = (status: MemberStatus): boolean =>
+  status === "active" || status === "pending" || status === "suspended";
+
 /** Clubs the signed-in player belongs to, with their membership and whether they can host. */
-export function useMyClubs() {
+export function useMyClubs(enabled = true) {
   return useQuery({
     queryKey: [...OP, "my-clubs"],
     queryFn: () =>
       api<MyClub[]>("/player/clubs", {
         schema: z.array(
-          z.object({ club: clubListingSchema, membership: memberSummarySchema, can_host: z.boolean() }),
+          z.object({
+            club: clubListingSchema,
+            membership: memberSummarySchema,
+            can_manage: z.boolean(),
+            can_host: z.boolean(),
+          }),
         ) as z.ZodType<MyClub[]>,
       }),
+    enabled,
   });
 }

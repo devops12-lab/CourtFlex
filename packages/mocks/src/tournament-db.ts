@@ -21,7 +21,7 @@ export interface MockTournament {
   slug: string;
   name: string;
   description: string;
-  host: { type: "venue" | "community"; id: string };
+  host: { type: "venue" | "community" | "personal"; id: string };
   venue_id: string;
   court_ids: string[];
   match_type: MatchType;
@@ -49,6 +49,11 @@ export interface MockEntry {
   status: "registered" | "withdrawn";
   registered_by: string;
   registered_at: string;
+  /** Kept until the organizer confirms the online entry fee. */
+  payment_method?: string | null;
+  payment_reference?: string | null;
+  receipt_url?: string | null;
+  payment_status?: "none" | "pending" | "paid" | "cash" | "rejected";
 }
 
 export interface MockTMatch {

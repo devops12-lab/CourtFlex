@@ -1,0 +1,152 @@
+// Database backup & restore for the Super Admin portal (GitHub Nov 11 work).
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+import { api } from "./client";
+
+const backupStatus = z.enum(["pending", "processing", "completed", "failed", "deleted"]);
+const backupType = z.enum(["manual", "daily", "weekly", "monthly", "uploaded"]);
+
+export const databaseBackupSchema = z.object({
+  id: z.number(),
+  uuid: z.string(),
+  filename: z.string(),
+  original_filename: z.string().nullable(),
+  database_driver: z.string(),
+  database_name: z.string(),
+  backup_type: backupType,
+  backup_type_label: z.string(),
+  file_size: z.number(),
+  status: backupStatus,
+  status_label: z.string(),
+  started_at: z.string().nullable(),
+  completed_at: z.string().nullable(),
+  duration_seconds: z.number().nullable(),
+  error_message: z.string().nullable(),
+  can_download: z.boolean(),
+  can_restore: z.boolean(),
+  creator: z.object({ id: z.number(), name: z.string(), email: z.string() }).nullable().optional(),
+  created_at: z.string().nullable(),
+});
+
+export const backupScheduleSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  frequency: z.string(),
+  frequency_label: z.string(),
+  is_enabled: z.boolean(),
+  execution_time: z.string(),
+  day_of_week: z.number().nullable(),
+  day_of_month: z.number().nullable(),
+  timezone: z.string(),
+  retention_count: z.number(),
+  last_run_at: z.string().nullable(),
+  next_run_at: z.string().nullable(),
+});
+
+export type DatabaseBackup = z.infer<typeof databaseBackupSchema>;
+export type BackupSchedule = z.infer<typeof backupScheduleSchema>;
+
+export const backupKeys = {
+  all: ["admin", "database-backups"] as const,
+  list: ["admin", "database-backups", "list"] as const,
+  schedules: ["admin", "database-backups", "schedules"] as const,
+};
+
+const backupListSchema = z.array(databaseBackupSchema);
+
+/** Backup history, newest first. */
+export function useDatabaseBackups() {
+  return useQuery({
+    queryKey: backupKeys.list,
+    queryFn: () =>
+      api<DatabaseBackup[]>("/admin/database-backups", {
+        query: { per_page: "50" },
+        schema: backupListSchema,
+      }),
+    // A queued backup flips to completed in the background, so poll while any
+    // record is still pending or processing.
+    refetchInterval: (query) => {
+      const rows = query.state.data;
+      if (!rows) return false;
+      return rows.some((row) => row.status === "pending" || row.status === "processing") ? 4000 : false;
+    },
+  });
+}
+
+export function useBackupSchedules() {
+  return useQuery({
+    queryKey: backupKeys.schedules,
+    queryFn: () =>
+      api<BackupSchedule[]>("/admin/backup-schedules", { schema: z.array(backupScheduleSchema) }),
+  });
+}
+
+export function useCreateDatabaseBackup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (notes: string) =>
+      api<DatabaseBackup>("/admin/database-backups", {
+        method: "POST",
+        body: { notes: notes || undefined },
+        schema: databaseBackupSchema,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: backupKeys.all }),
+  });
+}
+
+export function useDeleteDatabaseBackup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<void>(`/admin/database-backups/${id}`, { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: backupKeys.all }),
+  });
+}
+
+/**
+ * Restoring replaces the live database, so the API insists on the word
+ * RESTORE plus an explicit acknowledgement.
+ */
+export function useRestoreDatabaseBackup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, confirmation }: { id: number; confirmation: string }) =>
+      api<unknown>(`/admin/database-backups/${id}/restore`, {
+        method: "POST",
+        body: { confirmation, acknowledge: true },
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: backupKeys.all }),
+  });
+}
+
+export function useRunBackupSchedule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<unknown>(`/admin/backup-schedules/${id}/run`, { method: "POST" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: backupKeys.all }),
+  });
+}
+
+/**
+ * Downloads a completed dump. The endpoint streams a file, so it can't go
+ * through `api()`, which expects JSON.
+ */
+export async function downloadDatabaseBackup(backup: DatabaseBackup): Promise<void> {
+  const base = new URL("/api/v1", window.location.origin);
+  const response = await fetch(
+    new URL(base.pathname + `/admin/database-backups/${backup.id}/download`, base.origin),
+    {
+      credentials: "include",
+      headers: { Accept: "application/octet-stream" },
+    },
+  );
+
+  if (!response.ok) throw new Error("The backup could not be downloaded. Try again in a moment.");
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = backup.filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}

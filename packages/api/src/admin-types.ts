@@ -1,7 +1,16 @@
 // Super Admin portal (Phase 6). The Super Admin owns and runs the whole system: reviews
 // new venues and community clubs, suspend accounts, and manage plans. Every
 // change is recorded in the audit log with who did it and why.
-import type { ISODateTime, Money, PersonRef, SubscriptionInvoice, SubscriptionStatus, UUID } from "./types";
+import type {
+  ISODateTime,
+  Money,
+  OrganizerCommunityType,
+  OrganizerStatus,
+  PersonRef,
+  SubscriptionInvoice,
+  SubscriptionStatus,
+  UUID,
+} from "./types";
 import type { MatchSummary } from "./match-types";
 
 /** What an admin looks after: a venue (court business) or a community club (player group). */
@@ -13,17 +22,60 @@ export type OrgStatus = "pending_review" | "active" | "suspended" | "rejected";
 export interface AuditEntry {
   id: UUID;
   at: ISODateTime;
-  actor: PersonRef;
+  /** `role` is the role the actor was using, e.g. "Owner" or "Super Admin". */
+  actor: PersonRef & { role?: string | null };
   /** Machine name, e.g. "venue.approved". */
   action: string;
   /** Plain-language summary, e.g. "Approved Daungan Pickleball". */
   summary: string;
   target: {
-    type: OrgKind | "user" | "plan" | "subscription" | "announcement" | "settings" | "match";
+    type:
+      | OrgKind
+      | "user"
+      | "plan"
+      | "subscription"
+      | "organizer"
+      | "announcement"
+      | "advertisement"
+      | "settings"
+      | "match"
+      | "access";
     id: string;
     name: string;
   };
   reason: string | null;
+}
+
+/** One organizer asking for an account. It cannot sign in until approved. */
+export interface OrganizerApplication {
+  id: UUID;
+  /** Short, human reference, e.g. "ORG-000012". */
+  reference: string;
+  status: OrganizerStatus;
+  community_name: string;
+  community_type: OrganizerCommunityType;
+  city: string;
+  province: string;
+  about: string;
+  experience: string | null;
+  social_link: string | null;
+  submitted_at: ISODateTime;
+  reviewed_at: ISODateTime | null;
+  review_note: string | null;
+  reviewed_by: string | null;
+  applicant: {
+    id: UUID | null;
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    avatar_url: string | null;
+    account_status: string | null;
+  };
+}
+
+export interface OrganizerQueue {
+  applications: OrganizerApplication[];
+  counts: { pending: number; approved: number; rejected: number };
 }
 
 /** One sign-up waiting for a decision. Oldest first. */
@@ -42,6 +94,15 @@ export interface AdminDashboard {
     venues_active: number;
     venues_pending: number;
     venues_suspended: number;
+    venues_rejected: number;
+    /** Venue subscriptions that are paid and active. */
+    venues_paying: number;
+    /** Venue subscriptions still inside their free trial. */
+    venues_trialing: number;
+    /** Payment late (past due or in the grace-period window). */
+    venues_past_due: number;
+    /** Venue subscriptions that have ended. */
+    venues_expired: number;
     clubs_active: number;
     clubs_pending: number;
     players: number;
@@ -164,6 +225,8 @@ export interface AdminSubscriptionRow {
   owner: (PersonRef & { email: string }) | null;
   plan: { code: string; name: string; price: Money };
   status: SubscriptionStatus;
+  /** The term the venue is currently on. */
+  billing_interval: "month" | "year";
   trial_starts_at: ISODateTime | null;
   trial_ends_at: ISODateTime | null;
   trial_days_left: number | null;
@@ -179,7 +242,34 @@ export interface AdminInvoiceRow extends SubscriptionInvoice {
   subscription_id: UUID;
 }
 
-export type InvoicePaymentMethod = "gcash" | "maya" | "bank_transfer" | "cash";
+export type InvoicePaymentMethod = "gcash" | "maya" | "bank_transfer" | "cash" | "qrph" | "other";
+
+/** Ways owners can pay a subscription invoice. The admin manages these rows. */
+export interface PlatformPaymentChannel {
+  id: string;
+  name: string;
+  type: InvoicePaymentMethod;
+  type_label: string;
+  account_name: string | null;
+  account_number: string | null;
+  instructions: string | null;
+  qr_image_url: string | null;
+  /** Off means owners don't see it and the admin can't record it. */
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface PlatformPaymentChannelInput {
+  name: string;
+  type: InvoicePaymentMethod;
+  account_name?: string | null;
+  account_number?: string | null;
+  instructions?: string | null;
+  is_active?: boolean;
+  sort_order?: number;
+  /** A new QR screenshot to store; the current one stays otherwise. */
+  qr_image?: File | null;
+}
 
 export interface AdminRevenue {
   /** Monthly recurring revenue: the monthly price of every paid, active subscription. */
@@ -227,14 +317,90 @@ export interface Announcement extends Omit<Required<AnnouncementInput>, "starts_
   status: "scheduled" | "live" | "ended";
 }
 
+// ── Advertisements (paid banners on the player home carousel) ──
+
+/** Paused and ended ads stay in the desk, but only `live` reaches the player app. */
+export type AdvertisementStatus = "live" | "scheduled" | "paused" | "ended";
+
+export interface AdvertisementInput {
+  title: string;
+  /** The supporting line under the headline, up to 160 characters. */
+  tagline?: string | null;
+  /** Who is advertising, shown as the sponsor line. */
+  advertiser?: string | null;
+  /** A new photo to upload; leave out to keep the current one. */
+  image?: File | null;
+  /** A hosted photo instead of an upload (https://…). */
+  image_url?: string | null;
+  /** Where a tap goes: https://… or a page on CourtFlex like /venues/my-club. */
+  link_url?: string | null;
+  cta_label?: string;
+  is_active?: boolean;
+  /** Lower shows first. 0 to 99. */
+  sort_order?: number;
+  starts_at?: ISODateTime | null;
+  /** Empty means until paused. */
+  ends_at?: ISODateTime | null;
+}
+
+/** What the player home carousel reads. */
+export interface AdvertisementBanner {
+  id: UUID;
+  title: string;
+  tagline: string | null;
+  advertiser: string | null;
+  image_url: string | null;
+  link_url: string | null;
+  cta_label: string;
+}
+
+/** What the Super Admin desk reads: the banner plus its scheduling and order. */
+export interface Advertisement extends AdvertisementBanner {
+  is_active: boolean;
+  sort_order: number;
+  starts_at: ISODateTime;
+  ends_at: ISODateTime | null;
+  created_at: ISODateTime;
+  status: AdvertisementStatus;
+}
+
 /** Platform-wide settings. Public: the apps use them in their wording. */
 export interface PlatformSettings {
   /** Length of a new venue's free trial. Trials already running keep their dates. */
   trial_days: number;
+  /** Courts a new venue may set up at sign-up: the Starter plan its trial runs on. */
+  trial_max_courts: number;
+  /** Minutes a GCash/Maya booking holds its court while the receipt is sent. */
+  booking_hold_minutes: number;
+  /** How many clubs one player can join at the same time. */
+  max_player_clubs: number;
   /** When false, the owner sign-up page says CourtFlex isn't taking new venues. */
   venue_signups_open: boolean;
   support_email: string;
   support_phone: string;
+  /** Optional Facebook Page link shown with the support contact. Blank hides it. */
+  support_facebook_url: string;
+}
+
+export type EmailEncryption = "tls" | "ssl" | "none";
+
+/** SMTP delivery settings the Super Admin controls. The password is never returned. */
+export interface EmailSettings {
+  enabled: boolean;
+  host: string;
+  port: number;
+  username: string;
+  password_set: boolean;
+  encryption: EmailEncryption;
+  from_address: string;
+  from_name: string;
+  /** New player accounts must confirm their email before using the app. */
+  verification_required: boolean;
+}
+
+export interface EmailSettingsInput extends Omit<EmailSettings, "password_set"> {
+  /** Omit to keep the saved password; send an empty string to remove it. */
+  password?: string;
 }
 
 // ── Competition (Phase 5, M5) ─────────────────────────────

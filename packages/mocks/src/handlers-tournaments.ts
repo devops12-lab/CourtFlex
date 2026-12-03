@@ -6,6 +6,7 @@ import type {
   TournamentHostOption,
   TournamentInput,
   TournamentMatchView,
+  TournamentPlacement,
   TournamentSummary,
 } from "@courtflex/api";
 import { finalScore, standings } from "@courtflex/api";
@@ -67,11 +68,14 @@ function summary(t: MockTournament): TournamentSummary {
     capacity: t.capacity,
     entry_fee: t.entry_fee,
     champion: ref(t.champion_entry_id),
+    can_manage: canManageTournament(t, sessionUser()?.id),
   };
 }
 
 function registerBlock(t: MockTournament, uid: string | undefined): string | null {
   if (t.status !== "registration") return "Registration is closed.";
+  if (canManageTournament(t, uid))
+    return "You're organizing this tournament, so players register for it from their own account.";
   if (new Date(t.registration_closes_at).getTime() < Date.now()) return "Registration has closed.";
   if (activeEntries(t.id).length >= t.capacity) return "The draw is full.";
   if (!uid) return "Sign in to register.";
@@ -124,10 +128,14 @@ function detail(t: MockTournament, uid: string | undefined): TournamentDetail {
       entry: ref(r.id)!,
     })),
   }));
+  const podium = podiumFor(t, views, tables);
   const myEntry = uid ? activeEntries(t.id).find((e) => e.players.includes(uid)) : undefined;
   const block = registerBlock(t, uid);
+  const manage = canManageTournament(t, uid);
   return {
     ...summary(t),
+    // Mock tournaments keep the venue's payment list out of the payload.
+    payment_channels: [],
     description: t.description,
     game: t.game,
     courts: t.court_ids.map((cid) => ({ id: cid, name: courts.find((c) => c.id === cid)?.name ?? "Court" })),
@@ -143,16 +151,66 @@ function detail(t: MockTournament, uid: string | undefined): TournamentDetail {
           Math.round(
             e.players.reduce((a, p) => a + (profileRating(p, t.match_type) ?? 1200), 0) / e.players.length,
           ),
+        status: e.status,
+        payment_method: e.payment_method ?? null,
+        payment_reference: manage ? (e.payment_reference ?? null) : null,
+        receipt_url: manage ? (e.receipt_url ?? null) : null,
+        payment_status: e.payment_status ?? ("none" as const),
       }))
       .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99) || b.rating - a.rating),
     matches: views,
     standings: tables,
+    podium,
     my_entry_id: myEntry?.id ?? null,
     can_manage: canManageTournament(t, uid),
     can_register: block === null,
     register_note: block === "You're registered." ? null : block,
     cancel_reason: t.cancel_reason,
   };
+}
+
+function podiumFor(
+  t: MockTournament,
+  views: TournamentMatchView[],
+  tables: Array<{ pool: string | null; rows: Array<{ entry: EntryRef }> }>,
+): TournamentPlacement[] {
+  if (t.status !== "completed" || !t.champion_entry_id) return [];
+  const champion = ref(t.champion_entry_id);
+  if (!champion) return [];
+
+  const placements: TournamentPlacement[] = [{ position: 1, label: "Champion", entry: champion }];
+  const add = (position: 2 | 3 | 4, entry: EntryRef | null | undefined) => {
+    if (entry) {
+      placements.push({
+        position,
+        label: position === 2 ? "1st runner-up" : position === 3 ? "2nd runner-up" : "3rd runner-up",
+        entry,
+      });
+    }
+  };
+
+  if (t.format === "round_robin") {
+    tables[0]?.rows.slice(1, 4).forEach((row, index) => add((index + 2) as 2 | 3 | 4, row.entry));
+    return placements;
+  }
+
+  const knockout = views.filter((m) => m.stage === "knockout");
+  const finalRound = Math.max(0, ...knockout.map((m) => m.round));
+  const final = knockout.find((m) => m.round === finalRound);
+  add(
+    2,
+    final?.entries.find((e) => e && e.id !== champion.id),
+  );
+
+  const semiLosers = knockout
+    .filter((m) => m.round === finalRound - 1 && m.winner_entry_id)
+    .map((m) => m.entries.find((e) => e && e.id !== m.winner_entry_id))
+    .filter((e): e is EntryRef => !!e)
+    .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99) || a.name.localeCompare(b.name))
+    .slice(0, 2);
+  semiLosers.forEach((entry, index) => add((index + 3) as 3 | 4, entry));
+
+  return placements;
 }
 
 const profileRating = (p: string, type: "singles" | "doubles") => profileOf(p, type).rating;
@@ -189,10 +247,14 @@ function hostOptions(uid: string): TournamentHostOption[] {
 export const tournamentHandlers = [
   http.get(`${API}/tournaments`, async ({ request }) => {
     await latency();
-    const status = new URL(request.url).searchParams.get("status");
+    const params = new URL(request.url).searchParams;
+    const status = params.get("status");
+    const hosted = params.get("hosted") === "1";
+    const uid = sessionUser()?.id;
     const rank = { in_progress: 0, registration: 1, completed: 2, cancelled: 3 };
     return ok(
       tournaments
+        .filter((t) => (hosted ? canManageTournament(t, uid) : true))
         .filter((t) => (status ? t.status === status : t.status !== "cancelled"))
         .sort((a, b) => rank[a.status] - rank[b.status] || a.starts_at.localeCompare(b.starts_at))
         .map(summary),
@@ -313,7 +375,12 @@ export const tournamentHandlers = [
     if (!t) return fail(404, "This tournament doesn't exist.");
     const block = registerBlock(t, auth.user.id);
     if (block) return fail(409, block);
-    const { partner_id } = (await request.json()) as { partner_id?: string };
+    const { partner_id, payment_method, reference, receipt } = (await request.json().catch(() => ({}))) as {
+      partner_id?: string;
+      payment_method?: string;
+      reference?: string;
+      receipt?: string;
+    };
     const players = [auth.user.id];
     if (t.match_type === "doubles") {
       const partner = users.find((u) => u.id === partner_id && u.has_player_profile);
@@ -321,6 +388,15 @@ export const tournamentHandlers = [
       if (activeEntries(t.id).some((e) => e.players.includes(partner.id)))
         return invalid({ partner_id: [`${partner.name} is already in this tournament.`] });
       players.push(partner.id);
+    }
+    const fee = Number(t.entry_fee);
+    const method = payment_method?.trim() ?? "";
+    const online = fee > 0 && method !== "" && method !== "cash";
+    if (online) {
+      if ((reference?.trim().length ?? 0) < 4)
+        return invalid({ reference: ["Enter the reference number from your receipt."] });
+      if (!/^data:image\/(png|jpeg|webp);base64,/.test(receipt ?? ""))
+        return invalid({ receipt: ["Upload a screenshot of your receipt (PNG, JPG or WebP)."] });
     }
     entries.push({
       id: `te-${entries.length + 1}-${Date.now() % 100000}`,
@@ -331,8 +407,35 @@ export const tournamentHandlers = [
       status: "registered",
       registered_by: auth.user.id,
       registered_at: new Date().toISOString(),
+      payment_method: fee > 0 && method !== "" ? method : null,
+      payment_reference: online ? (reference?.trim() ?? null) : null,
+      receipt_url: online ? (receipt ?? null) : null,
+      payment_status: fee <= 0 ? "none" : online ? "pending" : "cash",
     });
     return ok(detail(t, auth.user.id), 201);
+  }),
+
+  http.post(`${API}/tournaments/:id/entries/:pid/payment/:decision`, async ({ params }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const t = find(params.id);
+    if (!t) return fail(404, "This tournament doesn't exist.");
+    if (!canManageTournament(t, auth.user.id))
+      return fail(403, "Only the tournament's organizers can confirm payments.");
+    const decision = String(params.decision);
+    if (decision !== "confirm" && decision !== "reject") return fail(404, "Choose confirm or reject.");
+    const e = entries.find((x) => x.id === params.pid && x.tournament_id === t.id);
+    if (!e) return fail(404, "Entry not found.");
+    if (e.payment_status !== "pending") return fail(409, "No channel payment is waiting for a decision.");
+    if (decision === "confirm") {
+      e.payment_status = "paid";
+    } else {
+      e.payment_status = "rejected";
+      e.status = "withdrawn";
+      e.receipt_url = null;
+    }
+    return ok(detail(t, auth.user.id));
   }),
 
   http.post(`${API}/tournaments/:id/withdraw`, async ({ params }) => {
@@ -347,6 +450,69 @@ export const tournamentHandlers = [
       return fail(409, "The draw is made. Ask the organizer if you can't play.");
     e.status = "withdrawn";
     return ok(detail(t, auth.user.id));
+  }),
+
+  http.patch(`${API}/tournaments/:id`, async ({ params, request }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const t = find(params.id);
+    if (!t) return fail(404, "This tournament doesn't exist.");
+    if (!canManageTournament(t, auth.user.id))
+      return fail(403, "Only the tournament's organizers can edit it.");
+    if (t.status !== "registration")
+      return fail(409, "This tournament has started, so its details can no longer change.");
+    const b = (await request.json()) as Partial<TournamentInput>;
+    const name = (b.name ?? t.name).trim();
+    const description = (b.description ?? t.description).trim();
+    const capacity = Number(b.capacity ?? t.capacity);
+    const fee = Number(b.entry_fee ?? t.entry_fee);
+    const starts = (b.starts_at ?? t.starts_at).trim();
+    const closes = (b.registration_closes_at ?? t.registration_closes_at).trim();
+    const errors: Record<string, string[]> = {};
+    if (name.length < 3 || name.length > 80) errors.name = ["Use 3 to 80 characters."];
+    if (!Number.isInteger(capacity) || capacity < 4 || capacity > 32)
+      errors.capacity = ["Choose 4 to 32 entries."];
+    else if (capacity < activeEntries(t.id).length)
+      errors.capacity = [`There are already ${activeEntries(t.id).length} entries.`];
+    if (!Number.isFinite(fee) || fee < 0 || fee > 5000) errors.entry_fee = ["Enter ₱0 to ₱5,000."];
+    const start = new Date(starts);
+    const close = new Date(closes);
+    if (Number.isNaN(start.getTime())) errors.starts_at = ["Choose a valid start time."];
+    if (Number.isNaN(close.getTime()))
+      errors.registration_closes_at = ["Choose a valid registration deadline."];
+    else if (!errors.starts_at && close > start)
+      errors.registration_closes_at = ["Close registration before the tournament starts."];
+    if (Object.keys(errors).length) return invalid(errors);
+    Object.assign(t, {
+      name,
+      description,
+      starts_at: start.toISOString(),
+      registration_closes_at: close.toISOString(),
+      capacity,
+      entry_fee: fee.toFixed(2),
+    });
+    return ok(detail(t, auth.user.id));
+  }),
+
+  http.delete(`${API}/tournaments/:id`, async ({ params }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const t = find(params.id);
+    if (!t) return fail(404, "This tournament doesn't exist.");
+    if (!canManageTournament(t, auth.user.id))
+      return fail(403, "Only the tournament's organizers can delete it.");
+    if (t.status !== "registration")
+      return fail(409, "Only a tournament that has not started can be deleted. Cancel it instead.");
+    for (let i = entries.length - 1; i >= 0; i--) {
+      if (entries[i]!.tournament_id === t.id) entries.splice(i, 1);
+    }
+    for (let i = tmatches.length - 1; i >= 0; i--) {
+      if (tmatches[i]!.tournament_id === t.id) tmatches.splice(i, 1);
+    }
+    tournaments.splice(tournaments.indexOf(t), 1);
+    return ok(null);
   }),
 
   http.post(`${API}/tournaments/:id/start`, async ({ params }) => {

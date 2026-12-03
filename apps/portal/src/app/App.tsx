@@ -3,7 +3,6 @@ import { RouterProvider } from "react-router";
 import { ToastProvider } from "@courtflex/ui";
 import { ApiError } from "@courtflex/api";
 import { router } from "./router";
-import { MockControls } from "@courtflex/features";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,7 +18,6 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <RouterProvider router={router} />
-        <MockControls />
       </ToastProvider>
     </QueryClientProvider>
   );

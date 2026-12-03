@@ -1,6 +1,6 @@
 // Player accounts, profiles and court discovery data (Phase 1).
 
-import type { Club, Court, PlayerProfile, Weekday } from "@courtflex/api";
+import type { AvatarStyle, Club, Court, PlayerProfile, Weekday } from "@courtflex/api";
 import { TZ, clubs, courtHours, courts, memberships, priceRules, users } from "./db";
 import { cityByName, geoById, geoChain, geoChildren } from "./geo";
 import { skillOf, skills } from "./open-play-db";
@@ -26,6 +26,7 @@ export interface MockProfile {
   play_formats: PlayerProfile["play_formats"];
   preferred_times: PlayerProfile["preferred_times"];
   visibility: PlayerProfile["visibility"];
+  avatar_style: AvatarStyle | null;
   barangay_id: string | null;
   location_verified: boolean;
 }
@@ -45,6 +46,7 @@ for (const u of users) {
     play_formats: ["doubles"],
     preferred_times: ["evening"],
     visibility: "public",
+    avatar_style: null,
     barangay_id: pick?.id ?? null,
     location_verified: !!pick,
   };
@@ -62,6 +64,8 @@ export function profileView(userId: string): PlayerProfile {
   return {
     user_id: userId,
     display_name: p.display_name,
+    avatar_url: users.find((u) => u.id === userId)?.avatar ?? null,
+    avatar_style: p.avatar_style,
     skill_level: skillOf(userId),
     bio: p.bio,
     play_formats: p.play_formats,

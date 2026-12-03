@@ -1,7 +1,19 @@
 // Player accounts, profiles, locations and court discovery (Phase 1).
 
 import type { SkillLevel } from "./open-play-types";
-import type { Currency, ISODateTime, Money, OperatingHours, PaymentStatus, PriceRule, UUID } from "./types";
+import type {
+  AvatarStyle,
+  CourtImage,
+  Currency,
+  ISODateTime,
+  Money,
+  OperatingHours,
+  OrganizerCommunityType,
+  OrganizerStatus,
+  PaymentStatus,
+  PriceRule,
+  UUID,
+} from "./types";
 
 export interface GeoOption {
   id: string;
@@ -24,6 +36,8 @@ export type PlayTime = "morning" | "afternoon" | "evening";
 export interface PlayerProfile {
   user_id: UUID;
   display_name: string;
+  avatar_url: string | null;
+  avatar_style: AvatarStyle | null;
   skill_level: SkillLevel;
   bio: string;
   play_formats: PlayFormat[];
@@ -37,6 +51,7 @@ export interface PlayerProfile {
 
 export interface ProfileInput {
   display_name: string;
+  avatar_style?: AvatarStyle | null;
   skill_level: SkillLevel;
   bio: string;
   play_formats: PlayFormat[];
@@ -51,6 +66,29 @@ export interface RegisterInput {
   password: string;
   password_confirmation: string;
   accept_terms: boolean;
+}
+
+/** The chat keeps the account pending until its email code is confirmed. */
+export interface RegisterStartInput {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export interface RegisterStartResult {
+  registration_token: string;
+  email: string;
+  verification_required: boolean;
+  expires_at: string;
+  resend_after_seconds: number;
+}
+
+export interface CompletedRegistration {
+  created: true;
+  name: string;
+  email: string;
 }
 
 // ── Discovery ─────────────────────────────────────────────
@@ -118,6 +156,8 @@ export interface CourtPublic extends CourtSummary {
   court_code: string;
   currency: Currency;
   status: "active" | "inactive" | "maintenance";
+  /** The venue's photo gallery for this court, cover first. */
+  images: CourtImage[];
   venue: {
     id: UUID;
     slug: string;
@@ -180,7 +220,7 @@ export interface OwnerSignupVenue {
   barangay_id: string;
   /** Street, building or landmark; the barangay, city and province come from barangay_id. */
   address: string;
-  /** 1 to 10, the trial plan's limit. */
+  /** 1 to the trial plan's court limit (the Starter plan), at most 10. */
   court_count: number;
   contact_phone: string;
   contact_email: string;
@@ -214,4 +254,39 @@ export interface OwnerSignupResult {
   club_name: string;
   /** New venues wait for CourtFlex approval before players can find them. */
   status: "pending_review";
+}
+
+/** Applying to organize: the account is created but locked until approved. */
+export interface OrganizerSignupInput {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  password_confirmation: string;
+  /** Optional: the club's details are set up after approval. */
+  community_name?: string;
+  community_type?: OrganizerCommunityType;
+  city?: string;
+  province?: string;
+  about?: string;
+  experience?: string;
+  social_link?: string;
+  accept_terms: boolean;
+}
+
+export interface OrganizerSignupResult {
+  application_id: UUID;
+  status: "pending_review";
+  name: string;
+  email: string;
+  community_name: string;
+  submitted_at: ISODateTime | null;
+}
+
+export interface OrganizerApplicationStatus {
+  status: OrganizerStatus | null;
+  community_name?: string;
+  submitted_at?: ISODateTime;
+  reviewed_at?: ISODateTime;
+  review_note?: string | null;
 }

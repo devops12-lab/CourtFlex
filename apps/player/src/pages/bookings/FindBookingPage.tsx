@@ -100,7 +100,8 @@ function LookupForm({
           </span>
           <h1 className="mt-5 text-[1.85rem] leading-tight font-expanded">View Bookings</h1>
           <p className="mt-2 text-line-dim">
-            Booked without an account? Enter your booking code and the email you used.
+            Enter the booking code from your confirmation and the email you booked with. Bookings made without
+            an account and bookings made with one both open here.
           </p>
         </div>
         <hr className="my-7 border-line-faint" />
@@ -124,7 +125,7 @@ function LookupForm({
               <AuthInput
                 {...p}
                 autoCapitalize="characters"
-                placeholder="CF-4127"
+                placeholder="BK-XXXXXXXX"
                 className="font-condensed uppercase"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}

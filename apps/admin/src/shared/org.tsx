@@ -5,6 +5,21 @@ import { ApiError, useOrgDecision, usePlatformSettings } from "@courtflex/api";
 import { Button, cn, Field, Sheet, Textarea, useToast } from "@courtflex/ui";
 import { ago } from "./time";
 
+/** "Cebu City, Cebu", or a plain fallback when no location was set. */
+export function place(city: string, province: string) {
+  return [city, province].filter(Boolean).join(", ") || "Location not set";
+}
+
+/** Two letters for a name's monogram, e.g. "Daungan Pickleball" → "DP". */
+export function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 export const statusLabels: Record<OrgStatus, string> = {
   pending_review: "Waiting for review",
   active: "Active",
@@ -122,11 +137,8 @@ export function DecisionPanel({
   };
 
   return (
-    <section
-      aria-labelledby="decision-h"
-      className="rounded-2xl border border-line-faint bg-court-surface p-5"
-    >
-      <h2 id="decision-h" className="text-lg font-expanded">
+    <section aria-labelledby="decision-h" className="app-card p-5">
+      <h2 id="decision-h" className="text-lg font-bold tracking-[-0.02em]">
         Decision
       </h2>
       {decision ? (
@@ -192,20 +204,24 @@ export function DecisionPanel({
 export function History({ entries }: { entries: AuditEntry[] }) {
   return (
     <section aria-labelledby="history-h">
-      <h2 id="history-h" className="text-lg font-expanded">
+      <h2 id="history-h" className="text-lg font-bold tracking-[-0.02em]">
         History
       </h2>
       {entries.length === 0 ? (
         <p className="mt-2 text-sm text-line-dim">No Super Admin actions yet.</p>
       ) : (
-        <ol className="mt-2 divide-y divide-line-faint border-y border-line-faint">
+        <ol className="app-card mt-3 divide-y divide-line/10 overflow-hidden">
           {entries.map((a) => (
-            <li key={a.id} className="py-3 text-sm">
+            <li key={a.id} className="px-4 py-3.5 text-sm">
               <p className="font-semibold">{a.summary}</p>
-              <p className="text-line-dim">
-                {a.actor.name}, {ago(a.at)}
+              <p className="mt-0.5 text-xs text-line-dim">
+                {a.actor.name} · {ago(a.at)}
               </p>
-              {a.reason && <p className="mt-0.5">Reason: {a.reason}</p>}
+              {a.reason && (
+                <p className="mt-2 rounded-lg border-l-2 border-signal-amber/60 bg-signal-amber/6 px-2.5 py-1.5 text-xs leading-relaxed text-line">
+                  Reason: {a.reason}
+                </p>
+              )}
             </li>
           ))}
         </ol>

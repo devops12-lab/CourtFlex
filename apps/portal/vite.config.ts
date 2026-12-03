@@ -2,15 +2,32 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-// The owner portal lives under /owner on the same address as the player app.
-// In development, open it through the player server (http://localhost:5174/owner/),
-// which passes /owner through to this one.
-export default defineConfig({
-  base: "/owner/",
-  plugins: [react(), tailwindcss()],
-  server: { host: "127.0.0.1", port: 5173, strictPort: true },
-  test: {
-    environment: "jsdom",
-    setupFiles: ["./src/test/setup.ts"],
-  },
-});
+/**
+ * The portal is one app mounted twice on the player's address: `/owner` for owners and
+ * managers, `/staff` for front desk, court attendant and scorer accounts. Development runs
+ * it once per base, and the player server (http://localhost:5174/owner/) passes each base
+ * through to the matching server.
+ */
+export const portalConfig = ({ base, port }: { base: string; port: number }) =>
+  defineConfig({
+    base,
+    plugins: [react(), tailwindcss()],
+    server: {
+      host: "127.0.0.1",
+      port,
+      strictPort: true,
+      allowedHosts: ["boardease.online", "localhost", "127.0.0.1"],
+      // Laravel API (backend/), proxied so the browser sees one origin.
+      proxy: {
+        "/api": { target: "http://127.0.0.1:8000" },
+        "/sanctum": { target: "http://127.0.0.1:8000" },
+        "/storage": { target: "http://127.0.0.1:8000" },
+      },
+    },
+    test: {
+      environment: "jsdom",
+      setupFiles: ["./src/test/setup.ts"],
+    },
+  });
+
+export default portalConfig({ base: "/owner/", port: 5173 });

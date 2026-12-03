@@ -3,7 +3,15 @@
 import { setupServer } from "msw/node";
 import { handlers } from "@courtflex/mocks";
 import { ApiError, api, configureApi, shiftDate, todayIn } from "@courtflex/api";
-import type { Booking, BookingQuote, PlayerBooking, SlotTakenDetails, VenueBookingDay } from "@courtflex/api";
+import type {
+  Booking,
+  BookingDetail,
+  BookingQuote,
+  CalendarDay,
+  PlayerBooking,
+  SlotTakenDetails,
+  VenueBookingDay,
+} from "@courtflex/api";
 
 const server = setupServer(...handlers);
 vi.setConfig({ testTimeout: 30_000 });
@@ -76,14 +84,14 @@ describe("booking and paying", () => {
     expect((await cellAt(6)).state).toBe("booked");
   });
 
-  test("GCash: the court is held as pending for 30 minutes with the venue's account", async () => {
+  test("GCash: the court is held as pending for the 2-minute payment window", async () => {
     await login(JAMIE);
     const b = await book(7, "gcash");
     expect(b.status).toBe("pending");
     expect(b.pay_to?.account_number).toBe("09175550101");
     const mins = (new Date(b.hold_expires_at!).getTime() - Date.now()) / 60_000;
-    expect(mins).toBeGreaterThan(29);
-    expect(mins).toBeLessThanOrEqual(30);
+    expect(mins).toBeGreaterThan(1);
+    expect(mins).toBeLessThanOrEqual(2);
     expect((await cellAt(7)).state).toBe("booked");
   });
 
@@ -96,14 +104,22 @@ describe("booking and paying", () => {
     expect((err.details as SlotTakenDetails).alternatives.length).toBeGreaterThan(0);
   });
 
-  test("no receipt in time: the hold expires and the court is free again", async () => {
+  test("no receipt in time: the hold is cancelled for the owner and the court is free again", async () => {
     await login(JAMIE);
     const b = await book(9, "maya");
     await ageHolds(31);
     const after = await api<PlayerBooking>(`/bookings/${b.id}`);
-    expect(after.status).toBe("expired");
+    expect(after.status).toBe("cancelled");
     expect((await cellAt(9)).state).toBe("available");
     await expectApiError(sendReceipt(b.id, "MAYA123456"), 409);
+
+    await login(OWNER);
+    const ownerDay = await api<CalendarDay>(`/clubs/${MAUBAN}/calendar`, { query: { date: DAY } });
+    expect(ownerDay.blocks.some((block) => block.booking?.id === b.id)).toBe(false);
+    const ownerView = await api<BookingDetail>(`/clubs/${MAUBAN}/bookings/${b.id}`);
+    expect(ownerView.status).toBe("cancelled");
+    expect(ownerView.status_history.at(-1)?.new_status).toBe("cancelled");
+
     await login(SAM);
     expect((await book(9, "pay_at_court")).status).toBe("confirmed");
   });
@@ -175,6 +191,35 @@ describe("booking and paying", () => {
     const b = await book(14, "gcash");
     await sendReceipt(b.id, "PLAYER-888888");
     await expectApiError(review(b.id, "receipt/approve"), 404);
+  });
+
+  test("court time starts at one hour and has no upper limit", async () => {
+    await login(JAMIE);
+    const startsAt = at(16);
+    const q = await api<BookingQuote>("/bookings/quote", {
+      query: { court_id: COURT, starts_at: startsAt, duration_minutes: "240" },
+    });
+    expect(q.duration_minutes).toBe(240);
+    const b = await api<PlayerBooking>("/bookings", {
+      method: "POST",
+      body: {
+        court_id: COURT,
+        starts_at: startsAt,
+        duration_minutes: 240,
+        expected_total: q.total,
+        payment_method: "pay_at_court",
+      },
+    });
+    expect(b.duration_minutes).toBe(240);
+    expect((new Date(b.ends_at).getTime() - new Date(b.starts_at).getTime()) / 60_000).toBe(240);
+
+    const tooShort = await expectApiError(
+      api("/bookings/quote", {
+        query: { court_id: COURT, starts_at: at(21), duration_minutes: "30" },
+      }),
+      422,
+    );
+    expect(tooShort.field("duration_minutes")).toMatch(/at least 1 hour/);
   });
 
   test("payment choices come from the venue", async () => {

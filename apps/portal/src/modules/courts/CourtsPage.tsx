@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { Plus } from "lucide-react";
+import { LayoutGrid, Plus, Wrench } from "lucide-react";
 import type { Court } from "@courtflex/api";
 import { formatMoney, useCourts, useCreateCourt, useSubscription } from "@courtflex/api";
-import { Button, cn, DataTable, EmptyState, ErrorState, Sheet, useToast } from "@courtflex/ui";
+import { Button, cn, DataTable, EmptyState, ErrorState, PageHeader, Sheet, useToast } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
 import { ReadOnlyNote } from "../../shared/FormFeedback";
+import { PortalEyebrow, PortalPage } from "../../shared/PageChrome";
 import { CourtForm, courtStatusLabels } from "./CourtForm";
 import { ClosuresSection } from "./ClosuresSection";
 
@@ -15,28 +16,39 @@ export function CourtsPage() {
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const canEdit = can("manageCourts") && !club.read_only;
+  const rows = courts.data ?? [];
+  const open = rows.filter((c) => c.status === "active").length;
+  const attention = rows.filter((c) => c.status !== "active").length;
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-expanded font-bold sm:text-3xl">Courts</h1>
-          <p className="mt-1 max-w-prose text-line-dim">
-            Each court has its own hours and rates. Open a court to change them.
-          </p>
-        </div>
-        {canEdit && (
-          <Button variant="primary" onClick={() => setAdding(true)}>
-            <Plus className="size-4" aria-hidden />
-            Add court
-          </Button>
-        )}
-      </div>
+    <PortalPage>
+      <PageHeader
+        eyebrow={<PortalEyebrow icon={LayoutGrid}>Your playing surface</PortalEyebrow>}
+        title="Courts"
+        description="Each court has its own hours and rates. Open a court to change them."
+        actions={
+          canEdit ? (
+            <Button variant="primary" onClick={() => setAdding(true)}>
+              <Plus className="size-4" aria-hidden />
+              Add court
+            </Button>
+          ) : undefined
+        }
+      />
 
       <div className="mt-4">
         <ReadOnlyNote />
-        <CourtUsage />
       </div>
+
+      {courts.data && rows.length > 0 && (
+        <div className="app-card mt-5 grid grid-cols-3 divide-x divide-line/10 overflow-hidden sm:mt-6">
+          <CourtCount label="Courts" value={rows.length} />
+          <CourtCount label="Bookable" value={open} tone="field" />
+          <CourtCount label="Needs attention" value={attention} tone={attention > 0 ? "amber" : undefined} />
+        </div>
+      )}
+
+      <CourtUsage />
 
       <section className="mt-6" aria-label="Courts">
         {courts.error ? (
@@ -91,6 +103,23 @@ export function CourtsPage() {
       <ClosuresSection />
 
       <AddCourtSheet open={adding} onClose={() => setAdding(false)} />
+    </PortalPage>
+  );
+}
+
+function CourtCount({ label, value, tone }: { label: string; value: number; tone?: "field" | "amber" }) {
+  return (
+    <div className="min-w-0 px-3 py-3.5 sm:px-5">
+      <p className="truncate text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">{label}</p>
+      <p
+        className={cn(
+          "mt-1 text-2xl leading-none font-extrabold font-condensed",
+          tone === "field" && "text-field",
+          tone === "amber" && "text-signal-amber",
+        )}
+      >
+        {value}
+      </p>
     </div>
   );
 }
@@ -101,12 +130,51 @@ function CourtUsage() {
   const sub = useSubscription(club.id, can("manageClubSubscription"));
   const e = sub.data?.entitlements.find((x) => x.feature_key === "courts");
   if (!e || e.usage === undefined || !Number.isFinite(Number(e.limit_value))) return null;
-  const full = e.usage >= Number(e.limit_value);
+  const limit = Number(e.limit_value);
+  const full = e.usage >= limit;
+  const pct = limit > 0 ? Math.min((e.usage / limit) * 100, 100) : 0;
+
   return (
-    <p className={cn("text-sm", full ? "text-signal-amber" : "text-line-dim")}>
-      {e.usage} of {e.limit_value} courts on the {sub.data!.plan.name} plan.
-      {full ? " Change plan to add more." : ""}
-    </p>
+    <div
+      className={cn("app-panel mt-4 overflow-hidden p-4 sm:mt-5 sm:p-5", full && "border-signal-amber/35")}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className={cn(
+              "grid size-9 shrink-0 place-items-center rounded-xl border",
+              full
+                ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
+                : "border-field/25 bg-field/10 text-field",
+            )}
+          >
+            {full ? <Wrench className="size-4" aria-hidden /> : <LayoutGrid className="size-4" aria-hidden />}
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold">Plan capacity</p>
+            <p className="text-sm text-line-dim">
+              {e.usage} of {e.limit_value} courts on the {sub.data!.plan.name} plan
+            </p>
+          </div>
+        </div>
+        <span
+          className={cn(
+            "shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold",
+            full
+              ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
+              : "border-line/10 bg-court-raised/40 text-line-dim",
+          )}
+        >
+          {full ? "Change plan to add more" : `${limit - e.usage} available`}
+        </span>
+      </div>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-court-raised">
+        <span
+          className={cn("block h-full rounded-full", full ? "bg-signal-amber" : "bg-field")}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
   );
 }
 

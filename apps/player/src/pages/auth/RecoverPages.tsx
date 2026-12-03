@@ -2,14 +2,13 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, useForgotPassword, useResetPassword } from "@courtflex/api";
 import { Button, Field, Input, useOnline } from "@courtflex/ui";
-import { AuthShell, MockHint } from "./AuthShell";
+import { AuthShell } from "./AuthShell";
 
 export function ForgotPasswordPage() {
   const forgot = useForgotPassword();
   const online = useOnline();
   const [email, setEmail] = useState("");
   const sent = forgot.isSuccess;
-  const mockLink = (forgot.data as { mock_reset_url?: string } | undefined)?.mock_reset_url;
 
   return (
     <AuthShell
@@ -55,14 +54,6 @@ export function ForgotPasswordPage() {
         <Link to="/login" className="font-semibold text-ball underline underline-offset-4">
           Back to sign in
         </Link>
-      )}
-      {mockLink && (
-        <MockHint>
-          no email is sent.{" "}
-          <Link to={mockLink} className="font-semibold text-line underline underline-offset-4">
-            Open the reset link
-          </Link>
-        </MockHint>
       )}
       {!sent && (
         <p className="mt-6 text-sm text-line-dim">

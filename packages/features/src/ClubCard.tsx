@@ -7,27 +7,29 @@ import { ClubCover, ClubLogo } from "./ClubMark";
 /** A club in the directory: cover, logo, what it is, where, and what's on. */
 export function ClubCard({ club, to }: { club: ClubListing; to: string }) {
   return (
-    <Link
-      to={to}
-      className="group flex flex-col overflow-hidden rounded-md border border-line-faint bg-court-surface transition-colors hover:border-line/60"
-    >
+    <Link to={to} className="group app-card app-card-hover flex flex-col overflow-hidden">
       <div className="relative">
-        <ClubCover name={club.name} url={club.cover_url} className="h-24" />
+        <ClubCover name={club.name} url={club.cover_url} className="h-28" />
+        <span className="absolute inset-0 bg-linear-to-t from-court-deep/70 via-transparent to-transparent" />
         <ClubLogo name={club.name} url={club.logo_url} className="absolute -bottom-6 left-4 bg-court-deep" />
         {club.live_session_count > 0 && (
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-sm bg-ball px-2 py-1 text-xs font-semibold text-ball-ink">
+          <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-ball px-2.5 py-1 text-xs font-semibold text-ball-ink shadow-[0_8px_24px_-12px_rgb(252_191_14/0.7)]">
             <span className="size-1.5 animate-pulse rounded-full bg-ball-ink" aria-hidden />
             Playing now
           </span>
         )}
       </div>
-      <div className="flex flex-1 flex-col px-4 pt-8 pb-4">
+      <div className="flex flex-1 flex-col px-4 pt-8 pb-4 sm:px-5 sm:pb-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-lg leading-snug font-bold group-hover:underline">{club.name}</h3>
+          <h3 className="text-lg leading-snug font-bold tracking-[-0.02em] group-hover:text-ball">
+            {club.name}
+          </h3>
           <span
             className={cn(
               "shrink-0 rounded-sm px-2 py-0.5 text-xs font-semibold",
-              club.type === "venue" ? "bg-court-outer text-line" : "border border-line/40 text-line-dim",
+              club.type === "venue"
+                ? "border border-field/25 bg-field/10 text-field"
+                : "border border-line/20 bg-court-raised/60 text-line-dim",
             )}
           >
             {club.type === "venue" ? "Venue" : "Club"}
@@ -46,7 +48,7 @@ export function ClubCard({ club, to }: { club: ClubListing; to: string }) {
             Waiting for CourtFlex review
           </p>
         )}
-        <dl className="mt-auto flex gap-6 border-t court-line pt-3 text-sm">
+        <dl className="mt-auto flex gap-6 border-t court-line pt-4 text-sm">
           <div>
             <dt className="text-line-dim">Members</dt>
             <dd className="font-semibold font-condensed">{club.member_count}</dd>

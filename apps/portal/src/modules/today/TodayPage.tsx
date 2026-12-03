@@ -1,8 +1,19 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Plus } from "lucide-react";
-import type { CalendarBlock, DailySummary } from "@courtflex/api";
 import {
-  formatDateLong,
+  ArrowRight,
+  CalendarDays,
+  Clock3,
+  LayoutGrid,
+  Plus,
+  Receipt,
+  Sun,
+  Trophy,
+  Wallet,
+} from "lucide-react";
+import type { CalendarBlock, CalendarDay, DailySummary } from "@courtflex/api";
+import {
+  formatDateShort,
   formatMoney,
   formatTime,
   paymentMethodLabels,
@@ -10,12 +21,19 @@ import {
   useCalendar,
   useDailySummary,
 } from "@courtflex/api";
-import { Button, EmptyState, ErrorState, PaymentStatusBadge, Skeleton, useOnline } from "@courtflex/ui";
+import { Button, cn, EmptyState, ErrorState, PaymentStatusBadge, Skeleton, useOnline } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
+import {
+  PortalEyebrow,
+  PortalPage,
+  PortalSection,
+  portalQuietLink,
+  portalSectionLink,
+} from "../../shared/PageChrome";
 import { CourtTimeline } from "../bookings/CourtTimeline";
 import { useBookingSheets } from "../bookings/BookingSheets";
 import { useNow } from "../bookings/use-now";
-import { formatDateShort, useOrganizerSessions, useReceiptsToCheck } from "@courtflex/api";
+import { useOrganizerSessions, useReceiptsToCheck } from "@courtflex/api";
 import { CapacityPips } from "@courtflex/features";
 
 export function TodayPage() {
@@ -26,54 +44,78 @@ export function TodayPage() {
   const summary = useDailySummary(club.id, today);
   const { openBooking, openWalkIn, sheets } = useBookingSheets();
   const online = useOnline();
+  const now = useNow();
   const canWalkIn = can("createWalkInBooking") && !club.read_only && club.settings.allow_walk_ins && online;
+  const presence = calendar.data ? courtPresence(calendar.data, now) : null;
 
   return (
-    <div className="mx-auto max-w-7xl">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-expanded font-bold sm:text-3xl">{formatDateLong(today, tz)}</h1>
-          <p className="mt-1 text-line-dim">
-            {summary.data ? <DaySentence summary={summary.data} /> : "Loading today's courts"}
-          </p>
-        </div>
-        {canWalkIn && (
-          <Button variant="primary" onClick={() => openWalkIn({ date: today })}>
-            <Plus className="size-4" aria-hidden />
-            New walk-in
-          </Button>
-        )}
-      </div>
+    <PortalPage>
+      <TodayHero
+        today={today}
+        now={now}
+        day={calendar.data}
+        summary={summary.data}
+        presence={presence}
+        timeZone={tz}
+        canWalkIn={canWalkIn}
+        onWalkIn={() => openWalkIn({ date: today })}
+      />
 
       <ReceiptsToCheck onOpen={openBooking} />
 
-      <section aria-labelledby="board-h" className="mt-8">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 id="board-h" className="text-lg font-semibold">
-            Court board
-          </h2>
-          <Link
-            to="bookings"
-            className="tap text-sm font-semibold text-line-dim underline underline-offset-4 hover:text-line"
-          >
-            Open full calendar
+      {presence && presence.length > 0 && (
+        <PortalSection
+          className="mt-4 sm:mt-6"
+          title="Courts right now"
+          description="Who's on court this minute, and where a walk-in fits."
+          icon={LayoutGrid}
+          bodyClassName="p-3 sm:p-4"
+        >
+          <CourtsNow
+            presence={presence}
+            timeZone={tz}
+            canWalkIn={canWalkIn}
+            onBook={(courtId) => openWalkIn({ date: today, courtId })}
+          />
+        </PortalSection>
+      )}
+
+      {summary.data && <Glance summary={summary.data} />}
+
+      <PortalSection
+        className="mt-4 sm:mt-6"
+        title="Court board"
+        description="Every lane, every hour, with the current time marked."
+        icon={Clock3}
+        action={
+          <Link to="bookings" className={portalSectionLink}>
+            Full calendar
+            <ArrowRight className="size-3.5" aria-hidden />
           </Link>
-        </div>
+        }
+        bodyClassName="p-2 sm:p-3"
+      >
         {calendar.isPending && <Skeleton className="h-60" />}
         {calendar.error && <ErrorState message={calendar.error.message} onRetry={() => calendar.refetch()} />}
         {calendar.data && (
           <CourtTimeline day={calendar.data} timeZone={tz} onOpenBooking={(id) => openBooking(id)} />
         )}
-      </section>
+      </PortalSection>
 
       <OpenPlayToday />
 
-      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section aria-labelledby="next-h">
-          <h2 id="next-h" className="mb-3 text-lg font-semibold">
-            Up next
-          </h2>
-          {calendar.isPending && <Skeleton className="h-48" />}
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:mt-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-5">
+        <PortalSection
+          title="Up next"
+          description="The next games on your courts."
+          icon={CalendarDays}
+          bodyClassName="p-0"
+        >
+          {calendar.isPending && (
+            <div className="p-4">
+              <Skeleton className="h-48" />
+            </div>
+          )}
           {calendar.data && (
             <UpNext
               blocks={calendar.data.blocks}
@@ -83,29 +125,330 @@ export function TodayPage() {
               onWalkIn={canWalkIn ? () => openWalkIn({ date: today }) : undefined}
             />
           )}
-        </section>
+        </PortalSection>
 
-        <section aria-labelledby="money-h">
-          <h2 id="money-h" className="mb-3 text-lg font-semibold">
-            Collected today
-          </h2>
+        <PortalSection
+          title="Collected today"
+          description="What the desk has taken so far."
+          icon={Wallet}
+          bodyClassName="p-4 sm:p-5"
+        >
           {summary.isPending && <Skeleton className="h-48" />}
           {summary.error && <ErrorState message={summary.error.message} onRetry={() => summary.refetch()} />}
           {summary.data && <Ledger summary={summary.data} />}
-        </section>
+        </PortalSection>
       </div>
       {sheets}
+    </PortalPage>
+  );
+}
+
+/** One court's state this minute: free, or busy until the current game ends. */
+interface CourtPresence {
+  id: string;
+  name: string;
+  kind: string;
+  busyUntil: string | null;
+  closure: string | null;
+}
+
+function courtPresence(day: CalendarDay, now: Date): CourtPresence[] {
+  const occupies = (b: CalendarBlock) =>
+    (b.status === "confirmed" || b.status === "active") &&
+    new Date(b.starts_at) <= now &&
+    new Date(b.ends_at) > now;
+
+  return day.courts.map((court) => {
+    const block = day.blocks.find((b) => b.court_id === court.id && occupies(b));
+    const closure = day.closures.find(
+      (c) => c.court_id === court.id && new Date(c.starts_at) <= now && new Date(c.ends_at) > now,
+    );
+    return {
+      id: court.id,
+      name: court.name,
+      kind: court.indoor_outdoor,
+      busyUntil: block ? block.ends_at : null,
+      closure: closure ? closure.reason : null,
+    };
+  });
+}
+
+function TodayHero({
+  today,
+  now,
+  day,
+  summary,
+  presence,
+  timeZone,
+  canWalkIn,
+  onWalkIn,
+}: {
+  today: string;
+  now: Date;
+  day: CalendarDay | undefined;
+  summary: DailySummary | undefined;
+  presence: CourtPresence[] | null;
+  timeZone: string;
+  canWalkIn: boolean;
+  onWalkIn: () => void;
+}) {
+  const anchor = new Date(`${today}T12:00:00Z`);
+  const weekday = new Intl.DateTimeFormat("en-PH", { weekday: "long", timeZone }).format(anchor);
+  const dateLine = new Intl.DateTimeFormat("en-PH", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone,
+  }).format(anchor);
+  const clock = formatTime(now.toISOString(), timeZone);
+  const isOpen = day ? now >= new Date(day.opens_at) && now <= new Date(day.closes_at) : false;
+  const free = presence?.filter((c) => !c.busyUntil && !c.closure).length ?? 0;
+
+  return (
+    <section aria-labelledby="today-hero" className="app-hero px-5 pt-5 pb-5 sm:px-7 sm:pt-6 sm:pb-6">
+      <div className="relative z-10">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {" "}
+          <p className="app-eyebrow">
+            <PortalEyebrow icon={Sun}>Front desk</PortalEyebrow>
+          </p>
+          {day && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.66rem] font-bold tracking-[0.12em] uppercase",
+                isOpen
+                  ? "border-field/35 bg-field/10 text-field"
+                  : "border-line/20 bg-court-raised/40 text-line-dim",
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn("size-1.5 rounded-full", isOpen ? "animate-pulse bg-field" : "bg-line-dim")}
+              />
+              {isOpen ? "Open now" : "Closed"}
+            </span>
+          )}
+        </div>
+
+        <h1 id="today-hero" className="app-page-title mt-3">
+          {weekday}
+        </h1>
+        <p className="app-page-lede">
+          {dateLine} <span aria-hidden>{" · "}</span> {clock}
+          {day && (
+            <>
+              <span aria-hidden className="px-1 text-line-dim/50">
+                ·
+              </span>
+              {isOpen
+                ? `Court time until ${formatTime(day.closes_at, timeZone)}`
+                : `Opens ${formatTime(day.opens_at, timeZone)}`}
+            </>
+          )}
+        </p>
+
+        {presence && (
+          <dl className="mt-5 grid grid-cols-3 gap-2 border-t border-line/12 pt-4">
+            <HeroMetric label="Free now" value={`${free}/${presence.length}`} detail="Courts" />
+            <HeroMetric
+              label="Bookings"
+              value={summary ? String(summary.bookings_count) : "–"}
+              detail="Today"
+            />
+            <HeroMetric
+              label="Court hours"
+              value={
+                summary
+                  ? `${Math.round(summary.booked_hours * 10) / 10}/${summary.open_hours}`
+                  : day
+                    ? "Open"
+                    : "–"
+              }
+              detail="Taken today"
+            />
+          </dl>
+        )}
+
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
+          {canWalkIn && (
+            <Button variant="primary" size="lg" onClick={onWalkIn} className="max-sm:w-full">
+              <Plus className="size-4" aria-hidden />
+              New walk-in
+            </Button>
+          )}
+          <Link to="bookings" className={cn(portalQuietLink, "max-sm:w-full sm:h-12")}>
+            Open calendar
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HeroMetric({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return (
+    <div className="min-w-0 px-2.5 first:pl-0 last:pr-0 sm:px-3">
+      {/* One line even on 320px phones, so the three figures stay level. */}
+      <dt className="text-[0.6rem] font-bold tracking-[0.08em] whitespace-nowrap text-line-dim uppercase">
+        {label}
+      </dt>
+      <dd className="mt-1.5 text-xl leading-none font-extrabold font-condensed tabular-nums sm:text-2xl">
+        {value}
+      </dd>
+      <dd className="mt-1 truncate text-[0.7rem] text-line-dim">{detail}</dd>
     </div>
   );
 }
 
-function DaySentence({ summary }: { summary: DailySummary }) {
-  const booked = Math.round(summary.booked_hours * 10) / 10;
+function CourtsNow({
+  presence,
+  timeZone,
+  canWalkIn,
+  onBook,
+}: {
+  presence: CourtPresence[];
+  timeZone: string;
+  canWalkIn: boolean;
+  onBook: (courtId: string) => void;
+}) {
   return (
-    <>
-      {summary.bookings_count} {summary.bookings_count === 1 ? "booking" : "bookings"}, {booked} of{" "}
-      {summary.open_hours} court hours taken
-    </>
+    <ul className="-mx-1 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 lg:grid-cols-4">
+      {presence.map((court) => {
+        const free = !court.busyUntil && !court.closure;
+        return (
+          <li key={court.id} className="w-[13.5rem] shrink-0 snap-start sm:w-auto">
+            <div
+              className={cn(
+                "flex h-full flex-col gap-3 rounded-xl border p-3.5",
+                free
+                  ? "border-field/25 bg-[linear-gradient(150deg,rgb(0_210_154/0.1),transparent_60%)]"
+                  : "border-line/10 bg-court-deep/30",
+              )}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{court.name}</p>
+                  <p className="text-xs text-line-dim capitalize">{court.kind}</p>
+                </div>
+                <span
+                  aria-hidden
+                  className={cn(
+                    "mt-1 size-2 shrink-0 rounded-full",
+                    free ? "bg-field shadow-[0_0_0_4px_rgb(0_210_154/0.15)]" : "bg-line-dim/40",
+                  )}
+                />
+              </div>
+              <div className="mt-auto">
+                <p className={cn("text-sm font-semibold", free ? "text-field" : "text-line")}>
+                  {free ? "Free now" : court.closure ? `Closed: ${court.closure}` : "In play"}
+                </p>
+                <p className="mt-0.5 text-xs text-line-dim">
+                  {free
+                    ? "Open for a walk-in"
+                    : court.busyUntil
+                      ? `Until ${formatTime(court.busyUntil, timeZone)}`
+                      : "Not bookable"}
+                </p>
+              </div>
+              {free && canWalkIn && (
+                <button
+                  type="button"
+                  onClick={() => onBook(court.id)}
+                  className="-mb-0.5 tap inline-flex w-fit items-center gap-1 text-sm font-semibold text-ball hover:underline hover:underline-offset-4"
+                >
+                  Book this court
+                  <ArrowRight className="size-3.5" aria-hidden />
+                </button>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Glance({ summary }: { summary: DailySummary }) {
+  const booked = Math.round(summary.booked_hours * 10) / 10;
+  const share = summary.open_hours > 0 ? Math.min(booked / summary.open_hours, 1) : 0;
+  const owes = Number(summary.balance_due_total) > 0;
+
+  return (
+    <dl className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-6 sm:grid-cols-4 sm:gap-3">
+      <GlanceTile
+        label="Bookings"
+        value={String(summary.bookings_count)}
+        detail="Courts reserved today"
+        icon={CalendarDays}
+      />
+      <GlanceTile
+        label="Court hours"
+        value={`${booked}h`}
+        detail={`of ${summary.open_hours}h open`}
+        icon={Clock3}
+      >
+        <span className="mt-2.5 block h-1.5 overflow-hidden rounded-full bg-court-raised/70">
+          <span
+            className="block h-full rounded-full bg-linear-to-r from-field to-ball"
+            style={{ width: `${Math.max(share * 100, share > 0 ? 4 : 0)}%` }}
+          />
+        </span>
+      </GlanceTile>
+      <GlanceTile
+        label="Collected"
+        value={formatMoney(summary.collected_total)}
+        detail="Taken at the desk"
+        icon={Wallet}
+        tone="field"
+      />
+      <GlanceTile
+        label="Still to collect"
+        value={formatMoney(summary.balance_due_total)}
+        detail={owes ? "Open balances today" : "All settled today"}
+        icon={Receipt}
+        tone={owes ? "amber" : "default"}
+      />
+    </dl>
+  );
+}
+
+const glanceTones = {
+  default: { value: "text-line", icon: "border-line-faint bg-court-raised/60 text-line" },
+  field: { value: "text-field", icon: "border-field/30 bg-field/10 text-field" },
+  amber: { value: "text-signal-amber", icon: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber" },
+} as const;
+
+function GlanceTile({
+  label,
+  value,
+  detail,
+  icon: Icon,
+  tone = "default",
+  children,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  icon: typeof CalendarDays;
+  tone?: keyof typeof glanceTones;
+  children?: ReactNode;
+}) {
+  const t = glanceTones[tone];
+  return (
+    <div className="app-card p-3.5 sm:p-4">
+      <div className="flex items-start justify-between gap-2">
+        <dt className="text-[0.63rem] font-bold tracking-[0.12em] text-line-dim uppercase">{label}</dt>
+        <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border", t.icon)}>
+          <Icon className="size-3.5" aria-hidden />
+        </span>
+      </div>
+      <dd className={cn("mt-2.5 text-xl leading-none font-extrabold font-condensed tabular-nums", t.value)}>
+        {value}
+      </dd>
+      <dd className="mt-1.5 text-[0.7rem] text-line-dim">{detail}</dd>
+      {children}
+    </div>
   );
 }
 
@@ -135,54 +478,71 @@ function UpNext({
 
   if (upcoming.length === 0) {
     return (
-      <EmptyState
-        title="No more bookings today"
-        body="Every remaining court hour is open. Walk-ins can be added from here."
-        action={
-          onWalkIn && (
-            <Button size="sm" onClick={onWalkIn}>
-              New walk-in
-            </Button>
-          )
-        }
-      />
+      <div className="p-4">
+        <EmptyState
+          title="No more bookings today"
+          body="Every remaining court hour is open. Walk-ins can be added from here."
+          action={
+            onWalkIn && (
+              <Button size="sm" onClick={onWalkIn}>
+                New walk-in
+              </Button>
+            )
+          }
+        />
+      </div>
     );
   }
 
   return (
-    <ul className="border-t-2 border-line">
+    <ul className="divide-y divide-line/10">
       {upcoming.map((block) => {
         const b = block.booking!;
         const playing = new Date(b.starts_at) <= now;
         const owes = Number(b.balance_due) > 0;
+        const [time, meridiem] = formatTime(b.starts_at, club.timezone).split(" ");
         return (
-          <li key={b.id} className="flex items-center gap-4 border-b court-line py-3">
+          <li
+            key={b.id}
+            className="group flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-court-raised/15 sm:px-5"
+          >
+            <span
+              className={cn(
+                "grid w-12 shrink-0 place-items-center rounded-xl border px-1 py-1.5 text-center",
+                playing ? "border-ball/40 bg-ball/10" : "border-line/12 bg-court-deep/40",
+              )}
+            >
+              <span className="text-sm leading-none font-bold font-condensed">{time}</span>
+              <span className="mt-0.5 text-[0.6rem] font-bold tracking-wide text-line-dim uppercase">
+                {meridiem}
+              </span>
+            </span>
+
             <button
               type="button"
               onClick={() => onOpen(b.id)}
-              className="flex min-w-0 flex-1 items-center gap-4 text-left"
+              className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left"
             >
-              <span className="w-20 shrink-0">
-                <span className="block text-xl leading-none font-bold font-condensed">
-                  {formatTime(b.starts_at, club.timezone)}
-                </span>
-                <span className="mt-1 block text-xs text-line-dim">
-                  {playing ? "On court now" : courtName(b.court_id)}
-                </span>
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate font-semibold hover:underline">{block.label}</span>
-                <span className="flex items-center gap-3 text-sm text-line-dim">
-                  {playing && <span>{courtName(b.court_id)}</span>}
-                  <PaymentStatusBadge status={b.payment_status} />
-                  {b.status === "pending" && <span className="text-signal-amber">Awaiting confirmation</span>}
-                </span>
+              <span className="w-full truncate font-semibold group-hover:text-ball">{block.label}</span>
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-line-dim">
+                <span className="truncate">{courtName(b.court_id)}</span>
+                <PaymentStatusBadge status={b.payment_status} />
+                {playing && (
+                  <span className="inline-flex items-center gap-1 font-semibold text-ball">
+                    <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-ball" />
+                    On court now
+                  </span>
+                )}
+                {b.status === "pending" && (
+                  <span className="font-semibold text-signal-amber">Awaiting confirmation</span>
+                )}
               </span>
             </button>
+
             {owes && canPay && (
-              <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
-                <span className="text-sm font-condensed text-line-dim">{formatMoney(b.balance_due)} due</span>
-                <Button size="sm" onClick={() => onOpen(b.id, true)}>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="text-xs font-condensed text-line-dim">{formatMoney(b.balance_due)} due</span>
+                <Button size="sm" variant="secondary" onClick={() => onOpen(b.id, true)}>
                   Record payment
                 </Button>
               </div>
@@ -195,25 +555,53 @@ function UpNext({
 }
 
 function Ledger({ summary }: { summary: DailySummary }) {
+  const paid = summary.by_method.reduce((sum, m) => sum + Number(m.amount), 0);
+  const owes = Number(summary.balance_due_total) > 0;
+
   return (
-    <div className="border-t-2 border-line">
-      <p className="pt-4 text-4xl leading-none font-bold font-condensed">
-        {formatMoney(summary.collected_total)}
-      </p>
-      <p className="mt-1 text-sm text-line-dim">Recorded by staff at the venue</p>
-      <dl className="mt-5 flex flex-col">
+    <div>
+      <div className="rounded-2xl border border-field/20 bg-[linear-gradient(150deg,rgb(0_210_154/0.1),transparent_65%)] p-4">
+        <p className="text-[0.62rem] font-bold tracking-[0.14em] text-field/80 uppercase">
+          Recorded at the venue
+        </p>
+        <p className="mt-2 text-[2.1rem] leading-none font-extrabold font-condensed tracking-[-0.03em]">
+          {formatMoney(summary.collected_total)}
+        </p>
+        {paid > 0 && (
+          <p className="mt-2 text-xs text-line-dim">
+            {summary.by_method.length} {summary.by_method.length === 1 ? "payment method" : "payment methods"}{" "}
+            used today
+          </p>
+        )}
+      </div>
+
+      <dl className="mt-3 flex flex-col">
         {summary.by_method.length === 0 && (
           <p className="py-2 text-sm text-line-dim">No payments recorded yet today.</p>
         )}
         {summary.by_method.map((m) => (
-          <div key={m.method} className="flex justify-between border-t court-line py-2.5 text-sm">
-            <dt>{paymentMethodLabels[m.method]}</dt>
-            <dd className="font-condensed">{formatMoney(m.amount)}</dd>
+          <div
+            key={m.method}
+            className="flex items-center justify-between border-b border-line/10 py-2.5 text-sm"
+          >
+            <dt className="text-line-dim">{paymentMethodLabels[m.method]}</dt>
+            <dd className="font-semibold font-condensed">{formatMoney(m.amount)}</dd>
           </div>
         ))}
-        <div className="flex justify-between border-t-2 border-line py-3">
-          <dt className="font-semibold">Still to collect</dt>
-          <dd className="text-lg font-bold font-condensed">{formatMoney(summary.balance_due_total)}</dd>
+        <div
+          className={cn(
+            "mt-2 flex items-baseline justify-between rounded-xl px-3 py-2.5",
+            owes ? "bg-signal-amber/8" : "bg-court-deep/30",
+          )}
+        >
+          <dt className={cn("text-sm font-semibold", owes ? "text-signal-amber" : "text-line-dim")}>
+            Still to collect
+          </dt>
+          <dd
+            className={cn("text-lg font-bold font-condensed", owes ? "text-signal-amber" : "text-line-dim")}
+          >
+            {formatMoney(summary.balance_due_total)}
+          </dd>
         </div>
       </dl>
     </div>
@@ -229,35 +617,39 @@ function OpenPlayToday() {
   const todays = (sessions.data ?? []).filter((s) => todayIn(club.timezone, new Date(s.starts_at)) === today);
   if (!visible || todays.length === 0) return null;
   return (
-    <section aria-labelledby="op-today-h" className="mt-10">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 id="op-today-h" className="text-lg font-semibold">
-          Open play today
-        </h2>
-        <Link
-          to="open-play"
-          className="tap text-sm font-semibold text-line-dim underline underline-offset-4 hover:text-line"
-        >
+    <PortalSection
+      className="mt-4 sm:mt-6"
+      title="Open play today"
+      description="Sessions taking over your courts today."
+      icon={Trophy}
+      action={
+        <Link to="open-play" className={portalSectionLink}>
           All sessions
+          <ArrowRight className="size-3.5" aria-hidden />
         </Link>
-      </div>
-      <ul className="border-t-2 border-line">
+      }
+      bodyClassName="p-0"
+    >
+      <ul className="divide-y divide-line/10">
         {todays.map((s) => (
-          <li key={s.id} className="border-b court-line">
+          <li key={s.id}>
             <Link
               to={`open-play/${s.id}`}
-              className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 hover:bg-court-surface"
+              className="group flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3.5 transition-colors hover:bg-court-raised/15 sm:px-5"
             >
               <span className="w-36 shrink-0 text-lg font-bold font-condensed">
                 {formatTime(s.starts_at, club.timezone)}
                 {s.status === "live" && (
-                  <span className="ml-2 rounded-sm bg-ball px-1.5 py-0.5 text-xs text-ball-ink">Live</span>
+                  <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-ball px-2 py-0.5 text-[0.62rem] font-bold text-ball-ink uppercase">
+                    <span className="size-1.5 animate-pulse rounded-full bg-ball-ink" aria-hidden />
+                    Live
+                  </span>
                 )}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{s.title}</span>
+                <span className="block font-semibold group-hover:text-ball">{s.title}</span>
                 <span className="block text-sm text-line-dim">
-                  {s.organizer.type === "community" ? `${s.organizer.name}, ` : ""}
+                  {s.organizer.type !== "venue" ? `${s.organizer.name}, ` : ""}
                   {s.courts.map((c) => c.name).join(" and ")}
                 </span>
               </span>
@@ -266,7 +658,7 @@ function OpenPlayToday() {
           </li>
         ))}
       </ul>
-    </section>
+    </PortalSection>
   );
 }
 
@@ -274,28 +666,51 @@ function OpenPlayToday() {
 function ReceiptsToCheck({ onOpen }: { onOpen: (id: string) => void }) {
   const { club } = useClubContext();
   const receipts = useReceiptsToCheck(club.id);
-  const list = receipts.data ?? [];
+  // A cancelled booking keeps the receipt it sent, but holds no court, so it isn't ours to check.
+  const list = (receipts.data ?? []).filter((b) => b.status !== "cancelled" && b.status !== "expired");
   if (!list.length) return null;
   return (
-    <section
-      aria-labelledby="receipts-h"
-      className="mt-8 rounded-[22px] border border-signal-amber/50 bg-signal-amber/5 p-5"
+    <PortalSection
+      className="mt-4 border-signal-amber/30 bg-[linear-gradient(120deg,rgb(255_148_64/0.07),transparent_60%)] sm:mt-6"
+      title={
+        <>
+          Receipts to check <span className="text-signal-amber">({list.length})</span>
+        </>
+      }
+      description="Each one holds a court until you approve it or turn it down."
+      icon={Receipt}
+      bodyClassName="p-0"
     >
-      <h2 id="receipts-h" className="text-lg font-semibold">
-        Receipts to check <span className="text-signal-amber">({list.length})</span>
-      </h2>
-      <p className="text-sm text-line-dim">Each one holds a court until you approve it or turn it down.</p>
-      <ul className="mt-3 flex flex-col divide-y divide-line-faint">
+      <ul className="divide-y divide-signal-amber/15">
         {list.map((b) => (
-          <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <span>
-              <span className="block font-semibold">
-                {b.player?.name ?? b.guest_name ?? "Guest"}, {formatMoney(b.total)} by{" "}
-                {b.payment_method === "maya" ? "Maya" : "GCash"}
+          <li
+            key={b.id}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-5"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span
+                aria-hidden
+                className="grid size-9 shrink-0 place-items-center rounded-full border border-signal-amber/30 bg-signal-amber/10 text-[0.7rem] font-bold text-signal-amber"
+              >
+                {(b.player?.name ?? b.guest_name ?? "Guest")
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((p) => p[0])
+                  .join("")
+                  .toUpperCase()}
               </span>
-              <span className="text-sm text-line-dim">
-                {b.booking_code}, {formatTime(b.starts_at, club.timezone)} on{" "}
-                {formatDateShort(b.starts_at, club.timezone)}. Ref {b.receipt?.reference_number}
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">
+                  {b.player?.name ?? b.guest_name ?? "Guest"}
+                  <span className="px-1.5 text-line-dim">·</span>
+                  {formatMoney(b.total)}
+                </span>
+                <span className="block truncate text-xs text-line-dim">
+                  {b.payment_method === "maya" ? "Maya" : "GCash"} · {formatTime(b.starts_at, club.timezone)}{" "}
+                  on {formatDateShort(b.starts_at, club.timezone)}
+                  {b.receipt?.reference_number ? ` · Ref ${b.receipt.reference_number}` : ""}
+                </span>
+                <span className="block truncate text-xs text-line-dim">{b.booking_code}</span>
               </span>
             </span>
             <Button size="sm" variant="primary" onClick={() => onOpen(b.id)}>
@@ -304,6 +719,6 @@ function ReceiptsToCheck({ onOpen }: { onOpen: (id: string) => void }) {
           </li>
         ))}
       </ul>
-    </section>
+    </PortalSection>
   );
 }

@@ -1,6 +1,15 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
-import { ArrowRight, Building2, CalendarCheck, CircleCheck, Trophy } from "lucide-react";
+import {
+  ArrowRight,
+  Building2,
+  CalendarCheck,
+  CircleCheck,
+  Rocket,
+  ShieldCheck,
+  Trophy,
+  UsersRound,
+} from "lucide-react";
 import { useMe, usePlatformSettings } from "@courtflex/api";
 import { cn } from "@courtflex/ui";
 
@@ -20,7 +29,7 @@ export function JoinPage() {
   const { settings } = usePlatformSettings();
 
   return (
-    <div className="mx-auto max-w-5xl py-6 sm:py-10">
+    <div className="mx-auto w-full max-w-6xl py-6 sm:py-10">
       <header className="rise text-center">
         <p className="inline-flex items-center gap-2 rounded-full border border-ball/40 bg-ball/10 px-4 py-1.5 text-xs font-bold tracking-[0.16em] text-ball uppercase">
           <span aria-hidden className="size-1.5 rounded-full bg-ball" />
@@ -30,9 +39,9 @@ export function JoinPage() {
           <span className="sm:block">Built for Players.</span>{" "}
           <span className="sm:block">Designed for Court Owners.</span>
         </h1>
-        <p className="mx-auto mt-4 max-w-[40rem] text-lg text-line-dim">
-          Whether you're looking to book a court or manage your sports facility, CourtFlex makes it easy. Find
-          your place, connect with players, and get in the game.
+        <p className="mx-auto mt-4 max-w-[42rem] text-lg text-line-dim">
+          Book a court, manage your facility, or run the games for your own crew. CourtFlex makes it easy to
+          find your place, connect with players, and get in the game.
         </p>
       </header>
 
@@ -108,6 +117,64 @@ export function JoinPage() {
         />
       </div>
 
+      <section
+        aria-labelledby="organizers-h"
+        className="rise mt-5 overflow-hidden rounded-[28px] border border-field/30 bg-linear-to-br from-field/12 via-court-surface to-court-surface"
+        style={{ "--rise-delay": "240ms" } as CSSProperties}
+      >
+        <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-xs font-bold tracking-[0.16em] text-field uppercase">
+              <UsersRound className="size-3.5" aria-hidden />
+              For organizers
+            </p>
+            <h2
+              id="organizers-h"
+              className="mt-2 text-3xl leading-[1.05] font-extrabold tracking-[-0.03em] sm:text-4xl"
+            >
+              I run the games
+            </h2>
+            <p className="mt-2 max-w-[46ch] text-line-dim">
+              Turn your weekend crew into a proper club: a page players can find, sign-ups, dues, sessions and
+              tournaments, without spreadsheets or group chats.
+            </p>
+            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+              {["Your own club page", "Sessions and tournaments", "Dues in GCash or Maya"].map((point) => (
+                <li key={point} className="flex items-center gap-2 text-sm">
+                  <CircleCheck className="size-4 shrink-0 text-field" aria-hidden />
+                  {point}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border border-line/12 bg-court-deep/40 p-4 sm:p-5">
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <ShieldCheck className="size-4 shrink-0 text-ball" aria-hidden />
+              Reviewed before it opens
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-line-dim">
+              Apply in about three minutes. A Super Admin reads every application, then your account opens and
+              you can sign in.
+            </p>
+            <Link
+              to="/join/organizer"
+              className={cn(press, "mt-4 bg-ball text-ball-ink hover:bg-ball-bright")}
+            >
+              <Rocket className="size-4" aria-hidden />
+              Apply to organize
+            </Link>
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-line-dim">
+              <CalendarCheck className="size-3.5 shrink-0" aria-hidden />
+              Have an organizer account?{" "}
+              <Link to="/login" className="font-semibold text-line underline underline-offset-4 hover:text-ball">
+                Sign in
+              </Link>
+            </p>
+          </div>
+        </div>
+      </section>
+
       {!signedIn && (
         <p className="mt-8 text-center text-line-dim">
           Already have an account?{" "}
@@ -176,7 +243,10 @@ function PathCard({
       >
         {eyebrow}
       </p>
-      <h2 id={`${eyebrow.toLowerCase().replace(/\W+/g, "-")}-h`} className="mt-1 text-3xl font-expanded">
+      <h2
+        id={`${eyebrow.toLowerCase().replace(/\W+/g, "-")}-h`}
+        className="mt-1 text-3xl font-extrabold tracking-[-0.03em]"
+      >
         {title}
       </h2>
       <p className="mt-2 text-line-dim">{body}</p>

@@ -5,11 +5,15 @@ import type {
   BookingDetail,
   CalendarDay,
   Club,
+  ClubPlan,
   ClubSubscription,
+  SubscriptionPaymentChannel,
   Court,
   CourtDetail,
+  CourtImage,
   DailySummary,
   Me,
+  ClubPaymentMethod,
   PaymentAdjustment,
   PaymentRecord,
   PlayerSearchResult,
@@ -88,7 +92,12 @@ export const meSchema: z.ZodType<Me> = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
+  phone: z.string().nullable(),
+  avatar_url: z.string().nullable(),
   global_roles: z.array(z.literal("super_admin")),
+  is_organizer: z.boolean(),
+  can_start_club: z.boolean(),
+  can_organize: z.boolean(),
   has_player_profile: z.boolean(),
   email_verified: z.boolean(),
   needs_onboarding: z.boolean(),
@@ -140,6 +149,12 @@ export const clubSchema: z.ZodType<Club> = z.object({
   }),
 });
 
+export const courtImageSchema: z.ZodType<CourtImage> = z.object({
+  id: z.string(),
+  url: z.string(),
+  sort_order: z.number(),
+});
+
 export const courtSchema: z.ZodType<Court> = z.object({
   id: z.string(),
   club_id: z.string(),
@@ -150,6 +165,21 @@ export const courtSchema: z.ZodType<Court> = z.object({
   base_price: money,
   currency,
   status: z.enum(["active", "inactive", "maintenance"]),
+  // Older payloads (and the mock API) predate the gallery, so it defaults empty.
+  images: z.array(courtImageSchema).default([]),
+});
+
+export const clubPaymentMethodSchema: z.ZodType<ClubPaymentMethod> = z.object({
+  id: z.union([z.string(), z.number()]).transform(String),
+  name: z.string(),
+  type: z.enum(["cash", "gcash", "maya", "qrph", "bank_transfer", "other"]),
+  type_label: z.string(),
+  account_name: z.string().nullable(),
+  account_number: z.string().nullable(),
+  instructions: z.string().nullable(),
+  qr_image_url: z.string().nullable(),
+  is_active: z.boolean(),
+  sort_order: z.number(),
 });
 
 const operatingHours = z.object({
@@ -329,6 +359,8 @@ export const subscriptionSchema: z.ZodType<ClubSubscription> = z.object({
     price: money,
     currency,
     billing_interval: z.enum(["month", "year"]),
+    monthly_price: money.nullable(),
+    yearly_price: money,
   }),
   trial_starts_at: isoDateTime.nullable(),
   trial_ends_at: isoDateTime.nullable(),
@@ -349,13 +381,52 @@ export const subscriptionSchema: z.ZodType<ClubSubscription> = z.object({
       invoice_number: z.string(),
       amount: money,
       currency,
+      billing_interval: z.enum(["month", "year"]).nullable().default(null),
       status: z.enum(["draft", "issued", "paid", "void", "overdue"]),
       issued_at: isoDateTime,
       due_at: isoDateTime,
       paid_at: isoDateTime.nullable(),
+      payment_method: z.string().nullable().optional(),
+      payment_reference: z.string().nullable().optional(),
+      void_reason: z.string().nullable().optional(),
     }),
   ),
 });
+
+export const clubPlanSchema: z.ZodType<ClubPlan> = z.object({
+  code: z.string(),
+  name: z.string(),
+  price: money,
+  currency,
+  billing_interval: z.enum(["month", "year"]),
+  monthly_price: money.nullable(),
+  yearly_price: money,
+  entitlements: z.array(
+    z.object({
+      feature_key: z.string(),
+      label: z.string(),
+      limit_value: z.string(),
+      usage: z.number().int().nonnegative().optional(),
+    }),
+  ),
+});
+
+export const clubPlansSchema: z.ZodType<ClubPlan[]> = z.array(clubPlanSchema);
+
+export const subscriptionPaymentChannelSchema: z.ZodType<SubscriptionPaymentChannel> = z.object({
+  id: z.union([z.string(), z.number()]).transform(String),
+  name: z.string(),
+  type: z.enum(["gcash", "maya", "bank_transfer", "cash", "qrph", "other"]),
+  account_name: z.string().nullable(),
+  account_number: z.string().nullable(),
+  instructions: z.string().nullable(),
+  qr_image_url: z.string().nullable().default(null),
+  sort_order: z.number().int(),
+});
+
+export const subscriptionPaymentChannelsSchema: z.ZodType<SubscriptionPaymentChannel[]> = z.array(
+  subscriptionPaymentChannelSchema,
+);
 
 export const playerSearchSchema: z.ZodType<PlayerSearchResult[]> = z.array(
   z.object({

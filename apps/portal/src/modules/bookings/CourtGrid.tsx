@@ -1,11 +1,13 @@
 import { useEffect, useRef } from "react";
 import type { CalendarDay } from "@courtflex/api";
 import { formatTime } from "@courtflex/api";
+import { Clock3 } from "lucide-react";
 import { BlockTile, ClosedTile } from "./BlockTile";
 import { dayScale, hourLabel } from "./day-scale";
 import { useNow } from "./use-now";
 
 const ROW_PX = 30; // height of 30 minutes
+const GUTTER_W = 64; // the pinned time column
 
 /**
  * The day's calendar: courts side by side as columns, time running down.
@@ -29,27 +31,38 @@ export function CourtGrid({
   const height = slots * ROW_PX;
   const nowPct = scale.nowPct(now);
   const openTime = new Date(day.opens_at).getTime();
-  const nowLine = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const scrolled = useRef(false);
 
-  // Open today's calendar at the current time instead of 6 AM.
+  // Open the day beside the current time, scrolling the board itself so the page keeps its header.
   useEffect(() => {
-    if (scrolled.current || !nowLine.current) return;
+    const el = scroller.current;
+    if (!el || scrolled.current || nowPct === null) return;
     scrolled.current = true;
-    nowLine.current.scrollIntoView({ block: "center", inline: "nearest" });
+    const track = el.scrollWidth - GUTTER_W;
+    el.scrollLeft = Math.max((nowPct / 100) * track - (el.clientWidth - GUTTER_W) / 2, 0);
   }, [nowPct]);
 
   return (
-    <div className="overflow-x-auto rounded-sm border-2 border-line">
-      <div className="min-w-fit" style={{ minWidth: 64 + day.courts.length * 168 }}>
+    <div ref={scroller} className="overflow-x-auto rounded-xl border border-line/25">
+      <div className="min-w-fit" style={{ minWidth: GUTTER_W + day.courts.length * 168 }}>
         {/* court headers */}
-        <div className="sticky top-0 z-20 flex border-b-2 border-line bg-court-surface">
-          <div className="sticky left-0 z-10 w-16 shrink-0 bg-court-surface" />
+        <div className="sticky top-0 z-20 flex border-b border-line/40 bg-linear-to-b from-court-surface to-court-surface/85 shadow-[0_10px_20px_-18px_rgb(0_0_0/0.9)] backdrop-blur">
+          <div className="sticky left-0 z-10 flex w-16 shrink-0 items-center justify-center border-r border-line/25 bg-court-surface">
+            <span className="flex flex-col items-center gap-0.5 text-line-dim">
+              <Clock3 className="size-3.5" aria-hidden />
+              <span className="text-[0.55rem] font-bold tracking-[0.12em] uppercase">Time</span>
+            </span>
+          </div>
           {day.courts.map((c) => (
-            <div key={c.id} className="flex-1 border-l-2 border-line px-3 py-2.5" style={{ minWidth: 168 }}>
-              <div className="font-expanded font-bold">{c.name}</div>
-              <div className="text-xs text-line-dim capitalize">
-                {c.indoor_outdoor}, {c.surface_type.toLowerCase()}
+            <div key={c.id} className="flex-1 border-l border-line/25 px-3 py-2.5" style={{ minWidth: 168 }}>
+              <div className="truncate text-[0.95rem] font-bold font-condensed tracking-[-0.01em]">
+                {c.name}
+              </div>
+              <div className="mt-0.5 truncate text-[0.68rem] text-line-dim capitalize">
+                {c.indoor_outdoor}
+                <span aria-hidden>{" · "}</span>
+                {c.surface_type.toLowerCase()}
               </div>
             </div>
           ))}
@@ -57,16 +70,23 @@ export function CourtGrid({
 
         <div className="relative flex" style={{ height }}>
           {/* time gutter */}
-          <div className="sticky left-0 z-10 w-16 shrink-0 bg-court-deep">
+          <div className="sticky left-0 z-10 w-16 shrink-0 border-r border-line/15 bg-court-deep">
             {scale.hours.map((m) => (
               <span
                 key={m}
-                className="absolute right-2 -translate-y-1/2 text-xs font-condensed text-line-dim"
+                className="absolute right-2 -translate-y-1/2 text-[0.7rem] font-condensed text-line-dim"
                 style={{ top: ((m - scale.open) / 30) * ROW_PX }}
               >
                 {m === scale.open ? "" : hourLabel(m)}
               </span>
             ))}
+            {nowPct !== null && (
+              <span
+                aria-hidden
+                className="absolute right-0 z-10 size-2 -translate-y-1/2 rounded-full bg-ball ring-2 ring-court-deep"
+                style={{ top: `${nowPct}%` }}
+              />
+            )}
           </div>
 
           {day.courts.map((court) => (
@@ -140,7 +160,6 @@ export function CourtGrid({
 
           {nowPct !== null && (
             <div
-              ref={nowLine}
               aria-hidden
               className="pointer-events-none absolute right-0 left-16 z-10 h-0.5 bg-ball"
               style={{ top: `${nowPct}%` }}

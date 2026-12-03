@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { ChevronLeft, MapPin, Settings } from "lucide-react";
+import { ArrowRight, MapPin, Settings } from "lucide-react";
 import type { ClubProfile, OrganizerType } from "@courtflex/api";
 import {
   ApiError,
   formatDateShort,
   useClubProfile,
   useLeaveClub,
+  useMe,
+  useMyClubs,
   useOrganizerSessions,
+  usePlatformSettings,
+  usesClubSlot,
 } from "@courtflex/api";
 import { Button, cn, ErrorState, Skeleton, Tabs, useToast } from "@courtflex/ui";
 import {
@@ -18,6 +22,7 @@ import {
   memberStatusLabels,
   pesos,
 } from "@courtflex/features";
+import { PageBack } from "../components/PageBack";
 import { NotFound } from "./NotFound";
 
 type Tab = "sessions" | "about" | "stats";
@@ -27,7 +32,7 @@ export function ClubPage({ venue }: { venue?: boolean }) {
   const params = useParams();
   const type = (venue ? "venue" : params.type) as OrganizerType;
   const profile = useClubProfile(type, params.slug);
-  if (profile.isPending) return <Skeleton className="mx-auto h-96 max-w-5xl" />;
+  if (profile.isPending) return <Skeleton className="mx-auto h-96 max-w-6xl" />;
   if (profile.error) {
     return profile.error instanceof ApiError && profile.error.status === 404 ? (
       <NotFound
@@ -50,45 +55,76 @@ function ClubView({ club }: { club: ClubProfile }) {
   const isVenue = club.type === "venue";
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <Link
-        to={isVenue ? "/courts" : "/clubs"}
-        className="tap inline-flex items-center gap-1 text-sm font-semibold text-line-dim hover:text-line"
-      >
-        <ChevronLeft className="size-4" aria-hidden />
-        {isVenue ? "All courts" : "All clubs"}
-      </Link>
+    <div className="mx-auto w-full max-w-6xl">
+      <PageBack to={isVenue ? "/courts" : "/clubs"}>{isVenue ? "All courts" : "All clubs"}</PageBack>
 
-      <header className="mt-4 overflow-hidden rounded-md border border-line-faint">
-        <ClubCover name={club.name} url={club.cover_url} className="h-32 sm:h-44" />
-        <div className="flex flex-wrap items-end gap-4 bg-court-surface px-5 pb-5">
-          <ClubLogo name={club.name} url={club.logo_url} size="lg" className="-mt-10 bg-court-deep" />
-          <div className="min-w-0 flex-1 pt-3">
-            <p className="text-sm text-line-dim">{isVenue ? "Venue" : "Club"}</p>
-            <h1 className="text-2xl leading-tight font-expanded font-extrabold [overflow-wrap:anywhere] sm:text-3xl">
-              {club.name}
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-line-dim">
-              <MapPin className="size-3.5" aria-hidden />
-              {club.city}, {club.province}
-              {club.home_venue && (
-                <>
-                  {". Plays at "}
-                  <Link
-                    to={`/venues/${club.home_venue.slug}`}
-                    className="underline underline-offset-4 hover:text-line"
-                  >
-                    {club.home_venue.name}
-                  </Link>
-                </>
-              )}
-            </p>
+      <header className="app-panel overflow-hidden">
+        <div className="relative">
+          <ClubCover name={club.name} url={club.cover_url} className="h-40 sm:h-60" />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-court-deep via-court-deep/25 to-transparent"
+          />
+          <div className="absolute top-4 right-4 left-4 flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/30 bg-court-deep/75 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.14em] text-ball uppercase backdrop-blur">
+              <span className="size-1.5 rounded-full bg-ball" aria-hidden />
+              {isVenue ? "Pickleball venue" : "Player club"}
+            </span>
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line/15 bg-court-deep/65 px-3 py-1.5 text-xs font-semibold backdrop-blur">
+              <MapPin className="size-3.5 shrink-0 text-field" aria-hidden />
+              <span className="truncate">
+                {club.city}, {club.province}
+              </span>
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+        </div>
+
+        <div className="px-5 pt-0 pb-5 sm:px-6 sm:pb-6">
+          <div className="flex items-start gap-4">
+            <ClubLogo
+              name={club.name}
+              url={club.logo_url}
+              size="lg"
+              className="relative z-10 -mt-10 shrink-0 bg-court-deep shadow-[0_18px_38px_-18px_rgb(0_0_0/0.95)] sm:-mt-12"
+            />
+            <div className="min-w-0 flex-1 pt-3">
+              <h1 className="text-[1.85rem] leading-[1.08] font-extrabold tracking-[-0.035em] text-balance [overflow-wrap:anywhere] sm:text-4xl sm:leading-tight">
+                {club.name}
+              </h1>
+              <p className="mt-2 max-w-[34rem] text-sm leading-6 text-pretty text-line-dim sm:text-base">
+                {club.home_venue ? (
+                  <>
+                    Plays at{" "}
+                    <Link
+                      to={`/venues/${club.home_venue.slug}`}
+                      className="font-semibold text-line underline underline-offset-4 hover:text-ball"
+                    >
+                      {club.home_venue.name}
+                    </Link>
+                  </>
+                ) : isVenue ? (
+                  "Book a court, join open play, or see what's on."
+                ) : (
+                  "A local group of players who play together."
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-start gap-2.5 sm:mt-6 sm:items-center sm:pl-24">
+            {isVenue && (
+              <Link
+                to={`/venues/${club.slug}/book`}
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.65)] transition hover:brightness-105 sm:h-11 sm:w-auto"
+              >
+                Book a court
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            )}
             {club.me.can_manage && club.type === "community" && (
               <Link
-                to="manage"
-                className="inline-flex h-11 items-center gap-2 rounded-full border border-line/70 px-4 text-sm font-semibold hover:bg-court-raised"
+                to={`/organizer/clubs/${club.type}/${club.slug}/manage`}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line/25 bg-court-raised/35 px-4 text-sm font-semibold transition hover:border-line/40 hover:bg-court-raised"
               >
                 <Settings className="size-4" aria-hidden />
                 Manage club
@@ -96,7 +132,20 @@ function ClubView({ club }: { club: ClubProfile }) {
             )}
             {!isVenue && <MembershipAction club={club} />}
           </div>
+
+          <dl
+            className={cn(
+              "mt-5 grid grid-cols-2 gap-2 border-t border-line/10 pt-4 sm:mt-6",
+              isVenue ? "sm:grid-cols-3" : "sm:grid-cols-4",
+            )}
+          >
+            {!isVenue && <HeroStat label="Members" value={club.member_count} />}
+            <HeroStat label="Upcoming" value={club.upcoming_session_count} />
+            <HeroStat label="Sessions held" value={club.stats.sessions_held} />
+            <HeroStat label="Games played" value={club.stats.games_played} />
+          </dl>
         </div>
+
         {club.status === "pending_review" && (
           <p className="border-t border-signal-amber/50 bg-signal-amber/10 px-5 py-3 text-sm">
             <strong className="font-semibold">Waiting for CourtFlex review.</strong> Only you can see this
@@ -129,8 +178,8 @@ function ClubView({ club }: { club: ClubProfile }) {
                     className={cn(
                       "h-9 rounded-full border px-4 text-sm font-semibold",
                       when === w
-                        ? "border-line bg-line text-court-deep"
-                        : "border-line-faint text-line-dim hover:text-line",
+                        ? "border-ball/40 bg-ball text-ball-ink"
+                        : "border-line-faint bg-court-deep/25 text-line-dim hover:border-line/30 hover:text-line",
                     )}
                   >
                     {w === "upcoming" ? "Current and upcoming" : "Past"}
@@ -149,7 +198,7 @@ function ClubView({ club }: { club: ClubProfile }) {
           ) : t === "about" ? (
             <About club={club} />
           ) : (
-            <dl className="grid gap-6 sm:grid-cols-4">
+            <dl className="grid gap-3 sm:grid-cols-4">
               {!isVenue && <Stat label="Members" value={club.member_count} />}
               <Stat label="Sessions held" value={club.stats.sessions_held} />
               <Stat label="Players hosted" value={club.stats.players_hosted} />
@@ -164,9 +213,18 @@ function ClubView({ club }: { club: ClubProfile }) {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="border-t-2 border-line pt-3">
-      <dt className="text-sm text-line-dim">{label}</dt>
-      <dd className="text-4xl font-bold font-condensed">{value}</dd>
+    <div className="app-stat">
+      <dt className="text-xs font-semibold tracking-[0.1em] text-line-dim uppercase">{label}</dt>
+      <dd className="mt-2 text-4xl font-extrabold font-condensed tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+function HeroStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="min-w-0 rounded-xl border border-line/10 bg-court-deep/25 px-3 py-2.5">
+      <dt className="truncate text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">{label}</dt>
+      <dd className="mt-0.5 text-xl leading-none font-extrabold font-condensed tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -185,14 +243,26 @@ function About({ club }: { club: ClubProfile }) {
         {club.courts.length > 0 && (
           <section>
             <h3 className="font-semibold">Courts</h3>
-            <ul className="mt-2 flex flex-wrap gap-2">
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {club.courts.map((c) => (
                 <li key={c.id}>
                   <Link
                     to={`/courts/${c.id}`}
-                    className="inline-flex rounded-sm border border-line-faint px-3 py-1.5 text-sm hover:border-line"
+                    className="group block overflow-hidden rounded-2xl border border-line-faint bg-court-deep/25 transition hover:border-line/40"
                   >
-                    {c.name} <span className="ml-1.5 text-line-dim capitalize">{c.indoor_outdoor}</span>
+                    {c.image_url && (
+                      <img
+                        src={c.image_url}
+                        alt={`${c.name} photo`}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-36 w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                      />
+                    )}
+                    <span className="flex items-center justify-between gap-2 px-3 py-2.5">
+                      <span className="truncate font-semibold">{c.name}</span>
+                      <span className="shrink-0 text-xs text-line-dim capitalize">{c.indoor_outdoor}</span>
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -219,7 +289,7 @@ function About({ club }: { club: ClubProfile }) {
           </p>
           <ul className="mt-3 flex flex-col gap-3">
             {club.plans.map((p) => (
-              <li key={p.id} className="rounded-md border border-line-faint p-4">
+              <li key={p.id} className="rounded-2xl border border-line-faint bg-court-deep/25 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <span className="font-bold">{p.name}</span>
                   <span className="text-lg font-bold font-condensed">{pesos(p.price)}</span>
@@ -243,6 +313,11 @@ function MembershipAction({ club }: { club: ClubProfile }) {
   const leave = useLeaveClub(club.type, club.id);
   const toast = useToast();
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const me = useMe();
+  const myClubs = useMyClubs(!!me.data);
+  const { settings } = usePlatformSettings();
+  const maxClubs = settings.max_player_clubs;
+  const clubsUsed = (myClubs.data ?? []).filter((c) => usesClubSlot(c.membership.status)).length;
   const m = club.me.membership;
   const statusLink = `/clubs/community/${club.slug}/membership`;
 
@@ -252,11 +327,11 @@ function MembershipAction({ club }: { club: ClubProfile }) {
   if (m && m.status !== "rejected") {
     const owesReceipt = m.payment?.status === "awaiting_receipt" || m.payment?.status === "rejected";
     return (
-      <div className="flex flex-col items-end gap-1 text-right">
+      <div className="flex min-w-0 flex-col items-start gap-1 text-left sm:items-end sm:text-right">
         {owesReceipt ? (
           <Link
             to={statusLink}
-            className="inline-flex h-11 items-center rounded-full bg-ball px-5 font-semibold text-ball-ink hover:bg-ball-bright"
+            className="inline-flex h-11 w-full items-center justify-center rounded-full bg-ball px-5 font-semibold text-ball-ink hover:bg-ball-bright sm:w-auto"
           >
             {m.payment?.status === "rejected" ? "Send a new receipt" : "Pay and send receipt"}
           </Link>
@@ -316,10 +391,23 @@ function MembershipAction({ club }: { club: ClubProfile }) {
     );
   }
 
+  if (clubsUsed >= maxClubs) {
+    return (
+      <div className="flex min-w-0 flex-col items-start gap-1 text-left sm:items-end sm:text-right">
+        <span className="inline-flex h-11 items-center rounded-full border border-line/20 bg-court-raised/30 px-4 text-sm font-semibold text-line-dim">
+          Club limit reached
+        </span>
+        <span className="text-xs leading-relaxed text-line-dim">
+          You're in {maxClubs} {maxClubs === 1 ? "club" : "clubs"}. Leave one of your clubs to join this one.
+        </span>
+      </div>
+    );
+  }
+
   return (
     <Link
       to={`/clubs/community/${club.slug}/join`}
-      className="inline-flex h-12 items-center rounded-full bg-ball px-6 font-semibold text-ball-ink hover:bg-ball-bright"
+      className="inline-flex h-12 w-full items-center justify-center rounded-full bg-ball px-6 font-bold text-ball-ink shadow-[0_10px_28px_-10px_rgb(252_191_14/0.65)] hover:bg-ball-bright sm:w-auto"
     >
       {club.join_policy === "approval" ? "Apply to join" : "Join club"}
     </Link>

@@ -1,7 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
+import { z } from "zod";
+import {
+  tournamentDetailSchema,
+  tournamentHostOptionSchema,
+  tournamentSummarySchema,
+} from "./tournament-schemas";
 import type {
   TournamentDetail,
+  TournamentEditInput,
   TournamentHostOption,
   TournamentInput,
   TournamentStatus,
@@ -10,10 +17,26 @@ import type {
 
 const T = ["tournaments"] as const;
 
+/** Only the tournaments this account runs, for the organizer area. */
+export function useHostedTournaments() {
+  return useQuery({
+    queryKey: [...T, "list", "hosted"],
+    queryFn: () =>
+      api<TournamentSummary[]>("/tournaments", {
+        query: { hosted: "1" },
+        schema: z.array(tournamentSummarySchema),
+      }),
+  });
+}
+
 export function useTournaments(status?: TournamentStatus) {
   return useQuery({
     queryKey: [...T, "list", status ?? "all"],
-    queryFn: () => api<TournamentSummary[]>("/tournaments", { query: { status } }),
+    queryFn: () =>
+      api<TournamentSummary[]>("/tournaments", {
+        query: { status },
+        schema: z.array(tournamentSummarySchema),
+      }),
   });
 }
 
@@ -21,7 +44,7 @@ export function useTournaments(status?: TournamentStatus) {
 export function useTournament(idOrSlug: string | undefined) {
   return useQuery({
     queryKey: [...T, "one", idOrSlug],
-    queryFn: () => api<TournamentDetail>(`/tournaments/${idOrSlug}`),
+    queryFn: () => api<TournamentDetail>(`/tournaments/${idOrSlug}`, { schema: tournamentDetailSchema }),
     enabled: !!idOrSlug,
     refetchInterval: (q) => (q.state.data?.status === "in_progress" ? 10_000 : false),
   });
@@ -30,7 +53,10 @@ export function useTournament(idOrSlug: string | undefined) {
 export function useVenueTournaments(clubId: string) {
   return useQuery({
     queryKey: [...T, "venue", clubId],
-    queryFn: () => api<TournamentSummary[]>(`/clubs/${clubId}/tournaments`),
+    queryFn: () =>
+      api<TournamentSummary[]>(`/clubs/${clubId}/tournaments`, {
+        schema: z.array(tournamentSummarySchema),
+      }),
   });
 }
 
@@ -38,7 +64,10 @@ export function useVenueTournaments(clubId: string) {
 export function useTournamentHosts(enabled = true) {
   return useQuery({
     queryKey: [...T, "hosts"],
-    queryFn: () => api<TournamentHostOption[]>("/tournaments/hosting-options"),
+    queryFn: () =>
+      api<TournamentHostOption[]>("/tournaments/hosting-options", {
+        schema: z.array(tournamentHostOptionSchema),
+      }),
     enabled,
   });
 }
@@ -47,15 +76,52 @@ export function useCreateTournament() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: TournamentInput) =>
-      api<TournamentDetail>("/tournaments", { method: "POST", body: input }),
+      api<TournamentDetail>("/tournaments", {
+        method: "POST",
+        body: input,
+        schema: tournamentDetailSchema,
+      }),
     onSuccess: () => qc.invalidateQueries({ queryKey: T }),
+  });
+}
+
+export function useUpdateTournament(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: TournamentEditInput) =>
+      api<TournamentDetail>(`/tournaments/${id}`, {
+        method: "PATCH",
+        body: input,
+        schema: tournamentDetailSchema,
+      }),
+    onSuccess: (t) => {
+      qc.setQueryData([...T, "one", t.slug], t);
+      qc.setQueryData([...T, "one", t.id], t);
+      void qc.invalidateQueries({ queryKey: [...T, "list"] });
+    },
+  });
+}
+
+export function useDeleteTournament(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>(`/tournaments/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      qc.removeQueries({ queryKey: [...T, "one", id] });
+      void qc.invalidateQueries({ queryKey: [...T, "list"] });
+    },
   });
 }
 
 function useTournamentAction<B>(id: string, path: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: B) => api<TournamentDetail>(`/tournaments/${id}/${path}`, { method: "POST", body }),
+    mutationFn: (body: B) =>
+      api<TournamentDetail>(`/tournaments/${id}/${path}`, {
+        method: "POST",
+        body,
+        schema: tournamentDetailSchema,
+      }),
     onSuccess: (t) => {
       qc.setQueryData([...T, "one", t.slug], t);
       qc.setQueryData([...T, "one", t.id], t);
@@ -65,9 +131,31 @@ function useTournamentAction<B>(id: string, path: string) {
   });
 }
 
-/** Doubles: `partner_id` is required. */
+/** Doubles: `partner_id` is required. Paid events also take the channel and reference. */
 export const useRegisterTournament = (id: string) =>
-  useTournamentAction<{ partner_id?: string }>(id, "register");
+  useTournamentAction<{
+    partner_id?: string;
+    payment_method?: string;
+    reference?: string;
+    receipt?: string;
+  }>(id, "register");
+export function useDecideEntryPayment(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ participantId, decision }: { participantId: string; decision: "confirm" | "reject" }) =>
+      api<TournamentDetail>(`/tournaments/${id}/entries/${participantId}/payment/${decision}`, {
+        method: "POST",
+        schema: tournamentDetailSchema,
+      }),
+    onSuccess: (t) => {
+      qc.setQueryData([...T, "one", t.slug], t);
+      qc.setQueryData([...T, "one", t.id], t);
+      void qc.invalidateQueries({ queryKey: [...T, "list"] });
+      // The dashboard's receipts card loses this entry once it is decided.
+      void qc.invalidateQueries({ queryKey: ["payments", "reviews"] });
+    },
+  });
+}
 export const useWithdrawTournament = (id: string) =>
   useTournamentAction<Record<string, never>>(id, "withdraw");
 /** Makes the draw (seeded by rating) and the first matches. */

@@ -10,6 +10,7 @@ import type {
   CalendarDay,
   Club,
   CourtDetail,
+  Me,
   OperatingHours,
   StaffMember,
 } from "@courtflex/api";
@@ -236,25 +237,34 @@ describe("staff", () => {
     );
   });
 
-  test("invites count toward the plan's staff limit", async () => {
+  test("created staff accounts are active front desk users and count toward the plan limit", async () => {
     await login("owner@example.test");
     // Quezon (Starter) allows 3; the owner is 1.
-    await api("/clubs/c-002/staff", {
+    const ana = await api<StaffMember>("/clubs/c-002/staff", {
       method: "POST",
-      body: { email: "a@example.test", name: "Ana", role_key: "front_desk" },
+      body: { email: "a@example.test", name: "Ana", password: "Password123!" },
     });
+    expect(ana.role_key).toBe("front_desk");
+    expect(ana.status).toBe("active");
     await api("/clubs/c-002/staff", {
       method: "POST",
-      body: { email: "b@example.test", name: "Ben", role_key: "scorer" },
+      body: { email: "b@example.test", name: "Ben", password: "Password123!" },
     });
     const err = await expectApiError(
       api("/clubs/c-002/staff", {
         method: "POST",
-        body: { email: "c@example.test", name: "Cy", role_key: "scorer" },
+        body: { email: "c@example.test", name: "Cy", password: "Password123!" },
       }),
       403,
     );
     expect(err.message).toMatch(/allows 3 staff accounts/);
+
+    await api("/auth/logout", { method: "POST" });
+    const session = await api<Me>("/auth/login", {
+      method: "POST",
+      body: { email: "a@example.test", password: "Password123!" },
+    });
+    expect(session.memberships.some((m) => m.role_key === "front_desk")).toBe(true);
   });
 
   test("a role change takes effect on the person's permissions", async () => {

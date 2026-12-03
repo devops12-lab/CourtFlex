@@ -47,9 +47,6 @@ importers:
       '@courtflex/features':
         specifier: workspace:^
         version: link:../../packages/features
-      '@courtflex/mocks':
-        specifier: workspace:^
-        version: link:../../packages/mocks
       '@courtflex/ui':
         specifier: workspace:^
         version: link:../../packages/ui
@@ -62,9 +59,6 @@ importers:
       lucide-react:
         specifier: ^1.68.0
         version: 1.68.0(@types/react@19.3.0)(react@19.3.1)
-      msw:
-        specifier: ^3.0.3
-        version: 3.0.3(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.5(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -111,9 +105,6 @@ importers:
       '@courtflex/features':
         specifier: workspace:^
         version: link:../../packages/features
-      '@courtflex/mocks':
-        specifier: workspace:^
-        version: link:../../packages/mocks
       '@courtflex/ui':
         specifier: workspace:^
         version: link:../../packages/ui
@@ -126,9 +117,6 @@ importers:
       maplibre-gl:
         specifier: ^6.16.0
         version: 6.16.0
-      msw:
-        specifier: ^3.0.3
-        version: 3.0.3(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.5(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -178,9 +166,6 @@ importers:
       '@courtflex/features':
         specifier: workspace:^
         version: link:../../packages/features
-      '@courtflex/mocks':
-        specifier: workspace:^
-        version: link:../../packages/mocks
       '@courtflex/ui':
         specifier: workspace:^
         version: link:../../packages/ui
@@ -196,9 +181,6 @@ importers:
       lucide-react:
         specifier: ^1.68.0
         version: 1.68.0(@types/react@19.3.0)(react@19.3.1)
-      msw:
-        specifier: ^3.0.3
-        version: 3.0.3(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.5(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -215,6 +197,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@courtflex/mocks':
+        specifier: workspace:^
+        version: link:../../packages/mocks
       '@tailwindcss/vite':
         specifier: ^4.3.4
         version: 4.3.4(vite@8.3.5(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))
@@ -239,6 +224,9 @@ importers:
       jsdom:
         specifier: ^30.1.3
         version: 30.1.3
+      msw:
+        specifier: ^3.0.3
+        version: 3.0.3(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.5(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))
       tailwindcss:
         specifier: ^4.3.4
         version: 4.3.4

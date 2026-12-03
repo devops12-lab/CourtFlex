@@ -13,6 +13,7 @@ import type {
   CommunityRole,
   CommunityStatus,
   FeeStatus,
+  HostType,
   JoinApplication,
   MemberEvent,
   MemberPayment,
@@ -463,7 +464,10 @@ export const refundedOfPayment = (paymentId: string) =>
 
 // ── Organizers ────────────────────────────────────────────
 
-export function organizerRef(type: OrganizerType, id: string): OrganizerRef {
+export function organizerRef(type: HostType, id: string): OrganizerRef {
+  if (type === "personal") {
+    return { type, id, slug: "", name: users.find((u) => u.id === id)?.name ?? "Organizer", logo_url: null };
+  }
   if (type === "venue") {
     const c = clubs.find((x) => x.id === id)!;
     return { type, id, slug: c.slug, name: c.name, logo_url: c.logo_url };
@@ -472,8 +476,12 @@ export function organizerRef(type: OrganizerType, id: string): OrganizerRef {
   return { type, id, slug: c.slug, name: c.name, logo_url: c.logo_url };
 }
 
-export const organizerExists = (type: OrganizerType, id: string) =>
-  type === "venue" ? clubs.some((c) => c.id === id) : communities.some((c) => c.id === id);
+export const organizerExists = (type: HostType, id: string) =>
+  type === "personal"
+    ? users.some((u) => u.id === id)
+    : type === "venue"
+      ? clubs.some((c) => c.id === id)
+      : communities.some((c) => c.id === id);
 
 export function joinPolicy(type: OrganizerType, id: string) {
   return type === "venue"
@@ -490,13 +498,15 @@ export function cancellationHours(type: OrganizerType, id: string) {
 /** Can this user run things for the organizer? Venue: club permission. Community: owner or admin. */
 export function canManageOrganizer(
   userId: string | undefined,
-  type: OrganizerType,
+  type: HostType,
   id: string,
   venuePermission: Permission = "manageOpenPlay",
 ) {
   if (!userId) return false;
   // The Super Admin owns the whole system: they can manage any venue or club.
   if (users.find((u) => u.id === userId)?.super_admin) return true;
+  // A personal host runs it themselves.
+  if (type === "personal") return userId === id;
   if (type === "venue") {
     const m = activeMembership(id, userId);
     return !!m && rolePermissions[m.role_key].includes(venuePermission);
@@ -618,6 +628,11 @@ export interface MockParticipant {
   fee_due: number;
   is_member: boolean;
   games_played: number;
+  /** An online fee the player sent, waiting for the host to check the receipt. */
+  payment_method?: string;
+  payment_reference?: string;
+  receipt_url?: string;
+  fee_payment_status?: "pending" | "confirmed" | "rejected";
 }
 
 export interface MockQueue {
@@ -697,7 +712,8 @@ export function feeStatus(p: MockParticipant): FeeStatus {
   const refunded = refundedFor(p.id, "session_fee");
   if (paid > 0 && refunded >= paid) return "refunded";
   if (p.fee_due <= 0) return "free";
-  return paid - refunded >= p.fee_due ? "paid" : "unpaid";
+  if (paid - refunded >= p.fee_due) return "paid";
+  return p.fee_payment_status === "pending" ? "pending" : "unpaid";
 }
 
 export const cancelUntil = (s: MockSession) =>
@@ -774,6 +790,8 @@ export function sessionDetail(s: MockSession, viewerId: string | undefined): Ses
   const list = participants.filter((p) => p.session_id === s.id);
   return {
     ...base,
+    // Mock sessions fall back to whatever the venue's test seed offers.
+    payment_channels: [],
     cancellation_hours: cancellationHours(s.organizer_type, s.organizer_id),
     roster: list
       .filter((p) => p.status === "registered" || p.status === "checked_in" || p.status === "waitlisted")
@@ -804,6 +822,9 @@ export function sessionDetail(s: MockSession, viewerId: string | undefined): Ses
               fee_due: p.fee_due.toFixed(2),
               fee_paid: Math.max(paid, 0).toFixed(2),
               fee_status: feeStatus(p),
+              payment_method: p.fee_payment_status === "pending" ? (p.payment_method ?? null) : null,
+              payment_reference: p.fee_payment_status === "pending" ? (p.payment_reference ?? null) : null,
+              receipt_url: p.fee_payment_status === "pending" ? (p.receipt_url ?? null) : null,
               games_played: p.games_played,
             };
           })

@@ -9,6 +9,7 @@ import {
   usePlayerDirectory,
   useRecordSessionFee,
   useRefundSessionFee,
+  useSessionPaymentDecision,
 } from "@courtflex/api";
 import {
   Button,
@@ -35,12 +36,14 @@ const queueLabels = { waiting: "In line", playing: "On court", resting: "Sitting
  */
 export function PlayersPanel({ session, canRefund }: { session: SessionDetail; canRefund: boolean }) {
   const action = useParticipantAction(session.id);
+  const decide = useSessionPaymentDecision(session.id);
   const toast = useToast();
   const online = useOnline();
   const [filter, setFilter] = useState<Filter>("expected");
   const [query, setQuery] = useState("");
   const [paying, setPaying] = useState<SessionParticipant | null>(null);
   const [refunding, setRefunding] = useState<SessionParticipant | null>(null);
+  const [receipt, setReceipt] = useState<SessionParticipant | null>(null);
   const [adding, setAdding] = useState(false);
   const started = new Date(session.starts_at) <= new Date();
   const open = session.status === "published" || session.status === "live";
@@ -147,12 +150,68 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
                       {(p.status === "cancelled" || p.status === "no_show") && (
                         <span>{participantStatusLabels[p.status]}</span>
                       )}
+                      {p.fee_status === "pending" && p.payment_reference && (
+                        <span className="font-condensed">
+                          {p.payment_method === "maya" ? "Maya" : "GCash"} · {p.payment_reference}
+                        </span>
+                      )}
                     </p>
                   </div>
                   {!(p.fee_status === "unpaid" && p.status !== "waitlisted" && p.status !== "cancelled") && (
                     <FeeBadge p={p} />
                   )}
                   <div className="flex flex-wrap gap-2">
+                    {p.fee_status === "pending" && p.status !== "cancelled" && (
+                      <>
+                        {p.receipt_url && (
+                          <Button size="sm" variant="ghost" onClick={() => setReceipt(p)}>
+                            View receipt
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          loading={decide.isPending}
+                          disabled={!online}
+                          onClick={() =>
+                            decide.mutate(
+                              { participantId: p.id, decision: "confirm" },
+                              {
+                                onSuccess: () =>
+                                  toast({
+                                    tone: "success",
+                                    message: `${p.player.name}'s payment is confirmed.`,
+                                  }),
+                                onError: (error) => toast({ tone: "error", message: error.message }),
+                              },
+                            )
+                          }
+                        >
+                          Confirm {pesos(Number(p.fee_due))}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          loading={decide.isPending}
+                          disabled={!online}
+                          onClick={() =>
+                            decide.mutate(
+                              { participantId: p.id, decision: "reject" },
+                              {
+                                onSuccess: () =>
+                                  toast({
+                                    tone: "success",
+                                    message: `${p.player.name}'s payment was turned down.`,
+                                  }),
+                                onError: (error) => toast({ tone: "error", message: error.message }),
+                              },
+                            )
+                          }
+                        >
+                          Reject
+                        </Button>
+                      </>
+                    )}
                     {p.fee_status === "unpaid" && p.status !== "waitlisted" && p.status !== "cancelled" && (
                       <Button size="sm" onClick={() => setPaying(p)} disabled={!online}>
                         Take {pesos(Number(p.fee_due) - Number(p.fee_paid))}
@@ -220,23 +279,94 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
 
       <PayFeeSheet session={session} participant={paying} onClose={() => setPaying(null)} />
       <RefundSheet session={session} participant={refunding} onClose={() => setRefunding(null)} />
+      <ReceiptSheet participant={receipt} onClose={() => setReceipt(null)} />
       <AddPlayerSheet session={session} open={adding} onClose={() => setAdding(false)} />
     </div>
+  );
+}
+
+function ReceiptSheet({
+  participant,
+  onClose,
+}: {
+  participant: SessionParticipant | null;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet
+      open={!!participant}
+      onClose={onClose}
+      title="Payment receipt"
+      description={
+        participant
+          ? `${participant.player.name} · ${pesos(Number(participant.fee_due))} ${participant.payment_method === "maya" ? "via Maya" : "via GCash"}`
+          : undefined
+      }
+    >
+      {participant && (
+        <div className="flex flex-col gap-4">
+          {participant.receipt_url ? (
+            <a
+              href={participant.receipt_url}
+              target="_blank"
+              rel="noreferrer"
+              className="block overflow-hidden rounded-2xl border border-line/15 bg-white/95 p-2"
+            >
+              <img
+                src={participant.receipt_url}
+                alt={`${participant.player.name}'s payment receipt`}
+                className="mx-auto max-h-[28rem] w-full rounded-xl object-contain"
+              />
+            </a>
+          ) : (
+            <p className="rounded-2xl border border-line/15 bg-court-deep/40 p-4 text-sm text-line-dim">
+              No screenshot was attached to this payment.
+            </p>
+          )}
+          <dl className="divide-y divide-line/10 rounded-2xl border border-line/15 bg-court-deep/40 px-4 text-sm">
+            <div className="flex items-baseline justify-between gap-3 py-3">
+              <dt className="text-line-dim">Reference</dt>
+              <dd className="font-semibold font-condensed tabular-nums">
+                {participant.payment_reference ?? "None"}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 py-3">
+              <dt className="text-line-dim">Amount sent</dt>
+              <dd className="font-semibold font-condensed tabular-nums">
+                {pesos(Number(participant.fee_due))}
+              </dd>
+            </div>
+          </dl>
+          <p className="text-xs leading-relaxed text-line-dim">
+            Match the amount and reference to your account before you confirm. Confirming marks the fee paid;
+            turning it down leaves the player owing the fee.
+          </p>
+        </div>
+      )}
+    </Sheet>
   );
 }
 
 function FeeBadge({ p }: { p: SessionParticipant }) {
   if (p.status === "waitlisted") return null;
   const tone =
-    p.fee_status === "paid" ? "text-field" : p.fee_status === "unpaid" ? "text-line" : "text-line-dim";
+    p.fee_status === "paid"
+      ? "text-field"
+      : p.fee_status === "pending"
+        ? "text-signal-amber"
+        : p.fee_status === "unpaid"
+          ? "text-line"
+          : "text-line-dim";
   const label =
     p.fee_status === "free"
       ? "No fee"
       : p.fee_status === "paid"
         ? `Paid ${pesos(p.fee_paid)}`
-        : p.fee_status === "refunded"
-          ? "Refunded"
-          : `Owes ${pesos(Number(p.fee_due) - Number(p.fee_paid))}`;
+        : p.fee_status === "pending"
+          ? `Payment sent ${pesos(Number(p.fee_due))}`
+          : p.fee_status === "refunded"
+            ? "Refunded"
+            : `Owes ${pesos(Number(p.fee_due) - Number(p.fee_paid))}`;
   return <span className={cn("text-sm font-semibold font-condensed", tone)}>{label}</span>;
 }
 

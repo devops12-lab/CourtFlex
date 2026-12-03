@@ -20,6 +20,7 @@ for (const u of users) {
     play_formats: ["doubles"],
     preferred_times: ["evening"],
     visibility: "public",
+    avatar_style: null,
     barangay_id: pick?.id ?? null,
     location_verified: !!pick,
   };
@@ -95,7 +96,13 @@ export function board(type: MatchType, scope: RankingScope, areaId: string, view
   const ranked = order(rows.filter((r) => !isProvisional(r.p)));
   const entry = (r: (typeof rows)[number], rank: number | null): RankingEntry => ({
     rank,
-    player: { id: r.u.id, name: r.u.name, city: r.u.home_city },
+    player: {
+      id: r.u.id,
+      name: r.u.name,
+      city: r.u.home_city,
+      avatar_url: r.u.avatar ?? null,
+      avatar_style: profiles[r.u.id]?.avatar_style ?? null,
+    },
     rating: r.rating,
     games: r.games,
     wins: r.p.wins,

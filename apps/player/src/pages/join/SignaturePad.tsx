@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { Check, PenLine, RotateCcw } from "lucide-react";
 import { cn } from "@courtflex/ui";
 
 /**
@@ -88,19 +88,42 @@ export function SignaturePad({
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div
-        className={cn(
-          "relative overflow-hidden rounded-md border bg-court-deep",
-          invalid ? "border-signal-red" : "border-line-faint",
-        )}
-      >
+    <div
+      className={cn(
+        "overflow-hidden rounded-2xl border bg-court-deep/50",
+        invalid ? "border-signal-red/70" : "border-line/15",
+      )}
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-line/10 bg-court-surface/45 px-4 py-2.5">
+        <span className="flex items-center gap-2 text-xs font-semibold text-line">
+          <PenLine className="size-3.5 text-ball" aria-hidden />
+          Signature pad
+        </span>
+        <div className="flex items-center gap-2">
+          {inked && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-field/25 bg-field/[0.07] px-2 py-0.5 text-[0.62rem] font-semibold text-field">
+              <Check className="size-3" aria-hidden />
+              Signed
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={clear}
+            disabled={!inked}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line/15 bg-court-raised/35 px-2.5 text-xs font-semibold text-line-dim transition hover:border-line/30 hover:text-line disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <RotateCcw className="size-3.5" aria-hidden />
+            Clear signature
+          </button>
+        </div>
+      </div>
+      <div className="relative overflow-hidden bg-[radial-gradient(30rem_14rem_at_50%_120%,rgb(0_210_154/0.07),transparent_70%)]">
         <canvas
           ref={canvas}
           role="img"
           aria-label={inked ? "Your signature" : "Signature pad. Draw your signature with a finger or mouse."}
           aria-describedby={describedBy}
-          className="block h-44 w-full cursor-crosshair touch-none"
+          className="block h-48 w-full cursor-crosshair touch-none sm:h-52"
           onPointerDown={start}
           onPointerMove={move}
           onPointerUp={end}
@@ -110,25 +133,17 @@ export function SignaturePad({
         {/* The signing line, like on paper. */}
         <span
           aria-hidden
-          className="pointer-events-none absolute right-6 bottom-10 left-6 border-b border-dashed border-line-dim/60"
+          className="pointer-events-none absolute right-6 bottom-11 left-6 border-b border-dashed border-line-dim/50"
         />
         {!inked && (
-          <span aria-hidden className="pointer-events-none absolute bottom-3 left-6 text-xs text-line-dim">
+          <span aria-hidden className="pointer-events-none absolute bottom-4 left-6 text-xs text-line-dim/80">
             Sign above the line
           </span>
         )}
       </div>
-      <div>
-        <button
-          type="button"
-          onClick={clear}
-          disabled={!inked}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-ball disabled:text-line-dim"
-        >
-          <RotateCcw className="size-3.5" aria-hidden />
-          Clear signature
-        </button>
-      </div>
+      <p className="border-t border-line/10 px-4 py-2.5 text-[0.65rem] leading-relaxed text-line-dim">
+        Use your finger, a pen or your mouse. Your signature is sent with your application.
+      </p>
     </div>
   );
 }

@@ -118,6 +118,52 @@ export const adminUserHandlers = [
     return ok(userDetail(String(params.id)));
   }),
 
+  http.patch(`${API}/admin/users/:id`, async ({ params, request }) => {
+    await latency();
+    const auth = authorizeAdmin();
+    if (auth.error) return auth.error;
+    const u = users.find((x) => x.id === params.id);
+    if (!u) return fail(404, "This account doesn't exist.");
+    const body = (await request.json()) as { name?: string; email?: string; phone?: string | null };
+    const name = (body.name ?? u.name).trim();
+    const email = (body.email ?? u.email).trim().toLowerCase();
+    const phone = body.phone === undefined ? u.phone : (body.phone ?? "").trim() || null;
+    const errors: Record<string, string[]> = {};
+    if (name.length < 2) errors.name = ["Enter their full name."];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = ["Enter a valid email address."];
+    else if (users.some((x) => x.id !== u.id && x.email.toLowerCase() === email))
+      errors.email = ["Another account already uses that email."];
+    if (Object.keys(errors).length) return invalid(errors);
+    u.name = name;
+    u.email = email;
+    u.phone = phone;
+    audit(auth.user.id, "user.updated", `Updated ${name}'s account details`, {
+      type: "user",
+      id: u.id,
+      name,
+    });
+    return ok(userRow(u.id));
+  }),
+
+  http.delete(`${API}/admin/users/:id`, async ({ params }) => {
+    await latency();
+    const auth = authorizeAdmin();
+    if (auth.error) return auth.error;
+    const i = users.findIndex((x) => x.id === params.id);
+    const u = users[i];
+    if (!u) return fail(404, "This account doesn't exist.");
+    if (u.id === auth.user.id) return fail(409, "You can't delete your own account.");
+    if (u.super_admin) return fail(409, "Super Admin accounts can't be deleted.");
+    users.splice(i, 1);
+    delete suspendedUsers[u.id];
+    audit(auth.user.id, "user.deleted", `Deleted ${u.name}'s account`, {
+      type: "user",
+      id: u.id,
+      name: u.name,
+    });
+    return ok({ deleted: true });
+  }),
+
   http.patch(`${API}/admin/users/:id/status`, async ({ params, request }) => {
     await latency();
     const auth = authorizeAdmin();

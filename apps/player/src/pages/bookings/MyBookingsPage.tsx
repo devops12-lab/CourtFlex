@@ -1,10 +1,12 @@
 import { Link, useSearchParams } from "react-router";
+import { ArrowRight, CalendarCheck, CalendarDays, MapPin, Ticket } from "lucide-react";
 import type { PlayerBooking, PlayerBookingTab } from "@courtflex/api";
 import { formatTimeRange, usePlayerBookings } from "@courtflex/api";
 import {
   BookingStatusBadge,
   EmptyState,
   ErrorState,
+  PageHeader,
   PaymentDot,
   Skeleton,
   Tabs,
@@ -32,18 +34,43 @@ export function MyBookingsPage() {
   const tab = tabs.find((t) => t.value === params.get("tab"))?.value ?? "upcoming";
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-3xl font-expanded font-extrabold">My bookings</h1>
-        <Link
-          to="/courts"
-          className="inline-flex h-11 items-center rounded-full bg-ball px-5 text-sm font-semibold text-ball-ink hover:bg-ball/90"
-        >
-          Book a court
-        </Link>
+    <div className="mx-auto w-full max-w-6xl">
+      <PageHeader
+        eyebrow={
+          <>
+            <Ticket className="size-3.5" aria-hidden /> Your court time
+          </>
+        }
+        title="My bookings"
+        description="Every court you've reserved, with the pass and code you'll need at the door."
+        actions={
+          <Link
+            to="/courts"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105"
+          >
+            <CalendarCheck className="size-4" aria-hidden />
+            Book a court
+          </Link>
+        }
+      />
+
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-line/10 bg-court-surface/45 px-4 py-3 text-xs text-line-dim">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-line">
+          <span className="size-1.5 rounded-full bg-field" aria-hidden />
+          Your court passes
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <CalendarDays className="size-3.5 text-ball" aria-hidden />
+          Upcoming, past and cancelled
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <MapPin className="size-3.5 text-field" aria-hidden />
+          Venue details at a glance
+        </span>
       </div>
+
       <Tabs
-        className="mt-6"
+        className="mt-7"
         label="Bookings"
         value={tab}
         onChange={(t) => setParams(t === "upcoming" ? {} : { tab: t }, { replace: true })}
@@ -57,29 +84,39 @@ export function MyBookingsPage() {
 
 function BookingList({ tab }: { tab: PlayerBookingTab }) {
   const list = usePlayerBookings(tab);
-  if (list.isPending) return <Skeleton className="mt-6 h-48" />;
-  if (list.error) return <ErrorState message={list.error.message} onRetry={() => list.refetch()} />;
-  if (list.data.length === 0) {
+  if (list.isPending) {
     return (
-      <div className="mt-6">
-        <EmptyState
-          title={empty[tab].title}
-          body={empty[tab].body}
-          action={
-            tab === "upcoming" ? (
-              <Link to="/courts" className="font-semibold text-ball underline underline-offset-4">
-                Find a court
-              </Link>
-            ) : undefined
-          }
-        />
+      <div className="flex flex-col gap-3">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-32 rounded-[22px]" />
+        ))}
       </div>
     );
   }
+  if (list.error) return <ErrorState message={list.error.message} onRetry={() => list.refetch()} />;
+  if (list.data.length === 0) {
+    return (
+      <EmptyState
+        title={empty[tab].title}
+        body={empty[tab].body}
+        action={
+          tab === "upcoming" ? (
+            <Link
+              to="/courts"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ball px-4 text-sm font-semibold text-ball-ink transition hover:bg-ball-bright"
+            >
+              Find a court
+              <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          ) : undefined
+        }
+      />
+    );
+  }
   return (
-    <ul className="mt-2">
+    <ul className="flex flex-col gap-3">
       {list.data.map((b) => (
-        <li key={b.id} className="border-b court-line">
+        <li key={b.id}>
           <BookingRow booking={b} />
         </li>
       ))}
@@ -92,39 +129,79 @@ function BookingRow({ booking: b }: { booking: PlayerBooking }) {
   const part = (o: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat("en-PH", { ...o, timeZone: TZ }).format(start);
   const off = b.status === "cancelled" || b.status === "expired";
+  const awaiting = b.status === "pending" && b.payment_status === "unpaid";
+  const waiting = b.receipt?.status === "in_review";
+
   return (
     <Link
       to={`/bookings/${b.id}`}
-      className="grid grid-cols-[3.5rem_1fr] items-center gap-4 py-4 hover:bg-court-surface sm:grid-cols-[3.5rem_1fr_auto]"
+      aria-label={`${b.court.name} at ${b.venue.name}, ${formatTimeRange(b.starts_at, b.ends_at, TZ)}. Open booking.`}
+      className={cn(
+        "app-card app-card-hover group relative grid grid-cols-[3.8rem_minmax(0,1fr)] gap-4 overflow-hidden p-4 sm:grid-cols-[4.2rem_minmax(0,1fr)_auto] sm:items-center sm:p-5",
+        off && "opacity-75",
+      )}
     >
+      <span
+        aria-hidden
+        className={cn(
+          "absolute inset-y-4 left-0 w-0.5 rounded-full",
+          off ? "bg-line/15" : awaiting ? "bg-signal-amber" : waiting ? "bg-ball" : "bg-field",
+        )}
+      />
+
       {/* Date block: weekday over the day number, like a scoreboard date. */}
       <span
         className={cn(
-          "flex h-14 flex-col items-center justify-center rounded-sm border",
-          b.status === "confirmed" || b.status === "pending"
-            ? "border-line"
-            : "border-line-faint text-line-dim",
+          "flex h-[4.6rem] flex-col items-center justify-center rounded-2xl border bg-court-deep/35",
+          off
+            ? "border-line-faint text-line-dim"
+            : "border-ball/25 text-line shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]",
         )}
       >
-        <span className="text-xs">{part({ weekday: "short" })}</span>
-        <span className="text-xl leading-none font-bold font-condensed">{part({ day: "numeric" })}</span>
-        <span className="text-[0.65rem]">{part({ month: "short" })}</span>
+        <span className="text-[0.68rem] font-semibold tracking-[0.08em] text-line-dim uppercase">
+          {part({ weekday: "short" })}
+        </span>
+        <span className="text-2xl leading-none font-extrabold font-condensed">
+          {part({ day: "numeric" })}
+        </span>
+        <span className="text-[0.68rem] text-line-dim">{part({ month: "short" })}</span>
       </span>
+
       <span className="min-w-0">
-        <span className={cn("block font-semibold", off && "text-line-dim line-through")}>
-          {formatTimeRange(b.starts_at, b.ends_at, TZ)}, {b.court.name}
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span
+            className={cn(
+              "text-base leading-snug font-bold tracking-[-0.02em] transition-colors group-hover:text-ball sm:text-lg",
+              off && "text-line-dim line-through",
+            )}
+          >
+            {formatTimeRange(b.starts_at, b.ends_at, TZ)}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-line/15 bg-court-raised/35 px-2 py-0.5 text-[0.62rem] font-semibold tracking-[0.06em] text-line-dim">
+            <Ticket className="size-2.5 text-ball" aria-hidden />
+            {b.booking_code}
+          </span>
         </span>
-        <span className="block truncate text-sm text-line-dim">
-          {b.venue.name}, code {b.booking_code}
+        <span className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-line-dim">
+          <MapPin className="size-3.5 shrink-0 text-field" aria-hidden />
+          <span className="truncate">{b.venue.name}</span>
         </span>
-        <span className="mt-2 flex flex-wrap items-center gap-3 sm:hidden">
+        <span className="mt-0.5 block truncate text-xs text-line-dim">
+          {b.court.name} · {b.duration_minutes} min
+        </span>
+        <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:hidden">
           <Badges booking={b} />
         </span>
       </span>
-      <span className="hidden flex-col items-end gap-1.5 sm:flex">
-        <span className="font-condensed">{pesos(b.total)}</span>
-        <span className="flex items-center gap-3">
+
+      <span className="col-span-2 flex items-center justify-between gap-3 border-t border-line/10 pt-3 sm:col-span-1 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
+        <span className="text-sm font-semibold font-condensed">{pesos(b.total)}</span>
+        <span className="hidden flex-wrap items-center justify-end gap-2 sm:flex">
           <Badges booking={b} />
+        </span>
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-line-dim transition-colors group-hover:text-ball">
+          {awaiting ? "Pay now" : "View pass"}
+          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
         </span>
       </span>
     </Link>

@@ -1,75 +1,140 @@
 import { Link } from "react-router";
-import { formatDateShort, useLogout, useMe, useMyClubs, useSessions } from "@courtflex/api";
-import { Button, cn, EmptyState, ErrorState, Skeleton } from "@courtflex/ui";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BarChart3,
+  Building2,
+  CalendarDays,
+  LogOut,
+  Medal,
+  Megaphone,
+  Pencil,
+  Swords,
+  Trophy,
+  UserRound,
+} from "lucide-react";
+import {
+  formatDateShort,
+  useLogout,
+  useMe,
+  useMyClubs,
+  usePlayerStats,
+  useProfile,
+  useSessions,
+} from "@courtflex/api";
+import { Button, cn, ErrorState, PageHeader, SectionHeader, Skeleton } from "@courtflex/ui";
 import { ClubLogo, SessionGrid, memberStatusLabels } from "@courtflex/features";
+import { PlayerAvatar } from "../components/PlayerAvatar";
+import { portalEntry } from "../app/portal";
 
 /** Your upcoming games and your clubs. */
 export function MePage() {
   const me = useMe();
+  const profile = useProfile();
   const logout = useLogout();
   const joined = useSessions({ scope: "joined" });
   const clubs = useMyClubs();
+  const stats = usePlayerStats("me");
 
   return (
     <div className="mx-auto max-w-6xl">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-expanded font-extrabold">My games</h1>
-          <p className="mt-1 text-line-dim">{me.data?.name}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {/* Court owners and staff who also play switch to their venue here. */}
+      <PageHeader
+        eyebrow={
+          <>
+            <UserRound className="size-3.5" aria-hidden /> Your account
+          </>
+        }
+        title="Profile & games"
+        description="Your upcoming sessions, clubs and the shortcuts you use most."
+        actions={
+          <>
+            <Link
+              to="/me/profile"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line/25 bg-court-raised/45 px-5 text-sm font-semibold transition hover:border-line/40 hover:bg-court-raised"
+            >
+              <Pencil className="size-4" aria-hidden />
+              Edit profile
+            </Link>
+            <Button
+              variant="ghost"
+              onClick={() => logout.mutate(undefined, { onSettled: () => window.location.assign("/") })}
+            >
+              <LogOut className="size-4" aria-hidden />
+              Sign out
+            </Button>
+          </>
+        }
+      />
+
+      <section className="app-panel relative mt-7 overflow-hidden p-5 sm:p-7" aria-label="Your profile">
+        <CourtGlow />
+        <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center">
+          <PlayerAvatar
+            name={profile.data?.display_name ?? me.data?.name ?? "Player"}
+            src={profile.data?.avatar_url}
+            style={profile.data?.avatar_style}
+            size="lg"
+            className="border-ball/25 shadow-[0_16px_40px_-22px_rgb(0_0_0/0.9)]"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="app-eyebrow">CourtFlex player</p>
+            <h2 className="mt-1 truncate text-2xl font-extrabold tracking-[-0.03em]">{me.data?.name}</h2>
+            <p className="mt-0.5 truncate text-sm text-line-dim">{me.data?.email}</p>
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-line-dim">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-field/10 px-2.5 py-1 font-semibold text-field">
+                <span className="size-1.5 rounded-full bg-field" aria-hidden /> Ready to play
+              </span>
+              <span className="rounded-full bg-court-raised/70 px-2.5 py-1">
+                {me.data?.memberships.length
+                  ? `${me.data.memberships.length} venue ${me.data.memberships.length === 1 ? "role" : "roles"}`
+                  : "Community player"}
+              </span>
+            </p>
+          </div>
           {!!me.data?.memberships.length && (
             <a
-              href="/owner/"
-              className="inline-flex h-11 items-center rounded-full bg-ball px-4 text-sm font-semibold text-ball-ink hover:bg-ball-bright"
+              href={portalEntry(me.data.memberships).href}
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-ball/30 bg-ball/8 px-5 text-sm font-semibold text-ball transition hover:bg-ball/15"
             >
-              Owner portal
+              <Building2 className="size-4" aria-hidden />
+              {portalEntry(me.data.memberships).label}
+              <ArrowUpRight className="size-3.5" aria-hidden />
             </a>
           )}
-          <Link
-            to="/tournaments"
-            className="inline-flex h-11 items-center rounded-full border border-line/70 px-4 text-sm font-semibold hover:bg-court-raised"
-          >
-            Tournaments
-          </Link>
-          <Link
-            to="/rankings"
-            className="inline-flex h-11 items-center rounded-full border border-line/70 px-4 text-sm font-semibold hover:bg-court-raised"
-          >
-            Rankings
-          </Link>
-          <Link
-            to="/players/me"
-            className="inline-flex h-11 items-center rounded-full border border-line/70 px-4 text-sm font-semibold hover:bg-court-raised"
-          >
-            My stats
-          </Link>
-          <Link
-            to="/matches"
-            className="inline-flex h-11 items-center rounded-full border border-line/70 px-4 text-sm font-semibold hover:bg-court-raised"
-          >
-            Matches
-          </Link>
-          <Link
-            to="/me/profile"
-            className="inline-flex h-11 items-center rounded-full border border-line/70 px-4 text-sm font-semibold hover:bg-court-raised"
-          >
-            Edit profile
-          </Link>
-          <Button
-            variant="ghost"
-            onClick={() => logout.mutate(undefined, { onSettled: () => window.location.assign("/") })}
-          >
-            Sign out
-          </Button>
         </div>
-      </div>
 
-      <section className="mt-8" aria-labelledby="up-h">
-        <h2 id="up-h" className="mb-4 text-xl font-expanded font-bold">
-          Coming up
-        </h2>
+        <dl className="relative z-10 mt-5 grid grid-cols-3 gap-2 border-t border-line/10 pt-4">
+          <ProfileStat label="Upcoming" value={joined.data?.length ?? "–"} />
+          <ProfileStat label="Clubs" value={clubs.data?.length ?? "–"} />
+          <ProfileStat label="Doubles" value={stats.data?.ratings.doubles.rating ?? "–"} tone="gold" />
+        </dl>
+      </section>
+
+      <section className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Player shortcuts">
+        <Shortcut to="/tournaments" icon={Trophy} label="Tournaments" note="Compete for a title" />
+        <Shortcut to="/rankings" icon={Medal} label="Rankings" note="See where you stand" />
+        <Shortcut to="/players/me" icon={BarChart3} label="My stats" note="Rating and record" />
+        <Shortcut to="/matches" icon={Swords} label="Matches" note="Live and recent games" />
+        {me.data?.can_organize && (
+          <Shortcut to="/organizer" icon={Megaphone} label="Organizer" note="Run your clubs" />
+        )}
+      </section>
+
+      <section className="mt-10" aria-labelledby="up-h">
+        <SectionHeader
+          id="up-h"
+          title="Coming up"
+          description="Open play sessions you're registered for."
+          action={
+            <Link
+              to="/sessions"
+              className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line/20 px-4 text-sm font-semibold text-line-dim transition hover:border-line/35 hover:text-line"
+            >
+              Find a session
+              <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          }
+        />
         <SessionGrid
           sessions={joined.data}
           loading={joined.isPending}
@@ -78,6 +143,7 @@ export function MePage() {
           linkTo={(s) => `/sessions/${s.id}`}
           empty={{
             title: "Nothing booked",
+            body: "Open play is the easiest way to get a game today.",
             action: (
               <Link to="/sessions" className="font-semibold text-ball underline underline-offset-4">
                 Find a session
@@ -88,34 +154,45 @@ export function MePage() {
       </section>
 
       <section className="mt-12" aria-labelledby="clubs-h">
-        <h2 id="clubs-h" className="mb-4 text-xl font-expanded font-bold">
-          My clubs
-        </h2>
-        {clubs.isPending && <Skeleton className="h-32" />}
+        <SectionHeader
+          id="clubs-h"
+          title="My clubs"
+          action={
+            <Link to="/clubs" className="text-sm font-semibold text-ball hover:underline">
+              Browse clubs
+            </Link>
+          }
+        />
+        {clubs.isPending && <Skeleton className="h-32 rounded-md" />}
         {clubs.error && <ErrorState message={clubs.error.message} onRetry={() => clubs.refetch()} />}
         {clubs.data?.length === 0 && (
-          <EmptyState
-            title="You haven't joined a club"
-            body="Clubs post sessions for their members first, often for less."
-            action={
-              <Link to="/clubs" className="font-semibold text-ball underline underline-offset-4">
-                Browse clubs
-              </Link>
-            }
-          />
+          <div className="app-card flex flex-col items-start gap-3 p-6">
+            <CalendarDays className="size-5 text-ball" aria-hidden />
+            <div>
+              <h3 className="font-bold">You haven't joined a club</h3>
+              <p className="mt-1 text-sm text-line-dim">
+                Clubs post sessions for their members first, often for less.
+              </p>
+            </div>
+            <Link to="/clubs" className="text-sm font-semibold text-ball underline underline-offset-4">
+              Browse clubs
+            </Link>
+          </div>
         )}
         {clubs.data && clubs.data.length > 0 && (
-          <ul className="border-t court-line">
+          <ul className="grid gap-3 sm:grid-cols-2">
             {clubs.data.map(({ club, membership }) => (
-              <li key={`${club.type}-${club.id}`} className="border-b court-line">
+              <li key={`${club.type}-${club.id}`} className="min-w-0">
                 <Link
                   to={`/clubs/${club.type}/${club.slug}`}
-                  className="flex items-center gap-4 py-3 hover:bg-court-surface"
+                  className="app-card app-card-hover group flex items-center gap-4 p-4"
                 >
                   <ClubLogo name={club.name} url={club.logo_url} />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{club.name}</span>
-                    <span className="block text-sm text-line-dim">
+                    <span className="line-clamp-2 block leading-snug font-semibold group-hover:text-ball">
+                      {club.name}
+                    </span>
+                    <span className="block truncate text-sm text-line-dim">
                       {membership.plan?.name ?? "Member"}
                       {membership.expires_at
                         ? `, until ${formatDateShort(membership.expires_at, "Asia/Manila")}`
@@ -123,14 +200,13 @@ export function MePage() {
                     </span>
                   </span>
                   <span
-                    className={cn(
-                      "text-sm font-semibold",
+                    className={
                       membership.status === "active"
-                        ? "text-field"
+                        ? "rounded-full bg-field/10 px-2.5 py-1 text-xs font-semibold text-field"
                         : membership.status === "pending"
-                          ? "text-signal-amber"
-                          : "text-signal-red",
-                    )}
+                          ? "rounded-full bg-signal-amber/10 px-2.5 py-1 text-xs font-semibold text-signal-amber"
+                          : "rounded-full bg-signal-red/10 px-2.5 py-1 text-xs font-semibold text-signal-red"
+                    }
                   >
                     {membership.role === "owner"
                       ? "Owner"
@@ -138,6 +214,7 @@ export function MePage() {
                         ? "Admin"
                         : memberStatusLabels[membership.status]}
                   </span>
+                  <ArrowRight className="size-4 shrink-0 text-line-dim" aria-hidden />
                 </Link>
               </li>
             ))}
@@ -145,5 +222,63 @@ export function MePage() {
         )}
       </section>
     </div>
+  );
+}
+
+function ProfileStat({ label, value, tone }: { label: string; value: number | string; tone?: "gold" }) {
+  return (
+    <div className="min-w-0 rounded-xl border border-line/10 bg-court-deep/25 px-3 py-2.5">
+      <dt className="truncate text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">{label}</dt>
+      <dd
+        className={cn(
+          "mt-0.5 text-xl leading-none font-extrabold font-condensed tabular-nums",
+          tone === "gold" && "text-ball",
+        )}
+      >
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+function CourtGlow() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 60 30"
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute inset-0 size-full text-line/[0.045]"
+    >
+      <rect x="1" y="1" width="58" height="28" fill="none" stroke="currentColor" strokeWidth="1" />
+      <line x1="19" y1="1" x2="19" y2="29" stroke="currentColor" strokeWidth="1" />
+      <line x1="41" y1="1" x2="41" y2="29" stroke="currentColor" strokeWidth="1" />
+      <line x1="1" y1="15" x2="19" y2="15" stroke="currentColor" strokeWidth="1" />
+      <line x1="41" y1="15" x2="59" y2="15" stroke="currentColor" strokeWidth="1" />
+      <line x1="30" y1="0" x2="30" y2="30" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  );
+}
+
+function Shortcut({
+  to,
+  icon: Icon,
+  label,
+  note,
+}: {
+  to: string;
+  icon: typeof Trophy;
+  label: string;
+  note: string;
+}) {
+  return (
+    <Link to={to} className="app-card app-card-hover group flex min-h-28 flex-col justify-between p-4">
+      <span className="grid size-9 place-items-center rounded-full border border-line/12 bg-court-raised/50 text-ball transition group-hover:border-ball/30 group-hover:bg-ball/10">
+        <Icon className="size-[1.1rem]" aria-hidden />
+      </span>
+      <span className="mt-4">
+        <span className="block text-sm font-semibold">{label}</span>
+        <span className="mt-0.5 block text-xs text-line-dim">{note}</span>
+      </span>
+    </Link>
   );
 }

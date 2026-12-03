@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@9.15.9",
   "scripts": {
-    "dev": "pnpm --parallel --filter @courtflex/player --filter @courtflex/portal --filter @courtflex/admin dev",
+    "dev": "pnpm --parallel --filter @courtflex/player --filter @courtflex/portal --filter @courtflex/admin run \"/^dev/\"",
     "build": "pnpm --filter @courtflex/player build && pnpm --filter @courtflex/portal build:site && pnpm --filter @courtflex/admin build:site",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
@@ -11,7 +11,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test",
+    "e2e:pwa": "playwright test --config=playwright.pwa.config.ts",
     "dev:player": "pnpm --filter @courtflex/player dev",
+    "watch:player": "pnpm --filter @courtflex/player build:watch",
     "dev:portal": "pnpm --filter @courtflex/portal dev",
     "dev:admin": "pnpm --filter @courtflex/admin dev"
   },

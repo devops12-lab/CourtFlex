@@ -4,6 +4,9 @@
 export type UUID = string;
 export type Money = string;
 export type Currency = "PHP";
+
+/** The illustrated fallback a player picks when they have no photo. */
+export type AvatarStyle = "male" | "female";
 export type ISODateTime = string; // UTC from the server, displayed in the club's timezone
 export type ISODate = string; // YYYY-MM-DD in the club's timezone
 
@@ -51,6 +54,12 @@ export interface BookingReceipt {
 }
 
 export type ReservationType = "booking" | "open_play" | "maintenance" | "private_event";
+
+/** What someone asking to organize runs: a club, a community, an academy or a casual group. */
+export type OrganizerCommunityType = "club" | "community" | "academy" | "group";
+
+/** A new organizer waits for a Super Admin decision before the account opens. */
+export type OrganizerStatus = "pending" | "approved" | "rejected";
 
 export type SubscriptionStatus =
   "trialing" | "active" | "past_due" | "grace_period" | "cancelled" | "expired" | "suspended";
@@ -118,13 +127,39 @@ export interface Me {
   id: UUID;
   name: string;
   email: string;
+  /** Null until the person adds one. */
+  phone: string | null;
+  /** A profile photo URL; null shows initials. */
+  avatar_url: string | null;
   global_roles: Array<"super_admin">;
+  /**
+   * An organizer account: it works in the organizer app at /organizer and is not a player
+   * account, the same way venue staff work in their portal instead of the player app.
+   */
+  is_organizer: boolean;
+  /** Only organizers and admins start clubs: players, venue staff and venue owners don't. */
+  can_start_club: boolean;
+  /** May use the organizer area: organizers, admins, and owners/admins of a club they already run. */
+  can_organize: boolean;
   has_player_profile: boolean;
   /** New accounts confirm their email before playing. */
   email_verified: boolean;
   /** True until the player has a profile and a home barangay. */
   needs_onboarding: boolean;
   memberships: ClubMembershipSummary[];
+}
+
+/** What a person can change about their own account. The email is the sign-in identity. */
+export interface AccountInput {
+  name: string;
+  phone: string | null;
+}
+
+/** The password form: the current one proves it's the person, not a borrowed session. */
+export interface PasswordChangeInput {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
 }
 
 export interface Club {
@@ -217,6 +252,12 @@ export interface ScheduleException {
   created_at: ISODateTime;
 }
 
+export interface CourtImage {
+  id: string;
+  url: string;
+  sort_order: number;
+}
+
 export interface Court {
   id: UUID;
   club_id: UUID;
@@ -227,6 +268,35 @@ export interface Court {
   base_price: Money;
   currency: Currency;
   status: "active" | "inactive" | "maintenance";
+  /** Gallery photos, ordered. Absent until the venue uploads some. */
+  images?: CourtImage[];
+}
+
+/** A payment channel the venue accepts at checkout. */
+export type ClubPaymentMethodType = "cash" | "gcash" | "maya" | "qrph" | "bank_transfer" | "other";
+
+export interface ClubPaymentMethod {
+  id: string;
+  name: string;
+  type: ClubPaymentMethodType;
+  type_label: string;
+  account_name: string | null;
+  account_number: string | null;
+  instructions: string | null;
+  qr_image_url: string | null;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface ClubPaymentMethodInput {
+  name: string;
+  type: ClubPaymentMethodType;
+  account_name?: string | null;
+  account_number?: string | null;
+  instructions?: string | null;
+  qr_image?: File | null;
+  is_active?: boolean;
+  sort_order?: number;
 }
 
 export interface CourtDetail extends Court {
@@ -369,6 +439,8 @@ export interface SubscriptionInvoice {
   invoice_number: string;
   amount: Money;
   currency: Currency;
+  /** The term this invoice pays for. Null only on invoices made before terms were stored. */
+  billing_interval: "month" | "year" | null;
   status: "draft" | "issued" | "paid" | "void" | "overdue";
   issued_at: ISODateTime;
   due_at: ISODateTime;
@@ -378,6 +450,53 @@ export interface SubscriptionInvoice {
   payment_reference?: string | null;
   /** Why it was voided. */
   void_reason?: string | null;
+}
+
+export interface ClubPlan {
+  code: string;
+  name: string;
+  /** The default term's price; same as monthly_price unless the plan is yearly-only. */
+  price: Money;
+  currency: Currency;
+  billing_interval: "month" | "year";
+  /** Null on a yearly-only plan. */
+  monthly_price: Money | null;
+  yearly_price: Money;
+  entitlements: Entitlement[];
+}
+
+/** How an owner pays CourtFlex for a plan. Payments are recorded, then checked by CourtFlex. */
+export type SubscriptionPaymentMethod = "gcash" | "maya" | "bank_transfer" | "cash" | "qrph" | "other";
+
+/** A payment channel the platform admin has turned on for plan payments. */
+export interface SubscriptionPaymentChannel {
+  id: string;
+  name: string;
+  type: SubscriptionPaymentMethod;
+  account_name: string | null;
+  account_number: string | null;
+  instructions: string | null;
+  qr_image_url: string | null;
+  sort_order: number;
+}
+
+export interface ChoosePlanInput {
+  plan_code: string;
+  /** Twelve months at the monthly price, or one year on a yearly plan. */
+  billing_interval: "month" | "year";
+  payment_method: SubscriptionPaymentMethod;
+  reference?: string;
+}
+
+export interface RenewSubscriptionInput {
+  billing_interval: "month" | "year";
+  payment_method: SubscriptionPaymentMethod;
+  reference?: string;
+}
+
+export interface PaySubscriptionInvoiceInput {
+  payment_method: SubscriptionPaymentMethod;
+  reference?: string;
 }
 
 export interface ClubSubscription {
@@ -390,6 +509,8 @@ export interface ClubSubscription {
     price: Money;
     currency: Currency;
     billing_interval: "month" | "year";
+    monthly_price: Money | null;
+    yearly_price: Money;
   };
   trial_starts_at: ISODateTime | null;
   trial_ends_at: ISODateTime | null;
@@ -456,10 +577,10 @@ export interface ClubUpdateInput {
   settings: ClubSettings;
 }
 
-export interface StaffInviteInput {
+export interface StaffCreateInput {
   email: string;
   name: string;
-  role_key: Exclude<ClubRole, "owner">;
+  password: string;
 }
 
 export interface AdjustmentInput {

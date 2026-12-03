@@ -336,6 +336,40 @@ export const adminHandlers = [
     return error ?? ok(clubRow(String(params.id)));
   }),
 
+  http.delete(`${API}/admin/clubs/:id`, async ({ params, request }) => {
+    await latency();
+    const auth = authorizeAdmin();
+    if (auth.error) return auth.error;
+    const c = communities.find((x) => x.id === params.id);
+    if (!c) return fail(404, "This club doesn't exist.");
+    const body = (await request.json().catch(() => ({}))) as { reason?: string };
+    const reason = body.reason?.trim() ?? "";
+    if (reason.length < 10) {
+      return invalid({
+        reason: ["Say why in a sentence (at least 10 characters). It is kept in the audit log."],
+      });
+    }
+    const hosted = sessions.filter((s) => s.organizer_type === "community" && s.organizer_id === c.id);
+    for (const s of hosted) sessions.splice(sessions.indexOf(s), 1);
+    for (const m of [...members]) {
+      if (m.organizer_type === "community" && m.organizer_id === c.id) {
+        members.splice(members.indexOf(m), 1);
+      }
+    }
+    for (const p of [...plans]) {
+      if (p.organizer_type === "community" && p.organizer_id === c.id) plans.splice(plans.indexOf(p), 1);
+    }
+    communities.splice(communities.indexOf(c), 1);
+    audit(
+      auth.user.id,
+      "club.deleted",
+      `Deleted the club ${c.name}`,
+      { type: "club", id: c.id, name: c.name },
+      reason,
+    );
+    return ok({ deleted: true, sessions: hosted.length, tournaments: 0 });
+  }),
+
   http.get(`${API}/admin/dashboard`, async () => {
     await latency();
     const auth = authorizeAdmin();
@@ -384,6 +418,11 @@ export const adminHandlers = [
         venues_active: clubs.filter((c) => c.status === "active").length,
         venues_pending: clubs.filter((c) => c.status === "pending_review").length,
         venues_suspended: clubs.filter((c) => c.status === "suspended").length,
+        venues_rejected: clubs.filter((c) => c.status === "rejected").length,
+        venues_paying: subs.filter((s) => s.status === "active").length,
+        venues_trialing: subs.filter((s) => s.status === "trialing").length,
+        venues_past_due: subs.filter((s) => s.status === "past_due" || s.status === "grace_period").length,
+        venues_expired: subs.filter((s) => s.status === "expired").length,
         clubs_active: communities.filter((c) => c.status === "active").length,
         clubs_pending: communities.filter((c) => c.status === "pending_review").length,
         players: users.filter((u) => u.has_player_profile).length,

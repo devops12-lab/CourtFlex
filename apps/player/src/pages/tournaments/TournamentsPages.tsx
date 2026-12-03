@@ -1,17 +1,35 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router";
-import { ArrowLeft, CalendarDays, MapPin, Plus, Trophy, Users } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import {
+  ArrowRight,
+  Ban,
+  CalendarClock,
+  CalendarDays,
+  Check,
+  Clock3,
+  ListOrdered,
+  MapPin,
+  Play,
+  Plus,
+  SlidersHorizontal,
+  Trophy,
+  Users,
+} from "lucide-react";
 import type {
   PersonRef,
   TournamentDetail,
+  TournamentEntry,
   TournamentFormat,
   TournamentMatchView,
+  TournamentPlacement,
   TournamentSummary,
 } from "@courtflex/api";
 import {
   ApiError,
+  formatDateShort,
   formatMoney,
-  useCancelTournament,
+  formatTime,
   useMe,
   useRegisterTournament,
   useStartTournament,
@@ -20,7 +38,11 @@ import {
   useTournaments,
   useWithdrawTournament,
 } from "@courtflex/api";
-import { Button, cn, ErrorState, Field, Sheet, Skeleton, Tabs, Textarea, useToast } from "@courtflex/ui";
+import { Button, cn, ErrorState, PageHeader, Sheet, Skeleton, Tabs, useToast } from "@courtflex/ui";
+import { TournamentOrganizerActions } from "@courtflex/features";
+import { PageBack } from "../../components/PageBack";
+import { FeePaymentSheet } from "../../components/FeePaymentSheet";
+import { MatchPanel } from "../matches/MatchPage";
 import { PlayerPicker } from "../matches/MatchesPages";
 
 const TZ = "Asia/Manila";
@@ -35,7 +57,7 @@ const when = new Intl.DateTimeFormat("en-PH", {
 export const formatLabels: Record<TournamentFormat, string> = {
   single_elimination: "Single elimination",
   round_robin: "Round robin",
-  pool_knockout: "Pool play, then knockout",
+  pool_knockout: "Pools, then knockout",
 };
 const statusLabels: Record<TournamentSummary["status"], string> = {
   registration: "Taking entries",
@@ -55,31 +77,36 @@ export function TournamentsPage() {
     ["Taking entries", q.data?.filter((t) => t.status === "registration") ?? []],
     ["Finished", q.data?.filter((t) => t.status === "completed") ?? []],
   ];
+  const live = groups[0]![1].length;
+  const open = groups[1]![1].length;
+  const finished = groups[2]![1].length;
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-expanded sm:text-4xl">Tournaments</h1>
-          <p className="mt-1 text-line-dim">
-            Run by venues and clubs. Results count for your rating, like any competitive match.
-          </p>
-        </div>
-        {!!hosts.data?.length && (
-          <Link
-            to="/tournaments/new"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-ball px-5 font-semibold text-ball-ink hover:bg-ball-bright"
-          >
-            <Plus className="size-4" aria-hidden />
-            Run a tournament
-          </Link>
-        )}
-      </header>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-7">
+      <PageHeader
+        eyebrow="Show up. Stand out."
+        title="Tournaments"
+        description="Run by venues and clubs. Results count for your rating, like any competitive match."
+        actions={
+          hosts.data?.length ? (
+            <Link
+              to={me.data?.is_organizer ? "/organizer/tournaments/new" : "/tournaments/new"}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105"
+            >
+              <Plus className="size-4" aria-hidden />
+              Run a tournament
+            </Link>
+          ) : undefined
+        }
+      />
+
+      <TournamentPulse live={live} open={open} finished={finished} />
+
       {q.isPending ? (
         <Skeleton className="h-64 rounded-2xl" />
       ) : q.error ? (
         <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       ) : q.data.length === 0 ? (
-        <p className="rounded-2xl border border-line-faint p-6 text-line-dim">No tournaments yet.</p>
+        <div className="app-card p-6 text-line-dim">No tournaments yet.</div>
       ) : (
         groups
           .filter(([, list]) => list.length > 0)
@@ -90,7 +117,7 @@ export function TournamentsPage() {
               </h2>
               <ul className="mt-3 grid gap-4 md:grid-cols-2">
                 {list.map((t) => (
-                  <li key={t.id}>
+                  <li key={t.id} className="min-w-0">
                     <TournamentCard t={t} />
                   </li>
                 ))}
@@ -104,469 +131,1133 @@ export function TournamentsPage() {
 
 export function TournamentCard({ t }: { t: TournamentSummary }) {
   const full = t.entries_count >= t.capacity;
+  const fill = t.capacity > 0 ? Math.min(100, (t.entries_count / t.capacity) * 100) : 0;
   return (
     <Link
       to={`/tournaments/${t.slug}`}
-      className="group flex h-full flex-col rounded-2xl border border-line-faint bg-court-surface p-5 transition-colors hover:border-line-dim"
+      className="app-card app-card-hover group flex h-full flex-col overflow-hidden"
     >
-      <p className="flex items-center gap-2 text-xs font-semibold text-line-dim">
-        {t.status === "in_progress" && (
-          <span aria-hidden className="size-2 animate-pulse rounded-full bg-signal-red" />
-        )}
-        {statusLabels[t.status]}
-        <span className="font-normal">
-          · {t.match_type === "singles" ? "Singles" : "Doubles"}, {formatLabels[t.format].toLowerCase()}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/10 bg-court-deep/20 px-5 py-2.5 text-xs text-line-dim">
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5 font-semibold",
+            t.status === "in_progress" && "text-line",
+            t.status === "registration" && "text-field",
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "size-1.5 rounded-full",
+              t.status === "in_progress"
+                ? "animate-pulse bg-signal-red"
+                : t.status === "registration"
+                  ? "bg-field"
+                  : "bg-line-dim/60",
+            )}
+          />
+          {statusLabels[t.status]}
         </span>
-      </p>
-      <h3 className="mt-2 text-xl leading-tight font-expanded group-hover:text-ball">{t.name}</h3>
-      <p className="mt-1 text-sm text-line-dim">by {t.host.name}</p>
-      <ul className="mt-4 flex flex-col gap-1.5 text-sm">
-        <li className="flex items-center gap-2">
-          <CalendarDays className="size-4 text-line-dim" aria-hidden />
-          {when.format(new Date(t.starts_at))}
-        </li>
-        <li className="flex items-center gap-2">
-          <MapPin className="size-4 text-line-dim" aria-hidden />
-          {t.venue.name}, {t.venue.city}
-        </li>
-        <li className="flex items-center gap-2">
-          <Users className="size-4 text-line-dim" aria-hidden />
-          {t.entries_count} of {t.capacity} {t.match_type === "doubles" ? "teams" : "players"}
-          {t.status === "registration" && full && <span className="text-signal-amber">· full</span>}
-        </li>
-      </ul>
-      <p className="mt-auto pt-4 text-sm">
-        {t.champion ? (
-          <span className="flex items-center gap-2 font-semibold text-ball">
-            <Trophy className="size-4" aria-hidden />
-            {t.champion.name}
+        <span className="font-medium">
+          {t.match_type === "singles" ? "Singles" : "Doubles"} · {formatLabels[t.format].toLowerCase()}
+        </span>
+      </div>
+
+      <div className="flex flex-1 flex-col p-5">
+        <h3 className="text-xl leading-tight font-extrabold tracking-[-0.025em] group-hover:text-ball">
+          {t.name}
+        </h3>
+        <p className="mt-1 text-sm text-line-dim">by {t.host.name}</p>
+        <ul className="mt-4 flex flex-col gap-1.5 text-sm">
+          <li className="flex items-center gap-2">
+            <CalendarDays className="size-4 shrink-0 text-ball" aria-hidden />
+            <span className="min-w-0">{when.format(new Date(t.starts_at))}</span>
+          </li>
+          <li className="flex items-center gap-2">
+            <MapPin className="size-4 shrink-0 text-field" aria-hidden />
+            <span className="min-w-0 truncate">
+              {t.venue.name}, {t.venue.city}
+            </span>
+          </li>
+          <li className="flex items-center gap-2">
+            <Users className="size-4 shrink-0 text-line-dim" aria-hidden />
+            <span className="min-w-0">
+              {t.entries_count} of {t.capacity} {t.match_type === "doubles" ? "teams" : "players"}
+              {t.status === "registration" && full && <span className="text-signal-amber"> · full</span>}
+            </span>
+          </li>
+        </ul>
+
+        <div className="mt-4">
+          <div className="flex items-center justify-between gap-2 text-[0.62rem] font-semibold text-line-dim">
+            <span>Entries</span>
+            <span className="font-condensed tabular-nums">
+              {t.entries_count}/{t.capacity}
+            </span>
+          </div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-court-raised">
+            <div
+              className={cn(
+                "h-full rounded-full transition-[width] duration-500",
+                full ? "bg-signal-amber" : "bg-field",
+              )}
+              style={{ width: `${fill}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-line/10 pt-4 text-sm">
+          {t.champion ? (
+            <span className="flex min-w-0 items-center gap-2 font-semibold text-ball">
+              <Trophy className="size-4 shrink-0" aria-hidden />
+              <span className="truncate">{t.champion.name}</span>
+            </span>
+          ) : (
+            <span className="text-line-dim">
+              {Number(t.entry_fee) > 0 ? `${formatMoney(t.entry_fee)} entry` : "Free entry"}
+            </span>
+          )}
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-line-dim transition-colors group-hover:text-ball">
+            Open
+            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
           </span>
-        ) : (
-          <span className="text-line-dim">
-            {Number(t.entry_fee) > 0 ? `${formatMoney(t.entry_fee)} entry, paid at the venue` : "Free entry"}
-          </span>
-        )}
-      </p>
+        </div>
+      </div>
     </Link>
+  );
+}
+
+function TournamentPulse({ live, open, finished }: { live: number; open: number; finished: number }) {
+  const items = [
+    { label: "Being played", value: live, icon: Trophy, tone: "text-signal-red" },
+    { label: "Taking entries", value: open, icon: Users, tone: "text-field" },
+    { label: "Finished", value: finished, icon: CalendarDays, tone: "text-line-dim" },
+  ] as const;
+  return (
+    <dl className="grid grid-cols-3 gap-2" aria-label="Tournament overview">
+      {items.map(({ label, value, icon: Icon, tone }) => (
+        <div
+          key={label}
+          className="flex min-w-0 flex-col items-start gap-2 rounded-2xl border border-line/10 bg-court-surface/45 p-3 sm:flex-row sm:items-center sm:gap-3"
+        >
+          <span className={cn("grid size-8 shrink-0 place-items-center rounded-xl bg-court-deep/35", tone)}>
+            <Icon className="size-4" aria-hidden />
+          </span>
+          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+            <dd className="text-xl leading-none font-extrabold font-condensed tabular-nums">{value}</dd>
+            <dt className="mt-1 text-[0.56rem] leading-tight font-semibold tracking-[0.05em] text-line-dim uppercase sm:text-[0.62rem]">
+              {label}
+            </dt>
+          </div>
+        </div>
+      ))}
+    </dl>
   );
 }
 
 // ── One tournament ────────────────────────────────────────
 
+const statusTone: Record<TournamentSummary["status"], string> = {
+  registration: "border-ball/30 bg-ball/10 text-ball",
+  in_progress: "border-field/30 bg-field/10 text-field",
+  completed: "border-line/15 bg-court-raised/35 text-line-dim",
+  cancelled: "border-signal-red/30 bg-signal-red/10 text-signal-red",
+};
+
+/** The UI's timezone, e.g. "Manila", for the "When" hint. */
+const zoneLabel = (timeZone: string) => timeZone.split("/").pop()?.replace(/_/g, " ") ?? timeZone;
+
+const initials = (name: string) =>
+  name
+    .split(/\s*&\s*|\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+
 export function TournamentPage() {
   const { slug } = useParams();
+  const inOrganizer = useLocation().pathname.startsWith("/organizer");
   const q = useTournament(slug);
-  if (q.isPending) return <Skeleton className="mx-auto h-[36rem] max-w-5xl rounded-[28px]" />;
+  if (q.isPending) return <TournamentSkeleton />;
   if (q.error)
     return (
-      <div className="mx-auto max-w-lg py-10">
-        <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
+      <div className="mx-auto w-full max-w-6xl">
+        <PageBack to={inOrganizer ? "/organizer/tournaments" : "/tournaments"} className="mb-0">
+          Tournaments
+        </PageBack>
+        <div className="mx-auto max-w-lg py-10">
+          <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
+        </div>
       </div>
     );
   // Keyed by status: starting the tournament opens the new draw.
   return <Tournament key={q.data.status} t={q.data} />;
 }
 
-type View = "draw" | "entries";
+type View = "draw" | "matches" | "entries";
 
 function Tournament({ t }: { t: TournamentDetail }) {
   const [view, setView] = useState<View>(t.status === "registration" ? "entries" : "draw");
+  // The same page serves the public list (/tournaments/:slug) and the organizer area.
+  const inOrganizer = useLocation().pathname.startsWith("/organizer");
+  const knockout = t.matches.filter((m) => m.stage === "knockout");
+  const noun = t.match_type === "doubles" ? "teams" : "players";
+  const spots = Math.max(t.capacity - t.entries_count, 0);
+  const full = t.capacity > 0 && t.entries_count >= t.capacity;
+  const entriesHint = full
+    ? `Full · ${noun}`
+    : t.status === "registration"
+      ? `${spots} spots left`
+      : t.status === "in_progress"
+        ? "Registration closed"
+        : "Final field";
+
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <Link
-        to="/tournaments"
-        className="tap inline-flex w-fit items-center gap-1 text-sm font-semibold text-line-dim hover:text-line"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
+    <div className="mx-auto flex w-full max-w-6xl flex-col">
+      <PageBack to={inOrganizer ? "/organizer/tournaments" : "/tournaments"} className="mb-0">
         Tournaments
-      </Link>
-      <header className="flex flex-col gap-3">
-        <p className="flex flex-wrap items-center gap-2 text-sm text-line-dim">
-          <span
-            className={cn(
-              "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold",
-              t.status === "in_progress" ? "border-signal-red/70 text-line" : "border-line-faint",
-            )}
-          >
-            {t.status === "in_progress" && (
-              <span aria-hidden className="size-2 animate-pulse rounded-full bg-signal-red" />
-            )}
-            {statusLabels[t.status]}
-          </span>
-          {t.match_type === "singles" ? "Singles" : "Doubles"} · {formatLabels[t.format]}
-          {t.pools ? ` (${t.pools} pools)` : ""}
-        </p>
-        <h1 className="text-3xl leading-tight font-expanded sm:text-5xl">{t.name}</h1>
-        <p className="text-line-dim">
-          by {t.host.name} · {when.format(new Date(t.starts_at))} · {t.venue.name}, {t.venue.city}
-        </p>
-        {t.description && <p className="max-w-2xl">{t.description}</p>}
-        <p className="text-sm text-line-dim">
-          Games to {t.game.target}, win by 2, {t.game.best_of === 3 ? "best of 3" : "one game"},{" "}
-          {t.game.scoring === "rally" ? "rally scoring" : "side-out scoring"} · Courts:{" "}
-          {t.courts.map((c) => c.name).join(", ")} ·{" "}
-          {Number(t.entry_fee) > 0 ? `${formatMoney(t.entry_fee)} entry, paid at the venue` : "Free entry"}
-        </p>
-      </header>
+      </PageBack>
 
-      {t.champion && (
-        <section
-          aria-label="Champion"
-          className="flex items-center gap-4 rounded-2xl border border-ball/60 bg-ball/10 p-5"
-        >
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-ball text-ball-ink">
-            <Trophy className="size-6" aria-hidden />
-          </span>
-          <div>
-            <p className="text-sm text-line-dim">Champion</p>
-            <p className="text-2xl font-expanded">{t.champion.name}</p>
+      <section className="app-hero mt-3" aria-labelledby="tournament-h">
+        <div className="relative z-10 p-5 sm:p-7">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[0.64rem] font-bold",
+                statusTone[t.status],
+              )}
+            >
+              {t.status === "in_progress" && (
+                <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-field" />
+              )}
+              {statusLabels[t.status]}
+            </span>
+            <span className="inline-flex h-6 items-center rounded-full border border-line/15 bg-court-deep/30 px-2.5 text-[0.64rem] font-semibold text-line-dim">
+              {t.match_type === "singles" ? "Singles" : "Doubles"} · {formatLabels[t.format]}
+            </span>
           </div>
-        </section>
-      )}
+
+          <h1
+            id="tournament-h"
+            className="mt-4 max-w-3xl text-3xl leading-[1.04] font-extrabold tracking-[-0.04em] [overflow-wrap:anywhere] sm:text-4xl"
+          >
+            {t.name}
+          </h1>
+          <p className="mt-2 text-sm text-line/75">
+            Hosted by <span className="font-semibold text-line">{t.host.name}</span> · {t.venue.city}
+          </p>
+          {t.description && (
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-line/75">{t.description}</p>
+          )}
+
+          <dl className="mt-6 grid grid-cols-2 gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2 sm:grid-cols-4">
+            <Fact
+              icon={CalendarDays}
+              label="When"
+              value={formatDateShort(t.starts_at, TZ)}
+              hint={`${formatTime(t.starts_at, TZ)} · ${zoneLabel(TZ)} time`}
+            />
+            <Fact icon={MapPin} label="Where" value={t.venue.name} hint={t.venue.city} />
+            <Fact
+              icon={Users}
+              label="Entries"
+              value={`${t.entries_count} of ${t.capacity}`}
+              hint={entriesHint}
+              extra={
+                <div
+                  className="mt-2 h-1 overflow-hidden rounded-full bg-line/10"
+                  role="progressbar"
+                  aria-label={`${t.entries_count} of ${t.capacity} ${noun} entered`}
+                  aria-valuemin={0}
+                  aria-valuemax={t.capacity}
+                  aria-valuenow={t.entries_count}
+                >
+                  <span
+                    className={cn("block h-full rounded-full", full ? "bg-signal-amber" : "bg-field")}
+                    style={{
+                      width: `${t.capacity > 0 ? Math.min((t.entries_count / t.capacity) * 100, 100) : 0}%`,
+                    }}
+                  />
+                </div>
+              }
+            />
+            <Fact
+              icon={Trophy}
+              label="Entry"
+              value={Number(t.entry_fee) > 0 ? formatMoney(t.entry_fee) : "Free"}
+              hint={Number(t.entry_fee) > 0 ? "Paid at the venue" : "No entry fee"}
+            />
+          </dl>
+        </div>
+      </section>
+
+      {t.status === "completed" && t.podium.length > 0 && <Podium podium={t.podium} />}
+
       {t.status === "cancelled" && (
-        <p className="rounded-2xl border border-signal-red/60 bg-signal-red/10 p-4 text-sm">
-          <strong>Cancelled.</strong> {t.cancel_reason}
-        </p>
+        <div
+          role="status"
+          className="mt-4 flex items-start gap-3 rounded-2xl border border-signal-red/40 bg-signal-red/8 p-4 text-sm"
+        >
+          <Ban className="mt-0.5 size-4 shrink-0 text-signal-red" aria-hidden />
+          <p>
+            <strong>This tournament was cancelled.</strong>{" "}
+            <span className="text-line-dim">{t.cancel_reason || "No reason was given."}</span>
+          </p>
+        </div>
       )}
 
-      <Registration t={t} />
-      {t.can_manage && <Organizer t={t} />}
+      {(t.status === "registration" || t.can_manage) && (
+        <div className="mt-4 flex flex-col gap-3">
+          {t.status === "registration" && !t.can_manage && <Registration t={t} />}
+          {t.can_manage && <Organizer t={t} />}
+        </div>
+      )}
 
-      <Tabs<View>
-        label="Tournament"
-        value={view}
-        onChange={setView}
-        items={[
-          { value: "draw", label: "Draw", disabled: t.status === "registration" },
-          { value: "entries", label: "Entries", count: t.entries.length },
-        ]}
-      >
-        {(v) => <div className="mt-6">{v === "entries" ? <Entries t={t} /> : <Draw t={t} />}</div>}
-      </Tabs>
+      <div className="mt-5 grid items-start gap-5 sm:mt-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0">
+          <Tabs<View>
+            label="Tournament"
+            value={view}
+            onChange={setView}
+            items={[
+              { value: "draw", label: "Draw", disabled: t.status === "registration" },
+              {
+                value: "matches",
+                label: "Matches",
+                count: t.matches.length,
+                disabled: t.matches.length === 0,
+              },
+              { value: "entries", label: "Entries", count: t.entries.length },
+            ]}
+          >
+            {(v) =>
+              v === "entries" ? (
+                <Entries t={t} />
+              ) : v === "matches" ? (
+                <Matches t={t} />
+              ) : (
+                <Draw t={t} knockout={knockout} />
+              )
+            }
+          </Tabs>
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-4" aria-label="Tournament details">
+          <DetailsPanel t={t} />
+          <RegistrationPanel t={t} noun={noun} />
+        </aside>
+      </div>
     </div>
   );
 }
 
+/** A key value inside the hero, with an optional micro-detail (progress, note). */
+function Fact({
+  icon: Icon,
+  label,
+  value,
+  hint,
+  extra,
+}: {
+  icon: typeof CalendarDays;
+  label: string;
+  value: string;
+  hint?: string;
+  extra?: ReactNode;
+}) {
+  return (
+    <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5">
+      <dt className="flex items-center gap-1.5 text-[0.56rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+        <Icon className="size-3.5 shrink-0 text-field" aria-hidden />
+        {label}
+      </dt>
+      <dd className="mt-1.5 line-clamp-2 text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
+        {value}
+      </dd>
+      {hint && <p className="mt-0.5 text-[0.7rem] leading-snug text-line-dim">{hint}</p>}
+      {extra}
+    </div>
+  );
+}
+
+/** The rules as set when the tournament was created. */
+function DetailsPanel({ t }: { t: TournamentDetail }) {
+  return (
+    <section aria-labelledby="format-heading" className="app-panel overflow-hidden">
+      <header className="flex items-center gap-3 border-b border-line/10 px-4 py-3.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-field">
+          <SlidersHorizontal className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 id="format-heading" className="text-base font-bold tracking-[-0.02em]">
+            Format &amp; rules
+          </h2>
+          <p className="text-xs text-line-dim">
+            {t.match_type === "doubles" ? "Doubles" : "Singles"} · {zoneLabel(TZ)} time
+          </p>
+        </div>
+      </header>
+      <dl className="divide-y divide-line/8 px-4 text-sm">
+        <DetailRow label="Draw">
+          {formatLabels[t.format]}
+          {t.format !== "single_elimination" && t.pools ? ` · ${t.pools} pools` : ""}
+        </DetailRow>
+        <DetailRow label="Games">
+          To {t.game.target} · win by {t.game.win_by}
+        </DetailRow>
+        <DetailRow label="Match">{t.game.best_of === 3 ? "Best of 3 games" : "Single game"}</DetailRow>
+        <DetailRow label="Scoring">{t.game.scoring === "rally" ? "Rally" : "Side-out"}</DetailRow>
+        <div className="py-3">
+          <dt className="text-xs text-line-dim">Courts</dt>
+          <dd className="mt-2 flex flex-wrap gap-1.5">
+            {t.courts.length > 0 ? (
+              t.courts.map((c) => (
+                <span
+                  key={c.id}
+                  className="rounded-full border border-line/12 bg-court-deep/30 px-2.5 py-1 text-xs font-semibold text-line-dim"
+                >
+                  {c.name}
+                </span>
+              ))
+            ) : (
+              <span className="text-xs text-line-dim">None booked</span>
+            )}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
+function DetailRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-2.5">
+      <dt className="shrink-0 text-xs text-line-dim">{label}</dt>
+      <dd className="min-w-0 text-right text-sm font-semibold">{children}</dd>
+    </div>
+  );
+}
+
+/** Deadline, fee and field size, side by side with the draw. */
+function RegistrationPanel({ t, noun }: { t: TournamentDetail; noun: "teams" | "players" }) {
+  return (
+    <section aria-labelledby="registration-heading" className="app-panel overflow-hidden">
+      <header className="flex items-center gap-3 border-b border-line/10 px-4 py-3.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-ball">
+          <CalendarClock className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 id="registration-heading" className="text-base font-bold tracking-[-0.02em]">
+            Registration
+          </h2>
+          <p className="text-xs text-line-dim">{t.status === "registration" ? "Open now" : "Closed"}</p>
+        </div>
+      </header>
+      <dl className="divide-y divide-line/8 px-4 text-sm">
+        <DetailRow label="Closes">
+          {formatDateShort(t.registration_closes_at, TZ)} · {formatTime(t.registration_closes_at, TZ)}
+        </DetailRow>
+        <DetailRow label="Entry">
+          {Number(t.entry_fee) > 0
+            ? `${formatMoney(t.entry_fee)} per ${t.match_type === "doubles" ? "team" : "player"}`
+            : "Free"}
+        </DetailRow>
+        <DetailRow label="Field">
+          {t.capacity} {noun}
+        </DetailRow>
+      </dl>
+    </section>
+  );
+}
+
+/** The player's own registration action, kept above the draw so it is easy to find. */
 function Registration({ t }: { t: TournamentDetail }) {
   const me = useMe();
   const register = useRegisterTournament(t.id);
   const withdraw = useWithdrawTournament(t.id);
   const toast = useToast();
   const [partner, setPartner] = useState<PersonRef | null>(null);
+  const [payOpen, setPayOpen] = useState(false);
   const err = register.error instanceof ApiError ? register.error : null;
+  const fee = Number(t.entry_fee) > 0 ? t.entry_fee : "0.00";
   if (t.status !== "registration") return null;
-  if (t.my_entry_id)
+
+  if (t.my_entry_id) {
+    const entry = t.entries.find((e) => e.id === t.my_entry_id);
+    const pendingPayment = entry?.payment_status === "pending";
     return (
-      <section
-        aria-label="Your entry"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-field/50 bg-field/10 p-4"
-      >
-        <p>
-          <strong>You're in.</strong>{" "}
-          <span className="text-line-dim">
-            {t.entries.find((e) => e.id === t.my_entry_id)?.name}. The draw is made when the organizer starts
-            the tournament.
-          </span>
-        </p>
-        <Button
-          size="sm"
-          loading={withdraw.isPending}
-          onClick={() =>
-            withdraw.mutate({}, { onSuccess: () => toast({ tone: "success", message: "You've withdrawn." }) })
-          }
-        >
-          Withdraw
-        </Button>
+      <section aria-label="Your entry" className="app-panel overflow-hidden border-field/35">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-field/25 bg-field/10 text-field">
+              <Check className="size-5" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">
+                {pendingPayment ? "Waiting for payment confirmation." : "You're in."}
+              </p>
+              <p className="mt-0.5 text-sm text-line-dim">
+                {pendingPayment
+                  ? `${entry?.name}. The organizer is checking your ${formatMoney(t.entry_fee)} payment. Your place is held meanwhile.`
+                  : `${entry?.name}. The draw is made when the organizer starts the tournament.`}
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            loading={withdraw.isPending}
+            onClick={() =>
+              withdraw.mutate(
+                {},
+                { onSuccess: () => toast({ tone: "success", message: "You've withdrawn." }) },
+              )
+            }
+          >
+            Withdraw
+          </Button>
+        </div>
       </section>
     );
-  if (!t.can_register)
-    return t.register_note ? (
-      <p className="rounded-2xl border border-line-faint p-4 text-sm text-line-dim">
-        {t.register_note}
-        {!me.data && (
-          <>
-            {" "}
-            <Link
-              to="/login"
-              state={{ from: `/tournaments/${t.slug}` }}
-              className="font-semibold text-ball underline underline-offset-4"
-            >
-              Sign in
-            </Link>
-          </>
-        )}
-      </p>
-    ) : null;
+  }
+
+  if (!t.can_register) {
+    if (!t.register_note) return null;
+    return (
+      <section className="app-panel p-4 text-sm text-line-dim sm:p-5">
+        <div className="flex items-start gap-2.5">
+          <Clock3 className="mt-0.5 size-4 shrink-0 text-line-dim" aria-hidden />
+          <p>
+            {t.register_note}
+            {!me.data && (
+              <>
+                {" "}
+                <Link
+                  to="/login"
+                  state={{ from: `/tournaments/${t.slug}` }}
+                  className="font-semibold text-ball underline underline-offset-4"
+                >
+                  Sign in
+                </Link>
+              </>
+            )}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   const doubles = t.match_type === "doubles";
+  const places = Math.max(t.capacity - t.entries_count, 0);
   return (
-    <section
-      aria-labelledby="register-h"
-      className="flex flex-col gap-4 rounded-2xl border border-ball/50 bg-court-surface p-5"
-    >
-      <div>
-        <h2 id="register-h" className="text-lg font-expanded">
-          Register
-        </h2>
-        <p className="mt-1 text-sm text-line-dim">
-          {t.capacity - t.entries_count} of {t.capacity} places left. Registration closes{" "}
-          {when.format(new Date(t.registration_closes_at))}.
-        </p>
+    <section aria-labelledby="register-h" className="app-panel overflow-hidden border-ball/30">
+      <header className="flex items-center gap-3 border-b border-line/10 px-4 py-3.5 sm:px-5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-ball">
+          <Trophy className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 id="register-h" className="text-base font-bold tracking-[-0.02em]">
+            Register
+          </h2>
+          <p className="text-xs text-line-dim">
+            {places} of {t.capacity} places left · Closes {formatDateShort(t.registration_closes_at, TZ)} ·{" "}
+            {formatTime(t.registration_closes_at, TZ)}
+          </p>
+        </div>
+      </header>
+      <div className="flex flex-col gap-4 p-4 sm:p-5">
+        <div className={cn("flex flex-col gap-4", doubles && "sm:flex-row sm:items-end sm:justify-between")}>
+          {doubles && (
+            <div className="min-w-0 sm:w-full sm:max-w-md">
+              <PlayerPicker
+                label="Your partner"
+                chosen={partner ? [partner] : []}
+                max={1}
+                exclude={[me.data?.id ?? "", ...t.entries.flatMap((e) => e.players.map((p) => p.id))]}
+                onAdd={setPartner}
+                onRemove={() => setPartner(null)}
+              />
+            </div>
+          )}
+          <Button
+            variant="primary"
+            className={cn("w-full sm:w-fit", doubles && "sm:shrink-0")}
+            disabled={doubles && !partner}
+            loading={register.isPending}
+            onClick={() => {
+              if (Number(fee) > 0) {
+                setPayOpen(true);
+                return;
+              }
+              register.mutate(
+                { partner_id: partner?.id },
+                { onSuccess: () => toast({ tone: "success", message: `You're registered for ${t.name}.` }) },
+              );
+            }}
+          >
+            {doubles ? "Register our team" : "Register"}
+            {Number(fee) > 0 ? ` · ${formatMoney(fee)}` : ""}
+          </Button>
+        </div>
+        {err && !payOpen && (
+          <p role="alert" className="text-sm text-signal-red">
+            {err.field("partner_id") ?? err.message}
+          </p>
+        )}
       </div>
-      {doubles && (
-        <PlayerPicker
-          label="Your partner"
-          chosen={partner ? [partner] : []}
-          max={1}
-          exclude={[me.data?.id ?? "", ...t.entries.flatMap((e) => e.players.map((p) => p.id))]}
-          onAdd={setPartner}
-          onRemove={() => setPartner(null)}
-        />
-      )}
-      {(err?.field("partner_id") || (err && !err.field("partner_id"))) && (
-        <p role="alert" className="text-sm text-signal-red">
-          {err?.field("partner_id") ?? err?.message}
-        </p>
-      )}
-      <Button
-        variant="primary"
-        className="w-fit"
-        disabled={doubles && !partner}
-        loading={register.isPending}
-        onClick={() =>
+      <FeePaymentSheet
+        open={payOpen}
+        onClose={() => setPayOpen(false)}
+        title="Pay your entry fee"
+        description={`${t.name} · ${t.venue.name}`}
+        channels={t.payment_channels}
+        amount={fee}
+        pending={register.isPending}
+        error={register.error}
+        submitLabel="Register and send payment"
+        onSubmit={(values) =>
           register.mutate(
-            { partner_id: partner?.id },
-            { onSuccess: () => toast({ tone: "success", message: `You're registered for ${t.name}.` }) },
+            { partner_id: partner?.id, ...values },
+            {
+              onSuccess: () => {
+                setPayOpen(false);
+                toast({
+                  tone: "success",
+                  message:
+                    values.payment_method === "cash"
+                      ? `You're registered for ${t.name}. Pay ${formatMoney(t.entry_fee)} at the venue.`
+                      : "Payment sent. Your entry is held until the organizer confirms it.",
+                });
+              },
+            },
           )
         }
-      >
-        {doubles ? "Register our team" : "Register"}
-      </Button>
+      />
     </section>
   );
 }
 
 function Organizer({ t }: { t: TournamentDetail }) {
   const start = useStartTournament(t.id);
-  const cancel = useCancelTournament(t.id);
   const toast = useToast();
-  const [cancelling, setCancelling] = useState(false);
-  const [reason, setReason] = useState("");
-  const cancelErr = cancel.error instanceof ApiError ? cancel.error : null;
+  const navigate = useNavigate();
+  const inOrganizer = useLocation().pathname.startsWith("/organizer");
   if (t.status === "completed" || t.status === "cancelled") return null;
+
   return (
-    <section aria-labelledby="org-h" className="flex flex-col gap-3 rounded-2xl border border-line-faint p-5">
-      <h2 id="org-h" className="text-lg font-expanded">
-        Organizer
-      </h2>
-      {t.status === "registration" ? (
-        <p className="text-sm text-line-dim">
-          Starting makes the draw: entries are seeded by rating and the first matches are created, each with
-          you as scorer (change it on the match page). No one can register or withdraw after that.
+    <section aria-labelledby="org-h" className="app-panel overflow-hidden">
+      <header className="flex items-center gap-3 border-b border-line/10 px-4 py-3.5 sm:px-5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-field">
+          <SlidersHorizontal className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 id="org-h" className="text-base font-bold tracking-[-0.02em]">
+            Organizer
+          </h2>
+          <p className="text-xs text-line-dim">You run this tournament</p>
+        </div>
+      </header>
+      <div className="flex flex-col gap-3 p-4 sm:p-5">
+        <p className="max-w-2xl text-sm leading-relaxed text-line-dim">
+          {t.status === "registration"
+            ? "Starting makes the draw: entries are seeded by rating and the first matches are created, each with you as scorer (change it on the match page). No one can register or withdraw after that."
+            : "Each match has its own page: start it, keep score or hand scoring to someone, and submit the result. Winners move on by themselves."}
         </p>
-      ) : (
-        <p className="text-sm text-line-dim">
-          Each match has its own page: start it, keep score or hand scoring to someone, and submit the result.
-          Winners move on by themselves.
-        </p>
-      )}
-      {start.error && <p className="text-sm text-signal-red">{start.error.message}</p>}
-      <div className="flex flex-wrap gap-2">
-        {t.status === "registration" && (
-          <Button
-            variant="primary"
-            loading={start.isPending}
-            onClick={() =>
-              start.mutate({}, { onSuccess: () => toast({ tone: "success", message: "The draw is made." }) })
-            }
-          >
-            Start tournament ({t.entries_count} {t.match_type === "doubles" ? "teams" : "players"})
-          </Button>
+        {start.error && (
+          <p role="alert" className="text-sm text-signal-red">
+            {start.error.message}
+          </p>
         )}
-        <Button variant="danger" onClick={() => setCancelling(true)}>
-          Cancel tournament
-        </Button>
-      </div>
-      <Sheet
-        open={cancelling}
-        onClose={() => setCancelling(false)}
-        title="Cancel this tournament?"
-        description="Matches not played yet are voided. Finished ones stay in everyone's history and ratings."
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button onClick={() => setCancelling(false)}>Keep it</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {t.status === "registration" && (
             <Button
-              variant="danger"
-              loading={cancel.isPending}
+              variant="primary"
+              loading={start.isPending}
               onClick={() =>
-                cancel.mutate(
-                  { reason: reason.trim() },
-                  {
-                    onSuccess: () => {
-                      setCancelling(false);
-                      toast({ tone: "success", message: "Tournament cancelled." });
-                    },
-                  },
+                start.mutate(
+                  {},
+                  { onSuccess: () => toast({ tone: "success", message: "The draw is made." }) },
                 )
               }
             >
-              Cancel tournament
+              <Play className="size-4" aria-hidden />
+              Start tournament ({t.entries_count} {t.match_type === "doubles" ? "teams" : "players"})
             </Button>
-          </div>
-        }
-      >
-        <Field
-          label="Reason"
-          hint="At least 10 characters. Everyone sees it."
-          error={cancelErr?.field("reason")}
-        >
-          {(p) => <Textarea {...p} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />}
-        </Field>
-      </Sheet>
+          )}
+          <TournamentOrganizerActions
+            tournament={t}
+            timeZone={TZ}
+            onDeleted={() => navigate(inOrganizer ? "/organizer/tournaments" : "/tournaments")}
+          />
+        </div>
+      </div>
     </section>
   );
 }
 
 function Entries({ t }: { t: TournamentDetail }) {
-  if (t.entries.length === 0) return <p className="text-line-dim">No entries yet.</p>;
+  const noun = t.match_type === "doubles" ? "teams" : "players";
+  const sorted = [...t.entries].sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99));
+
+  if (sorted.length === 0) {
+    return (
+      <div className="app-panel flex flex-col items-start gap-3 p-5">
+        <span className="grid size-11 place-items-center rounded-full border border-ball/25 bg-ball/10 text-ball">
+          <Users className="size-5" aria-hidden />
+        </span>
+        <div>
+          <h2 className="text-lg font-bold tracking-[-0.02em] sm:text-xl">The field is still open</h2>
+          <p className="mt-1 max-w-prose text-sm leading-relaxed text-line-dim">
+            No {noun} have registered yet. The draw is made when the organizer starts the tournament.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const full = t.entries_count >= t.capacity;
   return (
-    <ol className="divide-y divide-line-faint border-y border-line-faint">
-      {t.entries.map((e, i) => (
-        <li key={e.id} className="flex items-center justify-between gap-3 py-3">
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="w-8 shrink-0 text-lg font-condensed text-line-dim tabular-nums">
-              {e.seed ?? i + 1}
-            </span>
-            <span className="min-w-0">
-              <span className={cn("block truncate font-semibold", e.id === t.my_entry_id && "text-ball")}>
-                {e.name}
-              </span>
-              {e.players.length > 1 && (
-                <span className="block truncate text-sm text-line-dim">
-                  {e.players.map((p) => p.name).join(" and ")}
-                </span>
-              )}
-            </span>
-          </span>
-          <span className="font-condensed text-line-dim tabular-nums">{e.rating}</span>
-        </li>
-      ))}
-    </ol>
+    <div className="flex flex-col gap-3">
+      <div className="app-card flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">
+            {sorted.length} of {t.capacity} {noun} entered
+          </p>
+          <p className="mt-0.5 text-xs text-line-dim">
+            {full
+              ? "The field is full."
+              : t.status === "registration"
+                ? `${t.capacity - t.entries_count} spots left.`
+                : "Registration is closed."}{" "}
+            Seeded by combined rating.
+          </p>
+        </div>
+        <div className="w-full sm:ml-auto sm:w-52">
+          <div
+            className="h-1.5 overflow-hidden rounded-full bg-line/10"
+            role="progressbar"
+            aria-label={`${sorted.length} of ${t.capacity} ${noun} entered`}
+            aria-valuemin={0}
+            aria-valuemax={t.capacity}
+            aria-valuenow={sorted.length}
+          >
+            <span
+              className={cn("block h-full rounded-full", full ? "bg-signal-amber" : "bg-field")}
+              style={{
+                width: `${t.capacity > 0 ? Math.min((sorted.length / t.capacity) * 100, 100) : 0}%`,
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      <ul className="grid gap-2.5 sm:grid-cols-2">
+        {sorted.map((e, i) => (
+          <EntryCard key={e.id} entry={e} position={i + 1} mine={e.id === t.my_entry_id} />
+        ))}
+      </ul>
+    </div>
   );
 }
 
-// ── The draw ──────────────────────────────────────────────
-
-function Draw({ t }: { t: TournamentDetail }) {
-  const knockout = t.matches.filter((m) => m.stage === "knockout");
+function EntryCard({ entry, position, mine }: { entry: TournamentEntry; position: number; mine: boolean }) {
+  const seed = entry.seed ?? position;
   return (
-    <div className="flex flex-col gap-10">
+    <li className={cn("app-card flex min-w-0 items-center gap-3 p-3.5", mine && "border-ball/35 bg-ball/8")}>
+      <span
+        className={cn(
+          "grid size-8 shrink-0 place-items-center rounded-lg border text-sm font-bold font-condensed tabular-nums",
+          seed <= 4 ? "border-ball/30 bg-ball/10 text-ball" : "border-line/12 bg-court-deep/40 text-line-dim",
+        )}
+        title={`Seed ${seed}`}
+      >
+        {seed}
+      </span>
+      <span
+        aria-hidden
+        className="grid size-10 shrink-0 place-items-center rounded-xl border border-line/15 bg-linear-to-br from-court-raised to-court-outer text-[0.7rem] font-bold text-line"
+      >
+        {initials(entry.name)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-sm font-semibold">{entry.name}</span>
+          {mine && (
+            <span className="shrink-0 rounded-full border border-ball/30 bg-ball/15 px-1.5 py-0.5 text-[0.56rem] font-bold tracking-[0.06em] text-ball uppercase">
+              You
+            </span>
+          )}
+        </span>
+        {entry.players.length > 1 && (
+          <span className="mt-0.5 block truncate text-xs text-line-dim">
+            {entry.players.map((p) => p.name).join(" · ")}
+          </span>
+        )}
+      </span>
+      <span className="shrink-0 text-right">
+        <span className="block text-sm leading-none font-semibold font-condensed tabular-nums">
+          {entry.rating}
+        </span>
+        <span className="mt-0.5 block text-[0.58rem] font-semibold tracking-[0.08em] text-line-dim uppercase">
+          Rating
+        </span>
+      </span>
+    </li>
+  );
+}
+
+function Draw({ t, knockout }: { t: TournamentDetail; knockout: TournamentMatchView[] }) {
+  if (t.status === "cancelled") {
+    return (
+      <div className="app-panel flex items-start gap-3 p-5 text-sm text-line-dim">
+        <Ban className="mt-0.5 size-4 shrink-0 text-signal-red" aria-hidden />
+        The draw was called off with the tournament.
+      </div>
+    );
+  }
+
+  const nothingYet = t.standings.length === 0 && knockout.length === 0;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {!nothingYet && (
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line/10 bg-court-surface/40 px-4 py-2.5 text-xs text-line-dim">
+          <li className="inline-flex items-center gap-1.5">
+            <Check className="size-3.5 text-field" aria-hidden /> Winner
+          </li>
+          <li className="inline-flex items-center gap-1.5">
+            <span aria-hidden className="size-1.5 rounded-full bg-signal-red" /> Live
+          </li>
+          <li className="inline-flex items-center gap-1.5">
+            <Clock3 className="size-3.5" aria-hidden /> Awaiting result
+          </li>
+        </ul>
+      )}
       {t.standings.map((s) => (
         <Group key={s.pool ?? "rr"} t={t} pool={s.pool} />
       ))}
       {t.format === "pool_knockout" && knockout.length === 0 && t.status === "in_progress" && (
-        <p className="rounded-2xl border border-dashed border-line-faint p-5 text-line-dim">
+        <p className="rounded-2xl border border-dashed border-line/15 p-4 text-sm text-line-dim">
           The knockout starts when every pool match is done: the top two of each pool go through.
         </p>
       )}
       {knockout.length > 0 && <Bracket t={t} list={knockout} />}
+      {nothingYet && (
+        <div className="app-panel flex flex-col items-start gap-3 p-5">
+          <span className="grid size-11 place-items-center rounded-full border border-field/25 bg-field/10 text-field">
+            <Trophy className="size-5" aria-hidden />
+          </span>
+          <div>
+            <h2 className="text-lg font-bold tracking-[-0.02em] sm:text-xl">The draw is not out yet</h2>
+            <p className="mt-1 max-w-prose text-sm leading-relaxed text-line-dim">
+              {t.status === "registration"
+                ? "Entries close first. The organizer starts the tournament to seed the draw."
+                : "Matches appear here as soon as the draw is made."}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 /** A round-robin table and its matches (one per pool in pool play). */
 function Group({ t, pool }: { t: TournamentDetail; pool: string | null }) {
-  const table = t.standings.find((s) => s.pool === pool)!;
+  const table = t.standings.find((s) => s.pool === pool);
   const list = t.matches.filter((m) => m.pool === pool && m.stage !== "knockout");
   const advance = t.format === "pool_knockout" ? 2 : 1;
+  if (!table) return null;
+  const played = list.filter((m) => m.winner_entry_id).length;
+
   return (
-    <section aria-labelledby={`group-${pool ?? "rr"}`} className="flex flex-col gap-4">
-      <h2 id={`group-${pool ?? "rr"}`} className="text-xl font-expanded">
-        {pool ? `Pool ${pool}` : "Standings"}
-      </h2>
-      <div className="relative overflow-x-auto">
-        <table className="w-full min-w-[30rem] text-sm">
+    <section aria-labelledby={`group-${pool ?? "rr"}`} className="app-panel overflow-hidden">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/10 px-4 py-3.5 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-ball/25 bg-ball/10 text-ball">
+            <ListOrdered className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <h2 id={`group-${pool ?? "rr"}`} className="text-base font-bold tracking-[-0.02em]">
+              {pool ? `Pool ${pool}` : "Standings"}
+            </h2>
+            <p className="text-xs text-line-dim">
+              {list.length} matches · {played} played
+            </p>
+          </div>
+        </div>
+        {t.format === "pool_knockout" && <span className="text-xs text-line-dim">Top {advance} advance</span>}
+      </header>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
           <caption className="sr-only">{pool ? `Pool ${pool} standings` : "Standings"}</caption>
           <thead>
-            <tr className="border-b-2 border-line text-left text-line-dim">
-              <th scope="col" className="w-10 py-2 font-medium">
+            <tr className="border-b border-line/10 bg-court-deep/20 text-left text-[0.6rem] font-bold tracking-[0.1em] text-line-dim uppercase">
+              <th scope="col" className="w-9 py-2 pl-4">
                 #
               </th>
-              <th scope="col" className="py-2 font-medium">
+              <th scope="col" className="py-2">
                 {t.match_type === "doubles" ? "Team" : "Player"}
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
-                Played
+              <th scope="col" className="w-10 py-2 text-right">
+                P
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
-                Won
+              <th scope="col" className="w-9 py-2 text-right">
+                W
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
-                Points
+              <th scope="col" className="w-9 py-2 text-right">
+                L
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
-                Diff.
+              <th scope="col" className="hidden py-2 pr-4 text-right md:table-cell">
+                PF–PA
+              </th>
+              <th scope="col" className="w-14 py-2 pr-4 text-right">
+                +/−
               </th>
             </tr>
           </thead>
           <tbody>
-            {table.rows.map((r, i) => (
-              <tr
-                key={r.id}
-                className={cn("border-b border-line-faint", i < advance && r.played > 0 && "bg-field/8")}
-              >
-                <td className="py-2.5 text-base font-condensed tabular-nums">{i + 1}</td>
-                <td className={cn("py-2.5 font-semibold", r.entry.id === t.my_entry_id && "text-ball")}>
-                  {r.entry.name}
-                  {r.entry.seed && (
-                    <span className="ml-1.5 text-xs font-normal text-line-dim">({r.entry.seed})</span>
+            {table.rows.map((r, i) => {
+              const advancing = i < advance;
+              const mine = r.entry.id === t.my_entry_id;
+              return (
+                <tr
+                  key={r.id}
+                  className={cn(
+                    "border-b border-line/8 last:border-0",
+                    mine ? "bg-ball/8" : advancing && "bg-field/6",
                   )}
-                </td>
-                <td className="py-2.5 text-right tabular-nums">{r.played}</td>
-                <td className="py-2.5 text-right tabular-nums">{r.wins}</td>
-                <td className="py-2.5 text-right text-line-dim tabular-nums">
-                  {r.points_for}–{r.points_against}
-                </td>
-                <td className="py-2.5 text-right tabular-nums">{r.diff > 0 ? `+${r.diff}` : r.diff}</td>
-              </tr>
-            ))}
+                >
+                  <td className="py-2.5 pl-4">
+                    <span
+                      className={cn(
+                        "grid size-6 place-items-center rounded-md text-xs font-bold font-condensed tabular-nums",
+                        i === 0
+                          ? "bg-ball/20 text-ball"
+                          : advancing
+                            ? "bg-field/15 text-field"
+                            : "bg-court-deep/40 text-line-dim",
+                      )}
+                    >
+                      {i + 1}
+                    </span>
+                  </td>
+                  <td className="max-w-0 truncate py-2.5 pr-2 font-semibold">
+                    <span className={cn(mine && "text-ball")}>{r.entry.name}</span>
+                    {r.entry.seed && (
+                      <span className="ml-1.5 text-xs font-normal text-line-dim">({r.entry.seed})</span>
+                    )}
+                  </td>
+                  <td className="py-2.5 text-right font-condensed tabular-nums">{r.played}</td>
+                  <td className="py-2.5 text-right font-semibold font-condensed tabular-nums">{r.wins}</td>
+                  <td className="py-2.5 text-right font-condensed text-line-dim tabular-nums">{r.losses}</td>
+                  <td className="hidden py-2.5 pr-4 text-right text-line-dim tabular-nums md:table-cell">
+                    {r.points_for}–{r.points_against}
+                  </td>
+                  <td className="py-2.5 pr-4 text-right font-condensed tabular-nums">
+                    {r.diff > 0 ? `+${r.diff}` : r.diff}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
-      <details className="rounded-2xl border border-line-faint p-4">
-        <summary className="cursor-pointer font-semibold">
-          Matches ({list.filter((m) => m.winner_entry_id).length} of {list.length} played)
-        </summary>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {list.map((m) => (
-            <li key={m.id}>
-              <MatchBox m={m} t={t} />
-            </li>
-          ))}
-        </ul>
-      </details>
     </section>
   );
 }
 
-/** The knockout: one column per round, matches centred against the ones that feed them. */
+/** Every match in one place, apart from the draw, without leaving the tournament. */
+function Matches({ t }: { t: TournamentDetail }) {
+  if (t.matches.length === 0) {
+    return (
+      <div className="app-panel flex flex-col items-start gap-3 p-5">
+        <span className="grid size-11 place-items-center rounded-full border border-field/25 bg-field/10 text-field">
+          <ListOrdered className="size-5" aria-hidden />
+        </span>
+        <div>
+          <h2 className="text-lg font-bold tracking-[-0.02em] sm:text-xl">No matches yet</h2>
+          <p className="mt-1 max-w-prose text-sm leading-relaxed text-line-dim">
+            Matches appear here when the draw is made. They stay on this page for scoring and results.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const groups = new Map<string, TournamentMatchView[]>();
+
+  for (const match of t.matches) {
+    const key = `${match.stage}:${match.pool ?? ""}:${match.round}`;
+    groups.set(key, [...(groups.get(key) ?? []), match]);
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {[...groups.values()].map((list) => {
+        const first = list[0]!;
+        const played = list.filter((m) => m.winner_entry_id).length;
+        const title =
+          first.stage === "knockout"
+            ? first.round_name
+            : first.pool
+              ? `Pool ${first.pool} · Round ${first.round}`
+              : `Round ${first.round}`;
+
+        return (
+          <section
+            key={`${first.stage}-${first.pool ?? ""}-${first.round}`}
+            className="app-panel overflow-hidden"
+          >
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/10 px-4 py-3.5 sm:px-5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-field/20 bg-field/8 text-field">
+                  <ListOrdered className="size-4" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="truncate text-base font-bold tracking-[-0.02em]">{title}</h2>
+                  <p className="text-xs text-line-dim">
+                    {list.length} {list.length === 1 ? "match" : "matches"} · {played} played
+                  </p>
+                </div>
+              </div>
+              <span className="text-xs font-semibold text-line-dim">
+                {played === list.length ? "Complete" : `${list.length - played} remaining`}
+              </span>
+            </header>
+            <ul className="grid gap-2 p-4 sm:p-5 md:grid-cols-2">
+              {list.map((m) => (
+                <li key={m.id} className="min-w-0">
+                  <MatchBox m={m} t={t} awaiting="Awaiting opponent" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Finished tournaments: champion and the three runner-up places. */
+function Podium({ podium }: { podium: TournamentPlacement[] }) {
+  return (
+    <section aria-label="Final standings" className="app-panel mt-4 overflow-hidden border-ball/25">
+      <header className="flex items-center gap-3 border-b border-ball/15 bg-ball/5 px-4 py-3.5 sm:px-5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/30 bg-ball/10 text-ball">
+          <Trophy className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-base font-bold tracking-[-0.02em]">Final standings</h2>
+          <p className="text-xs text-line-dim">Champion and runner-up places</p>
+        </div>
+        <span className="ml-auto shrink-0 rounded-full border border-ball/20 bg-ball/10 px-2.5 py-1 text-[0.64rem] font-bold text-ball">
+          Top {podium.length}
+        </span>
+      </header>
+      <ol className="grid gap-2 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-4">
+        {podium.map((place) => (
+          <li
+            key={place.entry.id}
+            className={cn(
+              "flex min-w-0 items-center gap-3 rounded-xl border p-3",
+              place.position === 1 ? "border-ball/35 bg-ball/10" : "border-line/10 bg-court-deep/25",
+            )}
+          >
+            <span
+              className={cn(
+                "grid size-10 shrink-0 place-items-center rounded-xl border text-sm font-bold font-condensed tabular-nums",
+                place.position === 1
+                  ? "border-ball/40 bg-ball text-ball-ink"
+                  : place.position === 2
+                    ? "border-field/30 bg-field/10 text-field"
+                    : "border-line/15 bg-court-raised/35 text-line-dim",
+              )}
+            >
+              {place.position === 1 ? <Trophy className="size-5" aria-hidden /> : place.position}
+            </span>
+            <div className="min-w-0">
+              <p
+                className={cn(
+                  "text-[0.62rem] font-bold tracking-[0.1em] uppercase",
+                  place.position === 1 ? "text-ball" : "text-line-dim",
+                )}
+              >
+                {place.label}
+              </p>
+              <p className="mt-0.5 truncate font-semibold">{place.entry.name}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 function Bracket({ t, list }: { t: TournamentDetail; list: TournamentMatchView[] }) {
   const rounds = [...new Set(list.map((m) => m.round))].sort((a, b) => a - b);
+  const played = list.filter((m) => m.winner_entry_id).length;
+  const roundName = (round: number) => list.find((m) => m.round === round)?.round_name ?? `Round ${round}`;
+  const finalRound = rounds.at(-1);
+
   return (
-    <section aria-labelledby="bracket-h" className="flex flex-col gap-4">
-      <h2 id="bracket-h" className="text-xl font-expanded">
-        {t.format === "pool_knockout" ? "Knockout" : "Bracket"}
-      </h2>
-      <div className="-mx-4 overflow-x-auto px-4 pb-2">
-        <ol className="flex min-w-max gap-6">
+    <section aria-labelledby="bracket-h" className="app-panel overflow-hidden">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line/10 px-4 py-3.5 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-ball/25 bg-ball/10 text-ball">
+            <Trophy className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <h2 id="bracket-h" className="text-base font-bold tracking-[-0.02em]">
+              {t.format === "pool_knockout" ? "Knockout" : "Bracket"}
+            </h2>
+            <p className="text-xs text-line-dim">
+              {rounds.length} rounds · {played} of {list.length} matches played
+            </p>
+          </div>
+        </div>
+        <span className="text-[0.68rem] text-line-dim">Tap a match for details</span>
+      </header>
+
+      {/* Phones stack the rounds, one full-width column after another: a sideways
+          strip would slice the next round off at the edge of the screen. The
+          bracket only scrolls horizontally once two columns fit side by side. */}
+      <div className="p-4 sm:overflow-x-auto sm:p-5">
+        <ol className="flex flex-col gap-5 sm:flex-row sm:gap-4">
           {rounds.map((r) => {
             const inRound = list.filter((m) => m.round === r);
+            const done = inRound.filter((m) => m.winner_entry_id).length;
+            const isFinal = r === finalRound;
             return (
-              <li key={r} className="flex w-60 flex-col">
-                <h3 className="mb-3 text-sm font-semibold text-line-dim">{inRound[0]!.round_name}</h3>
-                <ul className="flex flex-1 flex-col justify-around gap-3">
+              <li key={r} className="flex min-w-0 flex-col sm:w-60 sm:shrink-0">
+                <div className="mb-2 flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "grid size-6 shrink-0 place-items-center rounded-full border text-[0.66rem] font-bold font-condensed tabular-nums",
+                      isFinal
+                        ? "border-ball/35 bg-ball/12 text-ball"
+                        : "border-line/15 bg-court-deep/40 text-line-dim",
+                    )}
+                    aria-hidden
+                  >
+                    {r}
+                  </span>
+                  <h3 className="min-w-0 truncate text-[0.68rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+                    {inRound[0]!.round_name}
+                  </h3>
+                  <span className="ml-auto shrink-0 text-[0.66rem] font-condensed text-line-dim/80 tabular-nums">
+                    {done}/{inRound.length}
+                  </span>
+                </div>
+                <ul className="grid gap-2 sm:flex sm:flex-1 sm:flex-col sm:justify-around">
                   {inRound.map((m) => (
                     <li key={m.id}>
-                      <MatchBox m={m} t={t} />
+                      <MatchBox
+                        m={m}
+                        t={t}
+                        awaiting={m.round > 1 ? `Winner of ${roundName(m.round - 1)}` : "Awaiting opponent"}
+                        final={isFinal}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -579,74 +1270,262 @@ function Bracket({ t, list }: { t: TournamentDetail; list: TournamentMatchView[]
   );
 }
 
-function MatchBox({ m, t }: { m: TournamentMatchView; t: TournamentDetail }) {
+/** A draw slot. Once it has a match, it opens the match page for it. */
+function MatchBox({
+  m,
+  t,
+  awaiting,
+  final,
+}: {
+  m: TournamentMatchView;
+  t: TournamentDetail;
+  awaiting: string;
+  final?: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [scoring, setScoring] = useState(false);
   const games = m.match?.score ? m.match.score.split(", ") : [];
   const live = m.match?.status === "in_progress";
+  const empty = !m.entries[0] && !m.entries[1];
+  const matchStatus = m.match?.status.replaceAll("_", " ") ?? null;
+
   const side = (i: 0 | 1) => {
     const e = m.entries[i];
     const won = !!e && m.winner_entry_id === e.id;
+    if (!e) {
+      return (
+        <div
+          className={cn(
+            "flex items-center gap-2 px-3 py-2.5 text-xs text-line-dim/80 italic",
+            i === 1 && "border-t border-line/8",
+          )}
+        >
+          <Clock3 className="size-3.5 shrink-0" aria-hidden />
+          <span className="min-w-0 truncate">{m.bye ? "Bye" : awaiting}</span>
+        </div>
+      );
+    }
     return (
       <div
         className={cn(
-          "flex items-center justify-between gap-2 px-3 py-2",
-          i === 1 && "border-t border-line-faint",
+          "flex items-center gap-2.5 px-3 py-2.5",
+          i === 1 && "border-t border-line/8",
+          won && "bg-field/8",
         )}
       >
+        {e.seed ? (
+          <span className="grid size-5 shrink-0 place-items-center rounded bg-court-deep/50 text-[0.64rem] font-bold font-condensed text-line-dim tabular-nums">
+            {e.seed}
+          </span>
+        ) : (
+          <span className="size-5 shrink-0" aria-hidden />
+        )}
         <span
           className={cn(
-            "min-w-0 truncate text-sm",
-            won ? "font-semibold text-line" : "text-line-dim",
-            e?.id === t.my_entry_id && "text-ball",
+            "min-w-0 flex-1 truncate text-sm",
+            won ? "font-semibold text-line" : "text-line/85",
+            e.id === t.my_entry_id && "font-semibold text-ball",
           )}
         >
-          {e ? (
-            <>
-              {e.seed && <span className="mr-1.5 text-xs text-line-dim tabular-nums">{e.seed}</span>}
-              {e.name}
-            </>
-          ) : m.bye ? (
-            <span className="italic">Bye</span>
-          ) : (
-            <span className="italic">To be decided</span>
-          )}
+          {e.name}
         </span>
-        <span className="flex gap-2 font-condensed tabular-nums">
-          {games.map((g, k) => (
-            <span key={k} className={cn(won ? "text-line" : "text-line-dim")}>
-              {g.split("-")[i]}
-            </span>
-          ))}
-        </span>
+        {games.length > 0 && (
+          <span className="flex shrink-0 items-center gap-1 font-condensed tabular-nums">
+            {games.map((g, k) => (
+              <span
+                key={k}
+                className={cn(
+                  "min-w-4 rounded bg-court-deep/45 px-1 py-0.5 text-center text-[0.66rem]",
+                  won ? "text-line" : "text-line-dim",
+                )}
+              >
+                {g.split("-")[i]}
+              </span>
+            ))}
+          </span>
+        )}
+        {won && <Check className="hidden size-3.5 shrink-0 text-field sm:block" aria-hidden />}
       </div>
     );
   };
+
   const body = (
     <>
       {side(0)}
       {side(1)}
       {m.match && (m.match.status === "scheduled" || live) && (
-        <p className="flex items-center gap-1.5 border-t border-line-faint px-3 py-1.5 text-xs text-line-dim">
-          {live && <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-signal-red" />}
-          {live ? "Live" : "Next"}
-          {m.match.court ? ` · ${m.match.court}` : ""}
-        </p>
+        <div
+          className={cn(
+            "flex items-center justify-between gap-2 border-t border-line/10 px-3 py-1.5 text-[0.68rem]",
+            live ? "bg-signal-red/5 text-signal-red" : "text-line-dim",
+          )}
+        >
+          <span className="inline-flex items-center gap-1.5 font-semibold">
+            {live ? (
+              <>
+                <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-signal-red" />
+                Live now
+              </>
+            ) : (
+              "Up next"
+            )}
+          </span>
+          {m.match.court && (
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <MapPin className="size-3 shrink-0" aria-hidden />
+              <span className="truncate">{m.match.court}</span>
+            </span>
+          )}
+        </div>
       )}
     </>
   );
+
   const cls = cn(
     "block overflow-hidden rounded-xl border bg-court-surface",
-    live ? "border-signal-red/60" : "border-line-faint",
+    live
+      ? "border-signal-red/50 shadow-[0_0_0_1px_rgb(237_66_76/0.18)]"
+      : final
+        ? "border-ball/25"
+        : "border-line/12",
     m.match && "transition-colors hover:border-line-dim",
   );
-  return m.match ? (
-    <Link
-      to={`/matches/${m.match.id}`}
-      className={cls}
-      aria-label={`${m.round_name}: ${m.entries.map((e) => e?.name ?? "to be decided").join(" vs ")}`}
-    >
-      {body}
-    </Link>
-  ) : (
-    <div className={cls}>{body}</div>
+
+  if (empty) {
+    return (
+      <div className="flex h-[3.25rem] items-center justify-center gap-2 rounded-xl border border-dashed border-line/15 bg-court-deep/10 px-3 text-center text-xs text-line-dim/80">
+        <Clock3 className="size-3.5 shrink-0" aria-hidden />
+        <span className="truncate">
+          {m.stage === "pool" ? awaiting : m.round === 1 ? "Awaiting teams" : awaiting}
+        </span>
+      </div>
+    );
+  }
+
+  if (!m.match) return <div className={cls}>{body}</div>;
+
+  const show = () => setOpen(true);
+
+  return (
+    <>
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={show}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            show();
+          }
+        }}
+        className={cn(cls, "w-full cursor-pointer text-left")}
+        aria-label={`${m.round_name}: ${m.entries
+          .map((e) => e?.name ?? "awaiting")
+          .join(" vs ")}. Open match details.`}
+      >
+        {body}
+      </div>
+
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`${m.round_name} · Match ${m.slot}`}
+        description={matchStatus ? `Status: ${matchStatus}` : awaiting}
+        footer={
+          <Button
+            variant="primary"
+            className="w-full sm:w-auto"
+            onClick={() => {
+              setOpen(false);
+              setScoring(true);
+            }}
+          >
+            {m.match.status === "completed" ? "View match" : "Open match"}
+            <ArrowRight className="size-4" aria-hidden />
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <ul className="overflow-hidden rounded-xl border border-line/12 bg-court-surface">
+            {m.entries.map((entry, i) => (
+              <li
+                key={entry?.id ?? i}
+                className={cn(
+                  "flex items-center gap-2.5 px-3 py-2.5 text-sm",
+                  i === 1 && "border-t border-line/8",
+                  entry && m.winner_entry_id === entry.id && "bg-field/8",
+                )}
+              >
+                {entry ? (
+                  <>
+                    {entry.seed ? (
+                      <span className="grid size-5 shrink-0 place-items-center rounded bg-court-deep/50 text-[0.64rem] font-bold font-condensed text-line-dim tabular-nums">
+                        {entry.seed}
+                      </span>
+                    ) : (
+                      <span className="size-5 shrink-0" aria-hidden />
+                    )}
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 truncate",
+                        m.winner_entry_id === entry.id ? "font-semibold" : "text-line/85",
+                        entry.id === t.my_entry_id && "text-ball",
+                      )}
+                    >
+                      {entry.name}
+                    </span>
+                    {m.winner_entry_id === entry.id && (
+                      <Check className="size-3.5 shrink-0 text-field" aria-hidden />
+                    )}
+                  </>
+                ) : (
+                  <span className="text-xs text-line-dim italic">{m.bye ? "Bye" : awaiting}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <dl className="divide-y divide-line/8 rounded-xl border border-line/12 bg-court-deep/20 px-3 text-sm">
+            <DetailRow label="Score">{m.match.score || "Not played yet"}</DetailRow>
+            <DetailRow label="Court">{m.match.court ?? "Not assigned"}</DetailRow>
+            <DetailRow label="Status">
+              <span className="capitalize">{matchStatus}</span>
+            </DetailRow>
+          </dl>
+        </div>
+      </Sheet>
+
+      <Sheet
+        open={scoring}
+        onClose={() => {
+          setScoring(false);
+          void queryClient.invalidateQueries({ queryKey: ["tournaments"] });
+        }}
+        title={`${m.round_name} · Match ${m.slot}`}
+        description="Watch and score without leaving the tournament."
+        wide
+      >
+        <MatchPanel matchId={m.match.id} embedded />
+      </Sheet>
+    </>
+  );
+}
+
+function TournamentSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-6xl">
+      <Skeleton className="h-5 w-28 rounded-full" />
+      <Skeleton className="mt-3 h-64 rounded-2xl sm:h-72" />
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div>
+          <Skeleton className="h-12 w-64 rounded-full" />
+          <Skeleton className="mt-5 h-80 rounded-2xl" />
+        </div>
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-52 rounded-2xl" />
+          <Skeleton className="h-44 rounded-2xl" />
+        </div>
+      </div>
+    </div>
   );
 }

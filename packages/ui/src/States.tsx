@@ -1,30 +1,36 @@
 import { useSyncExternalStore, type ReactNode } from "react";
-import { CircleAlert, WifiOff } from "lucide-react";
+import { CircleAlert, Flag, WifiOff } from "lucide-react";
 import { isSimulatedOffline, subscribeSimulatedNetwork } from "@courtflex/api";
 import { Button } from "./Button";
 import { cn } from "./cn";
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("cf-shimmer rounded-sm bg-court-raised", className)} />;
+  return <div aria-hidden className={cn("cf-shimmer rounded-md bg-court-raised", className)} />;
 }
 
 export function EmptyState({ title, body, action }: { title: string; body?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-3 border-l-2 border-line-faint py-6 pl-5">
-      <h3 className="text-lg font-semibold">{title}</h3>
-      {body && <p className="max-w-prose text-line-dim">{body}</p>}
-      {action}
+    <div className="app-card flex flex-col items-start gap-3 p-6 sm:p-7">
+      <span className="grid size-11 place-items-center rounded-full border border-line-faint/80 bg-court-raised/50 text-ball">
+        <Flag className="size-5" aria-hidden />
+      </span>
+      <h3 className="text-lg font-bold tracking-[-0.02em] sm:text-xl">{title}</h3>
+      {body && <p className="max-w-prose leading-relaxed text-line-dim">{body}</p>}
+      {action && <div className="mt-1">{action}</div>}
     </div>
   );
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-start gap-3 border-l-2 border-signal-red py-5 pl-5">
-      <p className="flex items-center gap-2 font-medium">
-        <CircleAlert className="size-4 shrink-0 text-signal-red" aria-hidden />
-        {message}
-      </p>
+    <div
+      role="alert"
+      className="flex flex-col items-start gap-4 rounded-md border border-signal-red/30 bg-signal-red/5 p-5 sm:p-6"
+    >
+      <span className="grid size-10 place-items-center rounded-full border border-signal-red/30 bg-signal-red/10">
+        <CircleAlert className="size-5 shrink-0 text-signal-red" aria-hidden />
+      </span>
+      <p className="leading-relaxed font-medium">{message}</p>
       {onRetry && (
         <Button size="sm" onClick={onRetry}>
           Try again

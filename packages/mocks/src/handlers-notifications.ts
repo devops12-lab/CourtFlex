@@ -9,7 +9,14 @@ import type {
 import { notificationPrefs, notifications, prefsOf } from "./notify-db";
 import { API, fail, invalid, latency, ok, sessionUser } from "./http-helpers";
 
-const CATEGORIES: NotificationCategory[] = ["matches", "tournaments", "bookings", "clubs", "friends"];
+const CATEGORIES: NotificationCategory[] = [
+  "matches",
+  "tournaments",
+  "bookings",
+  "clubs",
+  "friends",
+  "platform",
+];
 
 function signedIn() {
   const user = sessionUser();

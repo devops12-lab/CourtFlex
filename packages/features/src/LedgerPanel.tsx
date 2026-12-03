@@ -25,8 +25,8 @@ export function LedgerPanel({ type, id, kinds }: { type: OrganizerType; id: stri
   const ledger = useLedger(type, id, { from, to: today, kind });
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-end gap-4">
+    <div className="flex flex-col gap-7 sm:gap-8">
+      <div className="app-card flex flex-col gap-3 p-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:p-4">
         <Segmented
           label="Period"
           value={range}
@@ -37,9 +37,13 @@ export function LedgerPanel({ type, id, kinds }: { type: OrganizerType; id: stri
             { value: "30d", label: "30 days" },
           ]}
         />
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-line-dim">
           Show
-          <Select value={kind} onChange={(e) => setKind(e.target.value as LedgerKind | "")} className="w-56">
+          <Select
+            value={kind}
+            onChange={(e) => setKind(e.target.value as LedgerKind | "")}
+            className="h-10 w-full sm:w-56"
+          >
             <option value="">Everything</option>
             {kinds.map((k) => (
               <option key={k} value={k}>
@@ -54,23 +58,25 @@ export function LedgerPanel({ type, id, kinds }: { type: OrganizerType; id: stri
         <h2 id="rev-h" className="sr-only">
           Revenue
         </h2>
-        {revenue.isPending && <Skeleton className="h-32" />}
+        {revenue.isPending && <Skeleton className="h-40 rounded-lg" />}
         {revenue.error && <ErrorState message={revenue.error.message} onRetry={() => revenue.refetch()} />}
         {revenue.data && (
-          <div className="grid gap-8 border-t-2 border-line pt-4 md:grid-cols-[1fr_2fr]">
-            <div>
-              <p className="text-sm text-line-dim">Received, after refunds</p>
-              <p className="text-4xl font-bold font-condensed">
+          <div className="app-panel grid gap-5 p-5 sm:p-6 md:grid-cols-[minmax(15rem,0.75fr)_minmax(0,1.6fr)] md:gap-7">
+            <div className="rounded-2xl border border-field/20 bg-field/6 p-5">
+              <p className="text-[0.62rem] font-bold tracking-[0.14em] text-field/80 uppercase">
+                Received, after refunds
+              </p>
+              <p className="mt-3 text-[2.5rem] leading-none font-extrabold font-condensed tracking-[-0.035em]">
                 {pesos(revenue.data.total).replace("Free", "₱0")}
               </p>
-              <p className="mt-1 text-sm text-line-dim">
+              <p className="mt-2 text-sm text-line-dim">
                 {Number(revenue.data.refunds) > 0 ? `${pesos(revenue.data.refunds)} refunded` : "No refunds"}
               </p>
             </div>
             {revenue.data.by_kind.length === 0 ? (
-              <p className="text-line-dim">Nothing received in this period.</p>
+              <p className="self-center text-line-dim">Nothing received in this period.</p>
             ) : (
-              <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Breakdown
                   title="By type"
                   rows={revenue.data.by_kind.map((k) => ({
@@ -94,7 +100,7 @@ export function LedgerPanel({ type, id, kinds }: { type: OrganizerType; id: stri
       </section>
 
       <section aria-labelledby="led-h">
-        <h2 id="led-h" className="mb-3 text-lg font-semibold">
+        <h2 id="led-h" className="mb-3 text-lg font-bold tracking-[-0.02em] sm:text-xl">
           Payments
         </h2>
         {ledger.error ? (
@@ -168,13 +174,16 @@ function Breakdown({
   rows: Array<{ key: string; label: string; amount: string }>;
 }) {
   return (
-    <div>
-      <h3 className="mb-1 text-sm font-semibold">{title}</h3>
-      <dl>
+    <div className="rounded-2xl border border-line/10 bg-court-deep/20 p-4">
+      <h3 className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">{title}</h3>
+      <dl className="mt-2">
         {rows.map((r) => (
-          <div key={r.key} className="flex justify-between gap-4 border-b court-line py-2 text-sm">
+          <div
+            key={r.key}
+            className="flex justify-between gap-4 border-b border-line/10 py-2 text-sm last:border-0"
+          >
             <dt className="text-line-dim">{r.label}</dt>
-            <dd className="font-condensed">{pesos(r.amount).replace("Free", "₱0")}</dd>
+            <dd className="font-semibold font-condensed">{pesos(r.amount).replace("Free", "₱0")}</dd>
           </div>
         ))}
       </dl>

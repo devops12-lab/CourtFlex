@@ -2,6 +2,11 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import {
   Building2,
+  CircleUserRound,
+  ClipboardCheck,
+  CreditCard,
+  DatabaseBackup,
+  Images,
   Ellipsis,
   LayoutDashboard,
   LogOut,
@@ -9,13 +14,16 @@ import {
   Receipt,
   ScrollText,
   Settings,
+  ShieldCheck,
+  Smartphone,
   Swords,
-  TrendingUp,
   UserRound,
   Users,
+  Wallet,
 } from "lucide-react";
-import { useLogout, useMe } from "@courtflex/api";
+import { useLogout, useMe, useOrganizerQueue } from "@courtflex/api";
 import { cn, OfflineBanner, Sheet, Wordmark } from "@courtflex/ui";
+import { NotificationBell, NotificationInboxProvider } from "@courtflex/features";
 
 interface NavItem {
   to: string;
@@ -24,83 +32,181 @@ interface NavItem {
   end?: boolean;
 }
 
+/** `/billing?tab=plans` is its own menu entry, so links carry the tab they open. */
+const navPath = (to: string) => to.split("?")[0];
+const navTab = (to: string) => new URLSearchParams(to.split("?")[1] ?? "").get("tab");
+
+function isNavActive(item: NavItem, pathname: string, tab: string | null) {
+  const path = navPath(item.to);
+  const onPage = item.end ? pathname === path : pathname === path || pathname.startsWith(`${path}/`);
+  if (!onPage) return false;
+  const want = navTab(item.to);
+  if (want) return tab === want;
+  // Billing owns the page unless the Plans tab is open.
+  return path === "/billing" ? tab !== "plans" : true;
+}
+
 /** Sections are added here as they're built, so the menu never links to an empty page. */
-export const nav: NavItem[] = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/venues", label: "Venues", icon: Building2 },
-  { to: "/clubs", label: "Clubs", icon: Users },
-  { to: "/users", label: "Users", icon: UserRound },
-  { to: "/billing", label: "Billing", icon: Receipt },
-  { to: "/revenue", label: "Revenue", icon: TrendingUp },
-  { to: "/competition", label: "Competition", icon: Swords },
-  { to: "/announcements", label: "Announcements", icon: Megaphone },
-  { to: "/audit-log", label: "Audit log", icon: ScrollText },
-  { to: "/settings", label: "Settings", icon: Settings },
+const navGroups: Array<{ label: string; items: NavItem[] }> = [
+  {
+    label: "Overview",
+    items: [
+      { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+      { to: "/venues", label: "Venues", icon: Building2 },
+      { to: "/clubs", label: "Clubs", icon: Users },
+      { to: "/users", label: "Users", icon: UserRound },
+      { to: "/organizer-requests", label: "Organizers", icon: ClipboardCheck },
+    ],
+  },
+  {
+    label: "Finance",
+    items: [
+      { to: "/billing", label: "Billing", icon: Receipt },
+      { to: "/subscription-payments", label: "Subscription payments", icon: Wallet },
+      { to: "/payment-channels", label: "Payment channels", icon: Smartphone },
+      { to: "/billing?tab=plans", label: "Plans", icon: CreditCard },
+    ],
+  },
+  {
+    label: "Platform",
+    items: [
+      { to: "/competition", label: "Competition", icon: Swords },
+      { to: "/announcements", label: "Announcements", icon: Megaphone },
+      { to: "/advertisements", label: "Advertisements", icon: Images },
+      { to: "/database-backups", label: "Backups", icon: DatabaseBackup },
+      { to: "/audit-log", label: "Audit log", icon: ScrollText },
+      { to: "/settings", label: "Settings", icon: Settings },
+    ],
+  },
+  {
+    // Everyone has a profile, whatever their role: it's where their own account lives.
+    label: "You",
+    items: [{ to: "/profile", label: "Profile", icon: CircleUserRound }],
+  },
 ];
+export const nav: NavItem[] = navGroups.flatMap((group) => group.items);
+
+const initials = (name: string | undefined) =>
+  (name ?? "Admin")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 
 /** Phones fit four tabs; anything more goes under "More". */
 const PHONE_TABS = 4;
 
 export function AdminLayout() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const tab = new URLSearchParams(search).get("tab");
+  // A quiet badge on the menu: organizers waiting for a decision.
+  const organizerQueue = useOrganizerQueue({ status: "pending" });
+  const waiting = organizerQueue.data?.counts.pending ?? 0;
   return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
-      <aside className="hidden w-56 shrink-0 flex-col border-r court-line bg-court-surface md:flex lg:w-64">
-        <div className="flex h-16 items-center gap-2 px-5">
-          <Link to="/" aria-label="CourtFlex admin home">
-            <Wordmark />
-          </Link>
-        </div>
-        <p className="mx-5 w-fit rounded-full border border-field/50 bg-field/10 px-2.5 py-0.5 text-xs font-semibold text-field">
-          Super Admin
-        </p>
-        <nav aria-label="Admin" className="flex flex-col gap-0.5 px-3 pt-4">
-          {nav.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={label}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                cn(
-                  "flex h-11 items-center gap-3 rounded-sm border-l-2 px-3 font-semibold transition-colors",
-                  isActive
-                    ? "border-field bg-court-raised text-line"
-                    : "border-transparent text-line-dim hover:bg-court-raised/60 hover:text-line",
-                )
-              }
-            >
-              <Icon className="size-4" aria-hidden />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="mt-auto border-t court-line p-4">
-          <UserBlock />
-        </div>
-      </aside>
+    <NotificationInboxProvider config={{ scope: "platform" }}>
+      <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
+        <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
+          <div className="shrink-0 border-b border-line/10 px-5 pt-5 pb-4">
+            <div className="flex items-center justify-between gap-3">
+              <Link to="/" aria-label="CourtFlex admin home" className="inline-flex">
+                <Wordmark />
+              </Link>
+              <NotificationBell />
+            </div>
+            <div className="mt-4 flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-field uppercase">
+                <ShieldCheck className="size-3" aria-hidden />
+                Super Admin
+              </span>
+              <span className="truncate text-xs text-line-dim">Control room</span>
+            </div>
+          </div>
+          <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-5">
+            {navGroups.map((group) => (
+              <div key={group.label}>
+                <p className="mb-1.5 px-3 text-[0.63rem] font-bold tracking-[0.16em] text-line-dim/70 uppercase">
+                  {group.label}
+                </p>
+                <div className="flex flex-col gap-0.5">
+                  {group.items.map((item) => {
+                    const { to, label, icon: Icon, end } = item;
+                    const active = isNavActive(item, pathname, tab);
+                    return (
+                      <NavLink
+                        key={label}
+                        to={to}
+                        end={end}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "relative flex h-10.5 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
+                          active
+                            ? "app-active-nav"
+                            : "text-line-dim hover:bg-court-raised/45 hover:text-line",
+                        )}
+                      >
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "absolute top-1/2 left-0 h-5 w-0.5 -translate-y-1/2 rounded-full bg-ball transition-opacity",
+                            active ? "opacity-100" : "opacity-0",
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
+                            active ? "bg-ball/12 text-ball" : "text-line-dim/80",
+                          )}
+                        >
+                          <Icon className="size-4" aria-hidden />
+                        </span>
+                        <span className="truncate">{label}</span>
+                        {item.to === "/organizer-requests" && waiting > 0 && (
+                          <span
+                            className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ball/15 px-1.5 text-[0.65rem] font-bold text-ball tabular-nums"
+                            aria-label={`${waiting} waiting`}
+                          >
+                            {waiting}
+                          </span>
+                        )}
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+          <div className="shrink-0 border-t border-line/10 p-3">
+            <UserBlock />
+          </div>
+        </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <OfflineBanner />
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b court-line bg-court-deep/95 px-4 backdrop-blur md:hidden">
-          <Link to="/" aria-label="CourtFlex admin home">
-            <Wordmark compact />
-          </Link>
-          <p className="rounded-full border border-field/50 bg-field/10 px-2.5 py-0.5 text-xs font-semibold text-field">
-            Super Admin
-          </p>
-          <div className="ml-auto">
-            <UserBlock compact />
-          </div>
-        </header>
-        <main className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:pt-10 md:pb-10 lg:px-10">
-          <div key={pathname} className="page-enter mx-auto max-w-6xl">
-            <Outlet />
-          </div>
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col lg:pl-72">
+          <OfflineBanner />
+          {/* Phones only: the sidebar already says who you are on larger screens. */}
+          <header className="app-topbar sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b px-4 pt-[env(safe-area-inset-top)] sm:px-6 lg:hidden">
+            <Link to="/" aria-label="CourtFlex admin home">
+              <Wordmark compact />
+            </Link>
+            <p className="rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.12em] text-field uppercase">
+              Admin
+            </p>
+            {/* The sidebar carries the bell and the account on desktop; phones get them here. */}
+            <div className="ml-auto flex items-center gap-2">
+              <NotificationBell />
+              <UserBlock compact />
+            </div>
+          </header>
+          <main className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
+            <div key={pathname} className="page-enter mx-auto max-w-6xl">
+              <Outlet />
+            </div>
+          </main>
+        </div>
+
+        {nav.length > 1 && <PhoneNav />}
       </div>
-
-      {nav.length > 1 && <PhoneNav />}
-    </div>
+    </NotificationInboxProvider>
   );
 }
 
@@ -110,85 +216,125 @@ function UserBlock({ compact }: { compact?: boolean }) {
   const signOut = () => logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
   if (compact) {
     return (
-      <button
-        type="button"
-        onClick={signOut}
-        className="grid size-10 place-items-center rounded-full text-line-dim hover:bg-court-surface hover:text-line"
-        aria-label={`Sign out ${me.data?.name ?? ""}`}
+      <Link
+        to="/profile"
+        className="grid size-10 place-items-center rounded-full border border-field/20 bg-field/8 text-xs font-bold text-field transition-colors hover:bg-field/15"
+        aria-label={`Your profile, ${me.data?.name ?? ""}`}
+        title="Your profile"
       >
-        <LogOut className="size-5" />
-      </button>
+        {initials(me.data?.name)}
+      </Link>
     );
   }
   return (
-    <div className="flex items-center gap-3">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{me.data?.name}</p>
-        <p className="truncate text-xs text-line-dim">{me.data?.email}</p>
+    <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
+      <div className="flex items-center gap-2.5">
+        <Link
+          to="/profile"
+          className="group -m-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1 transition-colors hover:bg-court-raised/45"
+          aria-label={`Your profile, ${me.data?.name ?? ""}`}
+          title="Your profile"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-full border border-field/20 bg-field/8 text-xs font-bold text-field">
+            {initials(me.data?.name)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{me.data?.name}</span>
+            <span className="block truncate text-[0.68rem] text-line-dim">{me.data?.email}</span>
+          </span>
+        </Link>
+        <button
+          type="button"
+          onClick={signOut}
+          className="grid size-8 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-raised hover:text-line"
+          aria-label="Sign out"
+          title="Sign out"
+        >
+          <LogOut className="size-4" />
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={signOut}
-        className="grid size-9 place-items-center rounded-full text-line-dim hover:bg-court-raised hover:text-line"
-        aria-label="Sign out"
-        title="Sign out"
-      >
-        <LogOut className="size-4" />
-      </button>
     </div>
   );
 }
 
 function PhoneNav() {
   const [moreOpen, setMoreOpen] = useState(false);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const tab = new URLSearchParams(search).get("tab");
   const overflow = nav.length > PHONE_TABS;
   const tabs = overflow ? nav.slice(0, PHONE_TABS - 1) : nav;
   const rest = overflow ? nav.slice(PHONE_TABS - 1) : [];
-  const restActive = rest.some((i) => pathname.startsWith(i.to) && i.to !== "/");
+  const restActive = rest.some((i) => isNavActive(i, pathname, tab));
   const tabClass = (active: boolean) =>
     cn(
-      "flex h-16 flex-1 flex-col items-center justify-center gap-1 border-t-2 text-xs font-semibold",
-      active ? "border-field text-line" : "border-transparent text-line-dim",
+      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.63rem] font-semibold transition-colors",
+      active ? "text-ball" : "text-line-dim",
     );
   return (
     <>
       <nav
         aria-label="Admin"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t court-line bg-court-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 lg:hidden"
       >
-        {tabs.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={label} to={to} end={end} className={({ isActive }) => tabClass(isActive)}>
-            <Icon className="size-5" aria-hidden />
-            {label}
-          </NavLink>
-        ))}
+        {tabs.map((item) => {
+          const { to, label, icon: Icon, end } = item;
+          const active = isNavActive(item, pathname, tab);
+          return (
+            <NavLink
+              key={label}
+              to={to}
+              end={end}
+              aria-current={active ? "page" : undefined}
+              className={tabClass(active)}
+            >
+              <span
+                className={cn(
+                  "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
+                  active ? "bg-ball/14" : "",
+                )}
+              >
+                <Icon className="size-[1.15rem]" aria-hidden />
+              </span>
+              <span className="max-w-full truncate">{label}</span>
+            </NavLink>
+          );
+        })}
         {overflow && (
           <button type="button" className={tabClass(restActive)} onClick={() => setMoreOpen(true)}>
-            <Ellipsis className="size-5" aria-hidden />
-            More
+            <span
+              className={cn(
+                "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
+                restActive ? "bg-ball/14" : "",
+              )}
+            >
+              <Ellipsis className="size-[1.15rem]" aria-hidden />
+            </span>
+            <span>More</span>
           </button>
         )}
       </nav>
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
         <ul className="-mx-2 flex flex-col">
-          {rest.map(({ to, label, icon: Icon }) => (
-            <li key={label}>
-              <NavLink
-                to={to}
-                onClick={() => setMoreOpen(false)}
-                className={({ isActive }) =>
-                  cn(
+          {rest.map((item) => {
+            const { to, label, icon: Icon } = item;
+            const active = isNavActive(item, pathname, tab);
+            return (
+              <li key={label}>
+                <NavLink
+                  to={to}
+                  onClick={() => setMoreOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
                     "flex h-14 items-center gap-3 rounded-sm px-2 font-semibold",
-                    isActive ? "text-line" : "text-line-dim hover:text-line",
-                  )
-                }
-              >
-                <Icon className="size-5" aria-hidden />
-                {label}
-              </NavLink>
-            </li>
-          ))}
+                    active ? "text-line" : "text-line-dim hover:text-line",
+                  )}
+                >
+                  <Icon className="size-5" aria-hidden />
+                  {label}
+                </NavLink>
+              </li>
+            );
+          })}
         </ul>
       </Sheet>
     </>

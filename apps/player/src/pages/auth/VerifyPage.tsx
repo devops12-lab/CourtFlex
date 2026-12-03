@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { ApiError, useMe, useResendVerification, useVerifyEmail } from "@courtflex/api";
 import { Button, Field, Input, Skeleton, useOnline, useToast } from "@courtflex/ui";
-import { joinAside, AuthShell, MockHint } from "./AuthShell";
+import { joinAside, AuthShell } from "./AuthShell";
 
 export function VerifyPage() {
   const me = useMe();
@@ -79,7 +79,6 @@ export function VerifyPage() {
           Send a new code
         </Button>
       </form>
-      <MockHint>no email is sent. The code is 246810.</MockHint>
     </AuthShell>
   );
 }

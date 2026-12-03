@@ -64,7 +64,7 @@ test("a club owner runs a round robin", async ({ page }) => {
     .locator("label")
     .filter({ hasText: /^Singles$/ })
     .click();
-  await page.getByLabel("Format").selectOption("round_robin");
+  await page.locator("label", { hasText: "Round robin" }).first().click();
   await page.getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "Open registration" }).click();
   await expect(page.getByRole("heading", { name: "Tara Pikol Singles Night", level: 1 })).toBeVisible();

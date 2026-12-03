@@ -1,7 +1,9 @@
 import { Link } from "react-router";
 import { useLogout, useMe } from "@courtflex/api";
-import { Button, EmptyState, Wordmark } from "@courtflex/ui";
+import { ArrowRight, Building2 } from "lucide-react";
+import { Button, EmptyState, PageHeader, Wordmark } from "@courtflex/ui";
 import { roleLabels } from "../../app/club-context";
+import { PortalEyebrow } from "../../shared/PageChrome";
 
 export function ClubPickerPage() {
   const me = useMe();
@@ -9,7 +11,7 @@ export function ClubPickerPage() {
   const memberships = me.data?.memberships ?? [];
 
   return (
-    <div className="page-enter mx-auto flex min-h-dvh max-w-2xl flex-col px-5 py-8 sm:py-14">
+    <div className="app-shell page-enter mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-5 py-8 sm:px-8 sm:py-14">
       <header className="flex items-center justify-between">
         <Wordmark />
         <Button
@@ -21,14 +23,15 @@ export function ClubPickerPage() {
         </Button>
       </header>
 
-      <main className="mt-14">
-        <h1 className="text-2xl font-expanded font-bold sm:text-3xl">Choose a venue</h1>
-        <p className="mt-2 text-line-dim">
-          Each venue has its own courts, staff and subscription. You can switch any time from the top bar.
-        </p>
+      <main className="mt-12 sm:mt-16">
+        <PageHeader
+          eyebrow={<PortalEyebrow icon={Building2}>Your workspace</PortalEyebrow>}
+          title="Choose a venue"
+          description="Each venue has its own courts, staff and subscription. You can switch any time from the top bar."
+        />
 
         {memberships.length === 0 ? (
-          <div className="mt-10">
+          <div className="mt-8 sm:mt-10">
             <EmptyState
               title="You're not on any venue's staff yet"
               body={
@@ -46,17 +49,28 @@ export function ClubPickerPage() {
             />
           </div>
         ) : (
-          <ul className="mt-10 border-t court-line">
+          <ul className="mt-8 grid gap-3 sm:grid-cols-2">
             {memberships.map((m) => (
-              <li key={m.club_id} className="border-b court-line">
+              <li key={m.club_id}>
                 <Link
                   to={`/v/${m.club_slug}`}
-                  className="group flex items-center justify-between gap-4 px-1 py-5 hover:bg-court-surface"
+                  className="app-card app-card-hover group flex h-full items-center gap-4 p-4 sm:p-5"
                 >
-                  <span className="text-lg font-expanded font-semibold group-hover:text-ball">
-                    {m.club_name}
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-field/25 bg-field/10 text-field">
+                    <Building2 className="size-5" aria-hidden />
                   </span>
-                  <span className="text-sm text-line-dim">{roleLabels[m.role_key]}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold tracking-[-0.01em] group-hover:text-ball">
+                      {m.club_name}
+                    </span>
+                    <span className="mt-1 inline-flex rounded-full border border-line/10 bg-court-raised/40 px-2 py-0.5 text-xs text-line-dim">
+                      {roleLabels[m.role_key]}
+                    </span>
+                  </span>
+                  <ArrowRight
+                    className="size-4 shrink-0 text-line-dim transition-transform group-hover:translate-x-0.5 group-hover:text-ball"
+                    aria-hidden
+                  />
                 </Link>
               </li>
             ))}

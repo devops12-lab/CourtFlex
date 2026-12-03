@@ -7,20 +7,24 @@ import type {
   LedgerEntry,
   MembershipPlan,
   OpenPlaySession,
+  PaymentReview,
   QueueState,
   RevenueReport,
   SessionDetail,
 } from "./open-play-types";
+import { clubPaymentMethodSchema } from "./schemas";
 
 const money = z.string().regex(/^-?\d+\.\d{2}$/);
 const iso = z.iso.datetime({ offset: true });
 const currency = z.literal("PHP");
 const person = z.object({ id: z.string(), name: z.string() });
 const organizerType = z.enum(["venue", "community"]);
+// Sessions and tournaments can also run under a club-less organizer's account.
+const hostType = z.enum(["venue", "community", "personal"]);
 const skill = z.enum(["all", "beginner", "novice", "intermediate", "advanced", "pro"]);
 const communityRole = z.enum(["owner", "admin", "member"]);
 const method = z.enum(["cash", "gcash_at_venue", "maya_at_venue", "card_at_venue", "other"]);
-const feeStatus = z.enum(["free", "unpaid", "paid", "refunded"]);
+const feeStatus = z.enum(["free", "unpaid", "pending", "paid", "refunded"]);
 const participantStatus = z.enum([
   "registered",
   "waitlisted",
@@ -139,7 +143,13 @@ export const clubProfileSchema: z.ZodType<ClubProfile> = z.object({
     games_played: z.number().int(),
   }),
   courts: z.array(
-    z.object({ id: z.string(), name: z.string(), indoor_outdoor: z.enum(["indoor", "outdoor"]) }),
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      indoor_outdoor: z.enum(["indoor", "outdoor"]),
+      // Older payloads and the mock API predate court photos.
+      image_url: z.string().nullish(),
+    }),
   ),
 });
 
@@ -194,7 +204,7 @@ export const clubMemberDetailSchema: z.ZodType<ClubMemberDetail> = z.object({
 const sessionShape = {
   id: z.string(),
   organizer: z.object({
-    type: organizerType,
+    type: hostType,
     id: z.string(),
     slug: z.string(),
     name: z.string(),
@@ -247,6 +257,7 @@ export const sessionSchema: z.ZodType<OpenPlaySession> = z.object(sessionShape);
 
 export const sessionDetailSchema: z.ZodType<SessionDetail> = z.object({
   ...sessionShape,
+  payment_channels: z.array(clubPaymentMethodSchema),
   cancellation_hours: z.number().int().nonnegative(),
   roster: z.array(
     z.object({
@@ -268,6 +279,9 @@ export const sessionDetailSchema: z.ZodType<SessionDetail> = z.object({
       fee_due: money,
       fee_paid: money,
       fee_status: feeStatus,
+      payment_method: z.string().nullable(),
+      payment_reference: z.string().nullable(),
+      receipt_url: z.string().nullable(),
       games_played: z.number().int().nonnegative(),
     }),
   ),
@@ -311,6 +325,19 @@ export const ledgerEntrySchema: z.ZodType<LedgerEntry> = z.object({
   reference_number: z.string().nullable(),
   received_by: person,
   received_at: iso,
+});
+
+export const paymentReviewSchema: z.ZodType<PaymentReview> = z.object({
+  kind: z.enum(["session", "tournament"]),
+  event_id: z.string(),
+  event_slug: z.string().nullable(),
+  event_title: z.string(),
+  event_starts_at: iso.nullable(),
+  player_name: z.string(),
+  amount: money,
+  method: z.string(),
+  reference: z.string().nullable(),
+  submitted_at: iso,
 });
 
 export const revenueSchema: z.ZodType<RevenueReport> = z.object({

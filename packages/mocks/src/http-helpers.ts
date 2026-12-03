@@ -3,6 +3,8 @@ import type { Me, Permission } from "@courtflex/api";
 import { activeMembership, clubs, memberships, rolePermissions, users, viaSuperAdmin } from "./db";
 import { audit, supportLine, suspendedUsers } from "./admin-db";
 import { needsOnboarding, unverified } from "./player-db";
+import { members } from "./open-play-db";
+import { isApprovedOrganizer } from "./organizer-db";
 
 export const API = "*/api/v1";
 export const SESSION_KEY = "courtflex-mock-session";
@@ -44,10 +46,34 @@ export function meFor(userId: string): Me {
     id: u.id,
     name: u.name,
     email: u.email,
+    phone: u.phone,
+    avatar_url: u.avatar ?? null,
     global_roles: u.super_admin ? ["super_admin"] : [],
+    // Approved organizer sign-ups open the organizer app; a club owner still reaches the
+    // organizer area through can_organize, as before.
+    is_organizer: isApprovedOrganizer(u.email),
+    // Organizers sign in as managers of their club; the Super Admin can do everything.
+    can_start_club:
+      !!u.super_admin ||
+      isApprovedOrganizer(u.email) ||
+      memberships.some((m) => m.user_id === u.id && m.status === "active" && m.role_key === "manager"),
+    can_organize:
+      !!u.super_admin ||
+      isApprovedOrganizer(u.email) ||
+      memberships.some((m) => m.user_id === u.id && m.status === "active" && m.role_key === "manager") ||
+      members.some(
+        (m) =>
+          m.organizer_type === "community" &&
+          m.player_id === u.id &&
+          m.status === "active" &&
+          (m.role === "owner" || m.role === "admin"),
+      ),
     has_player_profile: u.has_player_profile,
     email_verified: !unverified.has(u.id),
-    needs_onboarding: isStaffOnly(u.id, u.has_player_profile) ? false : needsOnboarding(u.id),
+    needs_onboarding:
+      isApprovedOrganizer(u.email) || isStaffOnly(u.id, u.has_player_profile)
+        ? false
+        : needsOnboarding(u.id),
     memberships: memberships
       .filter((m) => m.user_id === u.id && m.status === "active")
       .map((m) => {

@@ -1,17 +1,9 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { Plus, Search, X } from "lucide-react";
-import type { MatchFormat, MatchSummary, PersonRef, Side } from "@courtflex/api";
-import {
-  ApiError,
-  defaultFormat,
-  useCreateMatch,
-  useMe,
-  useMyMatches,
-  usePlayerDirectory,
-  useCourts,
-} from "@courtflex/api";
-import { Button, cn, ErrorState, Field, Input, Segmented, Select, Skeleton } from "@courtflex/ui";
+import { Link } from "react-router";
+import { ArrowRight, CalendarDays, History, MapPin, Plus, Radio, Search, ShieldCheck, X } from "lucide-react";
+import type { MatchSummary, PersonRef } from "@courtflex/api";
+import { useMe, useMyMatches, usePlayerDirectory } from "@courtflex/api";
+import { cn, EmptyState, ErrorState, Input, PageHeader, Skeleton } from "@courtflex/ui";
 import { sideTone, statusText } from "./MatchPage";
 
 const names = (team: PersonRef[]) => team.map((p) => p.name.split(" ")[0]).join(" & ");
@@ -30,33 +22,54 @@ export function MatchesPage() {
     q.data?.filter((m) => m.status !== "in_progress" && m.status !== "scheduled" && !toConfirm.includes(m)) ??
     [];
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-expanded sm:text-4xl">Matches</h1>
-          <p className="mt-1 text-line-dim">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-7">
+      <PageHeader
+        eyebrow="Every rally counts"
+        title="Matches"
+        description={
+          <>
             Games you played, are playing, or keep score for.{" "}
             <Link to="/players/me" className="font-semibold text-ball underline underline-offset-4">
-              My stats
+              See my stats
             </Link>
-          </p>
-        </div>
-        <Link
-          to="/matches/new"
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-ball px-5 font-semibold text-ball-ink hover:bg-ball-bright"
-        >
-          <Plus className="size-4" aria-hidden />
-          Log a match
-        </Link>
-      </header>
+          </>
+        }
+        actions={
+          <Link
+            to="/matches/new"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105"
+          >
+            <Plus className="size-4" aria-hidden />
+            Log a match
+          </Link>
+        }
+      />
+
+      <MatchPulse
+        live={live.length}
+        pending={toConfirm.length}
+        upcoming={upcoming.length}
+        recent={done.length}
+      />
+
       {q.isPending ? (
         <Skeleton className="h-48 rounded-2xl" />
       ) : q.error ? (
         <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       ) : q.data.length === 0 ? (
-        <p className="rounded-2xl border border-line-faint p-5 text-line-dim">
-          No matches yet. Log one you're about to play, and keep score from your phone.
-        </p>
+        <EmptyState
+          title="No matches yet"
+          body="Log one you're about to play, and keep score from your phone. Anyone with the link can watch."
+          action={
+            <Link
+              to="/matches/new"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ball px-4 text-sm font-semibold text-ball-ink transition hover:bg-ball-bright"
+            >
+              Log a match
+              <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          }
+        />
       ) : (
         <>
           {toConfirm.length > 0 && (
@@ -78,10 +91,17 @@ export function MatchesPage() {
 function MatchList({ title, list, note }: { title: string; list: MatchSummary[]; note?: string }) {
   return (
     <section aria-labelledby={`${title.toLowerCase().replace(/\W+/g, "-")}-h`}>
-      <h2 id={`${title.toLowerCase().replace(/\W+/g, "-")}-h`} className="text-xl font-expanded">
-        {title}
-      </h2>
-      {note && <p className="mt-1 text-sm text-line-dim">{note}</p>}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 id={`${title.toLowerCase().replace(/\W+/g, "-")}-h`} className="text-xl font-expanded">
+            {title}
+          </h2>
+          {note && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-line-dim">{note}</p>}
+        </div>
+        <span className="shrink-0 rounded-full border border-line/15 px-2.5 py-1 text-xs font-semibold font-condensed text-line-dim tabular-nums">
+          {list.length}
+        </span>
+      </div>
       <ul className="mt-3 flex flex-col gap-3">
         {list.map((m) => (
           <li key={m.id}>
@@ -95,61 +115,130 @@ function MatchList({ title, list, note }: { title: string; list: MatchSummary[];
 
 export function MatchCard({ m }: { m: MatchSummary }) {
   const games = m.score ? m.score.split(", ") : [];
+  const live = m.status === "in_progress";
+  const waiting = m.awaiting_side !== null;
+  const where =
+    m.court && m.venue ? `${m.court.name}, ${m.venue.name}` : (m.venue?.name ?? "CourtFlex match");
+
   return (
     <Link
       to={`/matches/${m.id}`}
-      className="group block rounded-2xl border border-line-faint bg-court-surface p-4 transition-colors hover:border-line-dim sm:p-5"
+      aria-label={`${names(m.teams[0])} versus ${names(m.teams[1])}. ${statusText[m.status]}. Open match.`}
+      className="app-card app-card-hover group block overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-3 text-xs text-line-dim">
-        <span className="flex items-center gap-1.5 font-semibold">
-          {m.status === "in_progress" && (
-            <span aria-hidden className="size-2 animate-pulse rounded-full bg-signal-red" />
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/10 bg-court-deep/20 px-4 py-2.5 text-xs text-line-dim sm:px-5">
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5 font-semibold",
+            live && "text-line",
+            waiting && "text-signal-amber",
           )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "size-1.5 rounded-full",
+              live ? "animate-pulse bg-signal-red" : waiting ? "bg-signal-amber" : "bg-line-dim/60",
+            )}
+          />
           {statusText[m.status]}
         </span>
-        <span>
-          {m.match_type === "singles" ? "Singles" : "Doubles"}, {m.category}
-          {m.court ? ` · ${m.court.name}` : ""}
+        <span className="font-medium">
+          {m.match_type === "singles" ? "Singles" : "Doubles"} · {m.category}
         </span>
       </div>
-      <div className="mt-3 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1">
-        {([0, 1] as const).map((side) => (
-          <div key={side} className="contents">
-            <p
-              className={cn(
-                "min-w-0 truncate font-semibold",
-                m.winner === side && "text-line",
-                m.winner !== null && m.winner !== side && "text-line-dim",
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn("mr-2 inline-block size-2.5 rounded-full", sideTone[side].dot)}
-              />
-              {names(m.teams[side])}
-            </p>
-            <p className="flex gap-3 text-lg font-condensed tabular-nums">
-              {games.length === 0 ? (
-                <span className="text-line-dim">–</span>
-              ) : (
-                games.map((g, i) => (
-                  <span
-                    key={i}
-                    className={cn(
-                      Number(g.split("-")[side]) > Number(g.split("-")[side === 0 ? 1 : 0])
-                        ? "text-line"
-                        : "text-line-dim",
-                    )}
-                  >
-                    {g.split("-")[side]}
+
+      <div className="p-4 sm:p-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2">
+          {([0, 1] as const).map((side) => (
+            <div key={side} className="contents">
+              <p
+                className={cn(
+                  "flex min-w-0 items-center gap-2.5 font-semibold",
+                  m.winner === side ? "text-line" : m.winner !== null ? "text-line-dim" : "text-line/85",
+                )}
+              >
+                <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", sideTone[side].dot)} />
+                <span className="truncate">{names(m.teams[side])}</span>
+                {m.winner === side && (
+                  <span className="shrink-0 text-[0.62rem] font-bold tracking-[0.1em] text-ball uppercase">
+                    Won
                   </span>
-                ))
-              )}
-            </p>
-          </div>
-        ))}
+                )}
+              </p>
+              <p className="flex justify-end gap-3 text-lg font-condensed tabular-nums">
+                {games.length === 0 ? (
+                  <span className="text-line-dim">–</span>
+                ) : (
+                  games.map((g, i) => (
+                    <span
+                      key={i}
+                      className={cn(
+                        Number(g.split("-")[side]) > Number(g.split("-")[side === 0 ? 1 : 0])
+                          ? "font-semibold text-line"
+                          : "text-line-dim",
+                      )}
+                    >
+                      {g.split("-")[side]}
+                    </span>
+                  ))
+                )}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/10 pt-3 text-xs text-line-dim">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <MapPin className="size-3.5 shrink-0 text-field" aria-hidden />
+            <span className="truncate">{where}</span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 font-semibold transition-colors group-hover:text-ball">
+            {live ? "Open live match" : "Open match"}
+            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+          </span>
+        </div>
       </div>
     </Link>
+  );
+}
+
+function MatchPulse({
+  live,
+  pending,
+  upcoming,
+  recent,
+}: {
+  live: number;
+  pending: number;
+  upcoming: number;
+  recent: number;
+}) {
+  const items = [
+    { label: "Live now", value: live, icon: Radio, tone: "text-signal-red" },
+    { label: "Needs you", value: pending, icon: ShieldCheck, tone: "text-signal-amber" },
+    { label: "Ready to start", value: upcoming, icon: CalendarDays, tone: "text-ball" },
+    { label: "Recent", value: recent, icon: History, tone: "text-line-dim" },
+  ] as const;
+  return (
+    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Match overview">
+      {items.map(({ label, value, icon: Icon, tone }) => (
+        <div
+          key={label}
+          className="flex items-center gap-3 rounded-2xl border border-line/10 bg-court-surface/45 p-3"
+        >
+          <span className={cn("grid size-8 shrink-0 place-items-center rounded-xl bg-court-deep/35", tone)}>
+            <Icon className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <dd className="text-xl leading-none font-extrabold font-condensed tabular-nums">{value}</dd>
+            <dt className="mt-1 text-[0.58rem] leading-tight font-semibold tracking-[0.06em] text-line-dim uppercase min-[380px]:text-[0.6rem]">
+              {label}
+            </dt>
+          </div>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -180,13 +269,13 @@ export function PlayerPicker({
         {chosen.map((p) => (
           <li
             key={p.id}
-            className="inline-flex h-10 items-center gap-1 rounded-full border border-line-faint pr-1 pl-4 text-sm font-semibold"
+            className="inline-flex h-11 items-center gap-1 rounded-full border border-line-faint pr-1 pl-4 text-sm font-semibold"
           >
             {p.name}
             <button
               type="button"
               onClick={() => onRemove(p.id)}
-              className="grid size-8 place-items-center rounded-full text-line-dim hover:bg-court-raised hover:text-line"
+              className="grid size-11 place-items-center rounded-full text-line-dim hover:bg-court-raised hover:text-line"
               aria-label={`Remove ${p.name}`}
             >
               <X className="size-4" aria-hidden />
@@ -239,266 +328,4 @@ export function PlayerPicker({
   );
 }
 
-export function NewMatchPage() {
-  const me = useMe();
-  const navigate = useNavigate();
-  const create = useCreateMatch();
-  const self = me.data ? { id: me.data.id, name: me.data.name } : null;
-  // Staff accounts without a player profile keep score; they don't play.
-  const plays = !!me.data?.has_player_profile;
-  const [params] = useSearchParams();
-  const staffVenues = me.data?.memberships ?? [];
-  const [venueId, setVenueId] = useState(params.get("venue") ?? "");
-  const [courtId, setCourtId] = useState("");
-  const [type, setType] = useState<"singles" | "doubles">("doubles");
-  const [category, setCategory] = useState<"casual" | "competitive">("casual");
-  const [teams, setTeams] = useState<[PersonRef[], PersonRef[]]>([
-    self && plays && !params.get("venue") ? [self] : [],
-    [],
-  ]);
-  const [format, setFormat] = useState<MatchFormat>(defaultFormat);
-  const [first, setFirst] = useState<Side>(0);
-  const [scorer, setScorer] = useState(self?.id ?? "");
-  const size = type === "singles" ? 1 : 2;
-  const everyone = [...teams[0], ...teams[1]];
-  const err = create.error instanceof ApiError ? create.error : null;
-
-  const setTeam = (side: Side, list: PersonRef[]) =>
-    setTeams((t) => (side === 0 ? [list, t[1]] : [t[0], list]));
-  const changeType = (t: "singles" | "doubles") => {
-    setType(t);
-    const n = t === "singles" ? 1 : 2;
-    setTeams((x) => [x[0].slice(0, n), x[1].slice(0, n)]);
-  };
-
-  return (
-    <div className="mx-auto max-w-2xl">
-      <Link
-        to="/matches"
-        className="tap inline-flex items-center gap-1 text-sm font-semibold text-line-dim hover:text-line"
-      >
-        ← Matches
-      </Link>
-      <h1 className="mt-3 text-3xl font-expanded sm:text-4xl">Log a match</h1>
-      <p className="mt-1 text-line-dim">
-        Set it up, then keep score from your phone. Anyone with the link can watch.
-      </p>
-      <form
-        noValidate
-        className="mt-8 flex flex-col gap-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          create.mutate(
-            {
-              match_type: type,
-              category,
-              format,
-              team_a: teams[0].map((p) => p.id),
-              team_b: teams[1].map((p) => p.id),
-              first_serving: first,
-              scorer_id: scorer || undefined,
-              court_id: courtId || undefined,
-            },
-            { onSuccess: (m) => navigate(`/matches/${m.id}`) },
-          );
-        }}
-      >
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Segmented
-            label="Match"
-            value={type}
-            onChange={changeType}
-            options={[
-              { value: "doubles", label: "Doubles" },
-              { value: "singles", label: "Singles" },
-            ]}
-          />
-          <Segmented
-            label="Kind"
-            value={category}
-            onChange={setCategory}
-            options={[
-              { value: "casual", label: "Casual" },
-              { value: "competitive", label: "Competitive" },
-            ]}
-          />
-        </div>
-        <p className="-mt-3 text-sm text-line-dim">
-          {category === "competitive"
-            ? "Competitive results count for ratings once the other side confirms them."
-            : "Casual matches go in your history but don't change ratings."}
-        </p>
-
-        {staffVenues.length > 0 && (
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="At your venue (optional)">
-              {(p) => (
-                <Select
-                  {...p}
-                  value={venueId}
-                  onChange={(e) => {
-                    setVenueId(e.target.value);
-                    setCourtId("");
-                  }}
-                >
-                  <option value="">Not on a venue court</option>
-                  {staffVenues.map((v) => (
-                    <option key={v.club_id} value={v.club_id}>
-                      {v.club_name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            {venueId && (
-              <CourtSelect
-                clubId={venueId}
-                value={courtId}
-                onChange={setCourtId}
-                error={err?.field("court_id")}
-              />
-            )}
-          </div>
-        )}
-
-        <div className="grid gap-6 sm:grid-cols-2">
-          {([0, 1] as const).map((side) => (
-            <div
-              key={side}
-              className={cn("rounded-2xl border p-4", side === 0 ? "border-field/40" : "border-ball/40")}
-            >
-              <PlayerPicker
-                label={side === 0 ? "Side A" : "Side B"}
-                chosen={teams[side]}
-                max={size}
-                exclude={everyone.map((p) => p.id)}
-                onAdd={(p) => setTeam(side, [...teams[side], p])}
-                onRemove={(id) =>
-                  setTeam(
-                    side,
-                    teams[side].filter((p) => p.id !== id),
-                  )
-                }
-              />
-            </div>
-          ))}
-        </div>
-        {err?.field("teams") && <p className="-mt-3 text-sm text-signal-red">{err.field("teams")}</p>}
-
-        <div className="grid gap-5 sm:grid-cols-3">
-          <Field label="Games to">
-            {(p) => (
-              <Select
-                {...p}
-                value={format.target}
-                onChange={(e) => setFormat({ ...format, target: Number(e.target.value) as 11 | 15 | 21 })}
-              >
-                {[11, 15, 21].map((n) => (
-                  <option key={n} value={n}>
-                    {n}, win by 2
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label="Games">
-            {(p) => (
-              <Select
-                {...p}
-                value={format.best_of}
-                onChange={(e) => setFormat({ ...format, best_of: Number(e.target.value) as 1 | 3 })}
-              >
-                <option value={1}>One game</option>
-                <option value={3}>Best of 3</option>
-              </Select>
-            )}
-          </Field>
-          <Field label="Scoring">
-            {(p) => (
-              <Select
-                {...p}
-                value={format.scoring}
-                onChange={(e) => setFormat({ ...format, scoring: e.target.value as "side_out" | "rally" })}
-              >
-                <option value="side_out">Side-out (serving side scores)</option>
-                <option value="rally">Rally (every rally scores)</option>
-              </Select>
-            )}
-          </Field>
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Segmented
-            label="Serves first"
-            value={String(first)}
-            onChange={(v) => setFirst(Number(v) as Side)}
-            options={[
-              { value: "0", label: "Side A" },
-              { value: "1", label: "Side B" },
-            ]}
-          />
-          <Field label="Keeps score" error={err?.field("scorer_id")}>
-            {(p) => (
-              <Select {...p} value={scorer} onChange={(e) => setScorer(e.target.value)}>
-                {self && <option value={self.id}>Me</option>}
-                {everyone
-                  .filter((x) => x.id !== self?.id)
-                  .map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.name}
-                    </option>
-                  ))}
-              </Select>
-            )}
-          </Field>
-        </div>
-
-        {err && !err.field("teams") && !err.field("scorer_id") && (
-          <p role="alert" className="border-l-2 border-signal-red pl-3 text-sm">
-            {err.message}
-          </p>
-        )}
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          className="w-fit"
-          disabled={teams[0].length !== size || teams[1].length !== size}
-          loading={create.isPending}
-        >
-          Create match
-        </Button>
-      </form>
-    </div>
-  );
-}
-
-function CourtSelect({
-  clubId,
-  value,
-  onChange,
-  error,
-}: {
-  clubId: string;
-  value: string;
-  onChange: (id: string) => void;
-  error?: string;
-}) {
-  const courts = useCourts(clubId);
-  return (
-    <Field label="Court" error={error}>
-      {(p) => (
-        <Select {...p} value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Choose a court</option>
-          {courts.data
-            ?.filter((c) => c.status === "active")
-            .map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-        </Select>
-      )}
-    </Field>
-  );
-}
+export { NewMatchPage } from "./NewMatchPage";

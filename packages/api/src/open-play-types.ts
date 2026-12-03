@@ -2,13 +2,24 @@
 // "Organizer" is either a venue club (the blueprint's tenant, with courts)
 // or a community club (a player group that plays at venues).
 
-import type { Currency, ISODateTime, Money, PaymentMethod, PersonRef, UUID, WalletAccount } from "./types";
+import type {
+  ClubPaymentMethod,
+  Currency,
+  ISODateTime,
+  Money,
+  PaymentMethod,
+  PersonRef,
+  UUID,
+  WalletAccount,
+} from "./types";
 export type { WalletAccount } from "./types";
 
 export type OrganizerType = "venue" | "community";
+/** Who a session or tournament runs under. "personal": an organizer with no club. */
+export type HostType = OrganizerType | "personal";
 
 export interface OrganizerRef {
-  type: OrganizerType;
+  type: HostType;
   id: UUID;
   slug: string;
   name: string;
@@ -70,14 +81,21 @@ export interface ClubProfile extends ClubListing {
   payment_options: ClubPaymentOptions;
   me: MyClubStanding;
   stats: { sessions_held: number; players_hosted: number; games_played: number };
-  /** Venues: the courts players can see. */
-  courts: Array<{ id: UUID; name: string; indoor_outdoor: "indoor" | "outdoor" }>;
+  /** Venues: the courts players can see, with their first photo when uploaded. */
+  courts: Array<{
+    id: UUID;
+    name: string;
+    indoor_outdoor: "indoor" | "outdoor";
+    image_url?: string | null;
+  }>;
 }
 
 /** A club the signed-in player belongs to, or asked to join. */
 export interface MyClub {
   club: ClubListing;
   membership: MemberSummary;
+  /** Owner or admin of the club, even while it is still waiting for review. */
+  can_manage: boolean;
   /** Owner or admin of an active community club: can host sessions for it. */
   can_host: boolean;
 }
@@ -273,7 +291,7 @@ export interface MyRegistration {
   cancel_until: ISODateTime;
 }
 
-export type FeeStatus = "free" | "unpaid" | "paid" | "refunded";
+export type FeeStatus = "free" | "unpaid" | "pending" | "paid" | "refunded";
 
 export interface SessionParticipant {
   id: UUID;
@@ -288,6 +306,11 @@ export interface SessionParticipant {
   fee_due: Money;
   fee_paid: Money;
   fee_status: FeeStatus;
+  /** What the player chose for a pending online payment. */
+  payment_method: string | null;
+  payment_reference: string | null;
+  /** The GCash or Maya screenshot the player sent, until it is confirmed. */
+  receipt_url: string | null;
   games_played: number;
 }
 
@@ -318,6 +341,8 @@ export interface QueueState {
 }
 
 export interface SessionDetail extends OpenPlaySession {
+  /** Channels the host accepts for the fee; the venue's list while they have none. */
+  payment_channels: ClubPaymentMethod[];
   /** Full list with fees. Only for people who run the session; empty for everyone else. */
   participants: SessionParticipant[];
   /** Who's coming, as players see it: names and status only. */
@@ -358,10 +383,26 @@ export interface RevenueReport {
   by_method: Array<{ method: PaymentMethod; amount: Money }>;
 }
 
+/** A GCash or Maya receipt still waiting for the organizer's decision. */
+export interface PaymentReview {
+  kind: "session" | "tournament";
+  event_id: UUID;
+  /** Set for tournaments, which the organizer area addresses by slug. */
+  event_slug: string | null;
+  event_title: string;
+  event_starts_at: ISODateTime | null;
+  /** The payer, or both names for a doubles entry. */
+  player_name: string;
+  amount: Money;
+  method: string;
+  reference: string | null;
+  submitted_at: ISODateTime;
+}
+
 // ── Inputs ────────────────────────────────────────────────
 
 export interface SessionInput {
-  organizer_type: OrganizerType;
+  organizer_type: HostType;
   organizer_id: UUID;
   venue_id: UUID;
   court_ids: UUID[];

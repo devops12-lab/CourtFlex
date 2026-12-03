@@ -1,6 +1,27 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  Check,
+  CircleCheck,
+  CreditCard,
+  FileText,
+  HandCoins,
+  HeartPulse,
+  PenLine,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Sun,
+  Sunrise,
+  Sunset,
+  UserRound,
+  Wallet,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import type {
   ClubProfile,
   DominantHand,
@@ -12,7 +33,16 @@ import type {
   PlayFocus,
   SkillLevel,
 } from "@courtflex/api";
-import { ApiError, useClubProfile, useJoinClub, useMe, useProfile } from "@courtflex/api";
+import {
+  ApiError,
+  useClubProfile,
+  useJoinClub,
+  useMe,
+  useMyClubs,
+  usePlatformSettings,
+  useProfile,
+  usesClubSlot,
+} from "@courtflex/api";
 import {
   Button,
   cn,
@@ -26,7 +56,6 @@ import {
   useToast,
 } from "@courtflex/ui";
 import {
-  ClubLogo,
   focusLabels,
   genderLabels,
   handLabels,
@@ -36,7 +65,9 @@ import {
   skillRatings,
 } from "@courtflex/features";
 import { NotFound } from "../NotFound";
+import { PageBack } from "../../components/PageBack";
 import { SignaturePad } from "./SignaturePad";
+import { StepProgress } from "../../components/StepProgress";
 
 const steps = ["Your details", "Pickleball profile", "Membership plan", "Agreement and signature"];
 
@@ -134,11 +165,24 @@ const methodsOf = (club: ClubProfile): MembershipPayMethod[] => [
 const perLabel = (days: number | null) =>
   days === null ? "" : days === 30 ? "/month" : days === 365 ? "/year" : `/${Math.round(days / 30)} months`;
 
+const methodIcons: Record<MembershipPayMethod, LucideIcon> = {
+  gcash: Smartphone,
+  maya: Wallet,
+  in_person: HandCoins,
+};
+
+const timeIcons: Record<JoinPlayTime, LucideIcon> = {
+  morning: Sunrise,
+  midday: Sun,
+  evening: Sunset,
+  weekends: CalendarDays,
+};
+
 /** Joining a club: details, pickleball profile, plan and payment choice, then the agreement and signature. */
 export function JoinClubPage() {
   const { slug } = useParams();
   const profile = useClubProfile("community", slug);
-  if (profile.isPending) return <Skeleton className="mx-auto h-[36rem] max-w-3xl" />;
+  if (profile.isPending) return <Skeleton className="mx-auto h-[36rem] max-w-6xl" />;
   if (profile.error) {
     return profile.error instanceof ApiError && profile.error.status === 404 ? (
       <NotFound message="This club doesn't exist, or it isn't public yet." />
@@ -162,6 +206,10 @@ function JoinWizard({ club }: { club: ClubProfile }) {
   const navigate = useNavigate();
   const toast = useToast();
   const online = useOnline();
+  const myClubs = useMyClubs();
+  const { settings } = usePlatformSettings();
+  const maxClubs = settings.max_player_clubs;
+  const clubsUsed = (myClubs.data ?? []).filter((c) => usesClubSlot(c.membership.status)).length;
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Errors>({});
   const recommended = club.plans.find((p) => p.recommended) ?? club.plans[0];
@@ -269,69 +317,95 @@ function JoinWizard({ club }: { club: ClubProfile }) {
       ? "Send application"
       : "Join club";
 
-  return (
-    <div className="mx-auto max-w-3xl">
-      <Link
-        to={`/clubs/community/${club.slug}`}
-        className="tap inline-flex items-center gap-1 text-sm font-semibold text-line-dim hover:text-line"
-      >
-        <ChevronLeft className="size-4" aria-hidden />
-        {club.name}
-      </Link>
-
-      <header className="mt-4 flex items-center gap-4">
-        <ClubLogo name={club.name} url={club.logo_url} size="lg" />
-        <div className="min-w-0">
-          <h1 className="text-2xl leading-tight font-expanded font-extrabold sm:text-3xl">
-            Join {club.name}
+  // The API refuses a club over the limit, so say why here instead of at the end of the form.
+  if (clubsUsed >= maxClubs) {
+    return (
+      <div className="mx-auto w-full max-w-2xl">
+        <PageBack to={`/clubs/community/${club.slug}`}>Back to {club.name}</PageBack>
+        <section className="app-panel mt-4 p-5 sm:p-7">
+          <p className="app-eyebrow">Club limit reached</p>
+          <h1 className="mt-2 text-2xl leading-tight font-extrabold tracking-[-0.035em] sm:text-3xl">
+            You're already in {maxClubs} {maxClubs === 1 ? "club" : "clubs"}
           </h1>
-          <p className="mt-1 text-sm text-line-dim">{club.tagline}</p>
-        </div>
-      </header>
+          <p className="mt-3 text-sm leading-relaxed text-line-dim">
+            A player account can be in {maxClubs} {maxClubs === 1 ? "club" : "clubs"} at the same time. Leave
+            one of your clubs, then come back to join {club.name}.
+          </p>
+          <Link
+            to="/me"
+            className="mt-5 inline-flex h-11 items-center justify-center rounded-full bg-ball px-5 text-sm font-bold text-ball-ink transition hover:bg-ball-bright"
+          >
+            See my clubs
+          </Link>
+        </section>
+      </div>
+    );
+  }
 
-      <div className="mt-6 overflow-hidden rounded-lg border border-line-faint bg-court-surface">
-        <Stepper step={step} />
-        <div className="border-t court-line p-5 sm:p-8">
-          {step === 0 && <DetailsStep d={d} set={set} errors={errors} club={club} />}
-          {step === 1 && <ProfileStep d={d} set={set} errors={errors} />}
-          {step === 2 && (
-            <PlanStep d={d} set={set} errors={errors} club={club} plan={plan} methods={methods} />
-          )}
-          {step === 3 && <AgreementStep d={d} set={set} errors={errors} club={club} />}
+  return (
+    <div className="mx-auto w-full max-w-6xl pb-28 md:pb-10">
+      <PageBack to={`/clubs/community/${club.slug}`}>Back to {club.name}</PageBack>
 
-          {join.error && !(join.error instanceof ApiError && join.error.status === 422) && (
-            <p role="alert" className="mt-6 border-l-2 border-signal-red pl-3 text-sm">
-              {join.error.message}
-            </p>
-          )}
+      <div>
+        <h1 className="text-2xl leading-tight font-extrabold tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-3xl">
+          Join {club.name}
+        </h1>
 
-          <div className="mt-8 flex items-center justify-between gap-3 border-t court-line pt-6">
-            {step > 0 ? (
-              <Button size="lg" onClick={back}>
-                <ArrowLeft className="size-4" aria-hidden />
-                Back
-              </Button>
-            ) : (
-              <span />
-            )}
-            {step < steps.length - 1 ? (
-              <Button variant="primary" size="lg" onClick={next}>
-                Next step
-                <ArrowRight className="size-4" aria-hidden />
-              </Button>
-            ) : (
-              <Button
-                variant="primary"
-                size="lg"
-                onClick={submit}
-                loading={join.isPending}
-                disabled={!online}
+        <section className="app-panel mt-4 min-w-0 overflow-hidden">
+          <StepProgress steps={steps} step={step} badge="Membership" />
+          <div className="p-5 sm:p-7 lg:p-8">
+            <div key={step} className="page-enter">
+              {step === 0 && <DetailsStep d={d} set={set} errors={errors} club={club} />}
+              {step === 1 && <ProfileStep d={d} set={set} errors={errors} />}
+              {step === 2 && (
+                <PlanStep d={d} set={set} errors={errors} club={club} plan={plan} methods={methods} />
+              )}
+              {step === 3 && <AgreementStep d={d} set={set} errors={errors} club={club} />}
+            </div>
+
+            {join.error && !(join.error instanceof ApiError && join.error.status === 422) && (
+              <p
+                role="alert"
+                className="mt-6 rounded-xl border border-signal-red/35 bg-signal-red/[0.08] px-4 py-3 text-sm text-signal-red"
               >
-                {submitLabel}
-              </Button>
+                {join.error.message}
+              </p>
             )}
           </div>
-        </div>
+
+          <div className="flex flex-col gap-3 border-t border-line/10 bg-court-deep/30 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <p className="hidden max-w-xs text-xs leading-relaxed text-line-dim sm:block">
+              {step === steps.length - 1
+                ? "You're one tap away. The club will take it from here."
+                : `${steps.length - step - 1} ${steps.length - step - 1 === 1 ? "step" : "steps"} left · about 3 minutes in total`}
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              {step > 0 && (
+                <Button size="lg" onClick={back} className="w-full sm:w-auto">
+                  <ArrowLeft className="size-4" aria-hidden />
+                  Back
+                </Button>
+              )}
+              {step < steps.length - 1 ? (
+                <Button variant="primary" size="lg" onClick={next} className="w-full sm:w-auto">
+                  Next step
+                  <ArrowRight className="size-4" aria-hidden />
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={submit}
+                  loading={join.isPending}
+                  disabled={!online}
+                  className="w-full sm:w-auto"
+                >
+                  {submitLabel}
+                </Button>
+              )}
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );
@@ -346,56 +420,6 @@ function focusFirstError() {
   });
 }
 
-function Stepper({ step }: { step: number }) {
-  return (
-    <div className="px-3 py-6 sm:px-8">
-      <ol className="relative grid grid-cols-4" aria-label="Steps">
-        {/* The track behind the numbers, filled up to the current step. */}
-        <span
-          aria-hidden
-          className="absolute top-[1.0625rem] right-[12.5%] left-[12.5%] h-0.5 bg-line-faint"
-        />
-        <span
-          aria-hidden
-          className="absolute top-[1.0625rem] left-[12.5%] h-0.5 bg-ball transition-[width] duration-300"
-          style={{ width: `${(step / (steps.length - 1)) * 75}%` }}
-        />
-        {steps.map((label, i) => {
-          const done = i < step;
-          const current = i === step;
-          return (
-            <li
-              key={label}
-              aria-current={current ? "step" : undefined}
-              className="relative flex flex-col items-center gap-2 text-center"
-            >
-              <span
-                className={cn(
-                  "grid size-9 place-items-center rounded-full border-2 text-sm font-bold",
-                  done && "border-field bg-field text-court-deep",
-                  current && "border-ball bg-ball text-ball-ink",
-                  !done && !current && "border-line-faint bg-court-raised text-line-dim",
-                )}
-              >
-                {done ? <Check className="size-4" aria-label="Done" /> : i + 1}
-              </span>
-              <span
-                className={cn(
-                  "text-xs font-semibold sm:text-sm",
-                  current ? "text-ball" : done ? "text-field" : "text-line-dim",
-                  !current && "max-sm:sr-only",
-                )}
-              >
-                {label}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
-}
-
 interface StepProps {
   d: Draft;
   set: <K extends keyof Draft>(k: K, v: Draft[K]) => void;
@@ -405,9 +429,38 @@ interface StepProps {
 function StepHeading({ title, intro }: { title: string; intro: string }) {
   return (
     <div className="mb-6">
-      <h2 className="text-2xl font-expanded font-extrabold">{title}</h2>
-      <p className="mt-1 text-line-dim">{intro}</p>
+      <h2 className="text-2xl leading-tight font-extrabold tracking-[-0.035em] sm:text-3xl">{title}</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-line-dim">{intro}</p>
     </div>
+  );
+}
+
+function FormSection({
+  icon: Icon,
+  title,
+  description,
+  children,
+  className,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn("rounded-2xl border border-line/10 bg-court-deep/25 p-4 sm:p-5", className)}>
+      <div className="flex items-start gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/20 bg-ball/[0.07] text-ball">
+          <Icon className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold tracking-[-0.01em]">{title}</h3>
+          {description && <p className="mt-0.5 text-xs leading-relaxed text-line-dim">{description}</p>}
+        </div>
+      </div>
+      <div className="mt-4">{children}</div>
+    </section>
   );
 }
 
@@ -416,94 +469,108 @@ function DetailsStep({ d, set, errors, club }: StepProps & { club: ClubProfile }
     <>
       <StepHeading
         title="Your details"
-        intro={`How ${club.name} can reach you. Only the club's admins see these.`}
+        intro={`Tell ${club.name} who you are. These details are only shared with the club's admins.`}
       />
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Full name" error={errors.full_name} className="sm:col-span-2">
-          {(p) => (
-            <Input
-              {...p}
-              autoComplete="name"
-              value={d.full_name}
-              onChange={(e) => set("full_name", e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label="Email" error={errors.email}>
-          {(p) => (
-            <Input
-              {...p}
-              type="email"
-              autoComplete="email"
-              value={d.email}
-              onChange={(e) => set("email", e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label="Mobile number" error={errors.phone}>
-          {(p) => (
-            <Input
-              {...p}
-              type="tel"
-              autoComplete="tel"
-              placeholder="09171234567"
-              value={d.phone}
-              onChange={(e) => set("phone", e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label="Date of birth" error={errors.birth_date}>
-          {(p) => (
-            <Input
-              {...p}
-              type="date"
-              autoComplete="bday"
-              max={new Date().toISOString().slice(0, 10)}
-              value={d.birth_date}
-              onChange={(e) => set("birth_date", e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label="Gender" error={errors.gender}>
-          {(p) => (
-            <Select {...p} value={d.gender} onChange={(e) => set("gender", e.target.value as Gender)}>
-              <option value="">Choose an option</option>
-              {Object.entries(genderLabels).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
+      <div className="grid gap-4">
+        <FormSection
+          icon={UserRound}
+          title="About you"
+          description="Use the name and contact details you want the club to know."
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Full name" error={errors.full_name} className="sm:col-span-2">
+              {(p) => (
+                <Input
+                  {...p}
+                  autoComplete="name"
+                  value={d.full_name}
+                  onChange={(e) => set("full_name", e.target.value)}
+                />
+              )}
+            </Field>
+            <Field label="Email" error={errors.email}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="email"
+                  autoComplete="email"
+                  value={d.email}
+                  onChange={(e) => set("email", e.target.value)}
+                />
+              )}
+            </Field>
+            <Field label="Mobile number" error={errors.phone}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="09171234567"
+                  value={d.phone}
+                  onChange={(e) => set("phone", e.target.value)}
+                />
+              )}
+            </Field>
+            <Field label="Date of birth" error={errors.birth_date}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="date"
+                  autoComplete="bday"
+                  max={new Date().toISOString().slice(0, 10)}
+                  value={d.birth_date}
+                  onChange={(e) => set("birth_date", e.target.value)}
+                />
+              )}
+            </Field>
+            <Field label="Gender" error={errors.gender}>
+              {(p) => (
+                <Select {...p} value={d.gender} onChange={(e) => set("gender", e.target.value as Gender)}>
+                  <option value="">Choose an option</option>
+                  {Object.entries(genderLabels).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </div>
+        </FormSection>
+
+        <FormSection
+          icon={HeartPulse}
+          title="Emergency contact"
+          description="Who the club calls if you get hurt at a session."
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Their name" error={errors.emergency_contact_name}>
+              {(p) => (
+                <Input
+                  {...p}
+                  value={d.emergency_contact_name}
+                  onChange={(e) => set("emergency_contact_name", e.target.value)}
+                />
+              )}
+            </Field>
+            <Field label="Their mobile number" error={errors.emergency_contact_phone}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="tel"
+                  placeholder="09171234567"
+                  value={d.emergency_contact_phone}
+                  onChange={(e) => set("emergency_contact_phone", e.target.value)}
+                />
+              )}
+            </Field>
+          </div>
+          <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-line-dim">
+            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+            We only use this contact if something happens on court. It is never shown to other players.
+          </p>
+        </FormSection>
       </div>
-      <fieldset className="mt-8 border-t court-line pt-6">
-        <legend className="sr-only">Emergency contact</legend>
-        <h3 className="font-semibold">Emergency contact</h3>
-        <p className="mt-1 text-sm text-line-dim">Who the club calls if you get hurt at a session.</p>
-        <div className="mt-4 grid gap-5 sm:grid-cols-2">
-          <Field label="Their name" error={errors.emergency_contact_name}>
-            {(p) => (
-              <Input
-                {...p}
-                value={d.emergency_contact_name}
-                onChange={(e) => set("emergency_contact_name", e.target.value)}
-              />
-            )}
-          </Field>
-          <Field label="Their mobile number" error={errors.emergency_contact_phone}>
-            {(p) => (
-              <Input
-                {...p}
-                type="tel"
-                placeholder="09171234567"
-                value={d.emergency_contact_phone}
-                onChange={(e) => set("emergency_contact_phone", e.target.value)}
-              />
-            )}
-          </Field>
-        </div>
-      </fieldset>
     </>
   );
 }
@@ -516,112 +583,155 @@ function ProfileStep({ d, set, errors }: StepProps) {
     <>
       <StepHeading
         title="Pickleball profile"
-        intro="Helps hosts pair you with players at your level. You can change it later."
+        intro="This helps hosts pair you with players at your level. You can change it later."
       />
-      <fieldset>
-        <legend className="mb-3 text-sm font-medium">Your level</legend>
-        <div
-          role="radiogroup"
-          aria-label="Your level"
-          className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5"
-          data-invalid={errors.skill_level ? true : undefined}
-          tabIndex={errors.skill_level ? -1 : undefined}
-        >
-          {levels.map(([key, info]) => {
-            const on = d.skill_level === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => set("skill_level", key)}
-                className={cn(
-                  "flex flex-col rounded-md border p-4 text-left transition-colors",
-                  on ? "border-ball bg-ball/10" : "border-line-faint hover:border-line-dim",
-                )}
-              >
-                <span className="font-bold">{skillName[key]}</span>
-                <span className="mt-0.5 text-sm font-semibold font-condensed text-ball">
-                  Rating {info.rating}
-                </span>
-                <span className="mt-2 text-sm text-line-dim">{info.about}</span>
-              </button>
-            );
-          })}
-        </div>
-        {errors.skill_level && <p className="mt-2 text-sm text-signal-red">{errors.skill_level}</p>}
-      </fieldset>
 
-      <div className="mt-6 grid gap-5 sm:grid-cols-2">
-        <Field label="Playing hand" error={errors.dominant_hand}>
-          {(p) => (
-            <Select
-              {...p}
-              value={d.dominant_hand}
-              onChange={(e) => set("dominant_hand", e.target.value as DominantHand)}
-            >
-              <option value="">Choose one</option>
-              {Object.entries(handLabels).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label="You mostly play for" error={errors.play_focus}>
-          {(p) => (
-            <Select
-              {...p}
-              value={d.play_focus}
-              onChange={(e) => set("play_focus", e.target.value as PlayFocus)}
-            >
-              <option value="">Choose one</option>
-              {Object.entries(focusLabels).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-      </div>
+      <FormSection
+        icon={Sparkles}
+        title="Your level"
+        description="Pick the range that feels closest. There is no wrong answer."
+      >
+        <fieldset>
+          <legend className="sr-only">Your level</legend>
+          <div
+            role="radiogroup"
+            aria-label="Your level"
+            className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3"
+            data-invalid={errors.skill_level ? true : undefined}
+            tabIndex={errors.skill_level ? -1 : undefined}
+          >
+            {levels.map(([key, info]) => {
+              const on = d.skill_level === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => set("skill_level", key)}
+                  className={cn(
+                    "group relative flex flex-col rounded-xl border p-3.5 text-left transition-[border-color,background-color,box-shadow] duration-200",
+                    on
+                      ? "border-ball/65 bg-ball/[0.07] shadow-[0_10px_28px_-22px_rgb(252_191_14/0.7)]"
+                      : "border-line/10 bg-court-deep/25 hover:border-line/25 hover:bg-court-raised/25",
+                  )}
+                >
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-bold">{skillName[key]}</span>
+                    <span
+                      className={cn(
+                        "grid size-5 shrink-0 place-items-center rounded-full border transition-colors",
+                        on ? "border-ball bg-ball text-ball-ink" : "border-line/20 text-transparent",
+                      )}
+                    >
+                      <Check className="size-3" aria-hidden />
+                    </span>
+                  </span>
+                  <span className="mt-1 text-[0.65rem] font-bold tracking-wide text-ball">
+                    Rating {info.rating}
+                  </span>
+                  <span className="mt-1.5 text-xs leading-relaxed text-line-dim">{info.about}</span>
+                </button>
+              );
+            })}
+          </div>
+          {errors.skill_level && <p className="mt-2 text-sm text-signal-red">{errors.skill_level}</p>}
+        </fieldset>
+      </FormSection>
 
-      <fieldset className="mt-6">
-        <legend className="mb-3 text-sm font-medium">When you usually play</legend>
-        <div
-          className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
-          data-invalid={errors.preferred_times ? true : undefined}
-        >
-          {(Object.keys(joinTimeLabels) as JoinPlayTime[]).map((t) => {
-            const on = d.preferred_times.includes(t);
-            return (
-              <label
-                key={t}
-                className={cn(
-                  "flex cursor-pointer items-center gap-3 rounded-md border px-4 py-3 text-sm",
-                  on ? "border-ball" : "border-line-faint hover:border-line-dim",
-                )}
+      <FormSection
+        icon={UserRound}
+        title="How you play"
+        description="A little context for hosts when they build the games."
+        className="mt-4"
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Playing hand" error={errors.dominant_hand}>
+            {(p) => (
+              <Select
+                {...p}
+                value={d.dominant_hand}
+                onChange={(e) => set("dominant_hand", e.target.value as DominantHand)}
               >
-                <input
-                  type="checkbox"
-                  checked={on}
-                  onChange={(e) =>
-                    set(
-                      "preferred_times",
-                      e.target.checked ? [...d.preferred_times, t] : d.preferred_times.filter((x) => x !== t),
-                    )
-                  }
-                  className="size-4 accent-[var(--color-ball)]"
-                />
-                {joinTimeLabels[t]}
-              </label>
-            );
-          })}
+                <option value="">Choose one</option>
+                {Object.entries(handLabels).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="You mostly play for" error={errors.play_focus}>
+            {(p) => (
+              <Select
+                {...p}
+                value={d.play_focus}
+                onChange={(e) => set("play_focus", e.target.value as PlayFocus)}
+              >
+                <option value="">Choose one</option>
+                {Object.entries(focusLabels).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
         </div>
-        {errors.preferred_times && <p className="mt-2 text-sm text-signal-red">{errors.preferred_times}</p>}
-      </fieldset>
+      </FormSection>
+
+      <FormSection
+        icon={CalendarDays}
+        title="When you usually play"
+        description="Choose every time that fits. The club uses this for session planning."
+        className="mt-4"
+      >
+        <fieldset>
+          <legend className="sr-only">When you usually play</legend>
+          <div className="grid gap-2 sm:grid-cols-2" data-invalid={errors.preferred_times ? true : undefined}>
+            {(Object.keys(joinTimeLabels) as JoinPlayTime[]).map((t) => {
+              const on = d.preferred_times.includes(t);
+              const Icon = timeIcons[t];
+              return (
+                <label
+                  key={t}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm transition-colors",
+                    on
+                      ? "border-ball/60 bg-ball/[0.06]"
+                      : "border-line/10 bg-court-deep/25 hover:border-line/25",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "grid size-8 shrink-0 place-items-center rounded-lg transition-colors",
+                      on ? "bg-ball text-ball-ink" : "bg-court-raised/55 text-line-dim",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden />
+                  </span>
+                  <span className="flex-1 font-medium">{joinTimeLabels[t]}</span>
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={(e) =>
+                      set(
+                        "preferred_times",
+                        e.target.checked
+                          ? [...d.preferred_times, t]
+                          : d.preferred_times.filter((x) => x !== t),
+                      )
+                    }
+                    className="size-4 accent-[var(--color-ball)]"
+                  />
+                </label>
+              );
+            })}
+          </div>
+          {errors.preferred_times && <p className="mt-2 text-sm text-signal-red">{errors.preferred_times}</p>}
+        </fieldset>
+      </FormSection>
     </>
   );
 }
@@ -651,12 +761,22 @@ function PlanStep({
     <>
       <StepHeading title="Membership plan" intro="Choose the plan that fits how often you play." />
       {club.plans.length === 0 ? (
-        <p className="text-line-dim">This club has one free membership. Nothing to choose.</p>
+        <FormSection
+          icon={CircleCheck}
+          title="Free membership"
+          description="This club has one free membership. Nothing to choose."
+        >
+          <p className="text-sm text-line-dim">Send your application and the club will take it from there.</p>
+        </FormSection>
       ) : (
         <div
           role="radiogroup"
           aria-label="Membership plan"
-          className={cn("grid gap-4 pt-3", club.plans.length > 1 && "sm:grid-cols-2 lg:grid-cols-3")}
+          className={cn(
+            "mt-3 grid gap-3 pt-2",
+            club.plans.length > 1 && "sm:grid-cols-2",
+            club.plans.length > 2 && "xl:grid-cols-3",
+          )}
         >
           {club.plans.map((p) => (
             <PlanCard
@@ -671,57 +791,75 @@ function PlanStep({
       {errors.plan_id && <p className="mt-2 text-sm text-signal-red">{errors.plan_id}</p>}
 
       {paid && (
-        <fieldset className="mt-8 border-t court-line pt-6">
-          <legend className="sr-only">How you'll pay</legend>
-          <h3 className="font-semibold">How you'll pay {pesos(plan!.price)}</h3>
-          {methods.length === 0 ? (
-            <p className="mt-2 text-sm text-signal-amber">
-              This club hasn't set up payments yet. Choose the free plan, or ask an admin.
-            </p>
-          ) : (
-            <>
-              <div
-                className="mt-3 grid gap-3 sm:grid-cols-3"
-                data-invalid={errors.payment_method ? true : undefined}
-              >
-                {methods.map((m) => {
-                  const on = d.payment_method === m;
-                  return (
-                    <label
-                      key={m}
-                      className={cn(
-                        "flex cursor-pointer flex-col gap-1 rounded-md border p-4",
-                        on ? "border-ball bg-ball/10" : "border-line-faint hover:border-line-dim",
-                      )}
-                    >
-                      <span className="flex items-center gap-2 font-semibold">
+        <FormSection
+          icon={Wallet}
+          title={`Pay ${pesos(plan!.price)}`}
+          description="Choose how you'll settle your membership after you apply."
+          className="mt-5"
+        >
+          <fieldset>
+            <legend className="sr-only">How you'll pay</legend>
+            {methods.length === 0 ? (
+              <p className="rounded-xl border border-signal-amber/25 bg-signal-amber/[0.07] p-3 text-sm text-signal-amber">
+                This club hasn't set up payments yet. Choose the free plan, or ask an admin.
+              </p>
+            ) : (
+              <>
+                <div
+                  className="grid gap-2.5 sm:grid-cols-3"
+                  data-invalid={errors.payment_method ? true : undefined}
+                >
+                  {methods.map((m) => {
+                    const on = d.payment_method === m;
+                    const Icon = methodIcons[m];
+                    return (
+                      <label
+                        key={m}
+                        className={cn(
+                          "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors",
+                          on
+                            ? "border-ball/60 bg-ball/[0.06]"
+                            : "border-line/10 bg-court-deep/25 hover:border-line/25",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "grid size-9 shrink-0 place-items-center rounded-lg",
+                            on ? "bg-ball text-ball-ink" : "bg-court-raised/55 text-line-dim",
+                          )}
+                        >
+                          <Icon className="size-4" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-bold">{payMethodLabels[m]}</span>
+                          <span className="mt-0.5 block text-[0.68rem] leading-relaxed text-line-dim">
+                            {m === "in_person"
+                              ? "Hand it to a club admin at a session."
+                              : "Send the money, then upload the receipt."}
+                          </span>
+                        </span>
                         <input
                           type="radio"
                           name="pay"
                           checked={on}
                           onChange={() => set("payment_method", m)}
-                          className="size-4 accent-[var(--color-ball)]"
+                          className="mt-1 size-4 shrink-0 accent-[var(--color-ball)]"
                         />
-                        {payMethodLabels[m]}
-                      </span>
-                      <span className="text-sm text-line-dim">
-                        {m === "in_person"
-                          ? "Pay an admin at a session. They record it."
-                          : "Send the money, then upload the receipt screenshot."}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-              {errors.payment_method && (
-                <p className="mt-2 text-sm text-signal-red">{errors.payment_method}</p>
-              )}
-              <p className="mt-3 text-sm text-line-dim">
-                Your membership starts once a club admin confirms the payment.
-              </p>
-            </>
-          )}
-        </fieldset>
+                      </label>
+                    );
+                  })}
+                </div>
+                {errors.payment_method && (
+                  <p className="mt-2 text-sm text-signal-red">{errors.payment_method}</p>
+                )}
+                <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-line-dim">
+                  <CreditCard className="mt-0.5 size-3.5 shrink-0 text-ball" aria-hidden />
+                  Your membership starts once a club admin confirms the payment.
+                </p>
+              </>
+            )}
+          </fieldset>
+        </FormSection>
       )}
     </>
   );
@@ -744,45 +882,65 @@ function PlanCard({
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
-        "relative flex flex-col rounded-lg border p-5 text-left transition-colors",
-        selected ? "border-ball bg-ball/[0.06]" : "border-line-faint hover:border-line-dim",
+        "relative flex h-full flex-col rounded-2xl border p-4 text-left transition-[border-color,background-color,box-shadow] duration-200",
+        selected
+          ? "border-ball/70 bg-ball/[0.055] shadow-[0_18px_42px_-30px_rgb(252_191_14/0.65)]"
+          : "border-line/10 bg-court-deep/25 hover:border-line/25 hover:bg-court-raised/20",
       )}
     >
       {p.recommended && (
-        <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-ball px-3 py-0.5 text-xs font-bold whitespace-nowrap text-ball-ink">
+        <span className="absolute -top-2.5 left-4 rounded-full border border-ball/35 bg-ball px-2.5 py-0.5 text-[0.6rem] font-bold whitespace-nowrap text-ball-ink shadow-[0_6px_18px_-10px_rgb(252_191_14/0.8)]">
           Recommended
         </span>
       )}
-      <span className="text-lg font-expanded font-extrabold">{p.name}</span>
-      {p.description && <span className="mt-1 text-sm text-line-dim">{p.description}</span>}
+      <span className="flex items-start justify-between gap-3">
+        <span className="min-w-0">
+          <span className="block text-base font-extrabold tracking-[-0.02em]">{p.name}</span>
+          {p.description && (
+            <span className="mt-1 block text-xs leading-relaxed text-line-dim">{p.description}</span>
+          )}
+        </span>
+        <span
+          className={cn(
+            "grid size-5 shrink-0 place-items-center rounded-full border transition-colors",
+            selected ? "border-ball bg-ball text-ball-ink" : "border-line/20 text-transparent",
+          )}
+        >
+          <Check className="size-3" aria-hidden />
+        </span>
+      </span>
+
       <span className="mt-4 flex items-baseline gap-1">
-        <span className="text-3xl font-extrabold font-condensed">{pesos(p.price)}</span>
-        {!free && <span className="text-sm text-line-dim">{perLabel(p.duration_days)}</span>}
+        <span className="text-3xl font-extrabold font-condensed tracking-[-0.03em]">{pesos(p.price)}</span>
+        {!free && <span className="text-xs text-line-dim">{perLabel(p.duration_days)}</span>}
       </span>
       {p.session_discount_percent > 0 && (
-        <span className="mt-1 text-sm font-semibold text-ball">
-          {p.session_discount_percent}% off every session fee
+        <span className="mt-2 inline-flex w-fit items-center gap-1 rounded-full border border-field/20 bg-field/[0.07] px-2 py-0.5 text-[0.62rem] font-semibold text-field">
+          <Sparkles className="size-3" aria-hidden />
+          {p.session_discount_percent}% off sessions
         </span>
       )}
+
       {p.perks.length > 0 && (
-        <ul className="mt-4 flex flex-col gap-2 text-sm">
+        <ul className="mt-4 flex flex-col gap-2 border-t border-line/8 pt-4 text-xs">
           {p.perks.map((perk) => (
             <li key={perk.text} className={cn("flex gap-2", !perk.included && "text-line-dim")}>
               {perk.included ? (
-                <Check className="mt-0.5 size-4 shrink-0 text-ball" aria-label="Included" />
+                <Check className="mt-0.5 size-3.5 shrink-0 text-field" aria-label="Included" />
               ) : (
-                <X className="mt-0.5 size-4 shrink-0" aria-label="Not included" />
+                <X className="mt-0.5 size-3.5 shrink-0 text-line-dim/70" aria-label="Not included" />
               )}
-              <span className={cn(!perk.included && "line-through")}>{perk.text}</span>
+              <span className={cn(!perk.included && "line-through decoration-line-dim/40")}>{perk.text}</span>
             </li>
           ))}
         </ul>
       )}
+
       <span
         aria-hidden
         className={cn(
-          "mt-5 flex h-10 items-center justify-center rounded-full text-sm font-bold",
-          selected ? "bg-ball text-ball-ink" : "border border-line-faint",
+          "mt-5 flex h-8 items-center justify-center rounded-full text-[0.7rem] font-bold",
+          selected ? "bg-ball text-ball-ink" : "border border-line/15 text-line-dim",
         )}
       >
         {selected ? "Selected" : "Choose plan"}
@@ -798,31 +956,57 @@ function AgreementStep({ d, set, errors, club }: StepProps & { club: ClubProfile
         title="Agreement and signature"
         intro={`Read ${club.name}'s membership agreement, then sign to join.`}
       />
-      <div
-        role="region"
-        aria-label={`${club.name} membership agreement`}
-        // A scrolling box must be focusable so keyboard users can scroll it.
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        className="max-h-64 overflow-y-auto rounded-md border border-line-faint bg-court-deep p-4 text-sm leading-relaxed whitespace-pre-line"
-      >
-        {club.waiver}
+
+      <div className="overflow-hidden rounded-2xl border border-line/12 bg-court-deep/40">
+        <div className="flex items-center justify-between gap-3 border-b border-line/8 bg-court-raised/20 px-4 py-3">
+          <span className="flex items-center gap-2 text-xs font-semibold text-line">
+            <FileText className="size-3.5 text-ball" aria-hidden />
+            Membership agreement
+          </span>
+          <span className="text-[0.62rem] text-line-dim">Scroll to read</span>
+        </div>
+        <div
+          role="region"
+          aria-label={`${club.name} membership agreement`}
+          // A scrolling box must be focusable so keyboard users can scroll it.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          className="max-h-64 overflow-y-auto p-4 text-sm leading-relaxed whitespace-pre-line text-line/85"
+        >
+          {club.waiver}
+        </div>
       </div>
-      <label className="mt-4 flex cursor-pointer items-start gap-3">
+
+      <label
+        className={cn(
+          "mt-4 flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors",
+          d.accept_waiver
+            ? "border-field/40 bg-field/[0.05]"
+            : "border-line/12 bg-court-deep/25 hover:border-line/25",
+        )}
+      >
         <input
           type="checkbox"
           checked={d.accept_waiver}
           onChange={(e) => set("accept_waiver", e.target.checked)}
           aria-invalid={errors.accept_waiver ? true : undefined}
-          className="mt-1 size-4 accent-[var(--color-ball)]"
+          className="mt-0.5 size-4 shrink-0 accent-[var(--color-ball)]"
         />
-        <span>I agree to the {club.name} membership agreement.</span>
+        <span className="text-sm font-medium">I agree to the {club.name} membership agreement.</span>
       </label>
       {errors.accept_waiver && <p className="mt-1 text-sm text-signal-red">{errors.accept_waiver}</p>}
+      <p className="mt-2 pl-7 text-xs leading-relaxed text-line-dim">
+        The club keeps this signed agreement on file for membership and safety records.
+      </p>
 
-      <div className="mt-8 border-t court-line pt-6">
+      <FormSection
+        icon={PenLine}
+        title="Signature"
+        description="Sign with a finger, pen or mouse, or type your full name."
+        className="mt-5"
+      >
         <Segmented
-          label="Signature"
+          label="How you'd like to sign"
           value={d.sign_by}
           onChange={(v) => set("sign_by", v)}
           options={[
@@ -860,7 +1044,7 @@ function AgreementStep({ d, set, errors, club }: StepProps & { club: ClubProfile
             </p>
           )}
         </div>
-      </div>
+      </FormSection>
     </>
   );
 }

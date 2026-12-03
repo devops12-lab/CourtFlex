@@ -25,7 +25,6 @@ import {
 } from "@courtflex/ui";
 import { CourtTimeline } from "../bookings/CourtTimeline";
 import { CourtGrid } from "../bookings/CourtGrid";
-import { MockControls } from "@courtflex/features";
 
 const sections = [
   ["color", "Color"],
@@ -38,7 +37,6 @@ const sections = [
   ["feedback", "Feedback states"],
   ["sheet", "Side panel"],
   ["courts", "Court board and calendar"],
-  ["mocks", "Mock API controls"],
 ] as const;
 
 const colors = [
@@ -71,7 +69,7 @@ export function StylePage() {
         </Link>
       </header>
 
-      <div className="mx-auto flex max-w-7xl gap-10 px-5 sm:px-8">
+      <div className="mx-auto flex max-w-6xl gap-10 px-5 sm:px-8">
         <nav
           aria-label="Sections"
           className="sticky top-0 hidden h-dvh w-48 shrink-0 overflow-y-auto py-10 lg:block"
@@ -236,13 +234,6 @@ export function StylePage() {
 
           <Section id="courts" title="Court board and calendar">
             <CourtsDemo />
-          </Section>
-
-          <Section id="mocks" title="Mock API controls">
-            <p className="mb-5 max-w-prose text-line-dim">
-              The same controls are in the portal's corner while the mock API is running.
-            </p>
-            <MockControls inline />
           </Section>
         </main>
       </div>

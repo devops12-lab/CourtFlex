@@ -1,9 +1,10 @@
 import { Link, useNavigate, useParams } from "react-router";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Trophy } from "lucide-react";
 import { useCreateSession, useSession, useUpdateSession } from "@courtflex/api";
-import { ErrorState, Skeleton, useToast } from "@courtflex/ui";
+import { ErrorState, PageHeader, Skeleton, useToast } from "@courtflex/ui";
 import { SessionForm } from "@courtflex/features";
 import { useClubContext } from "../../app/club-context";
+import { PortalEyebrow, PortalPage } from "../../shared/PageChrome";
 import { NotFoundPage } from "../clubs/NotFoundPage";
 
 /** Create a venue session, or edit one. The venue's own courts only. */
@@ -24,7 +25,7 @@ export function SessionEditorPage() {
     return <NotFoundPage message="This venue is read-only, so new sessions can't be created." />;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <PortalPage>
       <Link
         to=".."
         relative="path"
@@ -33,13 +34,13 @@ export function SessionEditorPage() {
         <ChevronLeft className="size-4" aria-hidden />
         {editing ? "Back to session" : "Open play"}
       </Link>
-      <h1 className="mt-3 text-2xl font-expanded font-bold sm:text-3xl">
-        {editing ? "Edit session" : "New open play session"}
-      </h1>
-      <p className="mt-1 max-w-prose text-line-dim">
-        Courts are reserved as soon as you save, so they can't be booked by anyone else.
-      </p>
-      <div className="mt-8">
+      <PageHeader
+        className="mt-3"
+        eyebrow={<PortalEyebrow icon={Trophy}>Open play</PortalEyebrow>}
+        title={editing ? "Edit session" : "New open play session"}
+        description="Courts are reserved as soon as you save, so they can't be booked by anyone else."
+      />
+      <div className="mt-7 max-w-6xl sm:mt-8">
         {editing && existing.isPending && <Skeleton className="h-96" />}
         {editing && existing.error && (
           <ErrorState message={existing.error.message} onRetry={() => existing.refetch()} />
@@ -67,6 +68,6 @@ export function SessionEditorPage() {
           />
         )}
       </div>
-    </div>
+    </PortalPage>
   );
 }

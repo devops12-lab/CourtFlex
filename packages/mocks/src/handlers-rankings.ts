@@ -10,6 +10,9 @@ import { API, fail, invalid, ok, sessionUser } from "./http-helpers";
 const isScope = (s: string | null): s is RankingScope =>
   s === "barangay" || s === "city" || s === "province" || s === "country" || s === "global";
 
+/** Places per level a location search returns, matching the real API. */
+const SEARCH_LIMIT = 25;
+
 export const rankingHandlers = [
   /** Public: anyone can see the leaderboards. Signed-in players default to their own areas. */
   http.get(`${API}/rankings`, ({ request }) => {
@@ -46,22 +49,37 @@ export const rankingHandlers = [
     return ok(result);
   }),
 
-  /** Areas at a level that have rated players, for choosing another area's board. */
+  /**
+   * Areas that have rated players, for choosing another area's board. `all` returns
+   * barangays, cities and provinces together for the location search box. `q` searches
+   * every place by name instead, so boards nobody has played on yet are findable too.
+   */
   http.get(`${API}/rankings/areas`, ({ request }) => {
-    const scope = new URL(request.url).searchParams.get("scope");
-    if (!isScope(scope) || scope === "global")
-      return invalid({ scope: ["Choose barangay, city, province or country."] });
-    const ids = new Set(
-      users
-        .filter((u) => u.has_player_profile)
-        .flatMap((u) => homeAreas(u.id))
-        .filter((a) => a.scope === scope)
-        .map((a) => a.id),
-    );
-    const areas: RankingArea[] = geo
-      .filter((n) => n.level === scope && ids.has(n.id))
-      .map((n) => ({ scope, id: n.id, name: areaName(scope, n.id)! }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+    const url = new URL(request.url);
+    const scope = url.searchParams.get("scope");
+    if (scope !== "all" && (!isScope(scope) || scope === "global"))
+      return invalid({ scope: ["Choose barangay, city, province, country or all."] });
+    const levels: RankingScope[] = scope === "all" ? ["barangay", "city", "province"] : [scope];
+    const query = (url.searchParams.get("q") ?? "").trim().toLowerCase();
+    // Every word has to appear, in any order: names run "City of Cebu", people type "Cebu City".
+    const tokens = query.split(/\s+/).filter(Boolean);
+    // Names that start with what was typed come first ("Lapu-Lapu" over "Calapugan").
+    const first = tokens[0] ?? "";
+    const rank = (name: string) => (first && name.toLowerCase().startsWith(first) ? 0 : 1);
+    const mine = users.filter((u) => u.has_player_profile).flatMap((u) => homeAreas(u.id));
+    const areas: RankingArea[] = levels.flatMap((level) => {
+      const ids = query ? null : new Set(mine.filter((a) => a.scope === level).map((a) => a.id));
+      return geo
+        .filter(
+          (n) =>
+            n.level === level &&
+            (ids ? ids.has(n.id) : tokens.every((t) => n.name.toLowerCase().includes(t))),
+        )
+        .map((n) => ({ name: n.name, area: { scope: level, id: n.id, name: areaName(level, n.id)! } }))
+        .sort((a, b) => rank(a.name) - rank(b.name) || a.area.name.localeCompare(b.area.name))
+        .slice(0, query ? SEARCH_LIMIT : undefined)
+        .map((place) => place.area);
+    });
     return ok(areas);
   }),
 ];

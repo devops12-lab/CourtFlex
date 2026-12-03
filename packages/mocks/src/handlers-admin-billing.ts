@@ -6,6 +6,7 @@ import type {
   AdminRevenue,
   AdminSubscriptionRow,
   InvoicePaymentMethod,
+  SubscriptionInvoice,
   SubscriptionPlanInput,
 } from "@courtflex/api";
 import { formatMoney, todayIn } from "@courtflex/api";
@@ -20,6 +21,7 @@ import {
   staffCount,
   subscriptionPlans,
   subscriptionRecord,
+  type MockSubscription,
   trialDaysLeft,
   TZ,
   users,
@@ -36,10 +38,42 @@ const methodLabels: Record<InvoicePaymentMethod, string> = {
   maya: "Maya",
   bank_transfer: "bank transfer",
   cash: "cash",
+  qrph: "QR Ph",
+  other: "other",
 };
 
 /** Every venue's subscription, made from the sample data if it hasn't been yet. */
 const allSubscriptions = () => clubs.map((c) => subscriptionRecord(c.id));
+
+/** Ending a trial starts billing: one invoice for the first month, due in 7 days. */
+function issueFirstInvoice(
+  s: MockSubscription,
+  clubId: string,
+  price: string,
+  term: "month" | "year",
+  now: number,
+): SubscriptionInvoice | null {
+  if (Number(price) <= 0) return null;
+  const amount = term === "year" ? (Number(price) * 12).toFixed(2) : price;
+  const month = new Date(now).toISOString().slice(0, 7).replace("-", "");
+  const base = `CF-INV-${month}-${clubId.replace("c-", "")}`;
+  const taken = new Set(allSubscriptions().flatMap((x) => x.invoices.map((i) => i.invoice_number)));
+  let number = base;
+  for (let n = 2; taken.has(number); n += 1) number = `${base}-${n}`;
+  const inv: SubscriptionInvoice = {
+    id: `inv-${s.id}-${s.invoices.length + 1}`,
+    invoice_number: number,
+    amount,
+    currency: "PHP",
+    billing_interval: term,
+    status: "issued",
+    issued_at: new Date(now).toISOString(),
+    due_at: new Date(now + 7 * DAY).toISOString(),
+    paid_at: null,
+  };
+  s.invoices.push(inv);
+  return inv;
+}
 
 function owner(clubId: string) {
   const m = memberships.find((x) => x.club_id === clubId && x.role_key === "owner");
@@ -69,6 +103,7 @@ function subRow(clubId: string): AdminSubscriptionRow {
     owner: owner(clubId),
     plan: { code: plan.code, name: plan.name, price: plan.price },
     status: s.status,
+    billing_interval: s.billing_interval ?? "month",
     trial_starts_at: s.trial_starts_at,
     trial_ends_at: s.trial_ends_at,
     trial_days_left: s.status === "trialing" ? trialDaysLeft(s) : null,
@@ -158,6 +193,43 @@ export const adminBillingHandlers = [
       name,
     });
     return ok(planView(code), 201);
+  }),
+
+  http.delete(`${API}/admin/plans/:code`, async ({ params, request }) => {
+    await latency();
+    const auth = authorizeAdmin();
+    if (auth.error) return auth.error;
+    const plan = subscriptionPlans.find((p) => p.code === params.code);
+    if (!plan) return fail(404, "This plan doesn't exist.");
+    const body = (await request.json().catch(() => ({}))) as { reason?: string };
+    const reason = body.reason?.trim() ?? "";
+    if (reason.length < 10)
+      return invalid({
+        reason: ["Say why in a sentence (at least 10 characters). It is kept in the audit log."],
+      });
+    if (plan.code === "plan-starter")
+      return fail(
+        409,
+        "New venues start their trial on the Starter plan, so it can't be deleted. Edit it or retire it instead.",
+      );
+    if (plan.offered && subscriptionPlans.filter((p) => p.offered).length === 1)
+      return fail(409, "Keep at least one plan offered, so new venues have a plan to choose.");
+    const venues = planView(plan.code).venues;
+    if (venues > 0)
+      return fail(
+        409,
+        `${venues === 1 ? "A venue has" : `${venues} venues have`} used this plan, so it can't be deleted. Retire it instead.`,
+      );
+    subscriptionPlans.splice(
+      subscriptionPlans.findIndex((p) => p.code === plan.code),
+      1,
+    );
+    audit(auth.user.id, "plan.deleted", `Deleted the ${plan.name} plan`, {
+      type: "plan",
+      id: plan.code,
+      name: plan.name,
+    });
+    return ok({ deleted: true });
   }),
 
   http.patch(`${API}/admin/plans/:code`, async ({ params, request }) => {
@@ -256,7 +328,9 @@ export const adminBillingHandlers = [
     const body = (await request.json()) as { plan_code?: string; reason?: string };
     const plan = subscriptionPlans.find((p) => p.code === body.plan_code);
     if (!plan || !plan.offered) return invalid({ plan_code: ["Choose a plan that's offered."] });
-    if (plan.code === s.plan_code) return fail(409, `${club.name} is already on ${plan.name}.`);
+    const wasTrialing = s.status === "trialing";
+    if (plan.code === s.plan_code && !wasTrialing)
+      return fail(409, `${club.name} is already on ${plan.name}.`);
     const over: string[] = [];
     if (plan.limits.courts !== null && courtCount(club.id) > plan.limits.courts)
       over.push(`${courtCount(club.id)} courts (${plan.name} allows ${plan.limits.courts})`);
@@ -265,11 +339,53 @@ export const adminBillingHandlers = [
     if (over.length)
       return fail(409, `${club.name} has ${over.join(" and ")}. Remove some first, or choose a bigger plan.`);
     const from = planByCode(s.plan_code).name;
+    let firstInvoice: SubscriptionInvoice | null = null;
     s.plan_code = plan.code;
+    if (wasTrialing) {
+      // A plan choice ends the free trial and bills the new plan from today.
+      const now = Date.now();
+      setSubscriptionStatus(club.id, "active");
+      s.status = "active";
+      s.trial_starts_at = null;
+      s.trial_ends_at = null;
+      s.current_period_starts_at = new Date(now).toISOString();
+      s.current_period_ends_at = new Date(now + 30 * DAY).toISOString();
+      firstInvoice = issueFirstInvoice(s, club.id, plan.price, s.billing_interval, now);
+    }
     audit(
       auth.user.id,
       "subscription.plan_changed",
-      `Moved ${club.name} from ${from} to ${plan.name}`,
+      `Moved ${club.name} from ${from} to ${plan.name}${wasTrialing ? ", ending its free trial" : ""}${
+        firstInvoice ? `; invoice ${firstInvoice.invoice_number} issued` : ""
+      }`,
+      { type: "venue", id: club.id, name: club.name },
+      body.reason?.trim() || null,
+    );
+    return ok(subRow(club.id));
+  }),
+
+  http.post(`${API}/admin/subscriptions/:id/end-trial`, async ({ params, request }) => {
+    await latency();
+    const auth = authorizeAdmin();
+    if (auth.error) return auth.error;
+    const s = allSubscriptions().find((x) => x.id === params.id);
+    if (!s) return fail(404, "This subscription doesn't exist.");
+    const club = clubs.find((c) => c.id === s.club_id)!;
+    if (s.status !== "trialing")
+      return fail(409, `${club.name} isn't on a trial, so there's nothing to end.`);
+    if (!s.trial_ends_at)
+      return fail(409, `${club.name}'s trial starts when it's approved. Approve the venue first.`);
+    const body = (await request.json().catch(() => ({}))) as { reason?: string };
+    const now = Date.now();
+    // Ending the trial only stops it. The owner chooses and pays for a plan
+    // from their own Plan & billing page, so nothing is billed here.
+    setSubscriptionStatus(club.id, "expired");
+    s.trial_ends_at = null;
+    s.current_period_ends_at = new Date(now).toISOString();
+    audit(
+      auth.user.id,
+      "subscription.trial_ended",
+      `Ended ${club.name}'s free trial; no plan selected`,
       { type: "venue", id: club.id, name: club.name },
       body.reason?.trim() || null,
     );
@@ -323,16 +439,24 @@ export const adminBillingHandlers = [
     inv.payment_method = body.method;
     inv.payment_reference = reference || null;
     let renewed = false;
-    // An ended plan starts again once nothing is owed: a new month from today.
-    if (
-      !sub.invoices.some((i) => UNPAID.has(i.status)) &&
-      sub.status !== "active" &&
-      sub.status !== "trialing"
-    ) {
-      sub.current_period_starts_at = new Date().toISOString();
-      sub.current_period_ends_at = new Date(Date.now() + 30 * DAY).toISOString();
+    const term = inv.billing_interval ?? "month";
+    const termMs = (term === "year" ? 365 : 30) * DAY;
+    const now = Date.now();
+    // Nothing owed means the plan starts (or a trial ends): the paid term starts today.
+    if (!sub.invoices.some((i) => UNPAID.has(i.status)) && sub.status !== "active") {
+      sub.trial_starts_at = null;
+      sub.trial_ends_at = null;
+      sub.billing_interval = term;
+      sub.current_period_starts_at = new Date(now).toISOString();
+      sub.current_period_ends_at = new Date(now + termMs).toISOString();
       setSubscriptionStatus(club.id, "active");
       renewed = true;
+    } else if (sub.status === "active") {
+      // A confirmed renewal adds its term after the paid-up time.
+      const paidUntil = sub.current_period_ends_at ? Date.parse(sub.current_period_ends_at) : 0;
+      const start = Math.max(now, Number.isFinite(paidUntil) ? paidUntil : 0);
+      sub.billing_interval = term;
+      sub.current_period_ends_at = new Date(start + termMs).toISOString();
     }
     audit(
       auth.user.id,

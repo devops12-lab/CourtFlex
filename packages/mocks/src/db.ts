@@ -57,6 +57,7 @@ export interface MockUser {
   has_player_profile: boolean;
   home_city: string | null;
   phone: string | null;
+  avatar?: string | null;
 }
 
 const player = (id: string, name: string, email: string, city: string): MockUser => ({
@@ -873,6 +874,8 @@ function seed() {
 seed();
 
 export function calendarBlocks(clubId: string, from: string, to: string): CalendarBlock[] {
+  expireHolds();
+
   return reservations
     .filter(
       (r) =>
@@ -900,29 +903,29 @@ export function calendarBlocks(clubId: string, from: string, to: string): Calend
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 }
 
-/** Only held, confirmed and active reservations block a court (§5.2). */
 /** Who changed something when nobody did: an expired hold, for example. */
 export const SYSTEM = { id: "system", name: "CourtFlex" };
 
 /**
  * GCash and Maya bookings hold the court for 30 minutes. If no receipt arrived
- * in time, the booking expires and the court is free again. A receipt waiting to
- * be checked keeps the hold until staff decide. Runs before anything reads court time.
+ * in time, the booking is cancelled and the court is free again. A receipt
+ * waiting to be checked keeps the hold until staff decide. Runs before anything
+ * reads court time.
  */
 export function expireHolds(now = Date.now()) {
   for (const b of bookings) {
     if (b.status !== "pending" || !b.hold_expires_at) continue;
     if (new Date(b.hold_expires_at).getTime() > now) continue;
     if (b.receipt?.status === "in_review") continue;
-    b.status = "expired";
+    b.status = "cancelled";
     b.hold_expires_at = null;
     const r = reservations.find((x) => x.id === b.reservation_id);
-    if (r) r.status = "expired";
+    if (r) r.status = "cancelled";
     (statusHistory[b.id] ??= []).push({
       old_status: "pending",
-      new_status: "expired",
+      new_status: "cancelled",
       changed_by: SYSTEM,
-      reason: "No accepted receipt within 30 minutes, so the court was freed.",
+      reason: "The 30-minute hold ended before a receipt was checked",
       changed_at: new Date(now).toISOString(),
     });
   }
@@ -1002,6 +1005,8 @@ export interface MockSubscription {
   id: string;
   club_id: string;
   plan_code: string;
+  /** The term the venue bought: month, or twelve months. */
+  billing_interval: "month" | "year";
   status: SubscriptionStatus;
   trial_starts_at: string | null;
   trial_ends_at: string | null;
@@ -1031,6 +1036,16 @@ export function planLimit(
 export const planByCode = (code: string) =>
   subscriptionPlans.find((p) => p.code === code) ?? subscriptionPlans[0]!;
 
+/** The next free invoice number for a venue this month, e.g. CF-INV-202611-0015. */
+export function nextInvoiceNumber(clubId: string, now = Date.now()): string {
+  const month = new Date(now).toISOString().slice(0, 7).replace("-", "");
+  const base = `CF-INV-${month}-${clubId.replace("c-", "")}`;
+  const taken = new Set(Object.values(subscriptions).flatMap((s) => s.invoices.map((i) => i.invoice_number)));
+  let number = base;
+  for (let n = 2; taken.has(number); n += 1) number = `${base}-${n}`;
+  return number;
+}
+
 const DAY_MS = 86_400_000;
 
 function invoice(
@@ -1040,12 +1055,14 @@ function invoice(
   month: string,
   status: SubscriptionInvoice["status"],
   paidAt: string | null,
+  billingInterval: "month" | "year" = "month",
 ): SubscriptionInvoice {
   return {
     id: `inv-${clubId}-${n}`,
     invoice_number: `CF-INV-${month.replace("-", "")}-${clubId.replace("c-", "")}`,
     amount,
     currency: "PHP",
+    billing_interval: billingInterval,
     status,
     issued_at: `${month}-01T00:00:00.000Z`,
     due_at: `${month}-08T00:00:00.000Z`,
@@ -1064,6 +1081,7 @@ function seedSubscription(clubId: string): MockSubscription {
       return {
         ...base,
         plan_code: "plan-pro",
+        billing_interval: "month",
         status: "trialing",
         trial_starts_at: start,
         trial_ends_at: new Date(new Date(start).getTime() + 14 * DAY_MS).toISOString(),
@@ -1075,6 +1093,7 @@ function seedSubscription(clubId: string): MockSubscription {
     return {
       ...base,
       plan_code: "plan-pro",
+      billing_interval: "month",
       status: "trialing",
       trial_starts_at: null,
       trial_ends_at: null,
@@ -1087,6 +1106,7 @@ function seedSubscription(clubId: string): MockSubscription {
     return {
       ...base,
       plan_code: "plan-starter",
+      billing_interval: "month",
       status: "expired",
       trial_starts_at: null,
       trial_ends_at: null,
@@ -1101,6 +1121,7 @@ function seedSubscription(clubId: string): MockSubscription {
   return {
     ...base,
     plan_code: "plan-starter",
+    billing_interval: "month",
     status: "active",
     trial_starts_at: null,
     trial_ends_at: null,
@@ -1115,7 +1136,10 @@ function seedSubscription(clubId: string): MockSubscription {
 }
 
 export function subscriptionRecord(clubId: string): MockSubscription {
-  return (subscriptions[clubId] ??= seedSubscription(clubId));
+  const sub = (subscriptions[clubId] ??= seedSubscription(clubId));
+  // Saved mock data from before yearly terms existed has no interval.
+  sub.billing_interval ??= "month";
+  return sub;
 }
 
 /**
@@ -1145,11 +1169,19 @@ export const trialDaysLeft = (sub: MockSubscription) =>
     ? Math.max(Math.ceil((new Date(sub.trial_ends_at).getTime() - Date.now()) / DAY_MS), 0)
     : null;
 
+/** A monthly plan costs twelve monthly payments when bought for a year. */
+export function planPriceFor(plan: MockPlan, term: "month" | "year"): string {
+  return term === "year" ? (Number(plan.price) * 12).toFixed(2) : plan.price;
+}
+
 export function subscriptionFor(clubId: string): ClubSubscription {
   const sub = subscriptionRecord(clubId);
   const plan = planByCode(sub.plan_code);
   const limit = (n: number | null) => (n === null ? "unlimited" : String(n));
   const has = (b: boolean) => (b ? "included" : "not_included");
+  const monthly = plan.price;
+  const yearly = planPriceFor(plan, "year");
+  const term = sub.billing_interval === "year" ? "year" : "month";
   return {
     id: sub.id,
     club_id: clubId,
@@ -1157,9 +1189,11 @@ export function subscriptionFor(clubId: string): ClubSubscription {
     plan: {
       code: plan.code,
       name: plan.name,
-      price: plan.price,
+      price: term === "year" ? yearly : monthly,
       currency: "PHP",
-      billing_interval: plan.billing_interval,
+      billing_interval: term,
+      monthly_price: monthly,
+      yearly_price: yearly,
     },
     trial_starts_at: sub.trial_starts_at,
     trial_ends_at: sub.trial_ends_at,

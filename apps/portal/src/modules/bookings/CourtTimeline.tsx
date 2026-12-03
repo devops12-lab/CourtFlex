@@ -5,7 +5,7 @@ import { BlockTile, ClosedTile } from "./BlockTile";
 import { dayScale, hourLabel } from "./day-scale";
 import { useNow } from "./use-now";
 
-const LABEL_W = 96;
+const LABEL_W = 132;
 const TRACK_MIN_W = 1280; // about 80px per hour, enough for a first name
 
 /**
@@ -39,17 +39,23 @@ export function CourtTimeline({
   const pos = (m: number) => `${((m - scale.open) / scale.span) * 100}%`;
 
   return (
-    <div ref={scroller} className="overflow-x-auto pb-2">
+    <div ref={scroller} className="overflow-x-auto rounded-xl">
       <div style={{ minWidth: LABEL_W + TRACK_MIN_W }}>
         {/* hour ruler */}
-        <div className="flex h-6 text-xs text-line-dim">
-          <div className="sticky left-0 z-20 shrink-0 bg-court-deep" style={{ width: LABEL_W }} />
-          <div className="relative flex-1">
+        <div className="flex h-8 text-[0.7rem] text-line-dim">
+          <div
+            className="sticky left-0 z-20 flex shrink-0 items-center gap-1.5 border-r border-line/25 bg-court-deep px-3"
+            style={{ width: LABEL_W }}
+          >
+            <span aria-hidden className="size-1.5 rounded-full bg-field/70" />
+            <span className="text-[0.55rem] font-bold tracking-[0.14em] uppercase">Court</span>
+          </div>
+          <div className="relative flex-1 border-b border-line/15">
             {scale.hours.map((m) => (
               <span
                 key={m}
                 className={cn(
-                  "absolute font-condensed whitespace-nowrap",
+                  "absolute top-1/2 -translate-y-1/2 font-condensed whitespace-nowrap",
                   m === scale.open ? "" : m === scale.close ? "-translate-x-full" : "-translate-x-1/2",
                 )}
                 style={{ left: pos(m) }}
@@ -60,15 +66,19 @@ export function CourtTimeline({
           </div>
         </div>
 
-        <ul className="border-y-2 border-line">
+        <ul className="border-y border-line/40">
           {day.courts.map((court, i) => (
             <li key={court.id} className={cn("flex h-16 items-stretch", i > 0 && "border-t court-line")}>
               <div
-                className="sticky left-0 z-20 flex shrink-0 flex-col justify-center border-r-2 border-line bg-court-deep pr-3"
+                className="sticky left-0 z-20 flex shrink-0 flex-col justify-center border-r border-line/25 bg-court-deep pr-3 pl-3"
                 style={{ width: LABEL_W }}
               >
-                <span className="font-semibold">{court.name}</span>
-                <span className="text-xs text-line-dim capitalize">{court.indoor_outdoor}</span>
+                <span className="truncate text-[0.82rem] font-semibold" title={court.name}>
+                  {court.name.replace(/\s*\(.*$/, "")}
+                </span>
+                <span className="truncate text-[0.68rem] text-line-dim capitalize">
+                  {court.indoor_outdoor}
+                </span>
               </div>
               <div className="relative flex-1">
                 {scale.hours.map((m) => (

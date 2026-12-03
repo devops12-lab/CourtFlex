@@ -2,13 +2,20 @@ import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { ApiError, useMe } from "@courtflex/api";
 import { ErrorState, PageLoader } from "@courtflex/ui";
+import { portalBase, portalHomeFor } from "./portal-base";
 
 export function FullPageLoading() {
   return <PageLoader />;
 }
 
-/** The shared sign-in page, outside this app. It sends the person back to `path` (inside /owner) afterwards. */
-export const signInUrl = (path = "/") => `/login?next=${encodeURIComponent(`/owner${path}`)}`;
+/** The shared sign-in page, outside this app. It sends the person back to `path` afterwards. */
+export const signInUrl = (path = "/") => `/login?next=${encodeURIComponent(`${portalBase()}${path}`)}`;
+
+/** Leaving for the other base is a full page load: each base is its own mount of this app. */
+function CrossBaseRedirect({ to }: { to: string }) {
+  useEffect(() => window.location.replace(to), [to]);
+  return <FullPageLoading />;
+}
 
 /** Leaves the portal for the shared sign-in page. A full page load, since it's another app. */
 export function SignInRedirect({ to }: { to?: string }) {
@@ -34,6 +41,14 @@ export function RequireSession() {
       </div>
     );
   }
+  if (!me.data) return <FullPageLoading />;
+
+  // Owners and managers belong at /owner, staff at /staff. Anyone who opens the other base is
+  // sent to their own, which is also what stops staff from reaching the owner portal.
+  const home = portalHomeFor(me.data);
+  if (home !== portalBase())
+    return <CrossBaseRedirect to={`${home}${location.pathname}${location.search}`} />;
+
   return <Outlet />;
 }
 

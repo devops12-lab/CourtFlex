@@ -8,5 +8,16 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   base: "/admin/",
   plugins: [react(), tailwindcss()],
-  server: { host: "127.0.0.1", port: 5175, strictPort: true },
+  server: {
+    host: "127.0.0.1",
+    port: 5175,
+    strictPort: true,
+    allowedHosts: ["boardease.online", "localhost", "127.0.0.1"],
+    // Laravel API (backend/), proxied so the browser sees one origin.
+    proxy: {
+      "/api": { target: "http://127.0.0.1:8000" },
+      "/sanctum": { target: "http://127.0.0.1:8000" },
+      "/storage": { target: "http://127.0.0.1:8000" },
+    },
+  },
 });

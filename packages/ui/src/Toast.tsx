@@ -1,11 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, CircleAlert } from "lucide-react";
+import { Bell, Check, CircleAlert } from "lucide-react";
 
 interface ToastItem {
   id: number;
-  tone: "success" | "error";
+  tone: "success" | "error" | "info";
   message: string;
 }
+
+const border: Record<ToastItem["tone"], string> = {
+  success: "var(--color-ball)",
+  error: "var(--color-signal-red)",
+  info: "var(--color-field)",
+};
 
 type Push = (t: Omit<ToastItem, "id">) => void;
 
@@ -44,12 +50,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             className="pointer-events-auto flex max-w-md items-center gap-3 rounded-sm border-l-4 bg-court-raised px-4 py-3 text-sm font-medium text-line shadow-[0_10px_40px_rgba(5,11,20,0.7)]"
-            style={{
-              borderColor: t.tone === "success" ? "var(--color-ball)" : "var(--color-signal-red)",
-            }}
+            style={{ borderColor: border[t.tone] }}
           >
             {t.tone === "success" ? (
               <Check className="size-4 shrink-0 text-ball" aria-hidden />
+            ) : t.tone === "info" ? (
+              <Bell className="size-4 shrink-0 text-field" aria-hidden />
             ) : (
               <CircleAlert className="size-4 shrink-0 text-signal-red" aria-hidden />
             )}

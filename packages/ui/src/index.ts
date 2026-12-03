@@ -1,6 +1,7 @@
 export * from "./cn";
 export * from "./Button";
 export * from "./Field";
+export * from "./SearchSelect";
 export * from "./StatusBadges";
 export * from "./Sheet";
 export * from "./Toast";
@@ -10,3 +11,4 @@ export * from "./Wordmark";
 export * from "./Tabs";
 export * from "./DataTable";
 export * from "./Motion";
+export * from "./PageHeader";

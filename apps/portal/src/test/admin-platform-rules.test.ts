@@ -145,9 +145,17 @@ describe("platform settings", () => {
     await login("owner@example.test");
     await expectApiError(saveSettings({ trial_days: 30 }), 403);
     await admin();
-    const e = await expectApiError(saveSettings({ trial_days: 90, support_email: "nope" }), 422);
+    const e = await expectApiError(
+      saveSettings({
+        trial_days: 90,
+        support_email: "nope",
+        support_facebook_url: "https://example.com/not-a-page",
+      }),
+      422,
+    );
     expect(e.field("trial_days")).toBeTruthy();
     expect(e.field("support_email")).toBeTruthy();
+    expect(e.field("support_facebook_url")).toBeTruthy();
   });
 
   it("new trials use the set length", async () => {
@@ -174,7 +182,11 @@ describe("platform settings", () => {
 
   it("support contact appears where people are told to get help", async () => {
     await admin();
-    await saveSettings({ support_email: "help@courtflex.test", support_phone: "0917 000 1111" });
+    await saveSettings({
+      support_email: "help@courtflex.test",
+      support_phone: "0917 000 1111",
+      support_facebook_url: "https://facebook.com/courtflex",
+    });
     const sam = (await api<AdminUserRow[]>("/admin/users", { query: { q: "player2@" } }))[0]!;
     await api(`/admin/users/${sam.id}/status`, {
       method: "PATCH",
@@ -182,6 +194,7 @@ describe("platform settings", () => {
     });
     const e = await expectApiError(login("player2@example.test"), 403);
     expect(e.message).toMatch(/help@courtflex\.test or 0917 000 1111/);
+    expect(e.message).toContain("Facebook: https://facebook.com/courtflex");
     const audit = await api<AuditPage>("/admin/audit-logs", { query: { type: "settings" } });
     expect(audit.entries[0]!.summary).toMatch(/support email help@courtflex\.test/);
   });

@@ -7,12 +7,18 @@ import type {
   CourtPublic,
   CourtSearch,
   GeoOption,
+  OrganizerApplicationStatus,
+  OrganizerSignupInput,
+  OrganizerSignupResult,
   OwnerSignupInput,
   OwnerSignupResult,
   PlayerHome,
   PlayerProfile,
   ProfileInput,
   RegisterInput,
+  RegisterStartInput,
+  RegisterStartResult,
+  CompletedRegistration,
   VenueResult,
 } from "./player-types";
 import type { AvailabilitySlot } from "./types";
@@ -31,6 +37,8 @@ const weekday = z.number().int().min(0).max(6) as unknown as z.ZodType<0 | 1 | 2
 export const profileSchema = z.object({
   user_id: z.string(),
   display_name: z.string(),
+  avatar_url: z.string().nullable(),
+  avatar_style: z.enum(["male", "female"]).nullable(),
   skill_level: skill,
   bio: z.string(),
   play_formats: z.array(z.enum(["singles", "doubles"])),
@@ -87,6 +95,8 @@ export const courtPublicSchema = z.object({
   court_code: z.string(),
   currency: z.literal("PHP"),
   status: z.enum(["active", "inactive", "maintenance"]),
+  // The venue's gallery for this court; older payloads and the mock API omit it.
+  images: z.array(z.object({ id: z.string(), url: z.string(), sort_order: z.number() })).default([]),
   venue: z.object({
     id: z.string(),
     slug: z.string(),
@@ -160,6 +170,68 @@ export function useRegister() {
   });
 }
 
+const registerStartSchema = z.object({
+  registration_token: z.string(),
+  email: z.string(),
+  verification_required: z.boolean(),
+  expires_at: z.string(),
+  resend_after_seconds: z.number().int(),
+}) as z.ZodType<RegisterStartResult>;
+
+const emailAvailableSchema = z.object({ available: z.boolean() });
+
+/** Checks the email before asking for a password, so mistakes come early. */
+export function useCheckRegistrationEmail() {
+  return useMutation({
+    mutationFn: (input: { email: string }) =>
+      api<{ available: boolean }>("/auth/register/check-email", {
+        method: "POST",
+        body: input,
+        schema: emailAvailableSchema,
+      }),
+  });
+}
+
+/** Holds the details and sends the code. No account is created yet. */
+export function useStartRegistration() {
+  return useMutation({
+    mutationFn: (input: RegisterStartInput) =>
+      api<RegisterStartResult>("/auth/register/start", {
+        method: "POST",
+        body: input,
+        schema: registerStartSchema,
+      }),
+  });
+}
+
+export function useVerifyRegistrationCode() {
+  return useMutation({
+    mutationFn: (input: { registration_token: string; code: string }) =>
+      api<{ verified: true }>("/auth/register/verify", { method: "POST", body: input }),
+  });
+}
+
+export function useResendRegistrationCode() {
+  return useMutation({
+    mutationFn: (input: { registration_token: string }) =>
+      api<{ resend_after_seconds: number }>("/auth/register/resend", {
+        method: "POST",
+        body: input,
+      }),
+  });
+}
+
+/** Creates the account without signing it in. */
+export function useCompleteRegistration() {
+  return useMutation({
+    mutationFn: (input: { registration_token: string; accept_terms: boolean }) =>
+      api<CompletedRegistration>("/auth/register/complete", {
+        method: "POST",
+        body: input,
+      }),
+  });
+}
+
 export function useVerifyEmail() {
   const qc = useQueryClient();
   return useMutation({
@@ -217,6 +289,47 @@ function useProfileMutation<I>(path: string) {
 
 export const useSaveProfile = () => useProfileMutation<ProfileInput>("/player/profile");
 export const useSaveLocation = () => useProfileMutation<{ barangay_id: string }>("/player/location");
+
+const avatarResultSchema = z.object({ avatar: z.string().nullable() });
+
+function refreshAvatar(qc: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: ["me"] }),
+    qc.invalidateQueries({ queryKey: ["player"] }),
+    qc.invalidateQueries({ queryKey: ["rankings"] }),
+    qc.invalidateQueries({ queryKey: ["matches"] }),
+  ]);
+}
+
+/** Uploads a profile photo; the server stores it and returns the public URL. */
+export function useUploadAvatar() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => {
+      const body = new FormData();
+      body.append("avatar", file);
+      return api<{ avatar: string | null }>("/players/profile/avatar", {
+        method: "POST",
+        body,
+        schema: avatarResultSchema,
+      });
+    },
+    onSuccess: () => refreshAvatar(qc),
+  });
+}
+
+/** Removes the uploaded photo so the chosen default avatar shows again. */
+export function useRemoveAvatar() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api<{ avatar: string | null }>("/players/profile/avatar", {
+        method: "DELETE",
+        schema: avatarResultSchema,
+      }),
+    onSuccess: () => refreshAvatar(qc),
+  });
+}
 
 export type GeoLevel = "regions" | "provinces" | "cities" | "barangays";
 
@@ -324,5 +437,26 @@ export function useOwnerSignup() {
   return useMutation({
     mutationFn: (input: OwnerSignupInput) =>
       api<OwnerSignupResult>("/owner-signup", { method: "POST", body: input }),
+  });
+}
+
+// ── Organizer sign-up ─────────────────────────────────────
+
+/** Applies to organize. The account stays locked until a Super Admin approves it. */
+export function useOrganizerSignup() {
+  return useMutation({
+    mutationFn: (input: OrganizerSignupInput) =>
+      api<OrganizerSignupResult>("/organizer-signup", { method: "POST", body: input }),
+  });
+}
+
+/** How an application is going, by email. Safe while signed out. */
+export function useOrganizerApplicationStatus(email: string | undefined) {
+  return useQuery({
+    queryKey: ["organizer-signup", "status", email ?? ""],
+    enabled: !!email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),
+    queryFn: () =>
+      api<OrganizerApplicationStatus>(`/organizer-signup/status?email=${encodeURIComponent(email!)}`),
+    retry: false,
   });
 }

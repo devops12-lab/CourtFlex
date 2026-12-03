@@ -1,0 +1,234 @@
+import { Link } from "react-router";
+import {
+  ArrowRight,
+  Award,
+  BadgeCheck,
+  CalendarPlus,
+  House,
+  LogOut,
+  Mail,
+  Trophy,
+  UserRound,
+  UsersRound,
+  Wallet,
+} from "lucide-react";
+import { useHostedTournaments, useLogout, useMe, useMyClubs, useSessions } from "@courtflex/api";
+import { Button } from "@courtflex/ui";
+
+const initials = (name: string | undefined) =>
+  (name ?? "Organizer")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "O";
+
+/** The organizer's account at /organizer/profile: who they organize as and where their work is. */
+export function OrganizerProfilePage() {
+  const me = useMe();
+  const logout = useLogout();
+  const clubs = useMyClubs();
+  const sessions = useSessions({ scope: "hosted" });
+  const tournaments = useHostedTournaments();
+  const running = (clubs.data ?? []).filter((c) => c.can_manage);
+  const isOrganizer = !!me.data?.is_organizer;
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col">
+      <section className="app-hero" aria-labelledby="profile-h">
+        <div className="relative z-10 p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-ball uppercase">
+              <UserRound className="size-3.5" aria-hidden />
+              Account
+            </span>
+            <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:flex-nowrap">
+              {!isOrganizer && (
+                <Link
+                  to="/home"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line/20 bg-court-raised/40 px-5 text-sm font-semibold text-line transition hover:border-line/35 hover:bg-court-raised/60"
+                >
+                  <House className="size-4" aria-hidden />
+                  Player app
+                </Link>
+              )}
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  logout.mutate(undefined, { onSettled: () => window.location.assign("/login") })
+                }
+                className="justify-center"
+              >
+                <LogOut className="size-4" aria-hidden />
+                Sign out
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-5 flex items-center gap-4 sm:gap-5">
+            <span
+              aria-hidden
+              className="grid size-20 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-linear-to-br from-court-raised to-court-outer text-2xl font-extrabold text-ball sm:size-24"
+            >
+              {initials(me.data?.name)}
+            </span>
+            <div className="min-w-0">
+              <p className="text-[0.62rem] font-bold tracking-[0.14em] text-ball uppercase">
+                {isOrganizer ? "Organizer account" : "Club owner access"}
+              </p>
+              <h1
+                id="profile-h"
+                className="mt-1 text-2xl leading-tight font-extrabold tracking-[-0.035em] text-balance sm:text-3xl"
+              >
+                {me.data?.name}
+              </h1>
+              <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-line-dim">
+                <Mail className="size-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{me.data?.email}</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-1 font-semibold text-ball">
+              <span className="size-1.5 rounded-full bg-ball" aria-hidden />
+              {isOrganizer ? "Organizer" : "Player who runs a club"}
+            </span>
+            {me.data?.email_verified && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-surface/35 px-2.5 py-1 font-semibold text-line">
+                <BadgeCheck className="size-3.5 text-field" aria-hidden />
+                Email verified
+              </span>
+            )}
+            {isOrganizer ? (
+              <span className="rounded-full border border-line/12 bg-court-surface/35 px-2.5 py-1 text-line-dim">
+                No player app
+              </span>
+            ) : (
+              <Link
+                to="/me"
+                className="rounded-full border border-line/12 bg-court-surface/35 px-2.5 py-1 text-line-dim transition hover:text-line"
+              >
+                Player profile
+              </Link>
+            )}
+          </div>
+
+          <dl className="mt-6 grid gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2 sm:grid-cols-3">
+            <HeroStat
+              icon={UsersRound}
+              label="Clubs"
+              value={clubs.isPending ? "–" : running.length}
+              note="You run"
+            />
+            <HeroStat
+              icon={CalendarPlus}
+              label="Open play"
+              value={sessions.isPending ? "–" : (sessions.data?.length ?? 0)}
+              note="Hosted"
+            />
+            <HeroStat
+              icon={Award}
+              label="Tournaments"
+              value={tournaments.isPending ? "–" : (tournaments.data?.length ?? 0)}
+              note="You run"
+            />
+          </dl>
+        </div>
+      </section>
+
+      <section className="mt-5 sm:mt-6" aria-labelledby="work-h">
+        <div className="flex items-end justify-between gap-3">
+          <h2 id="work-h" className="app-eyebrow">
+            <Trophy className="size-3.5" aria-hidden /> Your work
+          </h2>
+          <p className="text-xs text-line-dim">Everything your account runs</p>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <WorkCard
+            to="/organizer/clubs"
+            icon={UsersRound}
+            label="Clubs"
+            note={`${running.length} ${running.length === 1 ? "club" : "clubs"} you run`}
+          />
+          <WorkCard
+            to="/organizer/sessions"
+            icon={CalendarPlus}
+            label="Open Play"
+            note={`${sessions.data?.length ?? 0} hosted ${sessions.data?.length === 1 ? "session" : "sessions"}`}
+          />
+          <WorkCard
+            to="/organizer/tournaments"
+            icon={Award}
+            label="Tournaments"
+            note={`${tournaments.data?.length ?? 0} tournaments`}
+          />
+          <WorkCard
+            to="/organizer/payments"
+            icon={Wallet}
+            label="Payments"
+            note="Where your fees go"
+          />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function HeroStat({
+  icon: Icon,
+  label,
+  value,
+  note,
+}: {
+  icon: typeof UsersRound;
+  label: string;
+  value: number | string;
+  note: string;
+}) {
+  return (
+    <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5">
+      <div className="flex items-center justify-between gap-3 sm:block">
+        <dt className="flex min-h-6 items-start gap-1.5 text-[0.56rem] leading-[1.3] font-bold tracking-[0.12em] text-line-dim uppercase">
+          <Icon className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+          <span>{label}</span>
+        </dt>
+        <dd className="flex shrink-0 items-baseline gap-x-1.5 sm:mt-1.5">
+          <span className="text-2xl leading-none font-extrabold font-condensed tabular-nums">{value}</span>
+          <span className="text-[0.58rem] text-line-dim">{note}</span>
+        </dd>
+      </div>
+    </div>
+  );
+}
+
+function WorkCard({
+  to,
+  icon: Icon,
+  label,
+  note,
+}: {
+  to: string;
+  icon: typeof UsersRound;
+  label: string;
+  note: string;
+}) {
+  return (
+    <Link
+      to={to}
+      className="app-card app-card-hover group flex h-full items-center gap-3 p-4 transition hover:border-line/30"
+    >
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line/12 bg-court-raised/45 text-ball">
+        <Icon className="size-[1.15rem]" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bold">{label}</span>
+        <span className="block truncate text-xs text-line-dim">{note}</span>
+      </span>
+      <ArrowRight
+        className="size-4 shrink-0 text-line-dim transition-transform group-hover:translate-x-0.5"
+        aria-hidden
+      />
+    </Link>
+  );
+}

@@ -7,8 +7,14 @@ export const halfHours = Array.from({ length: 48 }, (_, i) => {
   return { value, label: `${h12}:${m} ${h < 12 ? "AM" : "PM"}` };
 });
 
-/** Closing times can run to midnight, written 23:30 as the last half hour. */
-export const clockLabel = (value: string | null) => halfHours.find((t) => t.value === value)?.label ?? "";
+/**
+ * Closing times add midnight as "24:00", so a court open around the clock runs
+ * 00:00 to 24:00 instead of stopping at 23:30.
+ */
+export const closeHalfHours = [...halfHours, { value: "24:00", label: "12:00 AM (next day)" }];
+
+export const clockLabel = (value: string | null) =>
+  closeHalfHours.find((t) => t.value === value)?.label ?? "";
 
 export const weekdays = [
   { value: 1, label: "Monday", short: "Mon" },

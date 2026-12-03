@@ -1,18 +1,19 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import type { SessionDetail } from "@courtflex/api";
 import { ApiError, useRecordCourtFee, useSession, useSessionAction } from "@courtflex/api";
 import { Button, ErrorState, Field, Sheet, Skeleton, Textarea, useOnline, useToast } from "@courtflex/ui";
 import { FeeForm, SessionConsole, SessionFacts, SessionHeading, pesos } from "@courtflex/features";
 import { useClubContext } from "../../app/club-context";
+import { PortalPage } from "../../shared/PageChrome";
 
 export function OpenPlaySessionPage() {
   const { sessionId } = useParams();
   const session = useSession(sessionId);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <PortalPage>
       <Link
         to=".."
         relative="path"
@@ -21,17 +22,18 @@ export function OpenPlaySessionPage() {
         <ChevronLeft className="size-4" aria-hidden />
         Open play
       </Link>
-      <div className="mt-4">
-        {session.isPending && <Skeleton className="h-96" />}
+      <div className="mt-4 sm:mt-5">
+        {session.isPending && <Skeleton className="h-96 rounded-lg" />}
         {session.error && <ErrorState message={session.error.message} onRetry={() => session.refetch()} />}
         {session.data && <SessionView session={session.data} />}
       </div>
-    </div>
+    </PortalPage>
   );
 }
 
 function SessionView({ session }: { session: SessionDetail }) {
   const { club, can } = useClubContext();
+  const navigate = useNavigate();
   const venueOwn = session.organizer.type === "venue";
   const actions = <VenueActions session={session} />;
 
@@ -39,30 +41,33 @@ function SessionView({ session }: { session: SessionDetail }) {
   // the venue sees who's coming, approves, and collects the court fee.
   if (session.can_manage) {
     return (
-      <SessionConsole
-        session={session}
-        canRefund={can("adjustOnsitePayment")}
-        actions={actions}
-        canEdit={venueOwn && can("manageOpenPlay") && !club.read_only}
-        editLink={
-          <Link
-            to="edit"
-            className="inline-flex h-11 items-center rounded-full border border-line/70 px-4 text-sm font-semibold hover:bg-court-raised"
-          >
-            Edit session
-          </Link>
-        }
-      />
+      <div className="app-panel p-4 sm:p-6">
+        <SessionConsole
+          session={session}
+          canRefund={can("adjustOnsitePayment")}
+          actions={actions}
+          canEdit={venueOwn && can("manageOpenPlay") && !club.read_only}
+          onDeleted={() => navigate("/open-play")}
+          editLink={
+            <Link
+              to="edit"
+              className="inline-flex h-11 items-center rounded-full border border-line/25 bg-court-raised/40 px-4 text-sm font-semibold transition hover:border-line/40 hover:bg-court-raised"
+            >
+              Edit session
+            </Link>
+          }
+        />
+      </div>
     );
   }
   return (
-    <div className="flex flex-col gap-8">
+    <div className="app-panel flex flex-col gap-8 p-5 sm:p-7">
       <SessionHeading session={session}>
         <div className="flex flex-wrap gap-3">{actions}</div>
       </SessionHeading>
       <SessionFacts session={session} />
       <section aria-labelledby="roster-h">
-        <h2 id="roster-h" className="mb-3 text-lg font-semibold">
+        <h2 id="roster-h" className="mb-3 text-lg font-bold tracking-[-0.02em]">
           Who's coming
         </h2>
         <ul className="grid gap-x-6 border-t court-line sm:grid-cols-2">
@@ -94,7 +99,8 @@ function VenueActions({ session }: { session: SessionDetail }) {
   const online = useOnline();
   const [reason, setReason] = useState("");
   const owed = Number(session.court_fee) - Number(session.court_fee_paid);
-  const community = session.organizer.type === "community";
+  // Anyone other than the venue itself (a club or a club-less organizer) owes the court fee.
+  const community = session.organizer.type !== "venue";
 
   const close = () => {
     action.reset();

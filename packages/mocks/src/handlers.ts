@@ -10,6 +10,7 @@ import { rankingHandlers } from "./handlers-rankings";
 import { tournamentHandlers } from "./handlers-tournaments";
 import { adminCompetitionHandlers } from "./handlers-admin-competition";
 import { suspendedUsers, supportLine } from "./admin-db";
+import { organizerApplicationForEmail } from "./organizer-db";
 import { http } from "msw";
 import type {
   AdjustmentInput,
@@ -17,12 +18,15 @@ import type {
   Booking,
   BookingDetail,
   CalendarDay,
+  ClubPlan,
   DailySummary,
   PaymentAdjustment,
   PaymentMethod,
   PaymentRecord,
   PlayerSearchResult,
   RecordPaymentInput,
+  SubscriptionInvoice,
+  SubscriptionPaymentMethod,
   WalkInBookingInput,
 } from "@courtflex/api";
 import { todayIn } from "@courtflex/api";
@@ -33,19 +37,26 @@ import {
   calendarBlocks,
   closuresOn,
   clubWindow,
+  courtCount,
   courts,
   findOverlap,
   hoursOn,
   netOfPayment,
   nextId,
+  nextInvoiceNumber,
   payments,
   person,
+  planPriceFor,
   priceFor,
   recomputePayment,
   expireHolds,
   reservations,
+  setSubscriptionStatus,
+  staffCount,
   statusHistory,
   subscriptionFor,
+  subscriptionPlans,
+  subscriptionRecord,
   unbookableReason,
   users,
 } from "./db";
@@ -66,8 +77,8 @@ import {
 import { setupHandlers } from "./handlers-setup";
 import { openPlayHandlers } from "./handlers-open-play";
 import { playerHandlers } from "./handlers-player";
-import { passwordOf } from "./player-db";
-import { createBooking, HOLD_MINUTES, overlapMessage, timeProblem } from "./booking-service";
+import { passwordOf, passwords } from "./player-db";
+import { createBooking, holdMinutes, overlapMessage, timeProblem } from "./booking-service";
 import { playerBookingHandlers } from "./handlers-bookings";
 
 function bookingDetail(b: Booking): BookingDetail {
@@ -99,6 +110,15 @@ const bookingHandlers = [
         403,
         `This account is suspended. Reason: ${suspended.reason} If you think this is a mistake, ${supportLine()}`,
       );
+    // An organizer account opens only after a Super Admin approves the application.
+    const application = organizerApplicationForEmail(email);
+    if (application && application.status !== "approved")
+      return fail(
+        403,
+        application.status === "pending"
+          ? `Your organizer account is waiting for approval. We will email you as soon as it is reviewed. ${supportLine()}`
+          : `Your organizer application was not approved.${application.review_note ? ` Reason: ${application.review_note}` : " Apply again any time."} ${supportLine()}`,
+      );
     sessionStorage.setItem(SESSION_KEY, user.id);
     return ok(meFor(user.id));
   }),
@@ -112,6 +132,46 @@ const bookingHandlers = [
     const user = sessionUser();
     if (!user) return fail(401, "Unauthenticated.");
     return ok(meFor(user.id));
+  }),
+
+  // A person's own details: venue staff fix these without an owner's help.
+  http.patch(`${API}/account`, async ({ request }) => {
+    await latency();
+    const user = sessionUser();
+    if (!user) return fail(401, "Unauthenticated.");
+    const body = (await request.json()) as { name?: string; phone?: string | null };
+    const name = body.name?.trim() ?? "";
+    const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+    const errors: Record<string, string[]> = {};
+    if (name.length < 2) errors.name = ["Enter your full name."];
+    else if (name.length > 80) errors.name = ["Keep your name under 80 characters."];
+    if (phone && !/^[0-9+()\-\s]{7,20}$/.test(phone)) errors.phone = ["Use digits only, like 0917 123 4567."];
+    if (Object.keys(errors).length) return invalid(errors);
+    user.name = name;
+    user.phone = phone || null;
+    return ok(meFor(user.id));
+  }),
+
+  http.post(`${API}/account/password`, async ({ request }) => {
+    await latency();
+    const user = sessionUser();
+    if (!user) return fail(401, "Unauthenticated.");
+    const body = (await request.json()) as {
+      current_password?: string;
+      password?: string;
+      password_confirmation?: string;
+    };
+    const current = body.current_password ?? "";
+    const next = body.password ?? "";
+    const errors: Record<string, string[]> = {};
+    if (current !== passwordOf(user.id)) errors.current_password = ["That isn't your current password."];
+    else if (next.length < 8) errors.password = ["Use at least 8 characters."];
+    else if (next !== (body.password_confirmation ?? ""))
+      errors.password = ["The two passwords don't match."];
+    else if (next === current) errors.password = ["Choose a password different from your current one."];
+    if (Object.keys(errors).length) return invalid(errors);
+    passwords[user.id] = next;
+    return ok(null);
   }),
 
   http.get(`${API}/clubs/:club/calendar`, async ({ params, request }) => {
@@ -138,6 +198,7 @@ const bookingHandlers = [
     if (auth.error) return auth.error;
     const date = new URL(request.url).searchParams.get("date") ?? todayIn(TZ);
     const { open, close } = clubWindow(auth.club.id, date);
+    expireHolds();
     const dayBookings = bookings.filter(
       (b) =>
         b.club_id === auth.club.id &&
@@ -233,6 +294,7 @@ const bookingHandlers = [
     await latency();
     const auth = authorize(String(params.club), "viewBookings");
     if (auth.error) return auth.error;
+    expireHolds();
     const b = bookings.find((x) => x.id === params.booking && x.club_id === auth.club.id);
     if (!b) return fail(404, "Booking not found.");
     return ok(bookingDetail(b));
@@ -396,7 +458,7 @@ const bookingHandlers = [
         reviewed_at: now,
       });
       // A fresh 30 minutes to send the right receipt.
-      b.hold_expires_at = new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString();
+      b.hold_expires_at = new Date(Date.now() + holdMinutes() * 60_000).toISOString();
       (statusHistory[b.id] ??= []).push({
         old_status: "pending",
         new_status: "pending",
@@ -517,6 +579,199 @@ const bookingHandlers = [
     await latency();
     const auth = authorize(String(params.club), "manageClubSubscription");
     if (auth.error) return auth.error;
+    return ok(subscriptionFor(auth.club.id));
+  }),
+
+  http.get(`${API}/clubs/:club/subscription/plans`, async ({ params }) => {
+    await latency();
+    const auth = authorize(String(params.club), "manageClubSubscription");
+    if (auth.error) return auth.error;
+    const plans: ClubPlan[] = subscriptionPlans
+      .filter((p) => p.offered)
+      .map((p) => ({
+        code: p.code,
+        name: p.name,
+        price: p.price,
+        currency: "PHP",
+        billing_interval: "month",
+        monthly_price: p.price,
+        yearly_price: planPriceFor(p, "year"),
+        entitlements: [
+          {
+            feature_key: "courts",
+            label: "Courts",
+            limit_value: p.limits.courts === null ? "unlimited" : String(p.limits.courts),
+            usage: courtCount(auth.club.id),
+          },
+          {
+            feature_key: "staff",
+            label: "Staff seats",
+            limit_value: p.limits.staff === null ? "unlimited" : String(p.limits.staff),
+            usage: staffCount(auth.club.id),
+          },
+          ...Object.entries(p.features).map(([key, included]) => ({
+            feature_key: key,
+            label: key
+              .split("_")
+              .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+              .join(" "),
+            limit_value: included ? "included" : "not_included",
+          })),
+        ],
+      }));
+    return ok(plans);
+  }),
+
+  http.post(`${API}/clubs/:club/subscription/plan`, async ({ params, request }) => {
+    await latency();
+    const auth = authorize(String(params.club), "manageClubSubscription");
+    if (auth.error) return auth.error;
+    const body = (await request.json()) as {
+      plan_code?: string;
+      billing_interval?: "month" | "year";
+      payment_method?: SubscriptionPaymentMethod;
+      reference?: string;
+    };
+    const current = subscriptionRecord(auth.club.id);
+    if (current.status === "active")
+      return fail(409, "This plan is already active. Ask CourtFlex to change it.");
+    const plan = subscriptionPlans.find((p) => p.code === body.plan_code && p.offered);
+    if (!plan) return invalid({ plan_code: ["Choose a plan that's offered."] });
+    const term = body.billing_interval ?? "month";
+    if (term !== "month" && term !== "year")
+      return invalid({ billing_interval: ["Choose monthly or yearly billing."] });
+    const method = body.payment_method;
+    const reference = body.reference?.trim() ?? "";
+    const errors: Record<string, string[]> = {};
+    if (method !== "gcash" && method !== "maya" && method !== "cash")
+      errors.payment_method = ["Choose GCash, Maya or cash."];
+    if (method !== "cash" && reference.length < 4)
+      errors.reference = ["Enter the reference number from your GCash or Maya receipt."];
+    if (Object.keys(errors).length) return invalid(errors);
+    const over: string[] = [];
+    if (plan.limits.courts !== null && courtCount(auth.club.id) > plan.limits.courts)
+      over.push(`${courtCount(auth.club.id)} courts (${plan.name} allows ${plan.limits.courts})`);
+    if (plan.limits.staff !== null && staffCount(auth.club.id) > plan.limits.staff)
+      over.push(`${staffCount(auth.club.id)} staff accounts (${plan.name} allows ${plan.limits.staff})`);
+    if (over.length) return fail(409, `${auth.club.name} has ${over.join(" and ")}. Choose a bigger plan.`);
+    const s = subscriptionRecord(auth.club.id);
+    const now = Date.now();
+    // One open invoice at a time: choosing again replaces the unpaid one.
+    for (const inv of s.invoices) {
+      if (inv.status === "issued" || inv.status === "overdue" || inv.status === "draft") {
+        inv.status = "void";
+        inv.void_reason = "Replaced by a new plan choice.";
+      }
+    }
+    s.plan_code = plan.code;
+    s.billing_interval = term;
+    const amount = planPriceFor(plan, term);
+    if (Number(amount) <= 0) {
+      setSubscriptionStatus(auth.club.id, "active");
+      s.trial_starts_at = null;
+      s.trial_ends_at = null;
+      s.current_period_starts_at = new Date(now).toISOString();
+      s.current_period_ends_at = new Date(now + (term === "year" ? 365 : 30) * 86_400_000).toISOString();
+    } else {
+      const invoice: SubscriptionInvoice = {
+        id: `inv-${s.id}-${s.invoices.length + 1}`,
+        invoice_number: nextInvoiceNumber(auth.club.id, now),
+        amount,
+        currency: "PHP",
+        billing_interval: term,
+        status: "issued",
+        issued_at: new Date(now).toISOString(),
+        due_at: new Date(now + 7 * 86_400_000).toISOString(),
+        paid_at: null,
+        payment_method: method,
+        payment_reference: reference || null,
+      };
+      s.invoices.push(invoice);
+    }
+    return ok(subscriptionFor(auth.club.id));
+  }),
+
+  http.post(`${API}/clubs/:club/subscription/renew`, async ({ params, request }) => {
+    await latency();
+    const auth = authorize(String(params.club), "manageClubSubscription");
+    if (auth.error) return auth.error;
+    const s = subscriptionRecord(auth.club.id);
+    if (s.status !== "active")
+      return fail(409, "This plan is not active yet. Choose a plan instead of renewing.");
+    const plan = subscriptionPlans.find((p) => p.code === s.plan_code);
+    if (!plan) return fail(409, "This plan is no longer available. Ask CourtFlex for help.");
+    const body = (await request.json()) as {
+      billing_interval?: "month" | "year";
+      payment_method?: SubscriptionPaymentMethod;
+      reference?: string;
+    };
+    const term = body.billing_interval ?? "month";
+    if (term !== "month" && term !== "year")
+      return invalid({ billing_interval: ["Choose monthly or yearly billing."] });
+    const method = body.payment_method;
+    const reference = body.reference?.trim() ?? "";
+    const errors: Record<string, string[]> = {};
+    if (method !== "gcash" && method !== "maya" && method !== "cash")
+      errors.payment_method = ["Choose GCash, Maya or cash."];
+    if (method !== "cash" && reference.length < 4)
+      errors.reference = ["Enter the reference number from your GCash or Maya receipt."];
+    if (Object.keys(errors).length) return invalid(errors);
+    const open = s.invoices.find(
+      (i) => i.status === "issued" || i.status === "overdue" || i.status === "draft",
+    );
+    if (open)
+      return fail(
+        409,
+        `${open.invoice_number} is already waiting for payment. CourtFlex will confirm that one first.`,
+      );
+    const now = Date.now();
+    const paidUntil = s.current_period_ends_at ? Date.parse(s.current_period_ends_at) : 0;
+    const start = Math.max(now, Number.isFinite(paidUntil) ? paidUntil : 0);
+    const amount = planPriceFor(plan, term);
+    if (Number(amount) <= 0) {
+      s.billing_interval = term;
+      s.current_period_ends_at = new Date(start + (term === "year" ? 365 : 30) * 86_400_000).toISOString();
+    } else {
+      s.invoices.push({
+        id: `inv-${s.id}-${s.invoices.length + 1}`,
+        invoice_number: nextInvoiceNumber(auth.club.id, now),
+        amount,
+        currency: "PHP",
+        billing_interval: term,
+        status: "issued",
+        issued_at: new Date(now).toISOString(),
+        due_at: new Date(now + 7 * 86_400_000).toISOString(),
+        paid_at: null,
+        payment_method: method,
+        payment_reference: reference || null,
+      });
+    }
+    return ok(subscriptionFor(auth.club.id));
+  }),
+
+  http.post(`${API}/clubs/:club/subscription/invoices/:invoice/pay`, async ({ params, request }) => {
+    await latency();
+    const auth = authorize(String(params.club), "manageClubSubscription");
+    if (auth.error) return auth.error;
+    const s = subscriptionRecord(auth.club.id);
+    const inv = s.invoices.find((i) => i.id === params.invoice);
+    if (!inv) return fail(404, "This invoice doesn't exist.");
+    if (inv.status !== "issued" && inv.status !== "overdue")
+      return fail(409, `${inv.invoice_number} is ${inv.status}, so it can't be paid.`);
+    const body = (await request.json()) as {
+      payment_method?: SubscriptionPaymentMethod;
+      reference?: string;
+    };
+    const method = body.payment_method;
+    const reference = body.reference?.trim() ?? "";
+    const errors: Record<string, string[]> = {};
+    if (method !== "gcash" && method !== "maya" && method !== "cash")
+      errors.payment_method = ["Choose GCash, Maya or cash."];
+    if (method !== "cash" && reference.length < 4)
+      errors.reference = ["Enter the reference number from your GCash or Maya receipt."];
+    if (Object.keys(errors).length) return invalid(errors);
+    inv.payment_method = method;
+    inv.payment_reference = reference || null;
     return ok(subscriptionFor(auth.club.id));
   }),
 ];

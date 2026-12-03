@@ -77,17 +77,14 @@ function StatusTag({ session }: { session: OpenPlaySession }) {
 export function SessionCard({ session: s, to }: { session: OpenPlaySession; to: string }) {
   const mine = s.my_registration;
   return (
-    <Link
-      to={to}
-      className="group flex min-w-0 flex-col rounded-md border border-line-faint bg-court-surface transition-colors hover:border-line/60"
-    >
-      <div className="flex items-center gap-2 px-4 pt-4">
+    <Link to={to} className="group app-card app-card-hover flex min-w-0 flex-col overflow-hidden">
+      <div className="flex items-center gap-2 px-4 pt-4 sm:px-5">
         <ClubLogo name={s.organizer.name} url={s.organizer.logo_url} size="sm" />
         <span className="min-w-0 flex-1 truncate text-sm text-line-dim">{s.organizer.name}</span>
         <StatusTag session={s} />
       </div>
-      <div className="px-4 pt-3 pb-4">
-        <h3 className="text-lg leading-snug font-bold group-hover:underline">{s.title}</h3>
+      <div className="px-4 pt-3 pb-4 sm:px-5">
+        <h3 className="text-lg leading-snug font-bold tracking-[-0.02em] group-hover:text-ball">{s.title}</h3>
         <p className="mt-1 text-xl font-semibold font-condensed">
           {formatTimeRange(s.starts_at, s.ends_at, "Asia/Manila")}
           <span className="ml-2 inline-block text-base font-normal whitespace-nowrap text-line-dim">
@@ -98,12 +95,14 @@ export function SessionCard({ session: s, to }: { session: OpenPlaySession; to: 
           {s.venue.name}, {s.courts.map((c) => c.name).join(" and ")}
         </p>
         <ul className="mt-3 flex flex-wrap gap-1.5 text-xs">
-          <li className="rounded-sm bg-court-raised px-2 py-1">{skillLabels[s.skill_level]}</li>
-          <li className="rounded-sm bg-court-raised px-2 py-1">{sessionTypeLabels[s.session_type]}</li>
-          {s.members_only && <li className="rounded-sm border border-line/40 px-2 py-1">Members only</li>}
+          <li className="rounded-full bg-court-raised/80 px-2.5 py-1">{skillLabels[s.skill_level]}</li>
+          <li className="rounded-full bg-court-raised/80 px-2.5 py-1">{sessionTypeLabels[s.session_type]}</li>
+          {s.members_only && (
+            <li className="rounded-full border border-ball/30 px-2.5 py-1 text-ball">Members only</li>
+          )}
         </ul>
       </div>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t court-line px-4 py-3">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t court-line bg-court-deep/20 px-4 py-3 sm:px-5">
         <CapacityPips taken={s.registered_count} capacity={s.capacity} waitlist={s.waitlist_count} />
         <span className="text-right">
           <span className="block font-semibold font-condensed">{pesos(s.fee)}</span>
@@ -115,7 +114,7 @@ export function SessionCard({ session: s, to }: { session: OpenPlaySession; to: 
       {mine && (
         <div
           className={cn(
-            "rounded-b-md px-4 py-2 text-sm font-semibold",
+            "px-4 py-2.5 text-sm font-semibold sm:px-5",
             mine.status === "waitlisted"
               ? "bg-signal-amber/15 text-signal-amber"
               : "bg-court-outer text-line",

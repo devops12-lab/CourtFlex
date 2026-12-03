@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Plus } from "lucide-react";
+import { Plus, Trophy } from "lucide-react";
 import { useOrganizerSessions } from "@courtflex/api";
-import { Tabs } from "@courtflex/ui";
+import { PageHeader, Tabs } from "@courtflex/ui";
 import { SessionGrid } from "@courtflex/features";
 import { useClubContext } from "../../app/club-context";
 import { ReadOnlyNote } from "../../shared/FormFeedback";
+import { PortalEyebrow, PortalPage, portalPrimaryLink } from "../../shared/PageChrome";
 
 type Tab = "upcoming" | "pending" | "past";
 
@@ -21,34 +22,31 @@ export function OpenPlayPage() {
   const canCreate = can("manageOpenPlay") && !club.read_only;
 
   return (
-    <div className="mx-auto max-w-7xl">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-expanded font-bold sm:text-3xl">Open play</h1>
-          <p className="mt-1 max-w-prose text-line-dim">
-            Your sessions and community clubs' sessions on your courts.
-            {club.settings.allow_player_open_play
-              ? club.settings.require_open_play_approval
-                ? " Community sessions wait for your approval."
-                : " Community sessions go live without approval."
-              : " Community sessions are turned off in Settings."}
-          </p>
-        </div>
-        {canCreate && (
-          <Link
-            to="new"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-ball px-4 text-sm font-semibold text-ball-ink hover:bg-ball-bright"
-          >
-            <Plus className="size-4" aria-hidden />
-            New session
-          </Link>
-        )}
-      </div>
+    <PortalPage>
+      <PageHeader
+        eyebrow={<PortalEyebrow icon={Trophy}>Sessions on your courts</PortalEyebrow>}
+        title="Open play"
+        description={`Your sessions and community clubs' sessions on your courts. ${
+          club.settings.allow_player_open_play
+            ? club.settings.require_open_play_approval
+              ? "Community sessions wait for your approval."
+              : "Community sessions go live without approval."
+            : "Community sessions are turned off in Settings."
+        }`}
+        actions={
+          canCreate ? (
+            <Link to="new" className={portalPrimaryLink}>
+              <Plus className="size-4" aria-hidden />
+              New session
+            </Link>
+          ) : undefined
+        }
+      />
       <div className="mt-4">
         <ReadOnlyNote />
       </div>
       <Tabs
-        className="mt-6"
+        className="mt-7"
         label="Sessions"
         value={tab}
         onChange={setTab}
@@ -80,6 +78,6 @@ export function OpenPlayPage() {
           />
         )}
       </Tabs>
-    </div>
+    </PortalPage>
   );
 }

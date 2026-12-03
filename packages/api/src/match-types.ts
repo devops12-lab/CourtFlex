@@ -1,6 +1,6 @@
 // Matches and the Live Scorer (Phase 5, M1; blueprint §5.2 F, §9.6, §13.4).
 import type { MatchFormat, ScoreState, Side } from "./scoring";
-import type { ISODateTime, PersonRef, UUID } from "./types";
+import type { AvatarStyle, ISODateTime, PersonRef, UUID } from "./types";
 import type { PlayerRank } from "./ranking-types";
 
 export type MatchType = "singles" | "doubles";
@@ -107,7 +107,12 @@ export interface RatingSummary {
 }
 
 export interface PlayerStats {
-  player: PersonRef & { home_city: string | null; skill: string };
+  player: PersonRef & {
+    home_city: string | null;
+    skill: string;
+    avatar_url?: string | null;
+    avatar_style?: AvatarStyle | null;
+  };
   ratings: { singles: RatingSummary; doubles: RatingSummary };
   /** Finished matches that weren't voided, rated or not. */
   totals: { played: number; wins: number; losses: number; casual: number };

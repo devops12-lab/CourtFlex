@@ -2,7 +2,14 @@
 // email (and phone push, once installed) are sent by the backend.
 import type { ISODateTime, UUID } from "./types";
 
-export type NotificationCategory = "matches" | "tournaments" | "bookings" | "clubs" | "friends";
+export type NotificationCategory =
+  | "matches"
+  | "tournaments"
+  | "bookings"
+  | "clubs"
+  | "friends"
+  /** Platform news and alerts, for the Super Admin and venue inboxes. */
+  | "platform";
 
 export interface AppNotification {
   id: UUID;

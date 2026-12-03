@@ -131,7 +131,11 @@ test.describe("players", () => {
     await page.goto(`${PLAYER}/clubs/new`);
     await page.getByLabel("Club name").fill("Daungan Dinkers");
     await page.getByLabel("One line about the club").fill("Sunday games by the port");
+    await page.getByRole("button", { name: "Next step" }).click();
     await page.getByLabel("City or municipality").fill("Mauban");
+    // The last step holds the submit, so walk through the remaining two.
+    await page.getByRole("button", { name: "Next step" }).click();
+    await page.getByRole("button", { name: "Next step" }).click();
     await page.getByRole("button", { name: "Send for review" }).click();
     await expect(page.getByRole("heading", { name: "Daungan Dinkers" })).toBeVisible();
     await expect(page.getByText("Waiting for CourtFlex review.")).toBeVisible();
@@ -169,7 +173,8 @@ test.describe("community hosts", () => {
   test("host a session at a venue that doesn't need approval", async ({ page }) => {
     await playerSignIn(page, JAMIE);
     await page.getByRole("link", { name: "Host a session" }).click();
-    await page.getByLabel("Venue").selectOption({ label: "Quezon Sports Courts, Lucena" });
+    await page.getByLabel("Venue").click();
+    await page.getByRole("option", { name: /Quezon Sports Courts/ }).click();
     const date = new Date(Date.now() + 6 * 86_400_000).toISOString().slice(0, 10);
     await page.getByLabel("Date").fill(date);
     await page.getByLabel("Starts").selectOption("08:00");

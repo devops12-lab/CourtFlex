@@ -10,6 +10,7 @@ import type {
   AdminSubscriptionRow,
   AdminVenueDetail,
   Club,
+  ClubPlan,
   ClubSubscription,
   Court,
   Me,
@@ -123,6 +124,118 @@ describe("Super Admin: plans and subscriptions", () => {
     expect((await api<ClubSubscription>("/clubs/c-002/subscription")).plan.name).toBe("Pro");
   });
 
+  it("bills the first month when a plan change ends a venue's trial", async () => {
+    await admin();
+    const mateuna = await subOf("c-015");
+    expect(mateuna).toMatchObject({ status: "trialing", plan: { code: "plan-pro" } });
+    const changed = await api<AdminSubscriptionRow>(`/admin/subscriptions/${mateuna.id}/change-plan`, {
+      method: "POST",
+      body: { plan_code: "plan-starter" },
+    });
+    expect(changed).toMatchObject({
+      status: "active",
+      plan: { code: "plan-starter" },
+      amount_due: "990.00",
+    });
+    const bills = await api<AdminInvoiceRow[]>("/admin/invoices", { query: { q: "Mateuna" } });
+    expect(bills).toHaveLength(1);
+    expect(bills[0]).toMatchObject({ status: "issued", amount: "990.00" });
+  });
+
+  it("ends a trial now without choosing or billing a plan", async () => {
+    await admin();
+    const mauban = await subOf("c-001");
+    expect(mauban).toMatchObject({ status: "trialing", plan: { code: "plan-pro" } });
+
+    // An active venue has no trial to end.
+    const quezon = await subOf("c-002");
+    await expectApiError(
+      api(`/admin/subscriptions/${quezon.id}/end-trial`, { method: "POST", body: {} }),
+      409,
+    );
+
+    const ended = await api<AdminSubscriptionRow>(`/admin/subscriptions/${mauban.id}/end-trial`, {
+      method: "POST",
+      body: { reason: "Opening day was brought forward." },
+    });
+    expect(ended).toMatchObject({ status: "expired", trial_ends_at: null, amount_due: "0.00" });
+
+    await login("owner@example.test");
+    expect(await api<Club>("/clubs/c-001")).toMatchObject({
+      read_only: true,
+      subscription_status: "expired",
+    });
+    const sub = await api<ClubSubscription>("/clubs/c-001/subscription");
+    expect(sub).toMatchObject({ status: "expired", trial_ends_at: null, plan: { code: "plan-pro" } });
+    expect(sub.invoices).toHaveLength(0);
+
+    await admin();
+    const venue = await api<AdminVenueDetail>("/admin/venues/c-001");
+    expect(venue.history[0]).toMatchObject({
+      summary: expect.stringContaining("Ended Mauban Pickleball Courts's free trial"),
+      reason: "Opening day was brought forward.",
+    });
+  });
+
+  it("lets the owner choose a plan and pay by GCash; CourtFlex recording it activates the venue", async () => {
+    await login("owner@example.test");
+    const plans = await api<ClubPlan[]>("/clubs/c-001/subscription/plans");
+    expect(plans.map((p) => p.code)).toEqual(["plan-starter", "plan-pro"]);
+
+    // 5 courts don't fit Starter.
+    await expectApiError(
+      api("/clubs/c-001/subscription/plan", {
+        method: "POST",
+        body: { plan_code: "plan-starter", payment_method: "gcash", reference: "GCASH-112233" },
+      }),
+      409,
+    );
+    // GCash needs a reference.
+    await expectApiError(
+      api("/clubs/c-001/subscription/plan", {
+        method: "POST",
+        body: { plan_code: "plan-pro", payment_method: "gcash" },
+      }),
+      422,
+    );
+
+    // Choose by cash first: an unpaid invoice, no activation.
+    const cash = await api<ClubSubscription>("/clubs/c-001/subscription/plan", {
+      method: "POST",
+      body: { plan_code: "plan-pro", payment_method: "cash" },
+    });
+    expect(cash.status).toBe("expired");
+    expect(cash.invoices[0]).toMatchObject({ status: "issued", payment_method: "cash", amount: "2490.00" });
+
+    // Choosing again replaces the unpaid invoice, this time by GCash.
+    const chosen = await api<ClubSubscription>("/clubs/c-001/subscription/plan", {
+      method: "POST",
+      body: { plan_code: "plan-pro", payment_method: "gcash", reference: "GCASH-778899" },
+    });
+    expect(chosen.invoices.filter((i) => i.status === "issued")).toHaveLength(1);
+    expect(chosen.invoices.some((i) => i.status === "void")).toBe(true);
+    const issued = chosen.invoices.find((i) => i.status === "issued")!;
+    expect(issued).toMatchObject({ payment_method: "gcash", payment_reference: "GCASH-778899" });
+
+    await admin();
+    const bill = (
+      await api<AdminInvoiceRow[]>("/admin/invoices", { query: { q: issued.invoice_number } })
+    )[0]!;
+    await api(`/admin/invoices/${bill.id}/mark-paid`, {
+      method: "POST",
+      body: { method: "gcash", reference: "GCASH-778899" },
+    });
+
+    await login("owner@example.test");
+    const sub = await api<ClubSubscription>("/clubs/c-001/subscription");
+    expect(sub).toMatchObject({ status: "active", trial_ends_at: null });
+    expect(sub.invoices.find((i) => i.id === issued.id)).toMatchObject({ status: "paid" });
+    expect(await api<Club>("/clubs/c-001")).toMatchObject({
+      read_only: false,
+      subscription_status: "active",
+    });
+  });
+
   it("edits a plan's limits, which apply to its venues right away", async () => {
     await admin();
     const starter = (await api<AdminPlan[]>("/admin/plans")).find((p) => p.code === "plan-starter")!;
@@ -177,6 +290,52 @@ describe("Super Admin: plans and subscriptions", () => {
       api(`/admin/plans/${last.code}`, { method: "PATCH", body: planBody(last, { offered: false }) }),
       409,
     );
+  });
+
+  it("deletes a plan no venue has used, and refuses the Starter plan and used plans", async () => {
+    await admin();
+    const created = await api<AdminPlan>("/admin/plans", {
+      method: "POST",
+      body: {
+        name: "Deletable",
+        price: "0",
+        limits: { courts: 1, staff: 1 },
+        features: { open_play: false, tournaments: false, reports: false },
+        offered: false,
+      },
+    });
+
+    const short = await expectApiError(
+      api(`/admin/plans/${created.code}`, { method: "DELETE", body: { reason: "no" } }),
+      422,
+    );
+    expect(short.field("reason")).toBeTruthy();
+
+    // New venues start their trial on it, so the platform needs it.
+    const starter = await expectApiError(
+      api("/admin/plans/plan-starter", { method: "DELETE", body: { reason: "Deleting the signup plan" } }),
+      409,
+    );
+    expect(starter.message).toMatch(/Starter plan/);
+
+    const used = (await api<AdminPlan[]>("/admin/plans")).find(
+      (p) => p.venues > 0 && p.code !== "plan-starter",
+    );
+    if (used) {
+      const e = await expectApiError(
+        api(`/admin/plans/${used.code}`, { method: "DELETE", body: { reason: "Deleting a used plan" } }),
+        409,
+      );
+      expect(e.message).toMatch(/Retire it instead/);
+    }
+
+    const removed = await api<{ deleted: true }>(`/admin/plans/${created.code}`, {
+      method: "DELETE",
+      body: { reason: "It was made only for this test" },
+    });
+    expect(removed).toEqual({ deleted: true });
+    const after = await api<AdminPlan[]>("/admin/plans");
+    expect(after.every((p) => p.code !== created.code)).toBe(true);
   });
 });
 

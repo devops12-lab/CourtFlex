@@ -1,9 +1,13 @@
+import { Link } from "react-router";
 import type { MatchSummary, PersonRef } from "@courtflex/api";
 import { formatDateShort, useVenueMatches } from "@courtflex/api";
-import { cn, EmptyState, ErrorState, Skeleton } from "@courtflex/ui";
+import { ArrowRight, MapPin, Swords } from "lucide-react";
+import { cn, EmptyState, ErrorState, PageHeader, Skeleton } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
+import { PortalEyebrow, PortalPage, portalPrimaryLink } from "../../shared/PageChrome";
 
 const names = (team: PersonRef[]) => team.map((p) => p.name).join(" & ");
+
 const statusText: Record<MatchSummary["status"], string> = {
   scheduled: "Ready to start",
   in_progress: "Live",
@@ -13,75 +17,141 @@ const statusText: Record<MatchSummary["status"], string> = {
   voided: "Void",
 };
 
+const statusTone: Record<MatchSummary["status"], string> = {
+  scheduled: "border-line/20 bg-court-raised/35 text-line-dim",
+  in_progress: "border-signal-red/30 bg-signal-red/10 text-signal-red",
+  awaiting_confirmation: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
+  completed: "border-field/30 bg-field/10 text-field",
+  disputed: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
+  voided: "border-line/10 bg-court-deep/30 text-line-dim",
+};
+
 /**
- * Matches on this venue's courts, live first. Scoring happens in the Live
- * Scorer (the player app), which opens from here; open play hosts and staff
- * start one from a court on the open play queue.
+ * Matches on this venue's courts, live first. Starting one and keeping score
+ * happen in the portal: the venue's staff run games on its courts, and the
+ * player app is where players follow along.
  */
 export function MatchesPage() {
   const { club } = useClubContext();
   const q = useVenueMatches(club.id);
+  const rows = q.data ?? [];
+  const live = rows.filter((m) => m.status === "in_progress").length;
+  const waiting = rows.filter((m) => m.status === "awaiting_confirmation").length;
+  const finished = rows.filter((m) => m.status === "completed").length;
+
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-expanded font-bold sm:text-3xl">Matches</h1>
-          <p className="mt-1 text-line-dim">
-            Games scored on your courts. To score an open play game, use "Score this game" on its court in the
-            session.
+    <PortalPage>
+      <PageHeader
+        eyebrow={<PortalEyebrow icon={Swords}>Live from your courts</PortalEyebrow>}
+        title="Matches"
+        description="Games scored on your courts. To score an open play game, use “Score this game” on its court in the session."
+        actions={
+          <Link to="new" className={portalPrimaryLink}>
+            <Swords className="size-4" aria-hidden />
+            New match on a court
+          </Link>
+        }
+      />
+
+      {q.data && rows.length > 0 && (
+        <div className="app-card mt-6 grid grid-cols-3 divide-x divide-line/10 overflow-hidden">
+          <MatchCount label="Live now" value={live} live={live > 0} />
+          <MatchCount label="Awaiting result" value={waiting} />
+          <MatchCount label="Finished" value={finished} />
+        </div>
+      )}
+
+      <div className="mt-5 sm:mt-6">
+        {q.isPending ? (
+          <div className="grid gap-3 xl:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-44 rounded-lg" />
+            ))}
+          </div>
+        ) : q.error ? (
+          <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            title="No matches on your courts yet"
+            body="When a game is scored on one of your courts, it shows here, live."
+          />
+        ) : (
+          <ul className="grid gap-3 xl:grid-cols-2">
+            {rows.map((m) => (
+              <li key={m.id} className="min-w-0">
+                <MatchCard m={m} timeZone={club.timezone} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </PortalPage>
+  );
+}
+
+function MatchCount({ label, value, live }: { label: string; value: number; live?: boolean }) {
+  return (
+    <div className="min-w-0 px-3 py-3.5 sm:px-5">
+      <p className="flex items-center gap-1.5 truncate text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+        {live && <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-signal-red" aria-hidden />}
+        {label}
+      </p>
+      <p
+        className={cn("mt-1 text-2xl leading-none font-extrabold font-condensed", live && "text-signal-red")}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function MatchCard({ m, timeZone }: { m: MatchSummary; timeZone: string }) {
+  return (
+    <Link to={m.id} className="app-card app-card-hover group flex h-full flex-col overflow-hidden p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span
+          className={cn(
+            "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[0.66rem] font-bold",
+            statusTone[m.status],
+          )}
+        >
+          {m.status === "in_progress" && (
+            <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden />
+          )}
+          {statusText[m.status]}
+        </span>
+        <span className="text-xs text-line-dim">
+          {m.match_type}, {m.category}
+          {m.ended_at ? ` · ${formatDateShort(m.ended_at, timeZone)}` : ""}
+        </span>
+      </div>
+
+      <div className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+        <div className="min-w-0 space-y-1">
+          <p className={cn("truncate text-lg font-bold tracking-[-0.02em]", m.winner === 0 && "text-field")}>
+            {names(m.teams[0])}
+          </p>
+          <p className="text-[0.62rem] font-bold tracking-[0.16em] text-line-dim/70 uppercase">versus</p>
+          <p className={cn("truncate text-lg font-bold tracking-[-0.02em]", m.winner === 1 && "text-ball")}>
+            {names(m.teams[1])}
           </p>
         </div>
-        <a
-          href={`/matches/new?venue=${club.id}`}
-          className="inline-flex h-11 items-center rounded-full bg-ball px-5 text-sm font-semibold text-ball-ink hover:bg-ball-bright"
-        >
-          New match on a court
-        </a>
-      </header>
-      {q.isPending ? (
-        <Skeleton className="h-48" />
-      ) : q.error ? (
-        <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
-      ) : q.data.length === 0 ? (
-        <EmptyState
-          title="No matches on your courts yet"
-          body="When a game is scored on one of your courts, it shows here, live."
-        />
-      ) : (
-        <ul className="divide-y divide-line-faint border-y border-line-faint">
-          {q.data.map((m) => (
-            <li key={m.id}>
-              <a
-                href={`/matches/${m.id}`}
-                className="grid gap-1 px-1 py-4 hover:bg-court-surface sm:grid-cols-[1fr_auto] sm:items-center sm:gap-6"
-              >
-                <span className="min-w-0">
-                  <span className="flex items-center gap-2 text-xs font-semibold text-line-dim">
-                    {m.status === "in_progress" && (
-                      <span aria-hidden className="size-2 animate-pulse rounded-full bg-signal-red" />
-                    )}
-                    {statusText[m.status]}
-                    <span className="font-normal">
-                      · {m.court?.name ?? "No court"} · {m.match_type}, {m.category}
-                      {m.session ? ` · ${m.session.title}` : ""}
-                    </span>
-                  </span>
-                  <span className="mt-1 block font-semibold">
-                    <span className={cn(m.winner === 0 && "text-field")}>{names(m.teams[0])}</span>
-                    <span className="text-line-dim"> vs </span>
-                    <span className={cn(m.winner === 1 && "text-ball")}>{names(m.teams[1])}</span>
-                  </span>
-                  <span className="block text-sm text-line-dim">
-                    Scorer: {m.scorer.name}
-                    {m.ended_at ? ` · ${formatDateShort(m.ended_at, club.timezone)}` : ""}
-                  </span>
-                </span>
-                <span className="text-xl font-condensed tabular-nums">{m.score || "–"}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+        <p className="text-3xl leading-none font-extrabold font-condensed tabular-nums">{m.score || "–"}</p>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/10 pt-3 text-xs text-line-dim">
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <MapPin className="size-3.5 shrink-0 text-field" aria-hidden />
+          <span className="truncate">
+            {m.court?.name ?? "No court"}
+            {m.session ? ` · ${m.session.title}` : ""}
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 font-semibold text-line-dim transition-colors group-hover:text-ball">
+          Scored by {m.scorer.name}
+          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </span>
+      </div>
+    </Link>
   );
 }

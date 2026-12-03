@@ -6,14 +6,15 @@ const MAX_BYTES = 1_000_000;
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 /**
- * Pick a logo or cover image. Until the backend's file storage exists the image
- * is sent inline as a data URL; the API checks type and size again.
+ * Pick a logo, cover or profile photo. Emits a preview data URL and, when the
+ * caller needs it, the original File for a multipart upload.
  */
 export function ImagePicker({
   label,
   hint,
   value,
   onChange,
+  onFile,
   shape = "square",
   disabled,
   error,
@@ -23,7 +24,9 @@ export function ImagePicker({
   hint?: string;
   value: string | null;
   onChange: (dataUrl: string | null) => void;
-  shape?: "square" | "wide";
+  /** The picked file, for callers that upload it instead of saving inline. */
+  onFile?: (file: File | null) => void;
+  shape?: "square" | "wide" | "circle";
   disabled?: boolean;
   error?: string;
   /** Largest file accepted. 1 MB by default; receipts allow 5 MB. */
@@ -42,7 +45,8 @@ export function ImagePicker({
         <div
           className={cn(
             "grid shrink-0 place-items-center overflow-hidden rounded-md border border-dashed border-line-faint bg-court-deep",
-            shape === "square" ? "size-20" : "h-20 w-48",
+            shape === "wide" ? "h-20 w-48" : "size-20",
+            shape === "circle" && "rounded-full",
           )}
         >
           {value ? (
@@ -75,6 +79,7 @@ export function ImagePicker({
                     `That image is over ${Math.round(maxBytes / 1_000_000)} MB. Use a smaller one.`,
                   );
                 setProblem(null);
+                onFile?.(file);
                 const reader = new FileReader();
                 reader.onload = () => onChange(String(reader.result));
                 reader.readAsDataURL(file);
@@ -84,7 +89,10 @@ export function ImagePicker({
           {value && !disabled && (
             <button
               type="button"
-              onClick={() => onChange(null)}
+              onClick={() => {
+                onChange(null);
+                onFile?.(null);
+              }}
               className="inline-flex items-center gap-1 text-sm text-line-dim hover:text-line"
             >
               <X className="size-3.5" aria-hidden />

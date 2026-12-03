@@ -1,7 +1,14 @@
 // Super Admin: the audit log, announcements and platform settings (A5).
 import { http } from "msw";
-import type { Announcement, AnnouncementInput, AuditPage, PlatformSettings } from "@courtflex/api";
+import type {
+  Announcement,
+  AnnouncementInput,
+  AuditPage,
+  OrganizerApplication,
+  PlatformSettings,
+} from "@courtflex/api";
 import { nextId, users } from "./db";
+import { organizerApplications } from "./organizer-db";
 import { announcements, audit, auditLogs, platformSettings, type MockAnnouncement } from "./admin-db";
 import { authorizeAdmin } from "./handlers-admin";
 import { API, fail, invalid, latency, ok } from "./http-helpers";
@@ -86,6 +93,60 @@ export const adminPlatformHandlers = [
       pages,
     };
     return ok(result);
+  }),
+
+  // ── Organizer sign-ups ─────────────────────────────────
+  http.get(`${API}/admin/organizer-applications`, async ({ request }) => {
+    await latency();
+    const auth = authorizeAdmin();
+    if (auth.error) return auth.error;
+    const url = new URL(request.url);
+    const status = url.searchParams.get("status") ?? "pending";
+    const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
+    const counts = { pending: 0, approved: 0, rejected: 0 };
+    for (const a of organizerApplications) counts[a.status]++;
+    const applications = organizerApplications
+      .filter((a) => a.status === status)
+      .filter(
+        (a) =>
+          !q ||
+          [a.community_name, a.city, a.province, a.applicant.name ?? "", a.applicant.email ?? ""].some(
+            (value) => value.toLowerCase().includes(q),
+          ),
+      )
+      .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at));
+    return ok({ applications, counts });
+  }),
+
+  http.post(`${API}/admin/organizer-applications/:id/decision`, async ({ params, request }) => {
+    await latency();
+    const auth = authorizeAdmin();
+    if (auth.error) return auth.error;
+    const application = organizerApplications.find((a) => a.id === params.id);
+    if (!application) return fail(404, "That application no longer exists.");
+    if (application.status !== "pending") return fail(409, "This application was already reviewed.");
+    const body = (await request.json()) as { decision?: "approve" | "reject"; reason?: string };
+    const errors: Record<string, string[]> = {};
+    if (body.decision !== "approve" && body.decision !== "reject")
+      errors.decision = ["Choose approve or decline."];
+    if (body.decision === "reject" && (body.reason?.trim().length ?? 0) < 10)
+      errors.reason = ["Give a reason of at least 10 characters. The applicant sees it."];
+    if (Object.keys(errors).length) return invalid(errors);
+    const approved = body.decision === "approve";
+    const updated: OrganizerApplication = {
+      ...application,
+      status: approved ? "approved" : "rejected",
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: auth.user.name,
+      review_note: approved ? null : (body.reason?.trim() ?? null),
+      applicant: {
+        ...application.applicant,
+        account_status: approved ? "active" : "pending",
+      },
+    };
+    const index = organizerApplications.findIndex((a) => a.id === application.id);
+    organizerApplications[index] = updated;
+    return ok(updated);
   }),
 
   // ── Announcements ──────────────────────────────────────
@@ -195,29 +256,68 @@ export const adminPlatformHandlers = [
     const errors: Record<string, string[]> = {};
     if (!Number.isInteger(body.trial_days) || body.trial_days! < 7 || body.trial_days! > 60)
       errors.trial_days = ["Choose 7 to 60 days."];
+    if (!Number.isInteger(body.max_player_clubs) || body.max_player_clubs! < 1 || body.max_player_clubs! > 20)
+      errors.max_player_clubs = ["Choose 1 to 20 clubs."];
+    if (
+      !Number.isInteger(body.booking_hold_minutes) ||
+      body.booking_hold_minutes! < 1 ||
+      body.booking_hold_minutes! > 60
+    )
+      errors.booking_hold_minutes = ["Choose 1 to 60 minutes."];
     const email = body.support_email?.trim().toLowerCase() ?? "";
     if (!EMAIL_RE.test(email)) errors.support_email = ["Enter a valid email."];
     const phone = body.support_phone?.trim() ?? "";
     if (!/^[0-9+][0-9 -]{6,16}$/.test(phone))
       errors.support_phone = ["Enter a phone number, like 0917 555 0100."];
+    const facebookInput = body.support_facebook_url?.trim() ?? "";
+    const facebookUrl = facebookInput
+      ? /^https?:\/\//i.test(facebookInput)
+        ? facebookInput
+        : `https://${facebookInput}`
+      : "";
+    let facebookHost = "";
+    try {
+      facebookHost = new URL(facebookUrl).hostname.toLowerCase().replace(/^www\./, "");
+    } catch {
+      facebookHost = "";
+    }
+    if (
+      facebookUrl &&
+      !["facebook.com", "m.facebook.com", "web.facebook.com", "fb.com", "fb.me"].includes(facebookHost)
+    ) {
+      errors.support_facebook_url = ["Enter a Facebook Page link, like https://facebook.com/yourpage."];
+    }
     if (typeof body.venue_signups_open !== "boolean") errors.venue_signups_open = ["Choose open or closed."];
     if (Object.keys(errors).length) return invalid(errors);
     const before = { ...platformSettings };
     Object.assign(platformSettings, {
       trial_days: body.trial_days,
+      booking_hold_minutes: body.booking_hold_minutes,
+      max_player_clubs: body.max_player_clubs,
       venue_signups_open: body.venue_signups_open,
       support_email: email,
       support_phone: phone,
+      support_facebook_url: facebookUrl,
     });
     const changes: string[] = [];
     if (before.trial_days !== platformSettings.trial_days)
       changes.push(`free trial ${before.trial_days} → ${platformSettings.trial_days} days`);
+    if (before.booking_hold_minutes !== platformSettings.booking_hold_minutes)
+      changes.push(
+        `court hold for online payment ${before.booking_hold_minutes} → ${platformSettings.booking_hold_minutes} minutes`,
+      );
+    if (before.max_player_clubs !== platformSettings.max_player_clubs)
+      changes.push(
+        `players can join ${platformSettings.max_player_clubs} clubs (was ${before.max_player_clubs})`,
+      );
     if (before.venue_signups_open !== platformSettings.venue_signups_open)
       changes.push(`new venue sign-ups ${platformSettings.venue_signups_open ? "opened" : "closed"}`);
     if (before.support_email !== platformSettings.support_email)
       changes.push(`support email ${platformSettings.support_email}`);
     if (before.support_phone !== platformSettings.support_phone)
       changes.push(`support phone ${platformSettings.support_phone}`);
+    if (before.support_facebook_url !== platformSettings.support_facebook_url)
+      changes.push(`support Facebook page ${platformSettings.support_facebook_url || "hidden"}`);
     if (changes.length)
       audit(auth.user.id, "settings.updated", `Changed settings: ${changes.join(", ")}`, {
         type: "settings",

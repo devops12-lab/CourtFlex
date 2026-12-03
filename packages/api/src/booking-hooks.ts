@@ -127,6 +127,8 @@ export const venueBookingDaySchema = z.object({
       indoor_outdoor: z.enum(["indoor", "outdoor"]),
       surface_type: z.string(),
       base_price: money,
+      // The court's first gallery photo; older payloads and the mock API omit it.
+      image_url: z.string().nullish(),
       cells: z.array(cell.nullable()),
     }),
   ),

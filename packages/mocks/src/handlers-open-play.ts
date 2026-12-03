@@ -8,6 +8,7 @@ import type {
   CommunityInput,
   FeePaymentInput,
   FeeRefundInput,
+  HostType,
   JoinClubInput,
   LedgerEntry,
   LedgerKind,
@@ -104,7 +105,7 @@ function orgParam(params: Record<string, unknown>) {
 }
 
 /** Venue changes are refused while its subscription has ended; communities aren't tenants. */
-function organizerReadOnly(type: OrganizerType, id: string) {
+function organizerReadOnly(type: HostType, id: string) {
   return type === "venue" && clubs.find((c) => c.id === id)!.read_only;
 }
 
@@ -154,8 +155,8 @@ function validateSession(body: SessionInput, userId: string, existing?: MockSess
     errors.venue_id = ["A venue's own sessions are played on its own courts."];
   } else if (venue.read_only) {
     errors.venue_id = [`${venue.name} isn't taking bookings right now.`];
-  } else if (body.organizer_type === "community" && !venue.settings.allow_player_open_play) {
-    errors.venue_id = [`${venue.name} doesn't host community sessions. Choose another venue.`];
+  } else if (body.organizer_type !== "venue" && !venue.settings.allow_player_open_play) {
+    errors.venue_id = [`${venue.name} doesn't host outside sessions. Choose another venue.`];
   }
   if (!body.title?.trim()) errors.title = ["Give the session a name players will recognise."];
   const s = new Date(body.starts_at);
@@ -460,6 +461,38 @@ export const openPlayHandlers = [
     if (Object.keys(errors).length) return invalid(errors);
     Object.assign(c, cleanCommunity(body));
     return ok(profile("community", c.id, auth.user.id));
+  }),
+
+  http.delete(`${API}/communities/:id`, async ({ params }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const c = communities.find((x) => x.id === params.id);
+    if (!c) return fail(404, "Club not found.");
+    if (!canManageOrganizer(auth.user.id, "community", c.id))
+      return fail(403, "Only the club's owners and admins can delete it.");
+    const hosted = sessions.filter((s) => s.organizer_type === "community" && s.organizer_id === c.id);
+    for (const s of hosted) {
+      const ids = participants.filter((p) => p.session_id === s.id).map((p) => p.id);
+      for (const p of [...participants]) {
+        if (p.session_id === s.id) participants.splice(participants.indexOf(p), 1);
+      }
+      for (const p of [...feePayments]) {
+        if (p.ref_id === s.id || ids.includes(p.ref_id)) feePayments.splice(feePayments.indexOf(p), 1);
+      }
+      delete queues[s.id];
+      sessions.splice(sessions.indexOf(s), 1);
+    }
+    for (const m of [...members]) {
+      if (m.organizer_type === "community" && m.organizer_id === c.id) {
+        members.splice(members.indexOf(m), 1);
+      }
+    }
+    for (const p of [...plans]) {
+      if (p.organizer_type === "community" && p.organizer_id === c.id) plans.splice(plans.indexOf(p), 1);
+    }
+    communities.splice(communities.indexOf(c), 1);
+    return ok({ deleted: true, sessions: hosted.length, tournaments: 0 });
   }),
 
   // Mock-only shortcut: approves everything waiting, as the demo Super Admin (same rules and audit log).
@@ -975,10 +1008,11 @@ export const openPlayHandlers = [
     const v = validateSession(body, auth.user.id);
     if (v.forbidden) return v.forbidden === "read-only" ? readOnlyError() : fail(403, v.forbidden);
     if (Object.keys(v.errors).length) return invalid(v.errors);
-    const needsApproval = body.organizer_type === "community" && v.venue!.settings.require_open_play_approval;
+    const needsApproval = body.organizer_type !== "venue" && v.venue!.settings.require_open_play_approval;
     const s: MockSession = {
       id: nextId("op"),
-      organizer_type: body.organizer_type,
+      // The mock fixtures only model venue and community hosts.
+      organizer_type: body.organizer_type as OrganizerType,
       organizer_id: body.organizer_id,
       venue_id: v.venue!.id,
       host_id: auth.user.id,
@@ -1070,6 +1104,28 @@ export const openPlayHandlers = [
     return ok(sessionView(s, auth.user.id));
   }),
 
+  http.delete(`${API}/open-play/:id`, async ({ params }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const s = findSession(String(params.id));
+    if (!s) return fail(404, "Session not found.");
+    if (!canManageSession(auth.user.id, s)) return fail(403, "Only the session's organizers can delete it.");
+    const st = sessionStatus(s);
+    if (st === "live") return fail(409, "This session is running. Cancel it instead.");
+    if (st === "completed") return fail(409, "Completed sessions stay on record.");
+    const ids = participants.filter((p) => p.session_id === s.id).map((p) => p.id);
+    if (feePayments.some((p) => p.ref_id === s.id || ids.includes(p.ref_id))) {
+      return fail(409, "This session has money on record. Cancel it instead.");
+    }
+    for (const p of [...participants]) {
+      if (p.session_id === s.id) participants.splice(participants.indexOf(p), 1);
+    }
+    delete queues[s.id];
+    sessions.splice(sessions.indexOf(s), 1);
+    return ok({ deleted: true });
+  }),
+
   http.post(`${API}/open-play/:id/:action`, async ({ params, request }) => {
     await latency();
     const auth = signedIn();
@@ -1078,7 +1134,12 @@ export const openPlayHandlers = [
     if (!s || !canSee(s, auth.user.id)) return fail(404, "Session not found.");
     const action = String(params.action);
     const uid = auth.user.id;
-    const body = ((await request.json().catch(() => ({}))) ?? {}) as { reason?: string };
+    const body = ((await request.json().catch(() => ({}))) ?? {}) as {
+      reason?: string;
+      payment_method?: string;
+      reference?: string;
+      receipt?: string;
+    };
     const st = sessionStatus(s);
     const mine = participants.find(
       (p) => p.session_id === s.id && p.player_id === uid && p.status !== "cancelled",
@@ -1087,6 +1148,8 @@ export const openPlayHandlers = [
     switch (action) {
       case "join":
       case "waitlist": {
+        if (canManageSession(uid, s))
+          return fail(403, "You're running this session, so players register for it from their own account.");
         if (st !== "published" && st !== "live")
           return fail(409, "This session isn't open for registration.");
         if (isoNow() > s.registration_deadline) return fail(409, "Registration for this session has closed.");
@@ -1113,6 +1176,16 @@ export const openPlayHandlers = [
         if (action === "join" && full)
           return fail(409, "This session is full. Join the waitlist to get the next open spot.");
         if (action === "waitlist" && !full) return fail(409, "There are open spots. Register instead.");
+        const fee = full ? 0 : feeFor(s, uid);
+        const method = body.payment_method?.trim() ?? "";
+        const online = method !== "" && method !== "cash";
+        // Tests and seeds may leave the payment out; it then stays unpaid like cash.
+        if (action === "join" && fee > 0 && online) {
+          if ((body.reference?.trim().length ?? 0) < 4)
+            return invalid({ reference: ["Enter the reference number from your receipt."] });
+          if (!/^data:image\/(png|jpeg|webp);base64,/.test(body.receipt ?? ""))
+            return invalid({ receipt: ["Upload a screenshot of your receipt (PNG, JPG or WebP)."] });
+        }
         participants.push({
           id: nextId("pt"),
           session_id: s.id,
@@ -1121,9 +1194,13 @@ export const openPlayHandlers = [
           waitlist_position: full ? waitlisted(s.id).length + 1 : null,
           registered_at: isoNow(),
           checked_in_at: null,
-          fee_due: full ? 0 : feeFor(s, uid),
+          fee_due: fee,
           is_member: isActiveMember(s.organizer_type, s.organizer_id, uid),
           games_played: 0,
+          payment_method: online ? method : undefined,
+          payment_reference: online ? body.reference?.trim() : undefined,
+          receipt_url: online ? body.receipt : undefined,
+          fee_payment_status: online ? "pending" : undefined,
         });
         syncReservations(s);
         break;
@@ -1223,6 +1300,45 @@ export const openPlayHandlers = [
     });
     syncReservations(s);
     return ok(sessionDetail(s, auth.user.id), 201);
+  }),
+
+  http.post(`${API}/open-play/:id/participants/:pid/payment/:decision`, async ({ params }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const s = findSession(String(params.id));
+    if (!s) return fail(404, "Session not found.");
+    if (!canManageSession(auth.user.id, s))
+      return fail(403, "Only the session's organizers can confirm fees.");
+    const decision = String(params.decision);
+    if (decision !== "confirm" && decision !== "reject") return fail(404, "Choose confirm or reject.");
+    const p = participants.find((x) => x.id === params.pid && x.session_id === s.id);
+    if (!p) return fail(404, "Player not found in this session.");
+    if (p.fee_payment_status !== "pending") return fail(409, "No channel payment is waiting for a decision.");
+
+    if (decision === "confirm") {
+      const owed = p.fee_due - (paidFor(p.id, "session_fee") - refundedFor(p.id, "session_fee"));
+      feePayments.push({
+        id: nextId("fp"),
+        kind: "session_fee",
+        organizer_type: s.organizer_type,
+        organizer_id: s.organizer_id,
+        ref_id: p.id,
+        payer_id: p.player_id,
+        amount: owed,
+        method: p.payment_method === "maya" ? "maya_at_venue" : "gcash_at_venue",
+        reference_number: p.payment_reference ?? null,
+        received_by: auth.user.id,
+        received_at: isoNow(),
+        description: `${s.title} fee`,
+      });
+      p.fee_payment_status = "confirmed";
+    } else {
+      p.fee_payment_status = "rejected";
+      p.receipt_url = undefined;
+      p.payment_reference = undefined;
+    }
+    return ok(sessionDetail(s, auth.user.id));
   }),
 
   http.post(`${API}/open-play/:id/participants/:pid/payments`, async ({ params, request }) => {
@@ -1518,6 +1634,8 @@ export const openPlayHandlers = [
         .map((m) => ({
           club: listing(m.organizer_type, m.organizer_id),
           membership: memberView(m),
+          // A pending club still shows for its owner and admins; only hosting waits for review.
+          can_manage: canManageOrganizer(auth.user.id, m.organizer_type, m.organizer_id),
           can_host:
             m.organizer_type === "community" &&
             communities.find((c) => c.id === m.organizer_id)!.status === "active" &&

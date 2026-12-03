@@ -3,12 +3,16 @@ import { minutesOfDay } from "@courtflex/api";
 
 /** Maps times on a club's day to positions. Display only; the server owns the times. */
 export function dayScale(day: CalendarDay, timeZone: string) {
+  const openAt = new Date(day.opens_at).getTime();
+  const closeAt = new Date(day.closes_at).getTime();
   const open = minutesOfDay(day.opens_at, timeZone);
-  let close = minutesOfDay(day.closes_at, timeZone);
-  if (close <= open) close += 24 * 60;
+  // Measure the close from the opening instant, so a day that runs 6 AM to 3 AM
+  // the next morning keeps its overnight hours instead of folding back.
+  const close = open + Math.max((closeAt - openAt) / 60_000, 0);
   const span = close - open;
 
-  const pct = (iso: string) => ((minutesOfDay(iso, timeZone) - open) / span) * 100;
+  const pct = (iso: string) =>
+    span > 0 ? ((new Date(iso).getTime() - openAt) / 60_000 / span) * 100 : 0;
 
   const hours: number[] = [];
   for (let m = Math.ceil(open / 60) * 60; m <= close; m += 60) hours.push(m);

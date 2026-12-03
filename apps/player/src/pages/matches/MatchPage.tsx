@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
-import { ArrowLeft, History, RotateCcw, Share2, Trophy, WifiOff } from "lucide-react";
+import { Link, useLocation, useParams } from "react-router";
+import { History, RotateCcw, Share2, Trophy, WifiOff } from "lucide-react";
 import type { MatchDetail, PersonRef, Side } from "@courtflex/api";
 import {
   ApiError,
@@ -22,6 +22,7 @@ import {
   cn,
   ErrorState,
   Field,
+  PageHeader,
   Select,
   Sheet,
   Skeleton,
@@ -29,6 +30,7 @@ import {
   useOnline,
   useToast,
 } from "@courtflex/ui";
+import { PageBack } from "../../components/PageBack";
 
 const TZ = "Asia/Manila";
 const names = (team: PersonRef[]) => team.map((p) => p.name.split(" ")[0]).join(" & ");
@@ -55,20 +57,33 @@ export const sideTone = [
  */
 export function MatchPage() {
   const { matchId } = useParams();
+  return <MatchPanel matchId={matchId} />;
+}
+
+/** The match screen without its page chrome, for use inside a tournament drawer. */
+export function MatchPanel({
+  matchId,
+  embedded = false,
+}: {
+  matchId: string | undefined;
+  embedded?: boolean;
+}) {
   const q = useMatch(matchId);
-  if (q.isPending) return <Skeleton className="mx-auto h-[32rem] max-w-3xl rounded-[28px]" />;
+  if (q.isPending) return <Skeleton className="mx-auto h-[32rem] max-w-6xl rounded-[28px]" />;
   if (q.error)
     return (
       <div className="mx-auto max-w-lg py-10">
         <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       </div>
     );
-  return <Match m={q.data} />;
+  return <Match m={q.data} embedded={embedded} />;
 }
 
 type Pending = { uuid: string; kind: "point"; winner: Side } | { uuid: string; kind: "undo" };
 
-function Match({ m }: { m: MatchDetail }) {
+function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) {
+  // Opened from the organizer area (a tournament resume or draw): stay in that shell.
+  const inOrganizer = useLocation().pathname.startsWith("/organizer");
   const online = useOnline();
   const toast = useToast();
   const score = useScorePoint(m.id);
@@ -132,50 +147,62 @@ function Match({ m }: { m: MatchDetail }) {
   };
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5 pb-6">
-      <div className="flex items-center justify-between gap-3">
-        <Link
-          to="/matches"
-          className="tap inline-flex items-center gap-1 text-sm font-semibold text-line-dim hover:text-line"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          Matches
-        </Link>
-        <button
-          type="button"
-          onClick={share}
-          className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-line-dim hover:text-line"
-        >
-          <Share2 className="size-4" aria-hidden />
-          Share to watch
-        </button>
-      </div>
+    <div className={cn("mx-auto flex flex-col gap-5", embedded ? "max-w-none" : "max-w-6xl pb-6")}>
+      {!embedded && (
+        <div className="flex items-center justify-between gap-3">
+          <PageBack to={inOrganizer ? "/organizer/tournaments" : "/matches"} className="mb-0">
+            {inOrganizer ? "Tournaments" : "Matches"}
+          </PageBack>
+          <button
+            type="button"
+            onClick={share}
+            className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-line-dim hover:text-line"
+          >
+            <Share2 className="size-4" aria-hidden />
+            Share to watch
+          </button>
+        </div>
+      )}
 
-      <header>
-        <p className="flex flex-wrap items-center gap-x-2 text-sm text-line-dim">
-          <StatusPill status={m.status} />
-          <span>
-            {m.match_type === "singles" ? "Singles" : "Doubles"}, {m.category}
-          </span>
-          <span aria-hidden>·</span>
-          <span>
-            {m.format.best_of === 3 ? "Best of 3, " : ""}to {m.format.target}, win by {m.format.win_by},{" "}
-            {m.format.scoring === "rally" ? "rally scoring" : "side-out scoring"}
-          </span>
-        </p>
-        <h1 className="mt-2 text-2xl leading-tight font-expanded sm:text-3xl">
-          {names(m.teams[0])} <span className="text-line-dim">vs</span> {names(m.teams[1])}
-        </h1>
-        <p className="mt-1 text-sm text-line-dim">
-          {[
+      {!embedded && (
+        <PageHeader
+          eyebrow={
+            <span className="flex flex-wrap items-center gap-x-2">
+              <StatusPill status={m.status} />
+              <span>
+                {m.match_type === "singles" ? "Singles" : "Doubles"}, {m.category}
+              </span>
+              <span aria-hidden>·</span>
+              <span>
+                {m.format.best_of === 3 ? "Best of 3, " : ""}to {m.format.target}, win by {m.format.win_by},{" "}
+                {m.format.scoring === "rally" ? "rally scoring" : "side-out scoring"}
+              </span>
+            </span>
+          }
+          title={
+            <>
+              {names(m.teams[0])} <span className="text-line-dim">vs</span> {names(m.teams[1])}
+            </>
+          }
+          description={[
             m.court && m.venue ? `${m.court.name}, ${m.venue.name}` : m.venue?.name,
             m.session?.title,
             `Scorer: ${m.scorer.name}`,
           ]
             .filter(Boolean)
             .join(" · ")}
-        </p>
-      </header>
+        />
+      )}
+
+      {embedded && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-line-dim">
+          <StatusPill status={m.status} />
+          <span>
+            {m.match_type === "singles" ? "Singles" : "Doubles"}, {m.category} · to {m.format.target}, win by{" "}
+            {m.format.win_by}
+          </span>
+        </div>
+      )}
 
       {(reconnecting || (!online && scoring)) && (
         <p
@@ -287,7 +314,8 @@ function Match({ m }: { m: MatchDetail }) {
           Point history
         </Button>
       )}
-      {m.can_manage &&
+      {!embedded &&
+        m.can_manage &&
         ["scheduled", "in_progress", "awaiting_confirmation", "disputed"].includes(m.status) && (
           <Organizer m={m} />
         )}

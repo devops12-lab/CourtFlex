@@ -1,52 +1,154 @@
+import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createBrowserRouter, Navigate, RouterProvider, useParams } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, useParams } from "react-router";
 import { ApiError } from "@courtflex/api";
-import { ToastProvider } from "@courtflex/ui";
-import { MockControls } from "@courtflex/features";
+import { ScrollToTop } from "@courtflex/features";
+import { PageLoader, ToastProvider } from "@courtflex/ui";
 import { PlayerLayout, PublicOrPlayer, RequirePlayerReady, RequireSession } from "./layout";
+import { OrganizerLayout } from "./organizer-layout";
 import { LoginPage } from "../pages/LoginPage";
-import { SessionsPage } from "../pages/SessionsPage";
-import { SessionPage } from "../pages/SessionPage";
-import { RunSessionPage } from "../pages/RunSessionPage";
-import { HostSessionPage } from "../pages/HostSessionPage";
-import { ClubsPage } from "../pages/ClubsPage";
-import { ClubPage } from "../pages/ClubPage";
-import { StartClubPage } from "../pages/StartClubPage";
-import { ManageClubPage } from "../pages/ManageClubPage";
-import { MePage } from "../pages/MePage";
 import { NotFound } from "../pages/NotFound";
 import { LandingPage } from "../pages/landing/LandingPage";
-import { RegisterPage } from "../pages/auth/RegisterPage";
-import { VerifyPage } from "../pages/auth/VerifyPage";
-import { ForgotPasswordPage, ResetPasswordPage } from "../pages/auth/RecoverPages";
-import { OnboardingPage } from "../pages/OnboardingPage";
-import { HomePage } from "../pages/HomePage";
-import { CourtsPage } from "../pages/CourtsPage";
-import { CourtPage } from "../pages/CourtPage";
-import { EditProfilePage } from "../pages/EditProfilePage";
-import { VenueBookingPage } from "../pages/bookings/VenueBookingPage";
-import { FindBookingPage } from "../pages/bookings/FindBookingPage";
-import { JoinPage } from "../pages/JoinPage";
-import { OwnerSignupPage } from "../pages/OwnerSignupPage";
-import { MatchPage } from "../pages/matches/MatchPage";
-import { MatchesPage, NewMatchPage } from "../pages/matches/MatchesPages";
-import { PlayerStatsPage } from "../pages/matches/PlayerStatsPage";
-import { RankingsPage } from "../pages/matches/RankingsPage";
-import { TournamentPage, TournamentsPage } from "../pages/tournaments/TournamentsPages";
-import { NewTournamentPage } from "../pages/tournaments/NewTournamentPage";
-import { CourtBookRedirect } from "../pages/bookings/CourtBookRedirect";
-import { BookingPage } from "../pages/bookings/BookingPage";
-import { MyBookingsPage } from "../pages/bookings/MyBookingsPage";
 import { UpdatePrompt } from "./pwa";
-import { JoinClubPage } from "../pages/join/JoinClubPage";
-import { MembershipPage } from "../pages/join/MembershipPage";
+
+// The landing page and sign-in stay in the entry chunk; every other screen loads
+// when it is first visited. Layout still imports the public header/footer from the
+// landing module, so that shared chrome is available on the first paint.
+const SessionsPage = lazy(() => import("../pages/SessionsPage").then((m) => ({ default: m.SessionsPage })));
+const SessionPage = lazy(() => import("../pages/SessionPage").then((m) => ({ default: m.SessionPage })));
+const RunSessionPage = lazy(() =>
+  import("../pages/RunSessionPage").then((m) => ({ default: m.RunSessionPage })),
+);
+const HostSessionPage = lazy(() =>
+  import("../pages/HostSessionPage").then((m) => ({ default: m.HostSessionPage })),
+);
+const ClubsPage = lazy(() => import("../pages/ClubsPage").then((m) => ({ default: m.ClubsPage })));
+const ClubPage = lazy(() => import("../pages/ClubPage").then((m) => ({ default: m.ClubPage })));
+const StartClubPage = lazy(() =>
+  import("../pages/StartClubPage").then((m) => ({ default: m.StartClubPage })),
+);
+const ManageClubPage = lazy(() =>
+  import("../pages/ManageClubPage").then((m) => ({ default: m.ManageClubPage })),
+);
+const MePage = lazy(() => import("../pages/MePage").then((m) => ({ default: m.MePage })));
+const OrganizerPage = lazy(() =>
+  import("../pages/organizer/OrganizerPage").then((m) => ({ default: m.OrganizerPage })),
+);
+const OrganizerSessionsPage = lazy(() =>
+  import("../pages/organizer/OrganizerSessionsPage").then((m) => ({
+    default: m.OrganizerSessionsPage,
+  })),
+);
+const OrganizerClubsPage = lazy(() =>
+  import("../pages/organizer/OrganizerClubsPage").then((m) => ({
+    default: m.OrganizerClubsPage,
+  })),
+);
+const OrganizerTournamentsPage = lazy(() =>
+  import("../pages/organizer/OrganizerTournamentsPage").then((m) => ({
+    default: m.OrganizerTournamentsPage,
+  })),
+);
+const OrganizerProfilePage = lazy(() =>
+  import("../pages/organizer/OrganizerProfilePage").then((m) => ({
+    default: m.OrganizerProfilePage,
+  })),
+);
+const OrganizerPaymentsPage = lazy(() =>
+  import("../pages/organizer/OrganizerPaymentsPage").then((m) => ({
+    default: m.OrganizerPaymentsPage,
+  })),
+);
+const RegisterPage = lazy(() =>
+  import("../pages/auth/RegisterPage").then((m) => ({ default: m.RegisterPage })),
+);
+const VerifyPage = lazy(() => import("../pages/auth/VerifyPage").then((m) => ({ default: m.VerifyPage })));
+const ForgotPasswordPage = lazy(() =>
+  import("../pages/auth/RecoverPages").then((m) => ({ default: m.ForgotPasswordPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import("../pages/auth/RecoverPages").then((m) => ({ default: m.ResetPasswordPage })),
+);
+const OnboardingPage = lazy(() =>
+  import("../pages/OnboardingPage").then((m) => ({ default: m.OnboardingPage })),
+);
+const HomePage = lazy(() => import("../pages/HomePage").then((m) => ({ default: m.HomePage })));
+const CourtsPage = lazy(() => import("../pages/CourtsPage").then((m) => ({ default: m.CourtsPage })));
+const CourtPage = lazy(() => import("../pages/CourtPage").then((m) => ({ default: m.CourtPage })));
+const EditProfilePage = lazy(() =>
+  import("../pages/EditProfilePage").then((m) => ({ default: m.EditProfilePage })),
+);
+const VenueBookingPage = lazy(() =>
+  import("../pages/bookings/VenueBookingPage").then((m) => ({ default: m.VenueBookingPage })),
+);
+const FindBookingPage = lazy(() =>
+  import("../pages/bookings/FindBookingPage").then((m) => ({ default: m.FindBookingPage })),
+);
+const JoinPage = lazy(() => import("../pages/JoinPage").then((m) => ({ default: m.JoinPage })));
+const OwnerSignupPage = lazy(() =>
+  import("../pages/OwnerSignupPage").then((m) => ({ default: m.OwnerSignupPage })),
+);
+const OrganizerSignupPage = lazy(() =>
+  import("../pages/join/OrganizerSignupPage").then((m) => ({ default: m.OrganizerSignupPage })),
+);
+const MatchPage = lazy(() => import("../pages/matches/MatchPage").then((m) => ({ default: m.MatchPage })));
+const MatchesPage = lazy(() =>
+  import("../pages/matches/MatchesPages").then((m) => ({ default: m.MatchesPage })),
+);
+const NewMatchPage = lazy(() =>
+  import("../pages/matches/MatchesPages").then((m) => ({ default: m.NewMatchPage })),
+);
+const PlayerStatsPage = lazy(() =>
+  import("../pages/matches/PlayerStatsPage").then((m) => ({ default: m.PlayerStatsPage })),
+);
+const RankingsPage = lazy(() =>
+  import("../pages/matches/RankingsPage").then((m) => ({ default: m.RankingsPage })),
+);
+const TournamentsPage = lazy(() =>
+  import("../pages/tournaments/TournamentsPages").then((m) => ({ default: m.TournamentsPage })),
+);
+const TournamentPage = lazy(() =>
+  import("../pages/tournaments/TournamentsPages").then((m) => ({ default: m.TournamentPage })),
+);
+const NewTournamentPage = lazy(() =>
+  import("../pages/tournaments/NewTournamentPage").then((m) => ({ default: m.NewTournamentPage })),
+);
+const CourtBookRedirect = lazy(() =>
+  import("../pages/bookings/CourtBookRedirect").then((m) => ({ default: m.CourtBookRedirect })),
+);
+const BookingPage = lazy(() =>
+  import("../pages/bookings/BookingPage").then((m) => ({ default: m.BookingPage })),
+);
+const MyBookingsPage = lazy(() =>
+  import("../pages/bookings/MyBookingsPage").then((m) => ({ default: m.MyBookingsPage })),
+);
+const JoinClubPage = lazy(() =>
+  import("../pages/join/JoinClubPage").then((m) => ({ default: m.JoinClubPage })),
+);
+const MembershipPage = lazy(() =>
+  import("../pages/join/MembershipPage").then((m) => ({ default: m.MembershipPage })),
+);
 
 function VenueRedirect() {
   const { slug } = useParams();
   return <Navigate to={`/venues/${slug}`} replace />;
 }
 
-const queryClient = new QueryClient({
+/** Player-app addresses for organizer tools now live under /organizer. */
+function OrganizerRedirect({ to }: { to: "manage" | "edit" }) {
+  const { type, slug, sessionId } = useParams();
+  return (
+    <Navigate
+      to={
+        to === "manage" ? `/organizer/clubs/${type}/${slug}/manage` : `/organizer/sessions/${sessionId}/edit`
+      }
+      replace
+    />
+  );
+}
+
+/** Shared with main.tsx so the home's banner feed can be warmed at boot. */
+export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: (count, error) =>
@@ -56,65 +158,100 @@ const queryClient = new QueryClient({
 });
 
 const router = createBrowserRouter([
-  { path: "/", element: <LandingPage /> },
-  { path: "/login", element: <LoginPage /> },
-  { path: "/register", element: <RegisterPage /> },
-  { path: "/forgot-password", element: <ForgotPasswordPage /> },
-  { path: "/reset-password", element: <ResetPasswordPage /> },
-  // Open to visitors: explore courts and venues without an account. Booking asks them to sign in.
   {
-    element: <PublicOrPlayer />,
+    element: (
+      <>
+        <ScrollToTop />
+        <Outlet />
+      </>
+    ),
     children: [
-      { path: "/courts", element: <CourtsPage /> },
-      { path: "/courts/:courtId", element: <CourtPage /> },
-      { path: "/venues/:slug", element: <ClubPage venue /> },
-      { path: "/venues/:slug/book", element: <VenueBookingPage /> },
-      { path: "/find-booking", element: <FindBookingPage /> },
-      { path: "/join", element: <JoinPage /> },
-      { path: "/join/owner", element: <OwnerSignupPage /> },
-      // Anyone with the link can watch a match; its scorer scores here.
-      { path: "/matches/:matchId", element: <MatchPage /> },
-      { path: "/rankings", element: <RankingsPage /> },
-      { path: "/tournaments", element: <TournamentsPage /> },
-      { path: "/tournaments/new", element: <NewTournamentPage /> },
-      { path: "/tournaments/:slug", element: <TournamentPage /> },
-      // Old address for booking one court: opens the venue booking page with that court picked.
-      { path: "/courts/:courtId/book", element: <CourtBookRedirect /> },
-    ],
-  },
-  {
-    element: <RequireSession />,
-    children: [
-      { path: "/verify", element: <VerifyPage /> },
-      { path: "/onboarding", element: <OnboardingPage /> },
+      { path: "/", element: <LandingPage /> },
+      { path: "/login", element: <LoginPage /> },
+      { path: "/register", element: <RegisterPage /> },
+      { path: "/forgot-password", element: <ForgotPasswordPage /> },
+      { path: "/reset-password", element: <ResetPasswordPage /> },
+      // Open to visitors: explore courts and venues without an account. Booking asks them to sign in.
       {
-        element: <RequirePlayerReady />,
+        element: <PublicOrPlayer />,
         children: [
+          { path: "/courts", element: <CourtsPage /> },
+          { path: "/courts/:courtId", element: <CourtPage /> },
+          { path: "/venues/:slug", element: <ClubPage venue /> },
+          { path: "/venues/:slug/book", element: <VenueBookingPage /> },
+          { path: "/find-booking", element: <FindBookingPage /> },
+          { path: "/join", element: <JoinPage /> },
+          { path: "/join/owner", element: <OwnerSignupPage /> },
+          { path: "/join/organizer", element: <OrganizerSignupPage /> },
+          // Anyone with the link can watch a match; its scorer scores here.
+          { path: "/matches/:matchId", element: <MatchPage /> },
+          { path: "/sessions", element: <SessionsPage /> },
+          { path: "/sessions/:sessionId", element: <SessionPage /> },
+          { path: "/rankings", element: <RankingsPage /> },
+          { path: "/tournaments", element: <TournamentsPage /> },
+          { path: "/tournaments/new", element: <NewTournamentPage /> },
+          { path: "/tournaments/:slug", element: <TournamentPage /> },
+          // Old address for booking one court: opens the venue booking page with that court picked.
+          { path: "/courts/:courtId/book", element: <CourtBookRedirect /> },
+        ],
+      },
+      {
+        element: <RequireSession />,
+        children: [
+          { path: "/verify", element: <VerifyPage /> },
+          { path: "/onboarding", element: <OnboardingPage /> },
           {
-            element: <PlayerLayout />,
+            element: <RequirePlayerReady />,
             children: [
-              { path: "/home", element: <HomePage /> },
-              { path: "/bookings", element: <MyBookingsPage /> },
-              { path: "/bookings/:bookingId", element: <BookingPage /> },
-              { path: "/me/profile", element: <EditProfilePage /> },
-              { path: "/sessions", element: <SessionsPage /> },
-              { path: "/matches", element: <MatchesPage /> },
-              { path: "/matches/new", element: <NewMatchPage /> },
-              { path: "/players/:playerId", element: <PlayerStatsPage /> },
-              { path: "/sessions/new", element: <HostSessionPage /> },
-              { path: "/sessions/:sessionId", element: <SessionPage /> },
-              { path: "/sessions/:sessionId/run", element: <RunSessionPage /> },
-              { path: "/sessions/:sessionId/edit", element: <HostSessionPage /> },
-              { path: "/clubs", element: <ClubsPage /> },
-              { path: "/clubs/new", element: <StartClubPage /> },
-              // Old venue addresses: venues aren't clubs.
-              { path: "/clubs/venue/:slug", element: <VenueRedirect /> },
-              { path: "/clubs/community/:slug/join", element: <JoinClubPage /> },
-              { path: "/clubs/community/:slug/membership", element: <MembershipPage /> },
-              { path: "/clubs/:type/:slug", element: <ClubPage /> },
-              { path: "/clubs/:type/:slug/manage", element: <ManageClubPage /> },
-              { path: "/me", element: <MePage /> },
-              { path: "*", element: <NotFound /> },
+              {
+                // The organizer area has its own shell and dashboard: no player menus there.
+                element: <OrganizerLayout />,
+                children: [
+                  { path: "/organizer", element: <OrganizerPage /> },
+                  { path: "/organizer/sessions", element: <OrganizerSessionsPage /> },
+                  { path: "/organizer/sessions/new", element: <HostSessionPage /> },
+                  { path: "/organizer/sessions/:sessionId/edit", element: <HostSessionPage /> },
+                  // Check-in, fees and the live queue, inside the organizer's own area.
+                  { path: "/organizer/sessions/:sessionId/run", element: <RunSessionPage /> },
+                  { path: "/organizer/tournaments", element: <OrganizerTournamentsPage /> },
+                  // Tournaments run from here stay in the organizer area, not the player app.
+                  { path: "/organizer/tournaments/new", element: <NewTournamentPage /> },
+                  { path: "/organizer/tournaments/:slug", element: <TournamentPage /> },
+                  // A draw match opened from the organizer area: scored inside the same shell.
+                  { path: "/organizer/matches/:matchId", element: <MatchPage /> },
+                  { path: "/organizer/clubs", element: <OrganizerClubsPage /> },
+                  { path: "/organizer/clubs/new", element: <StartClubPage /> },
+                  { path: "/organizer/clubs/:type/:slug/manage", element: <ManageClubPage /> },
+                  { path: "/organizer/payments", element: <OrganizerPaymentsPage /> },
+                  { path: "/organizer/profile", element: <OrganizerProfilePage /> },
+                ],
+              },
+              {
+                element: <PlayerLayout />,
+                children: [
+                  { path: "/home", element: <HomePage /> },
+                  { path: "/bookings", element: <MyBookingsPage /> },
+                  { path: "/bookings/:bookingId", element: <BookingPage /> },
+                  { path: "/me/profile", element: <EditProfilePage /> },
+                  { path: "/matches", element: <MatchesPage /> },
+                  { path: "/matches/new", element: <NewMatchPage /> },
+                  { path: "/players/:playerId", element: <PlayerStatsPage /> },
+                  { path: "/sessions/new", element: <Navigate to="/organizer/sessions/new" replace /> },
+                  { path: "/sessions/:sessionId/run", element: <RunSessionPage /> },
+                  { path: "/sessions/:sessionId/edit", element: <OrganizerRedirect to="edit" /> },
+                  { path: "/clubs", element: <ClubsPage /> },
+                  { path: "/clubs/new", element: <Navigate to="/organizer/clubs/new" replace /> },
+
+                  // Old venue addresses: venues aren't clubs.
+                  { path: "/clubs/venue/:slug", element: <VenueRedirect /> },
+                  { path: "/clubs/community/:slug/join", element: <JoinClubPage /> },
+                  { path: "/clubs/community/:slug/membership", element: <MembershipPage /> },
+                  { path: "/clubs/:type/:slug", element: <ClubPage /> },
+                  { path: "/clubs/:type/:slug/manage", element: <OrganizerRedirect to="manage" /> },
+                  { path: "/me", element: <MePage /> },
+                  { path: "*", element: <NotFound /> },
+                ],
+              },
             ],
           },
         ],
@@ -127,8 +264,9 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <RouterProvider router={router} />
-        <MockControls />
+        <Suspense fallback={<PageLoader />}>
+          <RouterProvider router={router} />
+        </Suspense>
         <UpdatePrompt />
       </ToastProvider>
     </QueryClientProvider>

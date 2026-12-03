@@ -2,6 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { MatchDetail, MatchInput, MatchSummary, PlayerStats, ScoreEventView } from "./match-types";
 import type { Side } from "./scoring";
+import { z } from "zod";
+import {
+  matchDetailSchema,
+  matchSummarySchema,
+  playerStatsSchema,
+  scoreEventViewSchema,
+} from "./match-schemas";
 
 export const matchKeys = {
   all: ["matches"] as const,
@@ -13,14 +20,17 @@ export const matchKeys = {
 
 /** The signed-in player's matches: live, upcoming and recent. */
 export function useMyMatches() {
-  return useQuery({ queryKey: matchKeys.mine, queryFn: () => api<MatchSummary[]>("/player/matches") });
+  return useQuery({
+    queryKey: matchKeys.mine,
+    queryFn: () => api<MatchSummary[]>("/player/matches", { schema: z.array(matchSummarySchema) }),
+  });
 }
 
 /** Matches on a venue's courts, for its staff. */
 export function useVenueMatches(clubId: string) {
   return useQuery({
     queryKey: matchKeys.venue(clubId),
-    queryFn: () => api<MatchSummary[]>(`/clubs/${clubId}/matches`),
+    queryFn: () => api<MatchSummary[]>(`/clubs/${clubId}/matches`, { schema: z.array(matchSummarySchema) }),
     refetchInterval: 10_000,
   });
 }
@@ -32,7 +42,7 @@ export function useVenueMatches(clubId: string) {
 export function useMatch(id: string | undefined) {
   return useQuery({
     queryKey: matchKeys.one(id ?? ""),
-    queryFn: () => api<MatchDetail>(`/matches/${id}`),
+    queryFn: () => api<MatchDetail>(`/matches/${id}`, { schema: matchDetailSchema }),
     enabled: !!id,
     refetchInterval: (q) => (q.state.data?.status === "in_progress" ? 1_000 : 10_000),
     refetchIntervalInBackground: false,
@@ -42,7 +52,7 @@ export function useMatch(id: string | undefined) {
 export function useMatchEvents(id: string, enabled: boolean) {
   return useQuery({
     queryKey: matchKeys.events(id),
-    queryFn: () => api<ScoreEventView[]>(`/matches/${id}/events`),
+    queryFn: () => api<ScoreEventView[]>(`/matches/${id}/events`, { schema: z.array(scoreEventViewSchema) }),
     enabled,
   });
 }
@@ -50,7 +60,8 @@ export function useMatchEvents(id: string, enabled: boolean) {
 export function useCreateMatch() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: MatchInput) => api<MatchDetail>("/matches", { method: "POST", body: input }),
+    mutationFn: (input: MatchInput) =>
+      api<MatchDetail>("/matches", { method: "POST", body: input, schema: matchDetailSchema }),
     onSuccess: (m) => {
       qc.setQueryData(matchKeys.one(m.id), m);
       void qc.invalidateQueries({ queryKey: matchKeys.all });
@@ -67,7 +78,8 @@ export const newEventId = () =>
 function useMatchAction<T>(id: string, path: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: T) => api<MatchDetail>(`/matches/${id}/${path}`, { method: "POST", body }),
+    mutationFn: (body: T) =>
+      api<MatchDetail>(`/matches/${id}/${path}`, { method: "POST", body, schema: matchDetailSchema }),
     onSuccess: (m) => {
       qc.setQueryData(matchKeys.one(id), m);
       void qc.invalidateQueries({ queryKey: matchKeys.events(id) });
@@ -99,7 +111,7 @@ export const useVerifyResult = (id: string) => useMatchAction<Record<string, nev
 export function usePlayerStats(playerId: string | undefined) {
   return useQuery({
     queryKey: [...matchKeys.all, "stats", playerId],
-    queryFn: () => api<PlayerStats>(`/players/${playerId}/stats`),
+    queryFn: () => api<PlayerStats>(`/players/${playerId}/stats`, { schema: playerStatsSchema }),
     enabled: !!playerId,
   });
 }

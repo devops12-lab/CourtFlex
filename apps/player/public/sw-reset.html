@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#001321" />
+    <meta name="color-scheme" content="dark" />
+    <title>Reset CourtFlex app cache</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        min-height: 100dvh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        color: #e9eef4;
+        background: radial-gradient(40rem 28rem at 50% 0%, rgb(18 57 90 / 0.75), transparent 70%), #001321;
+      }
+      main {
+        width: 100%;
+        max-width: 30rem;
+        padding: 28px;
+        border: 1px solid rgb(233 238 244 / 0.14);
+        border-radius: 22px;
+        background: rgb(7 35 58 / 0.88);
+        box-shadow: 0 28px 70px -36px rgb(0 0 0 / 0.9);
+      }
+      img {
+        width: 156px;
+        height: auto;
+      }
+      h1 {
+        margin: 22px 0 8px;
+        font-size: 1.6rem;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+      }
+      p {
+        margin: 0;
+        color: #8a9bb3;
+        font-size: 0.95rem;
+        line-height: 1.65;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 22px;
+      }
+      a,
+      button {
+        display: inline-flex;
+        min-height: 44px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        padding: 0 18px;
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      a {
+        background: #fcbf0e;
+        color: #001321;
+      }
+      button {
+        border: 1px solid rgb(233 238 244 / 0.2);
+        background: transparent;
+        color: #e9eef4;
+      }
+      button:hover,
+      a:hover {
+        filter: brightness(1.08);
+      }
+      button:disabled {
+        cursor: wait;
+        opacity: 0.6;
+      }
+      #status {
+        margin-top: 16px;
+        color: #00d29a;
+      }
+      #status[data-error="true"] {
+        color: #ff6b5b;
+      }
+      .note {
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid rgb(233 238 244 / 0.1);
+        font-size: 0.8rem;
+        color: #8a9bb3;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/brand/logo.webp" alt="CourtFlex" width="156" height="47" />
+      <h1>Reset the app cache</h1>
+      <p>
+        This removes the CourtFlex service worker and every cached copy of the app on this device. Your
+        account, bookings and payments are not affected. Use it if the installed app is stuck on an old
+        version or keeps showing an offline screen.
+      </p>
+      <div class="actions">
+        <a href="/">Open CourtFlex</a>
+        <button id="reset" type="button">Reset again</button>
+      </div>
+      <p id="status" role="status">Removing the service worker and cached app files…</p>
+      <p class="note">
+        The page works without the service worker. A normal browser visit to CourtFlex continues to work after
+        the reset.
+      </p>
+      <noscript>
+        <p class="note">JavaScript is off, so the reset cannot run. Turn it on and reload this page.</p>
+      </noscript>
+    </main>
+    <script>
+      const status = document.getElementById("status");
+      const reset = document.getElementById("reset");
+
+      async function clearApp() {
+        reset.disabled = true;
+        status.dataset.error = "false";
+        status.textContent = "Removing the service worker and cached app files…";
+
+        try {
+          let workers = 0;
+          if ("serviceWorker" in navigator) {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            workers = registrations.length;
+            await Promise.all(registrations.map((registration) => registration.unregister()));
+          }
+
+          let cachesRemoved = 0;
+          if ("caches" in window) {
+            const keys = await caches.keys();
+            const results = await Promise.all(keys.map((key) => caches.delete(key)));
+            cachesRemoved = results.filter(Boolean).length;
+          }
+
+          status.textContent =
+            workers + cachesRemoved === 0
+              ? "Nothing was cached on this device. You can open CourtFlex normally."
+              : `Done. Removed ${workers} service worker${workers === 1 ? "" : "s"} and ${cachesRemoved} cache${cachesRemoved === 1 ? "" : "s"}.`;
+        } catch (error) {
+          status.dataset.error = "true";
+          status.textContent =
+            "The reset could not finish. Close the app, reopen this page in your browser, and try again.";
+          console.error(error);
+        } finally {
+          reset.disabled = false;
+        }
+      }
+
+      reset.addEventListener("click", clearApp);
+      clearApp();
+    </script>
+  </body>
+</html>

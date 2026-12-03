@@ -38,22 +38,29 @@ export function RequireAdmin() {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6">
         <Wordmark />
-        <h1 className="text-3xl font-expanded">This area is for the Super Admin</h1>
-        <p className="text-line-dim">
-          You're signed in as {me.data.email}, which doesn't have Super Admin access.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <a
-            href={me.data.memberships.length > 0 ? "/owner/" : "/home"}
-            className="inline-flex h-11 items-center rounded-full bg-ball px-5 font-semibold text-ball-ink hover:bg-ball-bright"
-          >
-            {me.data.memberships.length > 0 ? "Go to your venue" : "Go to your home"}
-          </a>
-          <Button
-            onClick={() => logout.mutate(undefined, { onSettled: () => window.location.assign(signInUrl()) })}
-          >
-            Sign in with another account
-          </Button>
+        <div className="app-card p-7">
+          <p className="app-eyebrow">Super Admin</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em]">
+            This area is for the Super Admin
+          </h1>
+          <p className="mt-2 text-line-dim">
+            You're signed in as {me.data.email}, which doesn't have Super Admin access.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a
+              href={me.data.memberships.length > 0 ? "/owner/" : "/home"}
+              className="inline-flex h-11 items-center rounded-full bg-ball px-5 font-semibold text-ball-ink hover:bg-ball-bright"
+            >
+              {me.data.memberships.length > 0 ? "Go to your venue" : "Go to your home"}
+            </a>
+            <Button
+              onClick={() =>
+                logout.mutate(undefined, { onSettled: () => window.location.assign(signInUrl()) })
+              }
+            >
+              Sign in with another account
+            </Button>
+          </div>
         </div>
       </main>
     );

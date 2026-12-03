@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { PageBack } from "../../components/PageBack";
 import {
   ArrowLeft,
   CalendarDays,
@@ -7,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Images,
   LayoutGrid,
   MapPin,
   Navigation,
@@ -71,7 +73,6 @@ function guestProblems(g: GuestInfo) {
   if (!EMAIL_RE.test(g.email.trim())) e.email = "Enter a valid email. Your booking code is sent there.";
   return e;
 }
-const MAX_HOURS = 3;
 
 export const payLabels: Record<BookingPayMethod, { title: string; body: string }> = {
   pay_at_court: {
@@ -80,11 +81,11 @@ export const payLabels: Record<BookingPayMethod, { title: string; body: string }
   },
   gcash: {
     title: "GCash",
-    body: "We hold the court for 30 minutes while you send the payment and upload the receipt.",
+    body: "We hold the court while you send the payment and upload the receipt. The time left is on your booking page.",
   },
   maya: {
     title: "Maya",
-    body: "We hold the court for 30 minutes while you send the payment and upload the receipt.",
+    body: "We hold the court while you send the payment and upload the receipt. The time left is on your booking page.",
   },
 };
 
@@ -159,7 +160,8 @@ function Booker({
   const step = (STEPS.some((s) => s.value === params.get("step")) ? params.get("step") : "schedule") as Step;
   const courtId = params.get("court");
   const start = params.get("start");
-  const hours = Math.min(MAX_HOURS, Math.max(1, Number(params.get("hours") ?? 1) || 1));
+  const requestedHours = Number(params.get("hours") ?? 1);
+  const hours = Number.isInteger(requestedHours) && requestedHours >= 1 ? requestedHours : 1;
   const pay = (methods.find((m) => m === params.get("pay")) ?? methods[0] ?? null) as BookingPayMethod | null;
   const [notes, setNotes] = useState("");
   // Guest details stay in the page, never in the address.
@@ -195,7 +197,7 @@ function Booker({
           startsAt: picked[0]!.starts_at,
           endsAt: picked[picked.length - 1]!.ends_at,
           total: picked.reduce((sum, c) => sum + Number(c!.price), 0),
-          minutes: (hours * 60) as BookingMinutes,
+          minutes: hours * 60,
         }
       : null;
 
@@ -205,7 +207,7 @@ function Booker({
     if (!cell || cell.state !== "available") return;
     // Tapping the hour right after the selection extends it; anything else starts again.
     if (selection && c.id === selection.court.id) {
-      if (rowIdx === startIndex + hours && hours < MAX_HOURS) return set({ hours: String(hours + 1) });
+      if (rowIdx === startIndex + hours) return set({ hours: String(hours + 1) });
       if (rowIdx === startIndex + hours - 1 && hours > 1) return set({ hours: String(hours - 1) });
       if (rowIdx === startIndex && hours === 1) return set({ court: null, start: null, hours: null });
     }
@@ -239,34 +241,68 @@ function Booker({
   };
 
   return (
-    <div className="mx-auto max-w-6xl pb-28">
-      <VenueHeader day={day} />
+    <div className="mx-auto max-w-6xl pb-28 sm:pb-32">
+      <div className="@container min-w-0">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <PageBack to="/courts" className="mb-0">
+            All courts
+          </PageBack>
+          <span className="hidden items-center gap-1.5 text-xs font-semibold text-field sm:inline-flex">
+            <ShieldCheck className="size-3.5" aria-hidden />
+            Secure booking · no app needed
+          </span>
+        </div>
 
-      <ol aria-label="Steps" className="mx-auto mt-6 grid max-w-md grid-cols-3">
-        {STEPS.map((s, i) => (
-          <li
-            key={s.value}
-            aria-current={i === stepIndex ? "step" : undefined}
-            className="flex flex-col items-center gap-1.5"
-          >
+        <VenueHeader day={day} />
+
+        <div className="mx-auto mt-5 max-w-2xl rounded-2xl border border-line/10 bg-court-surface/55 px-3.5 pt-3 pb-3.5 backdrop-blur sm:mt-6 sm:px-5 sm:py-4">
+          <div className="mb-3 flex items-center justify-between gap-3 sm:hidden">
+            <p className="text-[0.65rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+              Step {stepIndex + 1} of {STEPS.length}
+            </p>
+            <p className="text-xs font-semibold text-ball">{STEPS[stepIndex]!.label}</p>
+          </div>
+          <ol aria-label="Booking progress" className="relative grid grid-cols-4">
             <span
-              className={cn(
-                "grid size-9 place-items-center rounded-full text-sm font-bold",
-                i < stepIndex && "bg-field text-court-deep",
-                i === stepIndex && "bg-ball text-ball-ink",
-                i > stepIndex && "bg-court-raised text-line-dim",
-              )}
-            >
-              {i < stepIndex ? <Check className="size-4" aria-label="Done" /> : i + 1}
-            </span>
-            <span className={cn("text-sm font-semibold", i === stepIndex ? "text-line" : "text-line-dim")}>
-              {s.label}
-            </span>
-          </li>
-        ))}
-      </ol>
+              aria-hidden
+              className="absolute top-3.5 right-[12.5%] left-[12.5%] h-px bg-line-faint sm:top-4"
+            />
+            <span
+              aria-hidden
+              className="absolute top-3.5 left-[12.5%] h-px bg-linear-to-r from-field to-ball transition-[width] duration-300 sm:top-4"
+              style={{ width: `${(stepIndex / Math.max(1, STEPS.length - 1)) * 75}%` }}
+            />
+            {STEPS.map((s, i) => (
+              <li
+                key={s.value}
+                aria-current={i === stepIndex ? "step" : undefined}
+                className="relative z-10 flex min-w-0 flex-col items-center gap-2"
+              >
+                <span
+                  className={cn(
+                    "grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold shadow-[0_0_0_4px_#07233a] sm:size-8",
+                    i < stepIndex && "border-field bg-field text-court-deep",
+                    i === stepIndex && "border-ball bg-ball text-ball-ink",
+                    i > stepIndex && "border-line-faint bg-court-raised text-line-dim",
+                  )}
+                >
+                  {i < stepIndex ? <Check className="size-3.5" aria-label="Done" /> : i + 1}
+                </span>
+                <span
+                  className={cn(
+                    "max-w-full truncate text-[0.64rem] font-semibold sm:text-xs",
+                    i === stepIndex ? "text-line" : "text-line-dim",
+                  )}
+                >
+                  {s.label}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="mt-5 grid min-w-0 gap-5 sm:mt-6 md:grid-cols-[minmax(0,1fr)_16rem] md:items-start lg:grid-cols-[minmax(0,1fr)_16rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
           {!v.bookable ? (
             <section role="status" className="rounded-[24px] border border-line-faint bg-court-surface p-6">
@@ -316,26 +352,30 @@ function Booker({
           )}
         </div>
 
-        <Summary day={day} selection={selection} pay={step === "schedule" ? null : pay} />
+        <div
+          className={cn("mt-5 min-w-0 sm:mt-6 md:sticky md:top-24 md:z-20 md:mt-0", me.data && "lg:top-8")}
+        >
+          <Summary day={day} selection={selection} pay={step === "schedule" ? null : pay} />
+        </div>
       </div>
 
       {/* Sticky bar: what's chosen, the total, and the next step. */}
       {v.bookable && (
         <div
           className={cn(
-            "fixed inset-x-0 z-30 border-t court-line bg-court-deep/95 px-4 py-3 backdrop-blur",
-            // Signed in on a phone, the app's tab bar sits at the bottom: stay above it.
+            "fixed inset-x-0 z-30 border-t border-line/12 bg-court-deep/88 px-4 py-3 shadow-[0_-18px_50px_-30px_rgb(0_0_0/0.95)] backdrop-blur-xl",
+            // Signed in: stay above the phone tab bar, then beside the desktop sidebar.
             me.data
-              ? "bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0"
+              ? "bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-0 lg:left-72"
               : "bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
           )}
         >
-          <div className="mx-auto flex max-w-6xl items-center gap-3">
+          <div className="mx-auto flex max-w-6xl items-center gap-2.5 sm:gap-3">
             {stepIndex > 0 && (
               <button
                 type="button"
                 onClick={() => goStep(STEPS[stepIndex - 1]!.value)}
-                className="grid size-11 shrink-0 place-items-center rounded-full border border-line-faint hover:bg-court-raised"
+                className="grid size-11 shrink-0 place-items-center rounded-full border border-line-faint transition-colors hover:border-line-dim hover:bg-court-raised"
                 aria-label="Back"
               >
                 <ArrowLeft className="size-5" />
@@ -348,27 +388,37 @@ function Booker({
                     {formatDateLong(day.date, TZ)},{" "}
                     {formatTimeRange(selection.startsAt, selection.endsAt, TZ)}
                   </p>
-                  <p className="truncate text-xs text-line-dim">
+                  <p className="hidden truncate text-xs text-line-dim min-[380px]:block">
                     {selection.court.name}, {hours} {hours === 1 ? "hour" : "hours"}
                   </p>
                 </>
               ) : (
                 <>
                   <p className="text-sm font-semibold">Choose your schedule</p>
-                  <p className="text-xs text-line-dim">Pick a date, a court and a start time</p>
+                  <p className="hidden text-xs text-line-dim min-[380px]:block">
+                    Pick a date, a court and a start time
+                  </p>
                 </>
               )}
             </div>
             {selection && (
-              <div className="text-right">
-                <p className="text-[0.7rem] font-semibold tracking-wide text-line-dim uppercase">Total</p>
-                <p className="text-xl font-extrabold font-condensed">{pesos(selection.total)}</p>
+              <div className="shrink-0 text-right">
+                <p className="text-[0.6rem] font-semibold tracking-wide text-line-dim uppercase sm:text-[0.7rem]">
+                  Total
+                </p>
+                <p className="text-lg font-extrabold font-condensed sm:text-xl">{pesos(selection.total)}</p>
               </div>
             )}
             {step !== "review" && (
-              <Button variant="primary" size="lg" disabled={!canContinue} onClick={next}>
+              <Button
+                variant="primary"
+                size="lg"
+                className="shrink-0 px-4 sm:px-6"
+                disabled={!canContinue}
+                onClick={next}
+              >
                 Continue
-                <ChevronRight className="size-4" aria-hidden />
+                <ChevronRight className="size-4 max-sm:hidden" aria-hidden />
               </Button>
             )}
           </div>
@@ -378,38 +428,97 @@ function Booker({
   );
 }
 
+/** A court's own photo, or a neutral tile while the venue has not uploaded one. */
+function CourtPhoto({ url, name, className }: { url?: string | null; name: string; className?: string }) {
+  if (url) {
+    return (
+      <img
+        src={url}
+        alt={`${name} photo`}
+        loading="lazy"
+        decoding="async"
+        className={cn("object-cover", className)}
+      />
+    );
+  }
+
+  return (
+    <span className={cn("grid place-items-center bg-court-raised/35 text-line-dim", className)} aria-hidden>
+      <Images className="size-4" />
+    </span>
+  );
+}
+
 function VenueHeader({ day }: { day: VenueBookingDay }) {
   const v = day.venue;
   return (
-    <header className="grid gap-5 rounded-[28px] border border-line-faint bg-court-surface p-3 sm:p-4 md:grid-cols-[minmax(0,1.3fr)_1fr]">
-      <div className="h-40 overflow-hidden rounded-[22px] bg-court-outer sm:h-56">
-        <ClubCover name={v.name} url={v.cover_url} className="h-full w-full" />
-      </div>
-      <div className="flex flex-col p-2 sm:p-3">
-        <p className="text-xs font-bold tracking-[0.18em] text-ball uppercase">Pickleball venue</p>
-        <h1 className="mt-2 text-3xl leading-tight font-expanded">{v.name}</h1>
-        <p className="mt-2 flex gap-1.5 text-sm text-line-dim">
-          <MapPin className="mt-0.5 size-4 shrink-0 text-field" aria-hidden />
-          {v.address}, {v.city}, {v.province}
-        </p>
-        <a
-          href={`https://www.google.com/maps/dir/?api=1&destination=${v.latitude},${v.longitude}`}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-2 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-ball underline-offset-4 hover:underline"
-        >
-          <Navigation className="tap size-4" aria-hidden />
-          Directions
-        </a>
-        <dl className="mt-auto grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2 pt-5">
-          <Tile icon={Wallet} label="Base rate" value={`${pesos(v.price_from)}/hr`} />
-          <Tile
-            icon={LayoutGrid}
-            label="Courts"
-            value={`${day.courts.length} ${day.courts.length === 1 ? "court" : "courts"}`}
+    <header className="app-panel overflow-hidden">
+      <div className="grid @[40rem]:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+        <div className="relative h-28 overflow-hidden bg-court-outer min-[380px]:h-36 sm:h-48 @[40rem]:h-auto @[40rem]:min-h-[19rem]">
+          <ClubCover name={v.name} url={v.cover_url} className="h-full w-full" />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-court-deep via-court-deep/10 to-transparent @[40rem]:bg-gradient-to-r @[40rem]:from-transparent @[40rem]:via-court-deep/5 @[40rem]:to-court-surface"
           />
-          <Tile icon={CalendarDays} label="Booking" value={v.bookable ? "Online" : "By phone"} />
-        </dl>
+          <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-ball/30 bg-court-deep/75 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.14em] text-ball uppercase backdrop-blur">
+            <span className="size-1.5 rounded-full bg-ball" aria-hidden />
+            Pickleball venue
+          </span>
+          <div className="absolute right-4 bottom-4 left-4 flex items-center gap-2 @[40rem]:hidden">
+            <span className="rounded-full border border-line/15 bg-court-deep/70 px-2.5 py-1 text-xs font-semibold backdrop-blur">
+              {day.courts.length} {day.courts.length === 1 ? "court" : "courts"}
+            </span>
+            <span className="rounded-full border border-field/25 bg-court-deep/70 px-2.5 py-1 text-xs font-semibold text-field backdrop-blur">
+              Book online
+            </span>
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-col p-4 sm:p-6 @[40rem]:p-7">
+          <p className="app-eyebrow">Book your court</p>
+          <h1 className="mt-2 text-[1.8rem] leading-[1.04] font-expanded tracking-[-0.035em] min-[380px]:text-[2.1rem] @[28rem]:text-4xl">
+            {v.name}
+          </h1>
+          <p className="mt-2.5 flex gap-1.5 text-xs leading-relaxed text-line-dim sm:mt-3 sm:text-sm">
+            <MapPin className="mt-0.5 size-3.5 shrink-0 text-field sm:size-4" aria-hidden />
+            <span>
+              {v.address}, {v.city}, {v.province}
+            </span>
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${v.latitude},${v.longitude}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line/15 px-3 text-sm font-semibold text-line transition-colors hover:border-line/30 hover:bg-court-raised/45"
+            >
+              <Navigation className="size-3.5 text-ball" aria-hidden />
+              Directions
+            </a>
+            <span className="hidden h-9 items-center gap-1.5 rounded-full border border-field/20 bg-field/6 px-3 text-sm font-semibold text-field min-[380px]:inline-flex">
+              <ShieldCheck className="size-3.5" aria-hidden />
+              Live availability
+            </span>
+          </div>
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-line-dim @[40rem]:hidden">
+            <span className="font-semibold text-line">From {pesos(v.price_from)}/hr</span>
+            <span aria-hidden>·</span>
+            <span>
+              {day.courts.length} {day.courts.length === 1 ? "court" : "courts"}
+            </span>
+            <span aria-hidden>·</span>
+            <span>{v.bookable ? "Book online" : "Call to book"}</span>
+          </p>
+          <dl className="mt-auto hidden grid-cols-3 gap-2 pt-5 @[40rem]:grid">
+            <Tile icon={Wallet} label="From" value={`${pesos(v.price_from)}/hr`} />
+            <Tile
+              icon={LayoutGrid}
+              label="Courts"
+              value={`${day.courts.length} ${day.courts.length === 1 ? "court" : "courts"}`}
+            />
+            <Tile icon={CalendarDays} label="Booking" value={v.bookable ? "Online" : "By phone"} />
+          </dl>
+        </div>
       </div>
     </header>
   );
@@ -417,12 +526,12 @@ function VenueHeader({ day }: { day: VenueBookingDay }) {
 
 function Tile({ icon: Icon, label, value }: { icon: typeof Wallet; label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-line-faint bg-court-deep/50 px-3 py-2.5">
-      <dt className="flex items-center gap-1.5 text-[0.7rem] font-semibold tracking-wide text-line-dim uppercase">
-        <Icon className="size-3.5" aria-hidden />
-        {label}
+    <div className="min-w-0 rounded-2xl border border-line/10 bg-court-deep/40 px-2.5 py-2.5 sm:px-3">
+      <dt className="flex items-center gap-1.5 text-[0.62rem] font-semibold tracking-wide text-line-dim uppercase">
+        <Icon className="hidden size-3.5 shrink-0 min-[380px]:block" aria-hidden />
+        <span className="min-w-0">{label}</span>
       </dt>
-      <dd className="mt-0.5 text-sm font-bold [overflow-wrap:anywhere]">{value}</dd>
+      <dd className="mt-0.5 text-xs font-bold whitespace-nowrap sm:text-sm">{value}</dd>
     </div>
   );
 }
@@ -461,27 +570,40 @@ function Schedule({
   const strip = useRef<HTMLDivElement>(null);
   const scroll = (dir: 1 | -1) => strip.current?.scrollBy({ left: dir * 280, behavior: "smooth" });
   const hours = selection ? selection.minutes / 60 : 0;
+  // Phones pick one court, then a time. The desktop grid shows every court at once.
+  const [activeCourtId, setActiveCourtId] = useState<string | null>(
+    () => selection?.court.id ?? day.courts[0]?.id ?? null,
+  );
+  const activeCourt = day.courts.find((c) => c.id === activeCourtId) ?? day.courts[0] ?? null;
+  const activeCourtIndex = activeCourt ? day.courts.findIndex((c) => c.id === activeCourt.id) : -1;
 
   return (
-    <section
-      aria-labelledby="sched-h"
-      className="overflow-hidden rounded-[24px] border border-line-faint bg-court-surface"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b court-line p-5">
-        <div>
-          <h2 id="sched-h" className="text-2xl font-expanded">
-            Book a court
-          </h2>
-          <p className="mt-1 text-sm text-line-dim">
-            Pick a date, then a court and a start time from the grid.
-          </p>
+    <section aria-labelledby="sched-h" className="app-card overflow-hidden">
+      <div className="flex items-start justify-between gap-3 border-b court-line p-4 sm:p-6">
+        <div className="flex min-w-0 gap-3">
+          <span className="hidden size-11 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/10 text-ball sm:grid md:hidden xl:grid">
+            <CalendarDays className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="app-eyebrow">Live schedule</p>
+            <h2 id="sched-h" className="mt-1.5 text-2xl font-extrabold tracking-[-0.025em]">
+              Pick your court time
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-line-dim">
+              Choose a date, a court and a start time. Tap the next free hour to extend.
+            </p>
+          </div>
         </div>
-        <span className="rounded-full border border-line-faint px-3 py-1 text-xs font-semibold text-line-dim">
+        <span className="hidden shrink-0 rounded-full border border-line/15 px-3 py-1 text-xs font-semibold text-line-dim sm:inline-flex md:hidden xl:inline-flex">
           Philippine time
         </span>
       </div>
 
-      <div className="border-b court-line p-5">
+      <div className="border-b court-line p-4 sm:p-6">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <p className="text-[0.65rem] font-bold tracking-[0.14em] text-line-dim uppercase">Date</p>
+          <p className="text-xs text-line-dim">Up to {day.venue.booking_window_days} days ahead</p>
+        </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -509,19 +631,26 @@ function Schedule({
                   aria-label={formatDateLong(d, TZ)}
                   onClick={() => onDate(d)}
                   className={cn(
-                    "flex w-16 shrink-0 flex-col items-center rounded-2xl border py-2 transition-colors",
-                    on ? "border-ball bg-ball text-ball-ink" : "border-line-faint hover:border-line-dim",
+                    "flex h-[4.5rem] w-[4.15rem] shrink-0 flex-col items-center justify-center rounded-2xl border py-2 transition-[border-color,background-color,transform] active:scale-[0.98]",
+                    on
+                      ? "border-ball bg-ball text-ball-ink shadow-[0_10px_24px_-14px_rgb(252_191_14/0.7)]"
+                      : "border-line-faint hover:border-line-dim",
                   )}
                 >
-                  <span className={cn("text-xs", on ? "font-semibold" : "text-line-dim")}>
+                  <span className={cn("text-[0.65rem] font-semibold", on ? "" : "text-line-dim")}>
                     {dt.toLocaleDateString("en-PH", { weekday: "short", timeZone: TZ })}
                   </span>
-                  <span className="text-sm font-bold">
+                  <span className="text-sm font-bold font-condensed">
                     {dt.toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: TZ })}
                   </span>
-                  {d === today && (
-                    <span className={cn("text-[0.65rem] font-bold", on ? "" : "text-ball")}>Today</span>
-                  )}
+                  <span
+                    className={cn(
+                      "mt-0.5 text-[0.58rem] font-bold uppercase",
+                      on ? "opacity-70" : "text-line-dim/70",
+                    )}
+                  >
+                    {d === today ? "Today" : "Open"}
+                  </span>
                 </button>
               );
             })}
@@ -535,20 +664,21 @@ function Schedule({
             <ChevronRight className="size-4" />
           </button>
         </div>
-        <p className="mt-2 text-xs text-line-dim">Book up to {day.venue.booking_window_days} days ahead</p>
       </div>
 
-      <div className="p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h3 className="text-lg font-bold">{formatDateLong(day.date, TZ)}</h3>
-            <p className="text-sm text-line-dim">
-              Tap a start time. Tap the next hour to make it longer, up to {MAX_HOURS} hours.
+      <div className="p-4 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-lg font-bold tracking-[-0.02em]">{formatDateLong(day.date, TZ)}</h3>
+            <p className="mt-0.5 text-sm text-line-dim">
+              {selection
+                ? `${hours} ${hours === 1 ? "hour" : "hours"} selected · tap the next hour to extend`
+                : "Tap a start time. Add as many free hours as you need."}
             </p>
           </div>
-          <Button size="sm" onClick={onRefresh} loading={refreshing}>
+          <Button size="sm" onClick={onRefresh} loading={refreshing} className="shrink-0">
             {!refreshing && <RefreshCw className="size-4" aria-hidden />}
-            Refresh
+            <span className="max-sm:sr-only">Refresh</span>
           </Button>
         </div>
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-line-dim" aria-label="Key">
@@ -571,108 +701,273 @@ function Schedule({
         </ul>
 
         {day.rows.length === 0 ? (
-          <p className="mt-6 rounded-2xl border border-line-faint p-5 text-line-dim">
+          <p className="mt-5 rounded-2xl border border-line-faint bg-court-deep/25 p-5 text-line-dim">
             {day.venue.name} is closed on this date. Choose another day.
           </p>
         ) : (
-          <div className="mt-4 overflow-x-auto rounded-2xl border border-line-faint">
-            <table className="w-full min-w-max border-collapse text-sm">
-              <thead>
-                <tr className="bg-court-deep/40">
-                  <th
-                    scope="col"
-                    className="sticky left-0 z-10 w-36 bg-court-surface px-3 py-3 text-left text-xs font-semibold tracking-wide text-line-dim uppercase"
-                  >
-                    Time
-                  </th>
-                  {day.courts.map((c) => (
-                    <th
-                      key={c.id}
-                      scope="col"
-                      className="min-w-36 border-l border-line-faint px-3 py-3 text-left"
-                    >
-                      <span className="block font-bold">{c.name}</span>
-                      <span className="block text-xs font-normal text-line-dim">
-                        {c.indoor_outdoor === "indoor" ? "Indoor" : "Outdoor"}, base {pesos(c.base_price)}/hr
-                      </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {day.rows.map((row, r) => {
-                  const any = day.courts.find((c) => c.cells[r])?.cells[r];
+          <>
+            {/* Phones: one court at a time, with tap-sized start times. */}
+            <div className="mt-5 xl:hidden">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[0.65rem] font-bold tracking-[0.14em] text-line-dim uppercase">Court</p>
+                <p className="text-xs text-line-dim">Tap a court to switch</p>
+              </div>
+              <div role="radiogroup" aria-label="Court" className="mt-2 grid grid-cols-2 gap-2">
+                {day.courts.map((c) => {
+                  const on = c.id === activeCourt?.id;
                   return (
-                    <tr key={row} className="border-t border-line-faint">
-                      <th
-                        scope="row"
-                        className="sticky left-0 z-10 bg-court-surface px-3 py-2 text-left text-xs font-semibold font-condensed whitespace-nowrap text-line-dim"
-                      >
-                        {any ? formatTimeRange(any.starts_at, any.ends_at, TZ) : row}
-                      </th>
-                      {day.courts.map((c, ci) => {
-                        const cell = c.cells[r];
-                        const on =
-                          !!selection &&
-                          selection.court.id === c.id &&
-                          r >= startIndex &&
-                          r < startIndex + hours;
-                        if (!cell)
-                          return (
-                            <td
-                              key={c.id}
-                              className="border-l border-line-faint bg-court-deep/40 px-2 text-center text-xs text-line-dim/70"
-                            >
-                              Closed
-                            </td>
-                          );
-                        return (
-                          <td key={c.id} className="border-l border-line-faint p-1">
-                            {cell.state === "available" ? (
-                              <button
-                                type="button"
-                                aria-pressed={on}
-                                aria-label={`${c.name}, ${formatTimeRange(cell.starts_at, cell.ends_at, TZ)}, ${pesos(cell.price)}`}
-                                onClick={() => onChoose(ci, r)}
-                                className={cn(
-                                  "flex h-11 w-full items-center justify-center gap-1.5 rounded-xl font-semibold transition-colors",
-                                  on ? "bg-ball text-ball-ink" : "bg-field/10 text-field hover:bg-field/20",
-                                )}
-                              >
-                                {on ? (
-                                  <Check className="size-4" aria-hidden />
-                                ) : (
-                                  cell.special_rate && <Zap className="size-3.5 text-ball" aria-hidden />
-                                )}
-                                {pesos(cell.price)}
-                              </button>
-                            ) : (
-                              <span className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-court-raised/40 text-xs text-line-dim">
-                                <Clock className="size-3.5" aria-hidden />
-                                {cell.state === "booked" ? "Booked" : "Unavailable"}
-                              </span>
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setActiveCourtId(c.id)}
+                      className={cn(
+                        "min-h-14 rounded-2xl border px-3 py-2.5 text-left transition-colors",
+                        on
+                          ? "border-ball/70 bg-ball/8 shadow-[inset_0_0_0_1px_rgb(252_191_14/0.12)]"
+                          : "border-line-faint bg-court-deep/20 hover:border-line-dim",
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <CourtPhoto url={c.image_url} name={c.name} className="size-11 shrink-0 rounded-xl" />
+                        <span className="min-w-0">
+                          <span
+                            title={c.name}
+                            className={cn(
+                              "line-clamp-2 block text-[0.8rem] leading-snug font-semibold",
+                              on ? "text-ball" : "text-line",
                             )}
-                          </td>
-                        );
-                      })}
-                    </tr>
+                          >
+                            {c.name}
+                          </span>
+                          <span className="mt-0.5 block truncate text-[0.65rem] text-line-dim">
+                            {c.indoor_outdoor === "indoor" ? "Indoor" : "Outdoor"} · {pesos(c.base_price)}/hr
+                          </span>
+                        </span>
+                      </span>
+                    </button>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </div>
+
+              {activeCourt && (
+                <>
+                  <div className="mt-5 flex items-center justify-between gap-3">
+                    <p className="text-[0.65rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+                      Start time
+                    </p>
+                    <p className="text-xs text-line-dim">Prices per hour</p>
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-2 min-[400px]:grid-cols-4">
+                    {day.rows.map((row, r) => {
+                      const cell = activeCourt.cells[r];
+                      const on =
+                        !!selection &&
+                        selection.court.id === activeCourt.id &&
+                        r >= startIndex &&
+                        r < startIndex + hours;
+                      if (!cell) {
+                        return (
+                          <div
+                            key={row}
+                            className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-transparent bg-court-deep/20 text-[0.68rem] text-line-dim/60"
+                          >
+                            <span className="font-condensed">{clockLabel(row)}</span>
+                            <span>Closed</span>
+                          </div>
+                        );
+                      }
+                      if (cell.state !== "available") {
+                        return (
+                          <div
+                            key={row}
+                            className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-transparent bg-court-raised/30 text-[0.68rem] text-line-dim/60"
+                          >
+                            <span className="font-condensed">{formatTime(cell.starts_at, TZ)}</span>
+                            <span>{cell.state === "booked" ? "Booked" : "Unavailable"}</span>
+                          </div>
+                        );
+                      }
+                      return (
+                        <button
+                          key={row}
+                          type="button"
+                          aria-pressed={on}
+                          aria-label={`${activeCourt.name}, ${formatTimeRange(cell.starts_at, cell.ends_at, TZ)}, ${pesos(cell.price)}`}
+                          onClick={() => onChoose(activeCourtIndex, r)}
+                          className={cn(
+                            "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border text-sm transition-[border-color,background-color,color,transform] active:scale-[0.98]",
+                            on
+                              ? "border-ball bg-ball text-ball-ink shadow-[0_8px_22px_-12px_rgb(252_191_14/0.75)]"
+                              : "border-field/20 bg-field/7 text-field hover:border-field/40 hover:bg-field/12",
+                          )}
+                        >
+                          <span className="flex items-center gap-1 font-semibold font-condensed">
+                            {on && <Check className="size-3.5" aria-hidden />}
+                            {formatTime(cell.starts_at, TZ)}
+                          </span>
+                          <span
+                            className={cn(
+                              "text-[0.68rem] font-condensed",
+                              on ? "text-ball-ink/75" : "text-line-dim",
+                            )}
+                          >
+                            {cell.special_rate && (
+                              <Zap className="mr-0.5 inline size-2.5 text-ball" aria-hidden />
+                            )}
+                            {pesos(cell.price)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="mt-4 hidden overflow-x-auto rounded-2xl border border-line-faint xl:block">
+              <table className="w-full table-fixed border-collapse text-sm">
+                <thead>
+                  <tr className="bg-court-deep/40">
+                    <th
+                      scope="col"
+                      className="sticky left-0 z-10 w-28 bg-court-surface px-2.5 py-3 text-left text-xs font-semibold tracking-wide text-line-dim uppercase lg:w-32"
+                    >
+                      Time
+                    </th>
+                    {day.courts.map((c) => (
+                      <th
+                        key={c.id}
+                        scope="col"
+                        className="border-l border-line-faint px-2 py-3 text-left lg:px-3"
+                      >
+                        <span className="flex items-center gap-2">
+                          <CourtPhoto
+                            url={c.image_url}
+                            name={c.name}
+                            className="size-10 shrink-0 rounded-lg"
+                          />
+                          <span className="min-w-0">
+                            <span className="line-clamp-2 block text-[0.8rem] leading-snug font-bold lg:text-sm">
+                              {c.name}
+                            </span>
+                            <span className="mt-0.5 block text-[0.65rem] leading-snug font-normal text-line-dim">
+                              {c.indoor_outdoor === "indoor" ? "Indoor" : "Outdoor"} · {pesos(c.base_price)}
+                              /hr
+                            </span>
+                          </span>
+                        </span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {day.rows.map((row, r) => {
+                    const any = day.courts.find((c) => c.cells[r])?.cells[r];
+                    return (
+                      <tr key={row} className="border-t border-line-faint">
+                        <th
+                          scope="row"
+                          className="sticky left-0 z-10 bg-court-surface px-2.5 py-2 text-left text-[0.68rem] font-semibold font-condensed text-line-dim lg:text-xs"
+                        >
+                          {any ? compactRange(any.starts_at, any.ends_at) : clockLabel(row)}
+                        </th>
+                        {day.courts.map((c, ci) => {
+                          const cell = c.cells[r];
+                          const on =
+                            !!selection &&
+                            selection.court.id === c.id &&
+                            r >= startIndex &&
+                            r < startIndex + hours;
+                          if (!cell)
+                            return (
+                              <td
+                                key={c.id}
+                                className="border-l border-line-faint bg-court-deep/40 px-2 text-center text-xs text-line-dim/70"
+                              >
+                                Closed
+                              </td>
+                            );
+                          return (
+                            <td key={c.id} className="border-l border-line-faint p-1">
+                              {cell.state === "available" ? (
+                                <button
+                                  type="button"
+                                  aria-pressed={on}
+                                  aria-label={`${c.name}, ${formatTimeRange(cell.starts_at, cell.ends_at, TZ)}, ${pesos(cell.price)}`}
+                                  onClick={() => onChoose(ci, r)}
+                                  className={cn(
+                                    "flex h-11 w-full items-center justify-center gap-1.5 rounded-xl font-semibold transition-colors",
+                                    on ? "bg-ball text-ball-ink" : "bg-field/10 text-field hover:bg-field/20",
+                                  )}
+                                >
+                                  {on ? (
+                                    <Check className="size-4" aria-hidden />
+                                  ) : (
+                                    cell.special_rate && <Zap className="size-3.5 text-ball" aria-hidden />
+                                  )}
+                                  {pesos(cell.price)}
+                                </button>
+                              ) : (
+                                <span className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-court-raised/40 text-xs text-line-dim">
+                                  <Clock className="size-3.5" aria-hidden />
+                                  {cell.state === "booked" ? "Booked" : "Unavailable"}
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
         {selection && (
-          <p role="status" className="mt-4 rounded-2xl border border-ball/40 bg-ball/10 px-4 py-3 text-sm">
-            <span className="font-semibold">
-              {hours} {hours === 1 ? "hour" : "hours"} selected
-            </span>{" "}
-            on {selection.court.name}, {formatTimeRange(selection.startsAt, selection.endsAt, TZ)}
-          </p>
+          <div
+            role="status"
+            className="mt-4 flex items-center gap-3 rounded-2xl border border-field/25 bg-field/8 px-3.5 py-3"
+          >
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-field text-court-deep">
+              <Check className="size-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">
+                {hours} {hours === 1 ? "hour" : "hours"} on {selection.court.name}
+              </p>
+              <p className="truncate text-xs text-line-dim">
+                {formatDateLong(day.date, TZ)}, {formatTimeRange(selection.startsAt, selection.endsAt, TZ)}
+              </p>
+            </div>
+          </div>
         )}
       </div>
     </section>
   );
+}
+
+/** "6:00 AM – 7:00 AM" becomes a compact start time for the phone grid. */
+function clockLabel(range: string) {
+  const start = range.split(/\s[–-]\s/)[0]?.trim() ?? range;
+  const hours24 = /^(\d{1,2}):(\d{2})$/.exec(start);
+  if (!hours24) return start;
+  const h = Number(hours24[1]);
+  return `${h % 12 === 0 ? 12 : h % 12}:${hours24[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/** A one-line row label: 6:00–7:00 AM, or 11:30 AM–1:00 PM when the meridian changes. */
+function compactRange(startsAt: string, endsAt: string) {
+  const start = formatTime(startsAt, TZ);
+  const end = formatTime(endsAt, TZ);
+  const [startTime, startMeridian] = start.split(" ");
+  const [endTime, endMeridian] = end.split(" ");
+  const short = (time: string) => time?.replace(":00", "") ?? time;
+  return startMeridian === endMeridian
+    ? `${short(startTime!)}–${short(endTime!)} ${startMeridian}`
+    : `${short(startTime!)} ${startMeridian}–${short(endTime!)} ${endMeridian}`;
 }
 
 function PaymentStep({
@@ -691,11 +986,8 @@ function PaymentStep({
   onNotes: (s: string) => void;
 }) {
   return (
-    <section
-      aria-labelledby="pay-h"
-      className="rounded-[24px] border border-line-faint bg-court-surface p-5 sm:p-6"
-    >
-      <h2 id="pay-h" className="flex items-center gap-2 text-2xl font-expanded">
+    <section aria-labelledby="pay-h" className="app-card p-5 sm:p-6">
+      <h2 id="pay-h" className="flex items-center gap-2 text-2xl font-extrabold tracking-[-0.02em]">
         How you'll pay
       </h2>
       <p className="mt-1 text-sm text-line-dim">
@@ -915,11 +1207,8 @@ function Review({
   const label = held ? `Hold the court and pay by ${payLabels[pay].title}` : "Confirm booking";
 
   return (
-    <section
-      aria-labelledby="rev-h"
-      className="rounded-[24px] border border-line-faint bg-court-surface p-5 sm:p-6"
-    >
-      <h2 id="rev-h" className="text-2xl font-expanded">
+    <section aria-labelledby="rev-h" className="app-card p-5 sm:p-6">
+      <h2 id="rev-h" className="text-2xl font-extrabold tracking-[-0.02em]">
         Review and confirm
       </h2>
       <p className="mt-1 text-sm text-line-dim">
@@ -953,7 +1242,7 @@ function Review({
         <span className="font-semibold">{payLabels[pay].title}.</span>{" "}
         <span className="text-line-dim">
           {held
-            ? "Your court is held for 30 minutes. Next, send the payment and upload the receipt on your booking page. The venue checks it, then your booking is confirmed."
+            ? "Your court is held while you send the payment. Upload the receipt on your booking page and the venue checks it; the time left counts down there."
             : "Your booking is confirmed now. Pay at the front desk before you play."}
         </span>
       </p>
@@ -991,9 +1280,6 @@ function Review({
               />
             )}
           </Field>
-          {import.meta.env.VITE_USE_MOCKS !== "false" && (
-            <p className="mt-2 text-xs text-line-dim">Mock API: the code is 246810.</p>
-          )}
           {other && (
             <p role="alert" className="mt-4 border-l-2 border-signal-red pl-3 text-sm">
               {other}
@@ -1067,65 +1353,78 @@ function Summary({
 }) {
   const hours = selection ? selection.minutes / 60 : 0;
   return (
-    <aside
-      aria-label="Your booking"
-      className="rounded-[24px] border border-line-faint bg-court-surface p-5 lg:sticky lg:top-24"
-    >
-      <h2 className="flex items-center gap-2 text-lg font-bold">
-        <CalendarDays className="size-5 text-field" aria-hidden />
-        Your booking
-      </h2>
-      <p className="text-sm text-line-dim">Review your choice before continuing.</p>
-      <dl className="mt-4 flex flex-col gap-3 text-sm">
-        <Row label="Venue" value={day.venue.name} />
-        <Row label="Date" value={formatDateLong(day.date, TZ)} />
-        <Row label="Court" value={selection?.court.name ?? "Choose a court"} muted={!selection} />
-        <Row
-          label="Time"
-          value={selection ? formatTimeRange(selection.startsAt, selection.endsAt, TZ) : "Choose a time"}
-          muted={!selection}
-        />
-        {selection && <Row label="Length" value={`${hours} ${hours === 1 ? "hour" : "hours"}`} />}
-        {pay && <Row label="Payment" value={payLabels[pay].title} />}
-      </dl>
-      <div className="mt-4 flex items-end justify-between border-t court-line pt-4">
-        <span className="font-semibold">Total</span>
-        <span className="text-3xl font-extrabold font-condensed">
-          {selection ? pesos(selection.total) : "—"}
-        </span>
+    <aside aria-label="Your booking" className="app-card overflow-hidden">
+      <div className="border-b court-line p-4 xl:p-5">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/10 text-ball">
+            <CalendarDays className="size-4.5" aria-hidden />
+          </span>
+          <div>
+            <p className="app-eyebrow">Booking summary</p>
+            <h2 className="mt-1 text-lg font-bold tracking-[-0.02em]">Your court</h2>
+          </div>
+        </div>
+        <p className="mt-2.5 text-sm leading-relaxed text-line-dim">
+          Your choices stay here while you book. Nothing is charged until you pay at the venue.
+        </p>
       </div>
-      <ul className="mt-4 flex flex-col gap-3 rounded-2xl border border-line-faint bg-court-deep/40 p-4 text-xs">
-        <li className="flex gap-2.5">
-          <Zap className="size-4 shrink-0 text-field" aria-hidden />
-          <span>
-            <span className="block font-semibold text-line">Live price and availability</span>
-            <span className="text-line-dim">Checked again when you confirm.</span>
+      <div className="p-4 xl:p-5">
+        <dl className="flex flex-col gap-2.5 text-sm xl:gap-3">
+          <Row label="Venue" value={day.venue.name} />
+          <Row label="Date" value={formatDateLong(day.date, TZ)} />
+          <Row label="Court" value={selection?.court.name ?? "Choose a court"} muted={!selection} />
+          <Row
+            label="Time"
+            value={selection ? formatTimeRange(selection.startsAt, selection.endsAt, TZ) : "Choose a time"}
+            muted={!selection}
+          />
+          {selection && <Row label="Length" value={`${hours} ${hours === 1 ? "hour" : "hours"}`} />}
+          {pay && <Row label="Payment" value={payLabels[pay].title} />}
+        </dl>
+        <div className="mt-3.5 flex items-end justify-between gap-3 border-t court-line pt-3.5 xl:mt-4 xl:pt-4">
+          <span className="font-semibold">Total</span>
+          <span className="text-3xl font-extrabold font-condensed">
+            {selection ? pesos(selection.total) : "—"}
           </span>
-        </li>
-        <li className="flex gap-2.5">
-          <Wallet className="size-4 shrink-0 text-field" aria-hidden />
-          <span>
-            <span className="block font-semibold text-line">Payment options</span>
-            <span className="text-line-dim">
-              {methodsOf(day.venue.payments)
-                .map((m) => payLabels[m].title)
-                .join(", ") || "By phone"}
+        </div>
+        {!selection && (
+          <p className="mt-2 text-xs leading-relaxed text-line-dim">
+            Pick a court and start time above to see your total.
+          </p>
+        )}
+        <ul className="mt-4 hidden flex-col gap-3 rounded-2xl border border-line-faint bg-court-deep/40 p-4 text-xs [@media(min-height:960px)]:flex">
+          <li className="flex gap-2.5">
+            <Zap className="size-4 shrink-0 text-field" aria-hidden />
+            <span>
+              <span className="block font-semibold text-line">Live price and availability</span>
+              <span className="text-line-dim">Checked again when you confirm.</span>
             </span>
-          </span>
-        </li>
-        <li className="flex gap-2.5">
-          <ShieldCheck className="size-4 shrink-0 text-field" aria-hidden />
-          <span>
-            <span className="block font-semibold text-line">Your booking page</span>
-            <span className="text-line-dim">Shows the booking code, payment and receipt status.</span>
-          </span>
-        </li>
-      </ul>
-      <p className="mt-4 text-xs text-line-dim">
-        <Link to={`/venues/${day.venue.slug}`} className="underline underline-offset-4 hover:text-line">
-          About {day.venue.name}
-        </Link>
-      </p>
+          </li>
+          <li className="flex gap-2.5">
+            <Wallet className="size-4 shrink-0 text-field" aria-hidden />
+            <span>
+              <span className="block font-semibold text-line">Payment options</span>
+              <span className="text-line-dim">
+                {methodsOf(day.venue.payments)
+                  .map((m) => payLabels[m].title)
+                  .join(", ") || "By phone"}
+              </span>
+            </span>
+          </li>
+          <li className="flex gap-2.5">
+            <ShieldCheck className="size-4 shrink-0 text-field" aria-hidden />
+            <span>
+              <span className="block font-semibold text-line">Your booking page</span>
+              <span className="text-line-dim">Shows the booking code, payment and receipt status.</span>
+            </span>
+          </li>
+        </ul>
+        <p className="mt-3.5 text-xs text-line-dim xl:mt-4">
+          <Link to={`/venues/${day.venue.slug}`} className="underline underline-offset-4 hover:text-line">
+            About {day.venue.name}
+          </Link>
+        </p>
+      </div>
     </aside>
   );
 }
@@ -1184,11 +1483,8 @@ function DetailsStep({
 }) {
   const set = (k: keyof GuestInfo, v: string) => onChange({ ...guest, [k]: v });
   return (
-    <section
-      aria-labelledby="details-h"
-      className="rounded-[24px] border border-line-faint bg-court-surface p-5 sm:p-6"
-    >
-      <h2 id="details-h" className="text-2xl font-expanded">
+    <section aria-labelledby="details-h" className="app-card p-5 sm:p-6">
+      <h2 id="details-h" className="text-2xl font-extrabold tracking-[-0.02em]">
         Your details
       </h2>
       <p className="mt-1 text-sm text-line-dim">

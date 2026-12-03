@@ -37,7 +37,7 @@ interface DataTableProps<Row> {
  */
 /** Phones: each row is a card. */
 const cardRow =
-  "max-sm:block max-sm:rounded-2xl max-sm:border max-sm:border-line-faint max-sm:bg-court-surface max-sm:p-4";
+  "max-sm:block max-sm:rounded-2xl max-sm:border max-sm:border-line-faint/70 max-sm:bg-court-surface max-sm:p-4 max-sm:shadow-[0_14px_34px_-30px_rgb(0_0_0/0.9)]";
 
 export function DataTable<Row>({
   caption,
@@ -55,7 +55,7 @@ export function DataTable<Row>({
 
   const cellClass = (c: Column<Row>, first: boolean) =>
     cn(
-      "py-3 pr-4 align-middle last:pr-0",
+      "py-3.5 pr-4 align-middle last:pr-0",
       c.numeric && "text-right font-condensed",
       c.hideOnMobile && "hidden sm:table-cell",
       // Phones: a card line with its label on the left; the first column is the card's title.
@@ -66,20 +66,20 @@ export function DataTable<Row>({
     );
 
   return (
-    <div className="sm:overflow-x-auto">
+    <div className="app-card p-3 sm:overflow-x-auto sm:p-5">
       <table
         className="w-full text-left text-sm max-sm:block sm:min-w-(--table-min)"
         style={{ "--table-min": `${minWidth}px` } as CSSProperties}
       >
         <caption className="sr-only">{caption}</caption>
-        <thead className="border-b-2 border-line text-line-dim max-sm:sr-only">
+        <thead className="border-b border-line/30 text-line-dim max-sm:sr-only">
           <tr>
             {columns.map((c) => (
               <th
                 key={c.key}
                 scope="col"
                 className={cn(
-                  "py-2 pr-4 font-medium last:pr-0",
+                  "py-2.5 pr-4 text-xs font-semibold tracking-[0.08em] uppercase last:pr-0",
                   c.numeric && "text-right",
                   c.hideOnMobile && "hidden sm:table-cell",
                 )}
@@ -107,9 +107,9 @@ export function DataTable<Row>({
                 <tr
                   key={rowKey(row)}
                   className={cn(
-                    "border-b court-line",
+                    "border-b border-line-faint/70 transition-colors last:border-b-0",
                     cardRow,
-                    clickable && "cursor-pointer hover:bg-court-surface",
+                    clickable && "cursor-pointer hover:bg-court-raised/35",
                   )}
                   onClick={clickable ? () => onRowClick!(row) : undefined}
                 >
