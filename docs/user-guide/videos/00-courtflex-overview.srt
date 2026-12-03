@@ -1,0 +1,115 @@
+1
+00:00:00,000 --> 00:00:03,339
+Welcome to the CourtFlex Complete Application Overview!
+
+2
+00:00:03,339 --> 00:00:06,435
+Let's take a quick tour of every portal—from public
+
+3
+00:00:06,435 --> 00:00:08,621
+discovery to players, owners, staff,
+
+4
+00:00:08,621 --> 00:00:10,564
+organizers, and platform admins.
+
+5
+00:00:12,939 --> 00:00:16,300
+First, Public Pages let anyone discover pickleball venues,
+
+6
+00:00:16,300 --> 00:00:19,371
+inspect live court availability, browse open play and
+
+7
+00:00:19,371 --> 00:00:22,268
+tournaments, and check rankings before signing up.
+
+8
+00:00:24,630 --> 00:00:27,521
+Next, the Player Portal gives players a smooth web
+
+9
+00:00:27,521 --> 00:00:29,256
+and mobile app to book courts,
+
+10
+00:00:29,256 --> 00:00:31,164
+track check-in codes, join clubs,
+
+11
+00:00:31,164 --> 00:00:33,766
+log matches, and climb regional leaderboards.
+
+12
+00:00:36,129 --> 00:00:39,469
+The Owner Portal puts venue owners in full control—manage
+
+13
+00:00:39,469 --> 00:00:41,696
+today's court board, walk-in bookings,
+
+14
+00:00:41,696 --> 00:00:43,689
+hourly pricing rules, staff roles,
+
+15
+00:00:43,689 --> 00:00:46,502
+payments, and facility settings from one screen.
+
+16
+00:00:48,827 --> 00:00:51,363
+The Staff Portal gives Front Desk teams a clean,
+
+17
+00:00:51,363 --> 00:00:53,424
+role-scoped workspace to book walk-ins,
+
+18
+00:00:53,424 --> 00:00:56,700
+check players in, and collect on-site payments without risking
+
+19
+00:00:56,700 --> 00:00:57,492
+owner settings.
+
+20
+00:00:59,830 --> 00:01:02,957
+The Organizer Portal helps club managers host drop-in open
+
+21
+00:01:02,957 --> 00:01:06,030
+play sessions, create and run pickleball tournaments with
+
+22
+00:01:06,030 --> 00:01:08,187
+brackets, and track session collections.
+
+23
+00:01:10,537 --> 00:01:13,630
+Finally, the Super Admin Portal empowers platform
+
+24
+00:01:13,630 --> 00:01:16,154
+administrators to oversee venues, users,
+
+25
+00:01:16,154 --> 00:01:19,940
+organizer approvals, subscription billing, payment channels,
+
+26
+00:01:19,940 --> 00:01:21,771
+backups, and system settings.
+
+27
+00:01:22,333 --> 00:01:25,647
+Thanks for watching! Check out each individual role guide
+
+28
+00:01:25,647 --> 00:01:28,844
+video and the complete PDF user manual for step-by-step
+
+29
+00:01:28,844 --> 00:01:29,600
+instructions.
