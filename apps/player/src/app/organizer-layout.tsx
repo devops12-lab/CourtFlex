@@ -188,8 +188,12 @@ function OrganizerShell() {
                 className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-0.5 py-0.5 transition-colors hover:bg-court-raised/45"
                 title="Profile"
               >
-                <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line/20 bg-linear-to-br from-court-raised to-court-outer text-xs font-bold text-line">
-                  {initials(me.data.name)}
+                <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-line/20 bg-linear-to-br from-court-raised to-court-outer text-xs font-bold text-line">
+                  {me.data.avatar_url ? (
+                    <img src={me.data.avatar_url} alt="" className="size-full object-cover" />
+                  ) : (
+                    initials(me.data.name)
+                  )}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{me.data.name}</span>
@@ -238,14 +242,18 @@ function OrganizerShell() {
               aria-label="Profile"
               className={({ isActive }) =>
                 cn(
-                  "grid size-11 place-items-center rounded-full border text-xs font-bold transition-colors",
+                  "grid size-11 place-items-center overflow-hidden rounded-full border text-xs font-bold transition-colors",
                   isActive
                     ? "border-ball/40 bg-ball/10 text-accent"
                     : "border-line/15 bg-court-raised/50 text-line-dim hover:text-line",
                 )
               }
             >
-              {initials(me.data.name)}
+              {me.data.avatar_url ? (
+                <img src={me.data.avatar_url} alt="" className="size-full object-cover" />
+              ) : (
+                initials(me.data.name)
+              )}
             </NavLink>
           </div>
         </header>

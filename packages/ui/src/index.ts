@@ -8,6 +8,7 @@ export * from "./Toast";
 export * from "./States";
 export * from "./Segmented";
 export * from "./Wordmark";
+export * from "./AvatarPreview";
 export * from "./Tabs";
 export * from "./DataTable";
 export * from "./Motion";

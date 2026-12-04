@@ -365,11 +365,15 @@ function UserBlock({ compact }: { compact?: boolean }) {
     return (
       <Link
         to="profile"
-        className="grid size-10 place-items-center rounded-full border border-line/15 bg-court-raised/50 text-xs font-bold text-line-dim transition-colors hover:border-ball/40 hover:text-line"
+        className="grid size-10 place-items-center overflow-hidden rounded-full border border-line/15 bg-court-raised/50 text-xs font-bold text-line-dim transition-colors hover:border-ball/40 hover:text-line"
         aria-label="Your profile"
         title="Your profile"
       >
-        {initials(me.data?.name)}
+        {me.data?.avatar_url ? (
+          <img src={me.data.avatar_url} alt="" className="size-full object-cover" />
+        ) : (
+          initials(me.data?.name)
+        )}
       </Link>
     );
   }
@@ -377,8 +381,12 @@ function UserBlock({ compact }: { compact?: boolean }) {
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-1.5 rounded-2xl border border-line/10 bg-court-deep/35 p-2.5 transition-colors focus-within:border-line/25 hover:border-line/20">
         <Link to="profile" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line/20 bg-linear-to-br from-court-raised to-court-outer text-xs font-bold text-line">
-            {initials(me.data?.name)}
+          <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-line/20 bg-linear-to-br from-court-raised to-court-outer text-xs font-bold text-line">
+            {me.data?.avatar_url ? (
+              <img src={me.data.avatar_url} alt="" className="size-full object-cover" />
+            ) : (
+              initials(me.data?.name)
+            )}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{me.data?.name}</span>

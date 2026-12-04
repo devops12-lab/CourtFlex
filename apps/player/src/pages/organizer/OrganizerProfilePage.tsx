@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import {
   ArrowRight,
@@ -13,7 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useHostedTournaments, useLogout, useMe, useMyClubs, useSessions } from "@courtflex/api";
-import { Button } from "@courtflex/ui";
+import { AvatarPreview, Button } from "@courtflex/ui";
 
 const initials = (name: string | undefined) =>
   (name ?? "Organizer")
@@ -32,6 +33,7 @@ export function OrganizerProfilePage() {
   const tournaments = useHostedTournaments();
   const running = (clubs.data ?? []).filter((c) => c.can_manage);
   const isOrganizer = !!me.data?.is_organizer;
+  const [avatarOpen, setAvatarOpen] = useState(false);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col">
@@ -66,12 +68,19 @@ export function OrganizerProfilePage() {
           </div>
 
           <div className="mt-5 flex items-center gap-4 sm:gap-5">
-            <span
-              aria-hidden
-              className="grid size-20 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-linear-to-br from-court-raised to-court-outer text-2xl font-extrabold text-accent sm:size-24"
+            <button
+              type="button"
+              onClick={() => setAvatarOpen(true)}
+              aria-label={`View ${me.data?.name ?? "your"} avatar`}
+              title="View avatar"
+              className="grid size-20 shrink-0 cursor-zoom-in place-items-center overflow-hidden rounded-2xl border border-ball/25 bg-linear-to-br from-court-raised to-court-outer text-2xl font-extrabold text-accent focus-visible:ring-2 focus-visible:ring-ball/60 focus-visible:ring-offset-2 focus-visible:ring-offset-court-deep focus-visible:outline-none sm:size-24"
             >
-              {initials(me.data?.name)}
-            </span>
+              {me.data?.avatar_url ? (
+                <img src={me.data.avatar_url} alt="" className="size-full object-cover" />
+              ) : (
+                initials(me.data?.name)
+              )}
+            </button>
             <div className="min-w-0">
               <p className="text-[0.62rem] font-bold tracking-[0.14em] text-accent uppercase">
                 {isOrganizer ? "Organizer account" : "Club owner access"}
@@ -171,6 +180,19 @@ export function OrganizerProfilePage() {
           />
         </div>
       </section>
+
+      <AvatarPreview
+        open={avatarOpen}
+        onClose={() => setAvatarOpen(false)}
+        name={me.data?.name ?? "Your account"}
+        src={me.data?.avatar_url}
+        label={isOrganizer ? "Organizer account" : "Club owner access"}
+        fallback={
+          <span className="grid size-full place-items-center rounded-full bg-linear-to-br from-court-raised to-court-outer text-5xl font-extrabold text-accent">
+            {initials(me.data?.name)}
+          </span>
+        }
+      />
     </div>
   );
 }

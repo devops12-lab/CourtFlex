@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import {
   ArrowRight,
@@ -22,7 +23,7 @@ import {
   useProfile,
   useSessions,
 } from "@courtflex/api";
-import { Button, cn, ErrorState, PageHeader, SectionHeader, Skeleton } from "@courtflex/ui";
+import { AvatarPreview, Button, cn, ErrorState, PageHeader, SectionHeader, Skeleton } from "@courtflex/ui";
 import { ClubLogo, SessionGrid, memberStatusLabels } from "@courtflex/features";
 import { PlayerAvatar } from "../components/PlayerAvatar";
 import { portalEntry } from "../app/portal";
@@ -35,6 +36,8 @@ export function MePage() {
   const joined = useSessions({ scope: "joined" });
   const clubs = useMyClubs();
   const stats = usePlayerStats("me");
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const avatarName = profile.data?.display_name ?? me.data?.name ?? "Player";
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -69,13 +72,21 @@ export function MePage() {
       <section className="app-panel relative mt-7 overflow-hidden p-5 sm:p-7" aria-label="Your profile">
         <CourtGlow />
         <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center">
-          <PlayerAvatar
-            name={profile.data?.display_name ?? me.data?.name ?? "Player"}
-            src={profile.data?.avatar_url}
-            style={profile.data?.avatar_style}
-            size="lg"
-            className="border-ball/25 shadow-[0_16px_40px_-22px_rgb(0_0_0/0.9)]"
-          />
+          <button
+            type="button"
+            onClick={() => setAvatarOpen(true)}
+            className="group relative shrink-0 cursor-zoom-in rounded-full transition-shadow hover:shadow-[0_0_0_3px_rgb(252_191_14/0.28)] focus-visible:ring-2 focus-visible:ring-ball/60 focus-visible:ring-offset-2 focus-visible:ring-offset-court-deep focus-visible:outline-none"
+            aria-label={`View ${avatarName}'s avatar`}
+            title="View avatar"
+          >
+            <PlayerAvatar
+              name={avatarName}
+              src={profile.data?.avatar_url}
+              style={profile.data?.avatar_style}
+              size="lg"
+              className="border-ball/25 shadow-[0_16px_40px_-22px_rgb(0_0_0/0.9)]"
+            />
+          </button>
           <div className="min-w-0 flex-1">
             <p className="app-eyebrow">CourtFlex player</p>
             <h2 className="mt-1 truncate text-2xl font-extrabold tracking-[-0.03em]">{me.data?.name}</h2>
@@ -221,6 +232,23 @@ export function MePage() {
           </ul>
         )}
       </section>
+
+      <AvatarPreview
+        open={avatarOpen}
+        onClose={() => setAvatarOpen(false)}
+        name={avatarName}
+        src={profile.data?.avatar_url}
+        label="Player profile"
+        fallback={
+          <PlayerAvatar
+            name={avatarName}
+            src={null}
+            style={profile.data?.avatar_style}
+            size="xl"
+            className="size-full border-0"
+          />
+        }
+      />
     </div>
   );
 }

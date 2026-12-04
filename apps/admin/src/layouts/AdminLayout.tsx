@@ -220,11 +220,15 @@ function UserBlock({ compact }: { compact?: boolean }) {
     return (
       <Link
         to="/profile"
-        className="grid size-10 place-items-center rounded-full border border-field/20 bg-field/8 text-xs font-bold text-success transition-colors hover:bg-field/15"
+        className="grid size-10 place-items-center overflow-hidden rounded-full border border-field/20 bg-field/8 text-xs font-bold text-success transition-colors hover:bg-field/15"
         aria-label={`Your profile, ${me.data?.name ?? ""}`}
         title="Your profile"
       >
-        {initials(me.data?.name)}
+        {me.data?.avatar_url ? (
+          <img src={me.data.avatar_url} alt="" className="size-full object-cover" />
+        ) : (
+          initials(me.data?.name)
+        )}
       </Link>
     );
   }
@@ -237,8 +241,12 @@ function UserBlock({ compact }: { compact?: boolean }) {
           aria-label={`Your profile, ${me.data?.name ?? ""}`}
           title="Your profile"
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-full border border-field/20 bg-field/8 text-xs font-bold text-success">
-            {initials(me.data?.name)}
+          <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-field/20 bg-field/8 text-xs font-bold text-success">
+            {me.data?.avatar_url ? (
+              <img src={me.data.avatar_url} alt="" className="size-full object-cover" />
+            ) : (
+              initials(me.data?.name)
+            )}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{me.data?.name}</span>

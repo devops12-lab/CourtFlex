@@ -13,11 +13,12 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { ApiError, useLogout, useMe, type Me } from "@courtflex/api";
+import { ApiError, useLogout, useMe, useProfile, type Me } from "@courtflex/api";
 import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, useOnline, Wordmark } from "@courtflex/ui";
 import { SiteFooter, SiteHeader } from "../pages/landing/LandingPage";
 import { OfflinePage } from "../pages/OfflinePage";
 import { NotificationBell, NotificationCenterProvider } from "../components/NotificationCenter";
+import { PlayerAvatar } from "../components/PlayerAvatar";
 import { portalEntry } from "./portal";
 
 /**
@@ -151,14 +152,6 @@ const phoneNav = nav
   // Five tabs leave little room on small phones; "Bookings" keeps the labels apart.
   .map((n) => ({ ...n, label: n.to === "/bookings" ? "Bookings" : n.label }));
 
-const initials = (name: string | undefined) =>
-  (name ?? "Player")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-
 /**
  * Mobile first: a bottom tab bar below desktop, a sidebar from large
  * screens up so tablets keep a full-width working area.
@@ -168,9 +161,16 @@ export function PlayerLayout() {
   // Keep the booking action bar and mobile filter sheet fixed, and in the tab order.
   const keepFixed = pathname === "/courts" || /^\/venues\/[^/]+\/book\/?$/.test(pathname);
   const me = useMe();
+  const profile = useProfile();
   const logout = useLogout();
 
   const signOut = () => logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
+  // The same avatar as the profile page: the uploaded photo, or the chosen illustration.
+  const avatar = {
+    name: profile.data?.display_name ?? me.data?.name ?? "Player",
+    src: profile.data?.avatar_url ?? me.data?.avatar_url,
+    style: profile.data?.avatar_style,
+  };
 
   return (
     <NotificationCenterProvider>
@@ -242,9 +242,7 @@ export function PlayerLayout() {
           <div className="shrink-0 border-t border-line/10 p-3">
             <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
               <div className="flex items-center gap-2.5">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line/20 bg-linear-to-br from-court-raised to-court-outer text-xs font-bold text-line">
-                  {initials(me.data?.name)}
-                </span>
+                <PlayerAvatar name={avatar.name} src={avatar.src} style={avatar.style} size="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{me.data?.name}</span>
                   <span className="block truncate text-xs text-line-dim">{me.data?.email}</span>
@@ -301,14 +299,18 @@ export function PlayerLayout() {
                 aria-label="Me"
                 className={({ isActive }) =>
                   cn(
-                    "grid size-11 place-items-center rounded-full border text-xs font-bold transition-colors",
-                    isActive
-                      ? "border-ball/40 bg-ball/10 text-accent"
-                      : "border-line/15 bg-court-raised/50 text-line-dim hover:text-line",
+                    "rounded-full transition-shadow",
+                    isActive ? "ring-2 ring-ball/60" : "hover:ring-2 hover:ring-line/20",
                   )
                 }
               >
-                {initials(me.data?.name)}
+                <PlayerAvatar
+                  name={avatar.name}
+                  src={avatar.src}
+                  style={avatar.style}
+                  size="sm"
+                  className="size-11"
+                />
               </NavLink>
             </div>
           </header>

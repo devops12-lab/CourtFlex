@@ -28,6 +28,7 @@ import {
   useUploadAvatar,
 } from "@courtflex/api";
 import {
+  AvatarPreview,
   Button,
   cn,
   ErrorState,
@@ -411,6 +412,8 @@ function ProfilePreview({
   const meta = visibilityOptions.find((option) => option.value === visibility) ?? visibilityOptions[0]!;
   const VisibilityIcon = meta.icon;
   const hasPreferences = playFormats.length > 0 || preferredTimes.length > 0;
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const displayName = name || "Player";
 
   return (
     <aside aria-label="Profile preview" className={cn("app-panel overflow-hidden", className)}>
@@ -429,13 +432,21 @@ function ProfilePreview({
           </div>
 
           <div className="mt-5 flex items-center gap-4">
-            <PlayerAvatar
-              name={name || "Player"}
-              src={avatar}
-              style={avatarStyle}
-              size="lg"
-              className="border-ball/25 shadow-[0_16px_40px_-22px_rgb(0_0_0/0.9)]"
-            />
+            <button
+              type="button"
+              onClick={() => setAvatarOpen(true)}
+              className="shrink-0 cursor-zoom-in rounded-full transition-shadow hover:shadow-[0_0_0_3px_rgb(252_191_14/0.28)] focus-visible:ring-2 focus-visible:ring-ball/60 focus-visible:ring-offset-2 focus-visible:ring-offset-court-deep focus-visible:outline-none"
+              aria-label={`View ${displayName}'s avatar`}
+              title="View avatar"
+            >
+              <PlayerAvatar
+                name={displayName}
+                src={avatar}
+                style={avatarStyle}
+                size="lg"
+                className="border-ball/25 shadow-[0_16px_40px_-22px_rgb(0_0_0/0.9)]"
+              />
+            </button>
             <div className="min-w-0">
               <p className="text-[0.6rem] font-bold tracking-[0.13em] text-line-dim uppercase">
                 CourtFlex player
@@ -505,6 +516,23 @@ function ProfilePreview({
           </p>
         </div>
       </div>
+
+      <AvatarPreview
+        open={avatarOpen}
+        onClose={() => setAvatarOpen(false)}
+        name={displayName}
+        src={avatar}
+        label="Player profile"
+        fallback={
+          <PlayerAvatar
+            name={displayName}
+            src={null}
+            style={avatarStyle}
+            size="xl"
+            className="size-full border-0"
+          />
+        }
+      />
     </aside>
   );
 }

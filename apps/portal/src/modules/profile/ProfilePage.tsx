@@ -13,7 +13,18 @@ import {
 } from "lucide-react";
 import type { Permission } from "@courtflex/api";
 import { useChangePassword, useLogout, useMe, useUpdateAccount } from "@courtflex/api";
-import { Button, cn, ErrorState, Field, Input, Skeleton, Sheet, useOnline, useToast } from "@courtflex/ui";
+import {
+  AvatarPreview,
+  Button,
+  cn,
+  ErrorState,
+  Field,
+  Input,
+  Skeleton,
+  Sheet,
+  useOnline,
+  useToast,
+} from "@courtflex/ui";
 import { roleLabels, useClubContext } from "../../app/club-context";
 import { FormError, fieldError } from "../../shared/FormFeedback";
 import { PortalPage, PortalSection } from "../../shared/PageChrome";
@@ -53,6 +64,7 @@ export function ProfilePage() {
   const logout = useLogout();
   const toast = useToast();
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
 
   if (me.isPending) return <ProfileSkeleton />;
   if (me.error || !me.data) {
@@ -89,7 +101,7 @@ export function ProfilePage() {
 
       <section className="app-hero p-5 sm:p-7" aria-labelledby="profile-name">
         <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
-          <ProfileAvatar name={person.name} src={person.avatar_url} />
+          <ProfileAvatar name={person.name} src={person.avatar_url} onOpen={() => setAvatarOpen(true)} />
           <div className="min-w-0 flex-1">
             <p className="app-eyebrow flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="inline-flex items-center gap-1.5">
@@ -120,6 +132,19 @@ export function ProfilePage() {
           </div>
         </div>
       </section>
+
+      <AvatarPreview
+        open={avatarOpen}
+        onClose={() => setAvatarOpen(false)}
+        name={person.name}
+        src={person.avatar_url}
+        label={role}
+        fallback={
+          <span className="grid size-full place-items-center rounded-full bg-linear-to-br from-court-raised to-court-outer text-5xl font-extrabold tracking-tight text-line">
+            {initials(person.name)}
+          </span>
+        }
+      />
 
       <div className="mt-5 grid items-start gap-5 sm:mt-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
@@ -283,9 +308,15 @@ function HeroChip({
   );
 }
 
-function ProfileAvatar({ name, src }: { name: string; src: string | null }) {
+function ProfileAvatar({ name, src, onOpen }: { name: string; src: string | null; onOpen: () => void }) {
   return (
-    <span className="relative grid size-20 shrink-0 place-items-center sm:size-24">
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`View ${name}'s avatar`}
+      title="View avatar"
+      className="relative grid size-20 shrink-0 cursor-zoom-in place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-ball/60 focus-visible:ring-offset-2 focus-visible:ring-offset-court-deep focus-visible:outline-none sm:size-24"
+    >
       <span
         aria-hidden
         className="absolute inset-0 rounded-full bg-[conic-gradient(from_150deg,rgb(252_191_14/0.55),rgb(0_210_154/0.35),transparent_70%)] opacity-70 blur-[1px]"
@@ -297,7 +328,7 @@ function ProfileAvatar({ name, src }: { name: string; src: string | null }) {
           <span aria-hidden>{initials(name)}</span>
         )}
       </span>
-    </span>
+    </button>
   );
 }
 
