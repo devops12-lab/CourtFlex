@@ -19,6 +19,10 @@ import { fileURLToPath } from "node:url";
  * (splash/light/). index.html links the daylight ones behind
  * `(prefers-color-scheme: light)`, so an installed app in light mode does not
  * open on a dark screen.
+ *
+ * The manifest screenshots come in the same two sets (`-light` suffix). The
+ * manifest cannot pick one by theme — a manifest is static — so both are listed
+ * and the install dialog shows them in order, dark first.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -148,7 +152,7 @@ async function writeLaunchImage(width, height, dpr, theme = "dark") {
 }
 
 async function signIn(page) {
-  await page.goto(`${base}/login`, { waitUntil: "networkidle" });
+  await page.goto(`${base}/login`, { waitUntil: "domcontentloaded" });
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -156,30 +160,50 @@ async function signIn(page) {
   await page.waitForTimeout(1_200);
 }
 
-async function writeScreenshots() {
+/**
+ * One phone shot of the home screen and one wide shot of court search, in `theme`.
+ * The theme is seeded before the first paint, exactly like a returning visitor.
+ */
+async function captureScreenshots(theme) {
+  const suffix = theme === "light" ? "-light" : "";
+
   const phone = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
+    colorScheme: theme,
   });
+  await phone.addInitScript((mode) => localStorage.setItem("cf-theme-mode", mode), theme);
   const phonePage = await phone.newPage();
   await signIn(phonePage);
-  await phonePage.goto(`${base}/home`, { waitUntil: "networkidle" });
-  await phonePage.waitForTimeout(1_200);
-  await phonePage.screenshot({ path: join(publicDir, "screenshots", "home-phone.png") });
+  await phonePage.goto(`${base}/home`, { waitUntil: "domcontentloaded" });
+  await phonePage.waitForSelector("h1", { timeout: 30_000 });
+  await phonePage.waitForTimeout(1_500);
+  await phonePage.screenshot({
+    path: join(publicDir, "screenshots", `home-phone${suffix}.png`),
+  });
   await phone.close();
 
   const wide = await browser.newContext({
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
+    colorScheme: theme,
   });
+  await wide.addInitScript((mode) => localStorage.setItem("cf-theme-mode", mode), theme);
   const widePage = await wide.newPage();
   await signIn(widePage);
-  await widePage.goto(`${base}/courts`, { waitUntil: "networkidle" });
-  await widePage.waitForTimeout(1_200);
-  await widePage.screenshot({ path: join(publicDir, "screenshots", "courts-wide.png") });
+  await widePage.goto(`${base}/courts`, { waitUntil: "domcontentloaded" });
+  await widePage.waitForSelector("h1", { timeout: 30_000 });
+  await widePage.waitForTimeout(1_500);
+  await widePage.screenshot({
+    path: join(publicDir, "screenshots", `courts-wide${suffix}.png`),
+  });
   await wide.close();
+}
+
+async function writeScreenshots() {
+  for (const theme of ["dark", "light"]) await captureScreenshots(theme);
 }
 
 await mkdir(join(publicDir, "screenshots"), { recursive: true });
@@ -202,5 +226,5 @@ if (wants("screenshots")) await writeScreenshots();
 await browser.close();
 
 console.log(
-  `Wrote ${only ? only.join(", ") : `icons, ${launches.length * 2} iOS launch images and 2 screenshots`}.`,
+  `Wrote ${only ? only.join(", ") : `icons, ${launches.length * 2} iOS launch images and 4 screenshots`}.`,
 );

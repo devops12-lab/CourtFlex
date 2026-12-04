@@ -107,6 +107,8 @@ export default defineConfig({
           },
         ],
         // Shown in the richer install dialog on Android and desktop Chrome.
+        // A manifest is static, so it cannot pick a theme: both sets are listed and
+        // the dialog shows them in order, dark first (the app default).
         screenshots: [
           {
             src: "/screenshots/home-phone.png",
@@ -116,11 +118,25 @@ export default defineConfig({
             label: "The player home screen",
           },
           {
+            src: "/screenshots/home-phone-light.png",
+            sizes: "780x1688",
+            type: "image/png",
+            form_factor: "narrow",
+            label: "The player home screen in light mode",
+          },
+          {
             src: "/screenshots/courts-wide.png",
             sizes: "1280x800",
             type: "image/png",
             form_factor: "wide",
             label: "Finding a court",
+          },
+          {
+            src: "/screenshots/courts-wide-light.png",
+            sizes: "1280x800",
+            type: "image/png",
+            form_factor: "wide",
+            label: "Finding a court in light mode",
           },
         ],
       },
