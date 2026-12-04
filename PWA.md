@@ -395,7 +395,7 @@ New:
 - `PWA.md` — this plan and progress record
 - `apps/player/scripts/generate-pwa-assets.mjs` — icon, screenshot and iOS launch-image generator
 - `apps/player/public/icons/icon-96.png`, `icon-144.png`, `icon-384.png`
-- `apps/player/public/screenshots/home-phone.png`, `home-phone-light.png`, `courts-wide.png`, `courts-wide-light.png` (both themes; a manifest cannot switch by theme, so all four are listed)
+- `apps/player/public/screenshots/home-phone-dark.png`, `home-phone-light.png`, `courts-wide-dark.png`, `courts-wide-light.png` (both themes; a manifest cannot switch by theme, so all four are listed, and the theme in the filename keeps each one cache-bustable)
 - `apps/player/public/splash/` — 31 iOS launch images (current iPhone and iPad sizes, portrait and landscape)
 - `apps/player/public/sw-reset.html` — emergency service-worker/cache reset page
 

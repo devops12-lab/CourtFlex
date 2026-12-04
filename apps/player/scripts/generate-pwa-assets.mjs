@@ -20,9 +20,11 @@ import { fileURLToPath } from "node:url";
  * `(prefers-color-scheme: light)`, so an installed app in light mode does not
  * open on a dark screen.
  *
- * The manifest screenshots come in the same two sets (`-light` suffix). The
+ * The manifest screenshots come in the same two sets (`-dark` / `-light` suffix). The
  * manifest cannot pick one by theme — a manifest is static — so both are listed
- * and the install dialog shows them in order, dark first.
+ * and the install dialog shows them in order, dark first. Both names carry the theme
+ * because these files are served with a one-year immutable cache: a re-shot image
+ * needs a new URL, not just new bytes.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -165,7 +167,7 @@ async function signIn(page) {
  * The theme is seeded before the first paint, exactly like a returning visitor.
  */
 async function captureScreenshots(theme) {
-  const suffix = theme === "light" ? "-light" : "";
+  const suffix = `-${theme}`;
 
   const phone = await browser.newContext({
     viewport: { width: 390, height: 844 },
