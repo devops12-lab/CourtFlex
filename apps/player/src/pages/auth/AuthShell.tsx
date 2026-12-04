@@ -142,7 +142,7 @@ export function AuthShell({
 function AsideCopy({ aside }: { aside: AuthAside }) {
   return (
     <section aria-label="About CourtFlex" className="hidden lg:block">
-      <p className="rise text-sm font-bold tracking-[0.2em] text-ball uppercase">{aside.eyebrow}</p>
+      <p className="rise text-sm font-bold tracking-[0.2em] text-accent uppercase">{aside.eyebrow}</p>
       <p
         className="rise mt-5 max-w-[13ch] text-5xl leading-[1.04] font-expanded xl:text-6xl"
         style={{ "--rise-delay": "80ms" } as CSSProperties}
@@ -161,7 +161,7 @@ function AsideCopy({ aside }: { aside: AuthAside }) {
       >
         {aside.points.map(({ icon: Icon, title, body }) => (
           <li key={title} className="flex gap-4">
-            <Icon className="mt-0.5 size-5 shrink-0 text-field" aria-hidden />
+            <Icon className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
             <div>
               <p className="font-semibold">{title}</p>
               <p className="mt-1 text-sm text-line-dim">{body}</p>
@@ -248,7 +248,7 @@ export function AuthFooter({ prompt, to, action }: { prompt: string; to: string;
     <div className="mt-3 flex flex-col items-center gap-2 text-center sm:mt-6 sm:gap-3">
       <p className="text-sm text-line-dim sm:text-base">
         {prompt}{" "}
-        <Link to={to} className="tap font-semibold text-ball underline-offset-4 hover:underline">
+        <Link to={to} className="tap font-semibold text-accent underline-offset-4 hover:underline">
           {action} →
         </Link>
       </p>

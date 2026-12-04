@@ -244,7 +244,7 @@ function Slide({ ad, first }: { ad: AdvertisementBanner; first: boolean }) {
         className="absolute inset-0 bg-linear-to-t from-court-deep via-court-deep/70 to-court-deep/10 sm:bg-linear-to-r sm:from-court-deep sm:via-court-deep/80 sm:to-transparent"
       />
       <div className="relative z-10 flex h-full flex-col justify-end gap-1.5 p-4 sm:justify-center sm:gap-2.5 sm:p-7 xl:p-8">
-        <p className="inline-flex items-center gap-1.5 text-[0.58rem] font-bold tracking-[0.18em] text-ball uppercase">
+        <p className="inline-flex items-center gap-1.5 text-[0.58rem] font-bold tracking-[0.18em] text-accent uppercase">
           <span className="size-1.5 rounded-full bg-ball" aria-hidden />
           {ad.advertiser ?? "Advertisement"}
         </p>
@@ -257,7 +257,7 @@ function Slide({ ad, first }: { ad: AdvertisementBanner; first: boolean }) {
           </p>
         )}
         {ad.link_url && (
-          <span className="mt-1.5 inline-flex h-9 w-fit items-center gap-1.5 rounded-full bg-line px-3.5 text-[0.78rem] font-semibold text-court-deep transition group-hover/ad-slide:bg-ball sm:mt-2 sm:h-10 sm:px-4 sm:text-sm">
+          <span className="mt-1.5 inline-flex h-9 w-fit items-center gap-1.5 rounded-full bg-line px-3.5 text-[0.78rem] font-semibold text-court-deep transition group-hover/ad-slide:bg-ball group-hover/ad-slide:text-ball-ink sm:mt-2 sm:h-10 sm:px-4 sm:text-sm">
             {ad.cta_label}
             {external ? (
               <ArrowUpRight className="size-3.5" aria-hidden />

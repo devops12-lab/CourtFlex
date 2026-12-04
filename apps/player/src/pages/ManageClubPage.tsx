@@ -33,7 +33,7 @@ export function ManageClubPage() {
           <div className="flex min-w-0 items-center gap-4">
             <ClubLogo name={club.name} url={club.logo_url} />
             <div className="min-w-0">
-              <span className="inline-flex h-6 items-center rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-ball uppercase">
+              <span className="inline-flex h-6 items-center rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
                 Club workspace
               </span>
               <h1

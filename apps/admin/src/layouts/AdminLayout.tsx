@@ -22,7 +22,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useLogout, useMe, useOrganizerQueue } from "@courtflex/api";
-import { cn, OfflineBanner, Sheet, Wordmark } from "@courtflex/ui";
+import { cn, OfflineBanner, Sheet, ThemeToggle, Wordmark } from "@courtflex/ui";
 import { NotificationBell, NotificationInboxProvider } from "@courtflex/features";
 
 interface NavItem {
@@ -115,7 +115,7 @@ export function AdminLayout() {
               <NotificationBell />
             </div>
             <div className="mt-4 flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-field uppercase">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-success uppercase">
                 <ShieldCheck className="size-3" aria-hidden />
                 Super Admin
               </span>
@@ -155,7 +155,7 @@ export function AdminLayout() {
                         <span
                           className={cn(
                             "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
-                            active ? "bg-ball/12 text-ball" : "text-line-dim/80",
+                            active ? "bg-ball/12 text-accent" : "text-line-dim/80",
                           )}
                         >
                           <Icon className="size-4" aria-hidden />
@@ -163,7 +163,7 @@ export function AdminLayout() {
                         <span className="truncate">{label}</span>
                         {item.to === "/organizer-requests" && waiting > 0 && (
                           <span
-                            className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ball/15 px-1.5 text-[0.65rem] font-bold text-ball tabular-nums"
+                            className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ball/15 px-1.5 text-[0.65rem] font-bold text-accent tabular-nums"
                             aria-label={`${waiting} waiting`}
                           >
                             {waiting}
@@ -177,6 +177,7 @@ export function AdminLayout() {
             ))}
           </nav>
           <div className="shrink-0 border-t border-line/10 p-3">
+            <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
             <UserBlock />
           </div>
         </aside>
@@ -188,11 +189,12 @@ export function AdminLayout() {
             <Link to="/" aria-label="CourtFlex admin home">
               <Wordmark compact />
             </Link>
-            <p className="rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.12em] text-field uppercase">
+            <p className="rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.12em] text-success uppercase">
               Admin
             </p>
             {/* The sidebar carries the bell and the account on desktop; phones get them here. */}
             <div className="ml-auto flex items-center gap-2">
+              <ThemeToggle variant="icon" />
               <NotificationBell />
               <UserBlock compact />
             </div>
@@ -218,7 +220,7 @@ function UserBlock({ compact }: { compact?: boolean }) {
     return (
       <Link
         to="/profile"
-        className="grid size-10 place-items-center rounded-full border border-field/20 bg-field/8 text-xs font-bold text-field transition-colors hover:bg-field/15"
+        className="grid size-10 place-items-center rounded-full border border-field/20 bg-field/8 text-xs font-bold text-success transition-colors hover:bg-field/15"
         aria-label={`Your profile, ${me.data?.name ?? ""}`}
         title="Your profile"
       >
@@ -235,7 +237,7 @@ function UserBlock({ compact }: { compact?: boolean }) {
           aria-label={`Your profile, ${me.data?.name ?? ""}`}
           title="Your profile"
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-full border border-field/20 bg-field/8 text-xs font-bold text-field">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full border border-field/20 bg-field/8 text-xs font-bold text-success">
             {initials(me.data?.name)}
           </span>
           <span className="min-w-0 flex-1">
@@ -268,7 +270,7 @@ function PhoneNav() {
   const tabClass = (active: boolean) =>
     cn(
       "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.63rem] font-semibold transition-colors",
-      active ? "text-ball" : "text-line-dim",
+      active ? "text-accent" : "text-line-dim",
     );
   return (
     <>

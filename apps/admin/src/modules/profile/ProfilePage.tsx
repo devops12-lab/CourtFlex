@@ -117,7 +117,7 @@ export function ProfilePage() {
             <ul className="grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
               {platformAccess.map((item) => (
                 <li key={item} className="flex items-start gap-2.5 text-sm">
-                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-field/10 text-field">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-field/10 text-success">
                     <Check className="size-3" aria-hidden />
                   </span>
                   <span className="min-w-0 text-line-dim">{item}</span>
@@ -142,7 +142,7 @@ export function ProfilePage() {
                 <dd className="mt-1 flex items-center gap-2 text-sm break-all">
                   <span className="min-w-0">{person.email}</span>
                   {person.email_verified && (
-                    <BadgeCheck className="size-4 shrink-0 text-field" aria-label="Verified" />
+                    <BadgeCheck className="size-4 shrink-0 text-success" aria-label="Verified" />
                   )}
                 </dd>
               </div>
@@ -204,7 +204,7 @@ function HeroChip({
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.7rem] font-semibold",
-        tone === "field" && "border-field/25 bg-field/10 text-field",
+        tone === "field" && "border-field/25 bg-field/10 text-success",
         tone === "amber" && "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
         tone === "neutral" && "border-line/15 bg-court-raised/35 text-line-dim",
       )}
@@ -247,7 +247,7 @@ function ProfileSection({
   return (
     <section className="app-card overflow-hidden">
       <div className="flex items-start gap-3 border-b border-line/10 px-4 py-4 sm:px-5 sm:py-5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/10 text-field">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/10 text-success">
           <Icon className="size-4.5" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -343,7 +343,7 @@ function PersonalDetails({
               <Mail
                 className={cn(
                   "pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2",
-                  emailVerified ? "text-field" : "text-line-dim",
+                  emailVerified ? "text-success" : "text-line-dim",
                 )}
                 aria-label={emailVerified ? "Verified email" : "Email"}
               />

@@ -122,7 +122,7 @@ export function LoginPage() {
           </AuthField>
           <Link
             to="/forgot-password"
-            className="tap self-end text-sm font-semibold text-ball underline-offset-4 hover:underline"
+            className="tap self-end text-sm font-semibold text-accent underline-offset-4 hover:underline"
           >
             Forgot password?
           </Link>

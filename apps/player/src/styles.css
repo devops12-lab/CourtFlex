@@ -170,25 +170,17 @@
    The home is a night-court stage: one warmer focal card, a cooler
    momentum rail, and discovery that scrolls sideways on phones. */
 .home-stage {
-  background:
-    radial-gradient(32rem 24rem at 94% -12%, rgb(252 191 14 / 0.15), transparent 62%),
-    radial-gradient(28rem 22rem at -8% 112%, rgb(0 210 154 / 0.11), transparent 60%),
-    linear-gradient(135deg, #0b2e4a 0%, #062239 55%, #04243a 100%);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.05) inset,
-    0 32px 80px -48px rgb(0 0 0 / 0.95);
+  background: var(--stage-bg);
+  box-shadow: var(--tile-shadow);
 }
 
 .home-momentum {
-  background:
-    radial-gradient(24rem 18rem at 100% 0%, rgb(0 210 154 / 0.1), transparent 64%),
-    linear-gradient(155deg, rgb(255 255 255 / 0.035), transparent 48%),
-    color-mix(in oklab, var(--color-court-surface) 88%, black);
+  background: var(--momentum-bg);
   box-shadow: var(--shadow-panel);
 }
 
 .home-command {
-  background: linear-gradient(120deg, rgb(255 255 255 / 0.035), transparent 46%), rgb(4 26 44 / 0.68);
+  background: var(--command-bg);
   box-shadow: 0 18px 50px -40px rgb(0 0 0 / 0.9);
   backdrop-filter: blur(18px) saturate(125%);
 }

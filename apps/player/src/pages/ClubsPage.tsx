@@ -42,7 +42,7 @@ export function ClubsPage() {
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-2xl border border-line/10 bg-court-surface/45 px-4 py-3 text-xs text-line-dim">
         <span className="inline-flex items-center gap-2 font-semibold text-line">
-          <UsersRound className="size-3.5 text-ball" aria-hidden />
+          <UsersRound className="size-3.5 text-accent" aria-hidden />
           {total === undefined
             ? "Loading the club directory"
             : `${total} player ${total === 1 ? "club" : "clubs"}`}

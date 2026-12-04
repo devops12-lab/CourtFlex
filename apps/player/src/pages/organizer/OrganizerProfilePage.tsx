@@ -38,7 +38,7 @@ export function OrganizerProfilePage() {
       <section className="app-hero" aria-labelledby="profile-h">
         <div className="relative z-10 p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-ball uppercase">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
               <UserRound className="size-3.5" aria-hidden />
               Account
             </span>
@@ -68,12 +68,12 @@ export function OrganizerProfilePage() {
           <div className="mt-5 flex items-center gap-4 sm:gap-5">
             <span
               aria-hidden
-              className="grid size-20 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-linear-to-br from-court-raised to-court-outer text-2xl font-extrabold text-ball sm:size-24"
+              className="grid size-20 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-linear-to-br from-court-raised to-court-outer text-2xl font-extrabold text-accent sm:size-24"
             >
               {initials(me.data?.name)}
             </span>
             <div className="min-w-0">
-              <p className="text-[0.62rem] font-bold tracking-[0.14em] text-ball uppercase">
+              <p className="text-[0.62rem] font-bold tracking-[0.14em] text-accent uppercase">
                 {isOrganizer ? "Organizer account" : "Club owner access"}
               </p>
               <h1
@@ -90,13 +90,13 @@ export function OrganizerProfilePage() {
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-1 font-semibold text-ball">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-1 font-semibold text-accent">
               <span className="size-1.5 rounded-full bg-ball" aria-hidden />
               {isOrganizer ? "Organizer" : "Player who runs a club"}
             </span>
             {me.data?.email_verified && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-surface/35 px-2.5 py-1 font-semibold text-line">
-                <BadgeCheck className="size-3.5 text-field" aria-hidden />
+                <BadgeCheck className="size-3.5 text-success" aria-hidden />
                 Email verified
               </span>
             )}
@@ -190,7 +190,7 @@ function HeroStat({
     <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5">
       <div className="flex items-center justify-between gap-3 sm:block">
         <dt className="flex min-h-6 items-start gap-1.5 text-[0.56rem] leading-[1.3] font-bold tracking-[0.12em] text-line-dim uppercase">
-          <Icon className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+          <Icon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
           <span>{label}</span>
         </dt>
         <dd className="flex shrink-0 items-baseline gap-x-1.5 sm:mt-1.5">
@@ -218,7 +218,7 @@ function WorkCard({
       to={to}
       className="app-card app-card-hover group flex h-full items-center gap-3 p-4 transition hover:border-line/30"
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line/12 bg-court-raised/45 text-ball">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line/12 bg-court-raised/45 text-accent">
         <Icon className="size-[1.15rem]" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">

@@ -30,7 +30,7 @@ export const statusLabels: Record<OrgStatus, string> = {
 export function OrgStatusBadge({ status }: { status: OrgStatus }) {
   const tone =
     status === "active"
-      ? "border-field/60 text-field"
+      ? "border-field/60 text-success"
       : status === "pending_review"
         ? "border-dashed border-signal-amber text-signal-amber"
         : "border-signal-red/70 text-signal-red";

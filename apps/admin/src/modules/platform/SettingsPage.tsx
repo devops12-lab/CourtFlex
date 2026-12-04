@@ -123,7 +123,7 @@ function SettingsHero({
               need help. Changes apply platform-wide.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/10 px-2.5 py-1 text-xs font-semibold text-field">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/10 px-2.5 py-1 text-xs font-semibold text-success">
                 <ShieldCheck className="size-3.5" aria-hidden />
                 Every change is audit-logged
               </span>
@@ -173,7 +173,7 @@ function SettingsSection({
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="app-card scroll-mt-24 overflow-hidden">
       <div className="flex items-start gap-3 border-b border-line/10 px-4 py-4 sm:px-5 sm:py-5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/10 text-field">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/10 text-success">
           <Icon className="size-4.5" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -449,7 +449,7 @@ function EmailSettingsSection({ query }: { query: ReturnType<typeof useEmailSett
   return (
     <section id="email" aria-labelledby="email-h" className="app-card scroll-mt-24 overflow-hidden">
       <div className="flex items-start gap-3 border-b border-line/10 px-4 py-4 sm:px-5 sm:py-5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-ball">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-accent">
           <Mail className="size-4.5" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -526,7 +526,7 @@ function EmailSettingsForm({ initial }: { initial: EmailSettings }) {
           className={cn(
             "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold",
             v.enabled
-              ? "border-field/30 bg-field/10 text-field"
+              ? "border-field/30 bg-field/10 text-success"
               : "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
           )}
         >
@@ -721,7 +721,7 @@ function EmailSettingsForm({ initial }: { initial: EmailSettings }) {
 
       <div className="rounded-2xl border border-dashed border-line/15 bg-court-deep/25 p-4 sm:p-5">
         <div className="flex items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/20 bg-ball/8 text-ball">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/20 bg-ball/8 text-accent">
             <Send className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -813,7 +813,7 @@ function SettingsGuide() {
 
       <section className="app-card p-4">
         <div className="flex items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/10 text-field">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/10 text-success">
             <ShieldCheck className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -823,7 +823,7 @@ function SettingsGuide() {
             </p>
             <Link
               to="/audit-log"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ball hover:text-ball-bright"
+              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:text-accent-strong"
             >
               Open audit log
               <ArrowRight className="size-3" aria-hidden />

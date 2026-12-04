@@ -59,7 +59,7 @@ export function OrganizerPaymentsPage() {
 
       <section className="app-hero mt-3" aria-labelledby="organizer-payments-h">
         <div className="relative z-10 p-5 sm:p-7">
-          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-ball uppercase">
+          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
             <Wallet className="size-3.5" aria-hidden />
             Payments
           </span>
@@ -102,7 +102,7 @@ export function OrganizerPaymentsPage() {
             <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
           ) : rows.length === 0 ? (
             <p className="flex items-center gap-3 rounded-xl border border-dashed border-line/25 bg-court-deep/25 p-4 text-sm text-line-dim">
-              <Banknote className="size-5 shrink-0 text-ball" aria-hidden />
+              <Banknote className="size-5 shrink-0 text-accent" aria-hidden />
               No channels yet. Your events use the venue&apos;s channels until you add one here.
             </p>
           ) : (
@@ -139,7 +139,7 @@ function MethodRow({ method, onEdit }: { method: ClubPaymentMethod; onEdit: () =
       )}
     >
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line/12 bg-court-raised/40 text-field">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line/12 bg-court-raised/40 text-success">
           {method.type === "cash" ? (
             <Banknote className="size-4" aria-hidden />
           ) : (

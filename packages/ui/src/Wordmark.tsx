@@ -4,6 +4,8 @@
 import { cn } from "./cn";
 import logoPng from "./assets/courtflex-logo.png";
 import logoWebp from "./assets/courtflex-logo.webp";
+import logoLightPng from "./assets/courtflex-logo-light.png";
+import logoLightWebp from "./assets/courtflex-logo-light.webp";
 import ballPng from "./assets/courtflex-ball.png";
 
 /** A court seen from above: outline, two kitchen lines, centre lines, one ball. Used as a small drawing, not the logo. */
@@ -47,17 +49,36 @@ export function Wordmark({
   compact?: boolean;
 }) {
   if (compact) return <LogoBall className={className} />;
+  // Two marks, one shown per theme by CSS (theme.css): the night logo's gold
+  // type is too pale on paper, so daylight gets a deeper amber. Both are in
+  // the markup, so switching costs nothing and never flashes. The className
+  // (sizing, responsive hiding) sits on the wrapper, because the per-theme
+  // display rules below it would otherwise beat a sm:hidden utility.
   return (
-    <picture className={cn("inline-flex shrink-0", className)}>
-      <source srcSet={logoWebp} type="image/webp" />
-      <img
-        src={logoPng}
-        alt="CourtFlex"
-        width={1200}
-        height={360}
-        draggable={false}
-        className={cn("w-auto select-none", heights[size])}
-      />
-    </picture>
+    <span className={cn("inline-flex shrink-0", className)}>
+      <picture className="cf-logo-night">
+        <source srcSet={logoWebp} type="image/webp" />
+        <img
+          src={logoPng}
+          alt="CourtFlex"
+          width={1200}
+          height={360}
+          draggable={false}
+          className={cn("w-auto select-none", heights[size])}
+        />
+      </picture>
+      <picture className="cf-logo-day">
+        <source srcSet={logoLightWebp} type="image/webp" />
+        <img
+          src={logoLightPng}
+          alt=""
+          aria-hidden
+          width={1200}
+          height={360}
+          draggable={false}
+          className={cn("w-auto select-none", heights[size])}
+        />
+      </picture>
+    </span>
   );
 }

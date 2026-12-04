@@ -357,7 +357,7 @@ function Section({
   return (
     <section className="app-panel overflow-hidden">
       <div className="flex items-start gap-3 border-b border-line/10 px-5 py-4">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-field">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-success">
           <Icon className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">

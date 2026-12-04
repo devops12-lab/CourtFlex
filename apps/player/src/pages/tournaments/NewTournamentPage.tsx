@@ -124,7 +124,7 @@ export function NewTournamentPage() {
         </p>
         <Link
           to={listPath}
-          className="mt-6 inline-block font-semibold text-ball underline underline-offset-4"
+          className="mt-6 inline-block font-semibold text-accent underline underline-offset-4"
         >
           See tournaments
         </Link>
@@ -190,7 +190,7 @@ export function NewTournamentPage() {
 
       <section className="app-hero mt-3" aria-labelledby="new-tournament-heading">
         <div className="relative z-10 p-5 sm:p-7">
-          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-ball uppercase">
+          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
             <Award className="size-3.5" aria-hidden />
             Competition
           </span>
@@ -271,7 +271,7 @@ export function NewTournamentPage() {
               </Field>
             ) : (
               <div className="flex items-center gap-3 rounded-xl border border-line/10 bg-court-deep/20 p-3.5">
-                <MapPin className="size-4 shrink-0 text-field" aria-hidden />
+                <MapPin className="size-4 shrink-0 text-success" aria-hidden />
                 <div className="min-w-0">
                   <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">Venue</p>
                   <p className="mt-0.5 truncate text-sm font-semibold">
@@ -544,7 +544,7 @@ export function NewTournamentPage() {
         <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6" aria-label="Preview and publish">
           <section aria-labelledby="preview-heading" className="app-panel overflow-hidden">
             <header className="flex items-center gap-3 border-b border-line/10 px-4 py-3.5">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-ball">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-accent">
                 <Eye className="size-4" aria-hidden />
               </span>
               <div className="min-w-0">
@@ -555,7 +555,7 @@ export function NewTournamentPage() {
               </div>
             </header>
             <div className="p-4">
-              <span className="inline-flex h-6 items-center rounded-full border border-ball/30 bg-ball/10 px-2.5 text-[0.64rem] font-bold text-ball">
+              <span className="inline-flex h-6 items-center rounded-full border border-ball/30 bg-ball/10 px-2.5 text-[0.64rem] font-bold text-accent">
                 Taking entries
               </span>
               <p
@@ -650,7 +650,7 @@ function FormSection({
     <section aria-labelledby={id} className="app-panel">
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-line/10 px-4 py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-field">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-success">
             <Icon className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -705,7 +705,7 @@ function FormatChoices({
                 className={cn(
                   "mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border",
                   selected
-                    ? "border-ball/40 bg-ball/15 text-ball"
+                    ? "border-ball/40 bg-ball/15 text-accent"
                     : "border-line/12 bg-court-deep/40 text-line-dim",
                 )}
               >
@@ -714,7 +714,7 @@ function FormatChoices({
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 text-sm font-semibold">
                   {formatLabels[f]}
-                  {selected && <Check className="size-3.5 text-ball" aria-hidden />}
+                  {selected && <Check className="size-3.5 text-accent" aria-hidden />}
                 </span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-line-dim">{formatHelp[f]}</span>
               </span>

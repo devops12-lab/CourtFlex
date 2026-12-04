@@ -188,7 +188,7 @@ function BookingDetails({
         <dl className="flex flex-col gap-2">
           <Row label="Court fee" value={formatMoney(b.total)} numeric />
           <Row label="Collected" value={formatMoney(b.amount_paid)} numeric />
-          <div className="mt-1 flex items-baseline justify-between border-t-2 border-line pt-3">
+          <div className="mt-1 flex items-baseline justify-between border-t-2 border-line/25 pt-3">
             <dt className="font-semibold">Balance due</dt>
             <dd className="text-2xl font-bold font-condensed">{formatMoney(b.balance_due)}</dd>
           </div>

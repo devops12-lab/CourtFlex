@@ -14,6 +14,11 @@ import { fileURLToPath } from "node:url";
  * Override the seeded account or address with PWA_BASE_URL, PWA_EMAIL and PWA_PASSWORD.
  * The screenshots are taken from the real app; the icons and launch images are rendered
  * from the existing 512px icon and brand logo, so they stay on-brand.
+ *
+ * Launch images come in two sets: the night court (splash/) and daylight
+ * (splash/light/). index.html links the daylight ones behind
+ * `(prefers-color-scheme: light)`, so an installed app in light mode does not
+ * open on a dark screen.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -25,6 +30,10 @@ const password = process.env.PWA_PASSWORD ?? "Password123!";
 const iconSource = join(publicDir, "icons", "icon-512.png");
 const maskableSource = join(publicDir, "icons", "icon-maskable-512.png");
 const logoSource = join(publicDir, "brand", "logo.webp");
+const logoLightSource = join(publicDir, "brand", "logo-light.webp");
+
+const NIGHT = "#001321";
+const DAY = "#f4f6f9";
 
 const dataUri = (buffer, mime) => `data:${mime};base64,${buffer.toString("base64")}`;
 
@@ -38,7 +47,7 @@ async function writeIcon(size) {
   const page = await context.newPage();
   const source = dataUri(await readFile(iconSource), "image/png");
   await page.setContent(
-    `<style>html,body{margin:0;background:#001321}img{display:block;width:${size}px;height:${size}px}</style><img src="${source}" alt="">`,
+    `<style>html,body{margin:0;background:${NIGHT}}img{display:block;width:${size}px;height:${size}px}</style><img src="${source}" alt="">`,
     { waitUntil: "load" },
   );
   await page.screenshot({
@@ -57,7 +66,7 @@ async function writeMaskable(size) {
   const page = await context.newPage();
   const source = dataUri(await readFile(maskableSource), "image/png");
   await page.setContent(
-    `<style>html,body{margin:0;background:#001321}img{display:block;width:${size}px;height:${size}px}</style><img src="${source}" alt="">`,
+    `<style>html,body{margin:0;background:${NIGHT}}img{display:block;width:${size}px;height:${size}px}</style><img src="${source}" alt="">`,
     { waitUntil: "load" },
   );
   await page.screenshot({
@@ -105,29 +114,36 @@ const launches = [
   [1376, 1032, 2],
 ];
 
-async function writeLaunchImage(width, height, dpr) {
+async function writeLaunchImage(width, height, dpr, theme = "dark") {
+  const light = theme === "light";
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: dpr,
   });
   const page = await context.newPage();
-  const logo = dataUri(await readFile(logoSource), "image/webp");
+  const logoPath = light ? logoLightSource : logoSource;
+  const logo = dataUri(await readFile(logoPath), "image/webp");
+  const glow = light
+    ? "radial-gradient(58% 44% at 50% 42%, rgb(0 128 90 / 0.10), transparent 72%), radial-gradient(38% 26% at 50% 54%, rgb(242 183 5 / 0.16), transparent 78%)"
+    : "radial-gradient(58% 44% at 50% 42%, rgb(18 57 90 / 0.72), transparent 72%), radial-gradient(38% 26% at 50% 54%, rgb(252 191 14 / 0.08), transparent 78%)";
+  const backdrop = light ? DAY : NIGHT;
   await page.setContent(
     `<!doctype html><html><head><style>
-      html,body{margin:0;height:100%;background:#001321}
+      html,body{margin:0;height:100%;background:${backdrop}}
       body{
         display:grid;place-items:center;
         background:
-          radial-gradient(58% 44% at 50% 42%, rgb(18 57 90 / 0.72), transparent 72%),
-          radial-gradient(38% 26% at 50% 54%, rgb(252 191 14 / 0.08), transparent 78%),
-          #001321;
+          ${glow},
+          ${backdrop};
       }
       img{display:block;width:min(46vw,${Math.round(Math.min(width, height) * 0.46)}px);height:auto}
     </style></head><body><img src="${logo}" alt=""></body></html>`,
     { waitUntil: "load" },
   );
   const name = `apple-splash-${width * dpr}x${height * dpr}.png`;
-  await page.screenshot({ path: join(publicDir, "splash", name) });
+  const dir = light ? join(publicDir, "splash", "light") : join(publicDir, "splash");
+  await mkdir(dir, { recursive: true });
+  await page.screenshot({ path: join(dir, name) });
   await context.close();
 }
 
@@ -177,11 +193,14 @@ if (wants("icons")) {
   for (const size of [96, 144, 384]) await writeIcon(size);
   for (const size of [96, 144, 192, 384]) await writeMaskable(size);
 }
-if (wants("splash")) for (const [width, height, dpr] of launches) await writeLaunchImage(width, height, dpr);
+if (wants("splash")) {
+  for (const [width, height, dpr] of launches) await writeLaunchImage(width, height, dpr);
+  for (const [width, height, dpr] of launches) await writeLaunchImage(width, height, dpr, "light");
+}
 if (wants("screenshots")) await writeScreenshots();
 
 await browser.close();
 
 console.log(
-  `Wrote ${only ? only.join(", ") : `icons, ${launches.length} iOS launch images and 2 screenshots`}.`,
+  `Wrote ${only ? only.join(", ") : `icons, ${launches.length * 2} iOS launch images and 2 screenshots`}.`,
 );

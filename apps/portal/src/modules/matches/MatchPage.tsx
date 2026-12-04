@@ -46,8 +46,8 @@ const statusText: Record<MatchDetail["status"], string> = {
 
 /** Side A is court green, side B is ball gold, everywhere a match is shown. */
 const sideTone = [
-  { text: "text-field", bg: "bg-field/12", dot: "bg-field" },
-  { text: "text-ball", bg: "bg-ball/12", dot: "bg-ball" },
+  { text: "text-success", bg: "bg-field/12", dot: "bg-field" },
+  { text: "text-accent", bg: "bg-ball/12", dot: "bg-ball" },
 ] as const;
 
 /**
@@ -267,7 +267,7 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
       )}
       {scoring && over && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-ball/50 bg-ball/10 p-5 text-center">
-          <Trophy className="size-7 text-ball" aria-hidden />
+          <Trophy className="size-7 text-accent" aria-hidden />
           <p className="text-lg">
             <strong>{fullNames(m.teams[m.state.winner!])}</strong> win {m.score}.
           </p>
@@ -715,7 +715,7 @@ function ResultPanel({ m }: { m: MatchDetail }) {
                   <span className="text-line-dim">
                     {x.old} → {x.new}
                   </span>
-                  <span className={cn("w-12 text-right", x.change >= 0 ? "text-field" : "text-signal-red")}>
+                  <span className={cn("w-12 text-right", x.change >= 0 ? "text-success" : "text-signal-red")}>
                     {x.change >= 0 ? `+${x.change}` : x.change}
                   </span>
                 </span>

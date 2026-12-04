@@ -21,14 +21,14 @@ export function ClubCard({ club, to }: { club: ClubListing; to: string }) {
       </div>
       <div className="flex flex-1 flex-col px-4 pt-8 pb-4 sm:px-5 sm:pb-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-lg leading-snug font-bold tracking-[-0.02em] group-hover:text-ball">
+          <h3 className="text-lg leading-snug font-bold tracking-[-0.02em] group-hover:text-accent">
             {club.name}
           </h3>
           <span
             className={cn(
               "shrink-0 rounded-sm px-2 py-0.5 text-xs font-semibold",
               club.type === "venue"
-                ? "border border-field/25 bg-field/10 text-field"
+                ? "border border-field/25 bg-field/10 text-success"
                 : "border border-line/20 bg-court-raised/60 text-line-dim",
             )}
           >

@@ -95,7 +95,7 @@ function LookupForm({
     <div className="mx-auto max-w-[30rem] py-6">
       <main className="rounded-[28px] border border-line-faint bg-court-surface px-6 py-9 shadow-[0_40px_90px_-40px_rgb(0_0_0/0.9)] sm:px-8">
         <div className="text-center">
-          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-ball/15 text-ball">
+          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-ball/15 text-accent">
             <Ticket className="size-6" aria-hidden />
           </span>
           <h1 className="mt-5 text-[1.85rem] leading-tight font-expanded">View Bookings</h1>
@@ -172,7 +172,7 @@ function LookupForm({
           <Link
             to="/login"
             state={{ from: "/bookings" }}
-            className="font-semibold text-ball underline-offset-4 hover:underline"
+            className="font-semibold text-accent underline-offset-4 hover:underline"
           >
             Sign in to see your bookings
           </Link>

@@ -44,8 +44,8 @@ const statusText = {
 } as const;
 
 const statusTone = {
-  registration: "border-ball/30 bg-ball/10 text-ball",
-  in_progress: "border-field/30 bg-field/10 text-field",
+  registration: "border-ball/30 bg-ball/10 text-accent",
+  in_progress: "border-field/30 bg-field/10 text-success",
   completed: "border-line/15 bg-court-raised/35 text-line-dim",
   cancelled: "border-signal-red/30 bg-signal-red/10 text-signal-red",
 } as const;
@@ -273,7 +273,7 @@ function Fact({
   return (
     <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5">
       <dt className="flex items-center gap-1.5 text-[0.56rem] font-bold tracking-[0.14em] text-line-dim uppercase">
-        <Icon className="size-3.5 shrink-0 text-field" aria-hidden />
+        <Icon className="size-3.5 shrink-0 text-success" aria-hidden />
         {label}
       </dt>
       <dd className="mt-1.5 line-clamp-2 text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
@@ -325,7 +325,7 @@ function DetailsPanel({ t, tz }: { t: TournamentDetail; tz: string }) {
   return (
     <section aria-labelledby="format-heading" className="app-panel overflow-hidden">
       <header className="flex items-center gap-3 border-b border-line/10 px-4 py-3.5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-field">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-success">
           <SlidersHorizontal className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -383,7 +383,7 @@ function RegistrationPanel({ t, tz, noun }: { t: TournamentDetail; tz: string; n
   return (
     <section aria-labelledby="registration-heading" className="app-panel overflow-hidden">
       <header className="flex items-center gap-3 border-b border-line/10 px-4 py-3.5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-ball">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-accent">
           <CalendarClock className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -436,7 +436,7 @@ function Entries({ t }: { t: TournamentDetail }) {
   if (sorted.length === 0) {
     return (
       <div className="app-panel flex flex-col items-start gap-3 p-5">
-        <span className="grid size-11 place-items-center rounded-full border border-ball/25 bg-ball/10 text-ball">
+        <span className="grid size-11 place-items-center rounded-full border border-ball/25 bg-ball/10 text-accent">
           <Users className="size-5" aria-hidden />
         </span>
         <div>
@@ -524,7 +524,7 @@ function EntryCard({
       <span
         className={cn(
           "grid size-8 shrink-0 place-items-center rounded-lg border text-sm font-bold font-condensed tabular-nums",
-          seed <= 4 ? "border-ball/30 bg-ball/10 text-ball" : "border-line/12 bg-court-deep/40 text-line-dim",
+          seed <= 4 ? "border-ball/30 bg-ball/10 text-accent" : "border-line/12 bg-court-deep/40 text-line-dim",
         )}
         title={`Seed ${seed}`}
       >
@@ -656,7 +656,7 @@ function Draw({ t, knockout }: { t: TournamentDetail; knockout: TournamentMatchV
       {!nothingYet && (
         <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line/10 bg-court-surface/40 px-4 py-2.5 text-xs text-line-dim">
           <li className="inline-flex items-center gap-1.5">
-            <Check className="size-3.5 text-field" aria-hidden /> Winner
+            <Check className="size-3.5 text-success" aria-hidden /> Winner
           </li>
           <li className="inline-flex items-center gap-1.5">
             <span aria-hidden className="size-1.5 rounded-full bg-signal-red" /> Live
@@ -677,7 +677,7 @@ function Draw({ t, knockout }: { t: TournamentDetail; knockout: TournamentMatchV
       {knockout.length > 0 && <Bracket list={knockout} />}
       {nothingYet && (
         <div className="app-panel flex flex-col items-start gap-3 p-5">
-          <span className="grid size-11 place-items-center rounded-full border border-field/25 bg-field/10 text-field">
+          <span className="grid size-11 place-items-center rounded-full border border-field/25 bg-field/10 text-success">
             <Trophy className="size-5" aria-hidden />
           </span>
           <div>
@@ -706,7 +706,7 @@ function Group({ t, pool }: { t: TournamentDetail; pool: string | null }) {
     <section aria-labelledby={`group-${pool ?? "rr"}`} className="app-panel overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/10 px-4 py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-ball/25 bg-ball/10 text-ball">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-ball/25 bg-ball/10 text-accent">
             <ListOrdered className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -762,9 +762,9 @@ function Group({ t, pool }: { t: TournamentDetail; pool: string | null }) {
                       className={cn(
                         "grid size-6 place-items-center rounded-md text-xs font-bold font-condensed tabular-nums",
                         i === 0
-                          ? "bg-ball/20 text-ball"
+                          ? "bg-ball/20 text-accent"
                           : advancing
-                            ? "bg-field/15 text-field"
+                            ? "bg-field/15 text-success"
                             : "bg-court-deep/40 text-line-dim",
                       )}
                     >
@@ -801,7 +801,7 @@ function Matches({ t }: { t: TournamentDetail }) {
   if (t.matches.length === 0) {
     return (
       <div className="app-panel flex flex-col items-start gap-3 p-5">
-        <span className="grid size-11 place-items-center rounded-full border border-field/25 bg-field/10 text-field">
+        <span className="grid size-11 place-items-center rounded-full border border-field/25 bg-field/10 text-success">
           <ListOrdered className="size-5" aria-hidden />
         </span>
         <div>
@@ -840,7 +840,7 @@ function Matches({ t }: { t: TournamentDetail }) {
           >
             <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/10 px-4 py-3.5 sm:px-5">
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-field/20 bg-field/8 text-field">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-field/20 bg-field/8 text-success">
                   <ListOrdered className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0">
@@ -873,14 +873,14 @@ function Podium({ podium }: { podium: TournamentPlacement[] }) {
   return (
     <section aria-label="Final standings" className="app-panel mt-4 overflow-hidden border-ball/25">
       <header className="flex items-center gap-3 border-b border-ball/15 bg-ball/5 px-4 py-3.5 sm:px-5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/30 bg-ball/10 text-ball">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/30 bg-ball/10 text-accent">
           <Trophy className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">
           <h2 className="text-base font-bold tracking-[-0.02em]">Final standings</h2>
           <p className="text-xs text-line-dim">Champion and runner-up places</p>
         </div>
-        <span className="ml-auto shrink-0 rounded-full border border-ball/20 bg-ball/10 px-2.5 py-1 text-[0.64rem] font-bold text-ball">
+        <span className="ml-auto shrink-0 rounded-full border border-ball/20 bg-ball/10 px-2.5 py-1 text-[0.64rem] font-bold text-accent">
           Top {podium.length}
         </span>
       </header>
@@ -899,7 +899,7 @@ function Podium({ podium }: { podium: TournamentPlacement[] }) {
                 place.position === 1
                   ? "border-ball/40 bg-ball text-ball-ink"
                   : place.position === 2
-                    ? "border-field/30 bg-field/10 text-field"
+                    ? "border-field/30 bg-field/10 text-success"
                     : "border-line/15 bg-court-raised/35 text-line-dim",
               )}
             >
@@ -909,7 +909,7 @@ function Podium({ podium }: { podium: TournamentPlacement[] }) {
               <p
                 className={cn(
                   "text-[0.62rem] font-bold tracking-[0.1em] uppercase",
-                  place.position === 1 ? "text-ball" : "text-line-dim",
+                  place.position === 1 ? "text-accent" : "text-line-dim",
                 )}
               >
                 {place.label}
@@ -933,7 +933,7 @@ function Bracket({ list }: { list: TournamentMatchView[] }) {
     <section aria-labelledby="bracket-heading" className="app-panel overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line/10 px-4 py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-ball/25 bg-ball/10 text-ball">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-ball/25 bg-ball/10 text-accent">
             <Trophy className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -964,7 +964,7 @@ function Bracket({ list }: { list: TournamentMatchView[] }) {
                     className={cn(
                       "grid size-6 shrink-0 place-items-center rounded-full border text-[0.66rem] font-bold font-condensed tabular-nums",
                       isFinal
-                        ? "border-ball/35 bg-ball/12 text-ball"
+                        ? "border-ball/35 bg-ball/12 text-accent"
                         : "border-line/15 bg-court-deep/40 text-line-dim",
                     )}
                     aria-hidden
@@ -1059,7 +1059,7 @@ function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: st
             ))}
           </span>
         )}
-        {won && <Check className="hidden size-3.5 shrink-0 text-field sm:block" aria-hidden />}
+        {won && <Check className="hidden size-3.5 shrink-0 text-success sm:block" aria-hidden />}
       </div>
     );
   };
@@ -1187,7 +1187,7 @@ function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: st
                       {entry.name}
                     </span>
                     {m.winner_entry_id === entry.id && (
-                      <Check className="size-3.5 shrink-0 text-field" aria-hidden />
+                      <Check className="size-3.5 shrink-0 text-success" aria-hidden />
                     )}
                   </>
                 ) : (

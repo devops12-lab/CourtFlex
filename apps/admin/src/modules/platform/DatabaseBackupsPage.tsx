@@ -138,9 +138,9 @@ function duration(seconds: number | null): string {
 const statusMeta: Record<DatabaseBackupRow["status"], { badge: string; icon: LucideIcon; iconTone: string }> =
   {
     completed: {
-      badge: "border-field/30 bg-field/10 text-field",
+      badge: "border-field/30 bg-field/10 text-success",
       icon: CheckCircle2,
-      iconTone: "border-field/25 bg-field/10 text-field",
+      iconTone: "border-field/25 bg-field/10 text-success",
     },
     pending: {
       badge: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
@@ -181,7 +181,7 @@ function SectionHead({
         <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-[-0.02em] sm:text-xl">
           {title}
           {typeof count === "number" && count > 0 && (
-            <span className="rounded-full border border-field/25 bg-field/10 px-2 py-0.5 text-[0.68rem] font-bold text-field tabular-nums">
+            <span className="rounded-full border border-field/25 bg-field/10 px-2 py-0.5 text-[0.68rem] font-bold text-success tabular-nums">
               {count}
             </span>
           )}
@@ -234,7 +234,7 @@ export function DatabaseBackupsPage() {
       : backupDue
         ? { label: "Backup due", tone: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber" }
         : latest
-          ? { label: "Protected", tone: "border-field/30 bg-field/10 text-field" }
+          ? { label: "Protected", tone: "border-field/30 bg-field/10 text-success" }
           : {
               label: "No snapshots yet",
               tone: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
@@ -368,7 +368,7 @@ export function DatabaseBackupsPage() {
                 <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
               ) : rows.length === 0 ? (
                 <div className="app-card flex flex-col items-center px-5 py-12 text-center">
-                  <span className="grid size-12 place-items-center rounded-2xl border border-field/25 bg-field/10 text-field">
+                  <span className="grid size-12 place-items-center rounded-2xl border border-field/25 bg-field/10 text-success">
                     <DatabaseBackup className="size-5" aria-hidden />
                   </span>
                   <p className="mt-4 text-base font-bold">No snapshots yet</p>
@@ -604,7 +604,7 @@ function ScheduleCard({ schedule }: { schedule: BackupSchedule }) {
               "grid size-11 shrink-0 place-items-center rounded-xl border",
               !enabled || overdue
                 ? "border-signal-amber/25 bg-signal-amber/10 text-signal-amber"
-                : "border-field/20 bg-field/10 text-field",
+                : "border-field/20 bg-field/10 text-success",
             )}
           >
             <CalendarClock className="size-5" aria-hidden />
@@ -619,7 +619,7 @@ function ScheduleCard({ schedule }: { schedule: BackupSchedule }) {
             "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.65rem] font-bold tracking-wide uppercase",
             !enabled || overdue
               ? "border-signal-amber/25 bg-signal-amber/10 text-signal-amber"
-              : "border-field/25 bg-field/10 text-field",
+              : "border-field/25 bg-field/10 text-success",
           )}
         >
           <span
@@ -709,7 +709,7 @@ function BackupForm({ onDone }: { onDone: () => void }) {
       }}
     >
       <div className="flex items-start gap-3 rounded-2xl border border-field/20 bg-field/6 p-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-field/25 bg-field/10 text-field">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-field/25 bg-field/10 text-success">
           <Database className="size-5" aria-hidden />
         </span>
         <div>

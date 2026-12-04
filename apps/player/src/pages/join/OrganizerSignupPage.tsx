@@ -138,7 +138,7 @@ export function OrganizerSignupPage() {
               </p>
               <p className="mt-1 text-sm font-semibold text-line">Three minutes, one form</p>
             </div>
-            <span className="hidden items-center gap-1.5 rounded-full border border-ball/20 bg-ball/[0.06] px-2.5 py-1 text-[0.65rem] font-semibold text-ball sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full border border-ball/20 bg-ball/[0.06] px-2.5 py-1 text-[0.65rem] font-semibold text-accent sm:inline-flex">
               <Clock3 className="size-3" aria-hidden />
               Reviewed first
             </span>
@@ -153,7 +153,7 @@ export function OrganizerSignupPage() {
             }}
           >
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-ball/12 text-ball">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-ball/12 text-accent">
                 <BadgeCheck className="size-5" aria-hidden />
               </span>
               <div>
@@ -297,7 +297,7 @@ export function OrganizerSignupPage() {
                 ["Fair play", "Honest sessions, honest fees and venue rules."],
               ].map(([title, body]) => (
                 <li key={title} className="flex gap-2.5">
-                  <Check className="mt-0.5 size-4 shrink-0 text-field" aria-hidden />
+                  <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
                   <div>
                     <p className="text-sm font-semibold">{title}</p>
                     <p className="mt-0.5 text-xs leading-relaxed text-line-dim">{body}</p>
@@ -325,7 +325,7 @@ export function OrganizerSignupPage() {
                     </span>
                     <div className="min-w-0">
                       <p className="flex items-center gap-1.5 text-sm font-semibold">
-                        <ItemIcon className="size-3.5 text-ball" aria-hidden />
+                        <ItemIcon className="size-3.5 text-accent" aria-hidden />
                         {title as string}
                       </p>
                       <p className="mt-0.5 text-xs leading-relaxed text-line-dim">{body as string}</p>
@@ -338,7 +338,7 @@ export function OrganizerSignupPage() {
 
           <p className="px-1 text-xs leading-relaxed text-line-dim">
             Already approved?{" "}
-            <Link to="/login" className="font-semibold text-ball underline underline-offset-4">
+            <Link to="/login" className="font-semibold text-accent underline underline-offset-4">
               Sign in to your organizer account
             </Link>
             .
@@ -352,7 +352,7 @@ export function OrganizerSignupPage() {
 function Fact({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
   return (
     <li className="inline-flex items-center gap-1.5 rounded-full border border-line/15 bg-court-deep/40 px-3 py-1.5 text-xs font-semibold text-line-dim">
-      <Icon className="size-3.5 shrink-0 text-ball" aria-hidden />
+      <Icon className="size-3.5 shrink-0 text-accent" aria-hidden />
       {children}
     </li>
   );
@@ -370,7 +370,7 @@ function Sent({ result }: { result: OrganizerSignupResult }) {
 
       <section className="app-hero mt-3 overflow-hidden">
         <div className="relative z-10 p-5 sm:p-8">
-          <span className="inline-flex items-center gap-2 rounded-full border border-field/30 bg-field/10 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.14em] text-field uppercase">
+          <span className="inline-flex items-center gap-2 rounded-full border border-field/30 bg-field/10 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.14em] text-success uppercase">
             <Clock3 className="size-3.5" aria-hidden />
             Waiting for review
           </span>
@@ -383,7 +383,7 @@ function Sent({ result }: { result: OrganizerSignupResult }) {
             <span className="font-semibold text-line">{result.email}</span>.
           </p>
           <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-line/15 bg-court-deep/40 px-3 py-1.5 text-xs font-semibold text-line-dim">
-            <ClipboardCheck className="size-3.5 text-ball" aria-hidden />
+            <ClipboardCheck className="size-3.5 text-accent" aria-hidden />
             Reference {result.application_id.padStart(6, "0")}
           </p>
         </div>
@@ -452,20 +452,20 @@ function Sent({ result }: { result: OrganizerSignupResult }) {
               <p className="text-sm text-line-dim">No application with that email yet.</p>
             )}
             {current === "pending" && (
-              <p className="flex items-center gap-2 rounded-xl border border-ball/25 bg-ball/8 px-3 py-2 text-sm font-semibold text-ball">
+              <p className="flex items-center gap-2 rounded-xl border border-ball/25 bg-ball/8 px-3 py-2 text-sm font-semibold text-accent">
                 <Clock3 className="size-4 shrink-0" aria-hidden />
                 Still in review
               </p>
             )}
             {current === "approved" && (
               <div className="rounded-xl border border-field/30 bg-field/10 px-3 py-2">
-                <p className="flex items-center gap-2 text-sm font-semibold text-field">
+                <p className="flex items-center gap-2 text-sm font-semibold text-success">
                   <BadgeCheck className="size-4 shrink-0" aria-hidden />
                   Approved: sign in now
                 </p>
                 <Link
                   to="/login"
-                  className="mt-1 inline-flex text-xs font-semibold text-ball underline underline-offset-4"
+                  className="mt-1 inline-flex text-xs font-semibold text-accent underline underline-offset-4"
                 >
                   Open the sign-in page
                 </Link>

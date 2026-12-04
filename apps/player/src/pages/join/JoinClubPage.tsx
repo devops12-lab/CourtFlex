@@ -451,7 +451,7 @@ function FormSection({
   return (
     <section className={cn("rounded-2xl border border-line/10 bg-court-deep/25 p-4 sm:p-5", className)}>
       <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/20 bg-ball/[0.07] text-ball">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/20 bg-ball/[0.07] text-accent">
           <Icon className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -566,7 +566,7 @@ function DetailsStep({ d, set, errors, club }: StepProps & { club: ClubProfile }
             </Field>
           </div>
           <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-line-dim">
-            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
             We only use this contact if something happens on court. It is never shown to other players.
           </p>
         </FormSection>
@@ -627,7 +627,7 @@ function ProfileStep({ d, set, errors }: StepProps) {
                       <Check className="size-3" aria-hidden />
                     </span>
                   </span>
-                  <span className="mt-1 text-[0.65rem] font-bold tracking-wide text-ball">
+                  <span className="mt-1 text-[0.65rem] font-bold tracking-wide text-accent">
                     Rating {info.rating}
                   </span>
                   <span className="mt-1.5 text-xs leading-relaxed text-line-dim">{info.about}</span>
@@ -853,7 +853,7 @@ function PlanStep({
                   <p className="mt-2 text-sm text-signal-red">{errors.payment_method}</p>
                 )}
                 <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-line-dim">
-                  <CreditCard className="mt-0.5 size-3.5 shrink-0 text-ball" aria-hidden />
+                  <CreditCard className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
                   Your membership starts once a club admin confirms the payment.
                 </p>
               </>
@@ -915,7 +915,7 @@ function PlanCard({
         {!free && <span className="text-xs text-line-dim">{perLabel(p.duration_days)}</span>}
       </span>
       {p.session_discount_percent > 0 && (
-        <span className="mt-2 inline-flex w-fit items-center gap-1 rounded-full border border-field/20 bg-field/[0.07] px-2 py-0.5 text-[0.62rem] font-semibold text-field">
+        <span className="mt-2 inline-flex w-fit items-center gap-1 rounded-full border border-field/20 bg-field/[0.07] px-2 py-0.5 text-[0.62rem] font-semibold text-success">
           <Sparkles className="size-3" aria-hidden />
           {p.session_discount_percent}% off sessions
         </span>
@@ -926,7 +926,7 @@ function PlanCard({
           {p.perks.map((perk) => (
             <li key={perk.text} className={cn("flex gap-2", !perk.included && "text-line-dim")}>
               {perk.included ? (
-                <Check className="mt-0.5 size-3.5 shrink-0 text-field" aria-label="Included" />
+                <Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-label="Included" />
               ) : (
                 <X className="mt-0.5 size-3.5 shrink-0 text-line-dim/70" aria-label="Not included" />
               )}
@@ -960,7 +960,7 @@ function AgreementStep({ d, set, errors, club }: StepProps & { club: ClubProfile
       <div className="overflow-hidden rounded-2xl border border-line/12 bg-court-deep/40">
         <div className="flex items-center justify-between gap-3 border-b border-line/8 bg-court-raised/20 px-4 py-3">
           <span className="flex items-center gap-2 text-xs font-semibold text-line">
-            <FileText className="size-3.5 text-ball" aria-hidden />
+            <FileText className="size-3.5 text-accent" aria-hidden />
             Membership agreement
           </span>
           <span className="text-[0.62rem] text-line-dim">Scroll to read</span>

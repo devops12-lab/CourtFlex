@@ -84,7 +84,7 @@ export function BookingsPage() {
         icon={Clock3}
         action={
           date === today && (
-            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-field/25 bg-field/8 px-3 text-[0.68rem] font-bold tracking-[0.1em] text-field uppercase">
+            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-field/25 bg-field/8 px-3 text-[0.68rem] font-bold tracking-[0.1em] text-success uppercase">
               <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-field" />
               <span className="font-condensed tracking-normal">{formatTime(now.toISOString(), tz)}</span>
             </span>

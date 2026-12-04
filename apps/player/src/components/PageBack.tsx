@@ -24,7 +24,7 @@ export function PageBack({
         className,
       )}
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/35 text-line-dim transition-[border-color,background-color,color] group-hover:border-ball/30 group-hover:bg-ball/10 group-hover:text-ball">
+      <span className="grid size-8 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/35 text-line-dim transition-[border-color,background-color,color] group-hover:border-ball/30 group-hover:bg-ball/10 group-hover:text-accent">
         <ChevronLeft className="size-4" aria-hidden />
       </span>
       {children}

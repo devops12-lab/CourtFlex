@@ -444,7 +444,7 @@ function ProfilePreview({
                 {name || "Your name"}
               </h2>
               <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-                <span className="rounded-full bg-ball/10 px-2.5 py-1 font-semibold text-ball">
+                <span className="rounded-full bg-ball/10 px-2.5 py-1 font-semibold text-accent">
                   {skill === "all" ? "All levels" : skillLabels[skill]}
                 </span>
                 {home && (
@@ -488,12 +488,12 @@ function ProfilePreview({
 
       <div className="p-5">
         <div className="flex items-start gap-2 text-xs leading-relaxed text-line-dim">
-          <VisibilityIcon className="mt-0.5 size-3.5 shrink-0 text-ball" aria-hidden />
+          <VisibilityIcon className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
           <p>{meta.description}</p>
         </div>
         <div className="mt-3 flex items-start gap-2 border-t border-line/8 pt-3 text-xs leading-relaxed text-line-dim">
           <ShieldCheck
-            className={cn("mt-0.5 size-3.5 shrink-0", locationVerified ? "text-field" : "text-signal-amber")}
+            className={cn("mt-0.5 size-3.5 shrink-0", locationVerified ? "text-success" : "text-signal-amber")}
             aria-hidden
           />
           <p>
@@ -577,7 +577,7 @@ function FormatChoice({
         className={cn(
           "grid size-9 shrink-0 place-items-center rounded-full border",
           selected
-            ? "border-ball/35 bg-ball/12 text-ball"
+            ? "border-ball/35 bg-ball/12 text-accent"
             : "border-line/15 bg-court-raised/45 text-line-dim",
         )}
       >
@@ -587,7 +587,7 @@ function FormatChoice({
         <span className="block text-sm font-semibold">{label}</span>
         <span className="mt-0.5 block text-xs text-line-dim">{note}</span>
       </span>
-      {selected && <Check className="size-4 shrink-0 text-ball" aria-hidden />}
+      {selected && <Check className="size-4 shrink-0 text-accent" aria-hidden />}
     </button>
   );
 }
@@ -661,13 +661,13 @@ function VisibilityPicker({
                   className={cn(
                     "grid size-8 place-items-center rounded-full border",
                     selected
-                      ? "border-ball/35 bg-ball/12 text-ball"
+                      ? "border-ball/35 bg-ball/12 text-accent"
                       : "border-line/15 bg-court-raised/45 text-line-dim",
                   )}
                 >
                   <Icon className="size-3.5" aria-hidden />
                 </span>
-                {selected && <Check className="size-4 text-ball" aria-hidden />}
+                {selected && <Check className="size-4 text-accent" aria-hidden />}
               </span>
               <span className="mt-3 block text-sm font-semibold">{option.label}</span>
               <span className="mt-1 block text-xs leading-relaxed text-line-dim">{option.description}</span>
@@ -719,7 +719,7 @@ function LocationForm({ profile }: { profile: PlayerProfile }) {
             className={cn(
               "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold",
               profile.home && profile.location_verified
-                ? "border-field/30 bg-field/8 text-field"
+                ? "border-field/30 bg-field/8 text-success"
                 : profile.home
                   ? "border-signal-amber/35 bg-signal-amber/10 text-signal-amber"
                   : "border-line/15 text-line-dim",
@@ -736,7 +736,7 @@ function LocationForm({ profile }: { profile: PlayerProfile }) {
 
         {profile.home && (
           <p className="mt-4 flex items-start gap-2 rounded-2xl border border-line/10 bg-court-deep/25 p-3 text-xs leading-relaxed text-line-dim">
-            <MapPin className="mt-0.5 size-3.5 shrink-0 text-ball" aria-hidden />
+            <MapPin className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
             <span>
               {profile.home.barangay.name}, {profile.home.city.name}, {profile.home.province.name}
             </span>

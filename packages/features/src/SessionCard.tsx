@@ -84,7 +84,7 @@ export function SessionCard({ session: s, to }: { session: OpenPlaySession; to: 
         <StatusTag session={s} />
       </div>
       <div className="px-4 pt-3 pb-4 sm:px-5">
-        <h3 className="text-lg leading-snug font-bold tracking-[-0.02em] group-hover:text-ball">{s.title}</h3>
+        <h3 className="text-lg leading-snug font-bold tracking-[-0.02em] group-hover:text-accent">{s.title}</h3>
         <p className="mt-1 text-xl font-semibold font-condensed">
           {formatTimeRange(s.starts_at, s.ends_at, "Asia/Manila")}
           <span className="ml-2 inline-block text-base font-normal whitespace-nowrap text-line-dim">
@@ -98,7 +98,7 @@ export function SessionCard({ session: s, to }: { session: OpenPlaySession; to: 
           <li className="rounded-full bg-court-raised/80 px-2.5 py-1">{skillLabels[s.skill_level]}</li>
           <li className="rounded-full bg-court-raised/80 px-2.5 py-1">{sessionTypeLabels[s.session_type]}</li>
           {s.members_only && (
-            <li className="rounded-full border border-ball/30 px-2.5 py-1 text-ball">Members only</li>
+            <li className="rounded-full border border-ball/30 px-2.5 py-1 text-accent">Members only</li>
           )}
         </ul>
       </div>

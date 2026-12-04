@@ -73,7 +73,7 @@ function Stats({ s, mine }: { s: PlayerStats; mine: boolean }) {
                     className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line-faint px-3 text-sm hover:border-line-dim"
                   >
                     <span
-                      className={cn("text-base font-condensed tabular-nums", r.rank === 1 && "text-ball")}
+                      className={cn("text-base font-condensed tabular-nums", r.rank === 1 && "text-accent")}
                     >
                       #{r.rank}
                     </span>
@@ -120,7 +120,7 @@ function Stats({ s, mine }: { s: PlayerStats; mine: boolean }) {
                   key={i}
                   className={cn(
                     "grid size-8 place-items-center rounded-lg text-sm font-bold",
-                    f === "W" ? "bg-field/15 text-field" : "bg-court-raised text-line-dim",
+                    f === "W" ? "bg-field/15 text-success" : "bg-court-raised text-line-dim",
                   )}
                 >
                   {f}
@@ -168,7 +168,7 @@ function Stats({ s, mine }: { s: PlayerStats; mine: boolean }) {
         {mine && (
           <Link
             to="/matches"
-            className="mt-4 inline-block text-sm font-semibold text-ball underline underline-offset-4"
+            className="mt-4 inline-block text-sm font-semibold text-accent underline underline-offset-4"
           >
             All my matches
           </Link>

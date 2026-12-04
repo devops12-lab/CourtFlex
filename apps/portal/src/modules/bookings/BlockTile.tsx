@@ -45,7 +45,7 @@ export function BlockTile({
   const base = cn(
     "absolute flex flex-col justify-start gap-0.5 overflow-hidden rounded-md px-2 py-1 text-left text-sm",
     "shadow-[0_2px_8px_-6px_rgb(0_0_0/0.8)] transition-colors",
-    b && "border-l-[3px] border-line bg-court-raised hover:border-ball/80 hover:bg-[#28406a]",
+    b && "border-l-[3px] border-line/60 bg-court-raised hover:border-ball/80 hover:bg-court-raised/70",
     b?.status === "pending" && "border border-l-[3px] border-dashed border-signal-amber",
     block.reservation_type === "open_play" && "border-l-[3px] border-court-outer-bright bg-court-outer",
     block.reservation_type === "maintenance" && cn("border border-line-faint text-line-dim", stripes),

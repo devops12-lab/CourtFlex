@@ -60,7 +60,7 @@ export function PaymentDot({ status, className }: { status: PaymentStatus; class
 }
 
 const paymentTone: Record<PaymentStatus, string> = {
-  paid: "text-field",
+  paid: "text-success",
   partially_paid: "text-signal-amber",
   unpaid: "text-line",
   refunded: "text-line-dim",
@@ -95,7 +95,7 @@ const subscriptionLabels: Record<SubscriptionStatus, string> = {
 export function SubscriptionStatusBadge({ status }: { status: SubscriptionStatus }) {
   const tone =
     status === "active"
-      ? "border-court-outer-bright text-field"
+      ? "border-court-outer-bright text-success"
       : status === "trialing"
         ? "border-line/60 text-line"
         : status === "past_due" || status === "grace_period"

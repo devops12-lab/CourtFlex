@@ -47,8 +47,8 @@ export const statusText: Record<MatchDetail["status"], string> = {
 
 /** Side A is court green, side B is ball gold, everywhere a match is shown. */
 export const sideTone = [
-  { text: "text-field", ring: "ring-field/60", bg: "bg-field/12", dot: "bg-field" },
-  { text: "text-ball", ring: "ring-ball/60", bg: "bg-ball/12", dot: "bg-ball" },
+  { text: "text-success", ring: "ring-field/60", bg: "bg-field/12", dot: "bg-field" },
+  { text: "text-accent", ring: "ring-ball/60", bg: "bg-ball/12", dot: "bg-ball" },
 ] as const;
 
 /**
@@ -263,7 +263,7 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
       )}
       {scoring && over && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-ball/50 bg-ball/10 p-5 text-center">
-          <Trophy className="size-7 text-ball" aria-hidden />
+          <Trophy className="size-7 text-accent" aria-hidden />
           <p className="text-lg">
             <strong>{fullNames(m.teams[m.state.winner!])}</strong> win {m.score}.
           </p>
@@ -704,14 +704,14 @@ function ResultPanel({ m }: { m: MatchDetail }) {
           <ul className="mt-2 divide-y divide-line-faint border-y border-line-faint">
             {m.ratings.map((x) => (
               <li key={x.player.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <Link to={`/players/${x.player.id}`} className="font-semibold hover:text-ball">
+                <Link to={`/players/${x.player.id}`} className="font-semibold hover:text-accent">
                   {x.player.name}
                 </Link>
                 <span className="flex items-center gap-3 text-base font-condensed tabular-nums">
                   <span className="text-line-dim">
                     {x.old} → {x.new}
                   </span>
-                  <span className={cn("w-12 text-right", x.change >= 0 ? "text-field" : "text-signal-red")}>
+                  <span className={cn("w-12 text-right", x.change >= 0 ? "text-success" : "text-signal-red")}>
                     {x.change >= 0 ? `+${x.change}` : x.change}
                   </span>
                 </span>

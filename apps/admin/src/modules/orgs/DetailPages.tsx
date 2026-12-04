@@ -159,7 +159,7 @@ export function VenueDetailPage() {
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-signal-amber">
               <TriangleAlert className="size-3.5" aria-hidden />
               Waiting since {ago(v.submitted_at)}.
-              <a href="#decision-h" className="tap underline underline-offset-4 hover:text-ball">
+              <a href="#decision-h" className="tap underline underline-offset-4 hover:text-accent">
                 Decide below
               </a>
             </p>
@@ -202,7 +202,7 @@ export function VenueDetailPage() {
                     href={`https://www.openstreetmap.org/?mlat=${v.pin.lat}&mlon=${v.pin.lng}#map=17/${v.pin.lat}/${v.pin.lng}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-1 tap inline-flex items-center gap-1 text-xs font-semibold text-ball underline underline-offset-4 hover:text-ball-bright"
+                    className="mt-1 tap inline-flex items-center gap-1 text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent-strong"
                   >
                     Open map
                     <ExternalLink className="size-3" aria-hidden />
@@ -212,7 +212,7 @@ export function VenueDetailPage() {
               <InfoRow icon={Receipt} label="Plan">
                 <Link
                   to={`/billing?tab=subscriptions&q=${encodeURIComponent(v.name)}`}
-                  className="font-semibold text-ball underline underline-offset-4 hover:text-ball-bright"
+                  className="font-semibold text-accent underline underline-offset-4 hover:text-accent-strong"
                 >
                   {v.plan}
                 </Link>
@@ -246,8 +246,8 @@ export function VenueDetailPage() {
                         className={cn(
                           "grid size-9 shrink-0 place-items-center rounded-xl border",
                           indoor
-                            ? "border-field/25 bg-field/10 text-field"
-                            : "border-ball/25 bg-ball/10 text-ball",
+                            ? "border-field/25 bg-field/10 text-success"
+                            : "border-ball/25 bg-ball/10 text-accent",
                         )}
                       >
                         {indoor ? <Building2 className="size-4" /> : <Sun className="size-4" />}
@@ -346,7 +346,7 @@ export function ClubDetailPage() {
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-signal-amber">
               <TriangleAlert className="size-3.5" aria-hidden />
               Waiting since {ago(c.submitted_at)}.
-              <a href="#decision-h" className="tap underline underline-offset-4 hover:text-ball">
+              <a href="#decision-h" className="tap underline underline-offset-4 hover:text-accent">
                 Decide below
               </a>
             </p>
@@ -400,7 +400,7 @@ export function ClubDetailPage() {
                 {c.home_venue ? (
                   <Link
                     to={`/venues/${c.home_venue.id}`}
-                    className="font-semibold text-ball underline underline-offset-4 hover:text-ball-bright"
+                    className="font-semibold text-accent underline underline-offset-4 hover:text-accent-strong"
                   >
                     {c.home_venue.name}
                   </Link>

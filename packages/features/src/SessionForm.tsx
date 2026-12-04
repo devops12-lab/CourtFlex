@@ -331,7 +331,7 @@ export function SessionForm({
           ) : null}
 
           <div className="flex items-center gap-3 rounded-xl border border-line/10 bg-court-deep/25 p-3.5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/8 text-ball">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/8 text-accent">
               <Users className="size-4" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
@@ -364,7 +364,7 @@ export function SessionForm({
             </Field>
           ) : (
             <div className="flex items-center gap-3 rounded-xl border border-line/10 bg-court-deep/20 p-3.5">
-              <MapPin className="size-4 shrink-0 text-field" aria-hidden />
+              <MapPin className="size-4 shrink-0 text-success" aria-hidden />
               <div className="min-w-0">
                 <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">Venue</p>
                 <p className="mt-0.5 truncate text-sm font-semibold">{venueName}</p>
@@ -392,7 +392,7 @@ export function SessionForm({
                     className={cn(
                       "inline-flex h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
                       date === preset.value
-                        ? "border-ball/55 bg-ball/10 text-ball"
+                        ? "border-ball/55 bg-ball/10 text-accent"
                         : "border-line/15 text-line-dim hover:border-line/30 hover:text-line",
                     )}
                   >
@@ -452,7 +452,7 @@ export function SessionForm({
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/10 bg-court-deep/20 px-3.5 py-3">
               <span className="inline-flex items-center gap-2 text-sm font-semibold">
-                <Clock3 className="size-4 text-field" aria-hidden />
+                <Clock3 className="size-4 text-success" aria-hidden />
                 {clockLabel(fromValue)} — {clockLabel(toValue)}
               </span>
               <span
@@ -480,7 +480,7 @@ export function SessionForm({
                   Pick every court you want held. You can choose more than one.
                 </p>
                 {courtIds.length > 0 && (
-                  <span className="shrink-0 text-xs font-semibold text-field">
+                  <span className="shrink-0 text-xs font-semibold text-success">
                     {courtIds.length} selected
                   </span>
                 )}
@@ -574,7 +574,7 @@ export function SessionForm({
                   <span className="text-xs text-line-dim">
                     Court fee for {selectedCourts.length} {selectedCourts.length === 1 ? "court" : "courts"}
                   </span>
-                  <strong className="text-sm font-semibold font-condensed text-field">
+                  <strong className="text-sm font-semibold font-condensed text-success">
                     {pesos(courtFee)}
                   </strong>
                   <span className="w-full text-[0.68rem] text-line-dim">Paid to {venueName} on the day.</span>
@@ -610,7 +610,7 @@ export function SessionForm({
                   className={cn(
                     "flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-2.5 py-2 text-center text-xs font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
                     type === t
-                      ? "border-ball/55 bg-ball/8 text-ball"
+                      ? "border-ball/55 bg-ball/8 text-accent"
                       : "border-line/12 bg-court-deep/20 text-line-dim hover:border-line/28 hover:text-line",
                   )}
                 >
@@ -636,7 +636,7 @@ export function SessionForm({
                   className={cn(
                     "inline-flex h-9 cursor-pointer items-center rounded-full border px-3 text-xs font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
                     level === l
-                      ? "border-ball/55 bg-ball/8 text-ball"
+                      ? "border-ball/55 bg-ball/8 text-accent"
                       : "border-line/12 bg-court-deep/20 text-line-dim hover:border-line/28 hover:text-line",
                   )}
                 >
@@ -873,7 +873,7 @@ function Section({
   return (
     <section className="app-panel">
       <header className="flex items-start gap-3 border-b border-line/10 px-4 py-4 sm:px-5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/8 text-ball">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/8 text-accent">
           <Icon className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">

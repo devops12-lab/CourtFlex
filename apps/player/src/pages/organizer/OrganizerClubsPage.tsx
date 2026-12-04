@@ -24,7 +24,7 @@ export function OrganizerClubsPage() {
       <section className="app-hero mt-3" aria-labelledby="organizer-clubs-h">
         <div className="relative z-10 p-5 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-ball uppercase">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
               <UsersRound className="size-3.5" aria-hidden />
               Clubs
             </span>
@@ -72,7 +72,7 @@ export function OrganizerClubsPage() {
         </div>
       ) : running.length === 0 ? (
         <div className="app-panel mt-5 flex flex-col items-start gap-3 p-5 sm:mt-6">
-          <span className="grid size-11 place-items-center rounded-full border border-ball/25 bg-ball/10 text-ball">
+          <span className="grid size-11 place-items-center rounded-full border border-ball/25 bg-ball/10 text-accent">
             <UsersRound className="size-5" aria-hidden />
           </span>
           <div>
@@ -104,7 +104,7 @@ export function OrganizerClubsPage() {
                 <div className="flex items-center gap-3">
                   <ClubLogo name={club.name} url={club.logo_url} />
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-base font-bold tracking-[-0.02em] group-hover:text-ball">
+                    <h2 className="truncate text-base font-bold tracking-[-0.02em] group-hover:text-accent">
                       {club.name}
                     </h2>
                     <p className="mt-0.5 truncate text-xs text-line-dim">{club.city}</p>
@@ -152,7 +152,7 @@ function HeroStat({ icon: Icon, label, value }: { icon: typeof UsersRound; label
     <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5">
       <div className="flex items-center justify-between gap-3 sm:block">
         <dt className="flex min-h-6 items-start gap-1.5 text-[0.56rem] leading-[1.3] font-bold tracking-[0.12em] text-line-dim uppercase">
-          <Icon className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+          <Icon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
           <span>{label}</span>
         </dt>
         <dd className="shrink-0 text-2xl leading-none font-extrabold font-condensed tabular-nums sm:mt-1.5">

@@ -101,7 +101,7 @@ function SessionHero({ session: s }: { session: SessionDetail }) {
               <Trophy className="size-3.5" aria-hidden />
               {sessionTypeLabels[s.session_type]}
             </span>
-            {s.members_only && <span className="app-kicker border-ball/30 text-ball">Members only</span>}
+            {s.members_only && <span className="app-kicker border-ball/30 text-accent">Members only</span>}
           </div>
 
           {s.organizer.type === "personal" ? (
@@ -127,7 +127,7 @@ function SessionHero({ session: s }: { session: SessionDetail }) {
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2 text-sm text-line-dim">
-              <MapPin className="size-4 shrink-0 text-ball" aria-hidden />
+              <MapPin className="size-4 shrink-0 text-accent" aria-hidden />
               <span className="font-medium text-line">{s.venue.name}</span>
               <span aria-hidden>·</span>
               <span>{s.venue.city}</span>
@@ -196,7 +196,7 @@ function DateTicket({ session: s }: { session: SessionDetail }) {
   return (
     <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-ball/20 bg-court-deep/40 p-3 shadow-[0_18px_45px_-30px_rgb(0_0_0/0.9)] sm:min-w-[17rem]">
       <div className="grid h-16 w-14 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10">
-        <span className="text-[0.58rem] font-bold tracking-[0.16em] text-ball uppercase">
+        <span className="text-[0.58rem] font-bold tracking-[0.16em] text-accent uppercase">
           {parts.weekday}
         </span>
         <span className="text-2xl leading-none font-extrabold font-condensed">{parts.day}</span>
@@ -243,7 +243,7 @@ function HeroMetric({
 function Tag({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
     <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line/12 bg-court-deep/25 px-3 text-xs font-semibold text-line-dim">
-      <Icon className="size-3.5 text-ball" aria-hidden />
+      <Icon className="size-3.5 text-accent" aria-hidden />
       {children}
     </span>
   );
@@ -270,7 +270,7 @@ function AboutCard({ session: s }: { session: SessionDetail }) {
 
       {s.members_only && (
         <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-ball/25 bg-ball/8 p-3.5 text-sm">
-          <Info className="mt-0.5 size-4 shrink-0 text-ball" aria-hidden />
+          <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
           <p>
             This session is for <span className="font-semibold text-line">{s.organizer.name}</span> members.
             Join the club first, then come back to register.
@@ -325,7 +325,7 @@ function DetailsCard({ session: s }: { session: SessionDetail }) {
 function DetailTile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
     <div className="flex gap-3 rounded-2xl border border-line/10 bg-court-deep/25 p-3.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/45 text-ball">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/45 text-accent">
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0">
@@ -340,7 +340,7 @@ function InfoTile({ icon: Icon, label, value }: { icon: LucideIcon; label: strin
   return (
     <div className="rounded-2xl border border-line/10 bg-court-deep/25 p-3.5">
       <span className="inline-flex items-center gap-1.5 text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">
-        <Icon className="size-3.5 text-ball" aria-hidden />
+        <Icon className="size-3.5 text-accent" aria-hidden />
         {label}
       </span>
       <p className="mt-1.5 text-sm font-semibold">{value}</p>
@@ -368,7 +368,7 @@ function ManageCard({ session: s }: { session: SessionDetail }) {
             Check players in, open the queue, or adjust the details before the first serve.
           </p>
         </div>
-        <span className="grid size-10 place-items-center rounded-full border border-ball/30 bg-ball/10 text-ball">
+        <span className="grid size-10 place-items-center rounded-full border border-ball/30 bg-ball/10 text-accent">
           <Trophy className="size-5" aria-hidden />
         </span>
       </div>
@@ -423,7 +423,7 @@ function RosterCard({ session: s, viewerId }: { session: SessionDetail; viewerId
                 "inline-flex h-8 items-center rounded-full border px-3 text-xs font-semibold",
                 openSpots === 0
                   ? "border-signal-amber/35 bg-signal-amber/10 text-signal-amber"
-                  : "border-field/30 bg-field/8 text-field",
+                  : "border-field/30 bg-field/8 text-success",
               )}
             >
               {openSpots === 0 ? "Full house" : `${openSpots} spots open`}
@@ -463,7 +463,7 @@ function RosterCard({ session: s, viewerId }: { session: SessionDetail; viewerId
 
       {roster.length === 0 ? (
         <div className="border-t border-line/10 px-5 py-8 text-center sm:px-6">
-          <span className="mx-auto grid size-11 place-items-center rounded-full border border-line/15 bg-court-raised/45 text-ball">
+          <span className="mx-auto grid size-11 place-items-center rounded-full border border-line/15 bg-court-raised/45 text-accent">
             <Users className="size-5" aria-hidden />
           </span>
           <p className="mt-3 font-semibold">No one yet. Be the first.</p>
@@ -491,7 +491,7 @@ function RosterRow({ row: r, isViewer }: { row: RosterEntry; isViewer: boolean }
         className={cn(
           "grid size-10 shrink-0 place-items-center rounded-full border text-xs font-extrabold",
           checkedIn
-            ? "border-field/35 bg-field/10 text-field"
+            ? "border-field/35 bg-field/10 text-success"
             : "border-line/20 bg-linear-to-br from-court-raised to-court-outer text-line",
         )}
       >
@@ -501,7 +501,7 @@ function RosterRow({ row: r, isViewer }: { row: RosterEntry; isViewer: boolean }
         <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
           <span className="truncate">{r.player.name}</span>
           {isViewer && (
-            <span className="shrink-0 rounded-full bg-ball/15 px-1.5 py-0.5 text-[0.58rem] font-bold tracking-[0.08em] text-ball uppercase">
+            <span className="shrink-0 rounded-full bg-ball/15 px-1.5 py-0.5 text-[0.58rem] font-bold tracking-[0.08em] text-accent uppercase">
               You
             </span>
           )}
@@ -514,7 +514,7 @@ function RosterRow({ row: r, isViewer }: { row: RosterEntry; isViewer: boolean }
           waitlisted
             ? "bg-signal-amber/12 text-signal-amber"
             : checkedIn
-              ? "bg-field/10 text-field"
+              ? "bg-field/10 text-success"
               : "bg-court-deep/40 text-line-dim",
         )}
       >
@@ -566,7 +566,7 @@ function RegistrationBox({
               "mt-0.5 grid size-9 shrink-0 place-items-center rounded-full border",
               waitlisted
                 ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
-                : "border-field/30 bg-field/10 text-field",
+                : "border-field/30 bg-field/10 text-success",
             )}
           >
             {waitlisted ? (
@@ -797,7 +797,7 @@ function RegistrationBox({
               <p
                 className={cn(
                   "text-2xl leading-none font-extrabold font-condensed",
-                  left === 0 ? "text-signal-amber" : "text-field",
+                  left === 0 ? "text-signal-amber" : "text-success",
                 )}
               >
                 {left === 0 ? "Full" : left}
@@ -853,7 +853,7 @@ function RegistrationBox({
           </div>
 
           <div className="mt-4 flex items-start gap-2 border-t border-line/8 pt-3 text-xs leading-relaxed text-line-dim">
-            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
             <p>
               {s.cancellation_hours > 0
                 ? `Free cancellation until ${s.cancellation_hours} hours before the start.`

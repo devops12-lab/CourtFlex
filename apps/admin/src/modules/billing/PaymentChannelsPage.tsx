@@ -108,7 +108,7 @@ export function PaymentChannelsPage() {
           <dl className="grid max-w-md grid-cols-2 gap-2 sm:gap-3">
             <div className="rounded-2xl border border-line/10 bg-court-deep/30 px-4 py-3">
               <dt className="text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">Active</dt>
-              <dd className="mt-0.5 text-2xl font-extrabold font-condensed text-field tabular-nums">
+              <dd className="mt-0.5 text-2xl font-extrabold font-condensed text-success tabular-nums">
                 {list.isPending ? "—" : active}
               </dd>
             </div>
@@ -125,7 +125,7 @@ export function PaymentChannelsPage() {
       </section>
 
       <div className="flex items-start gap-3 rounded-2xl border border-field/20 bg-field/[0.05] px-4 py-3">
-        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-field" aria-hidden />
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
         <p className="text-xs leading-relaxed text-line-dim">
           <span className="font-semibold text-line">GCash and Maya are the ones owners expect.</span> Add them
           first; add cash or a bank account when owners also pay those ways.
@@ -219,7 +219,7 @@ function ChannelCard({ channel, onEdit }: { channel: PlatformPaymentChannel; onE
           className={cn(
             "grid size-11 shrink-0 place-items-center rounded-xl border",
             channel.is_active
-              ? "border-field/25 bg-field/10 text-field"
+              ? "border-field/25 bg-field/10 text-success"
               : "border-line/15 bg-court-raised/40 text-line-dim",
           )}
         >
@@ -232,7 +232,7 @@ function ChannelCard({ channel, onEdit }: { channel: PlatformPaymentChannel; onE
               className={cn(
                 "inline-flex h-5 items-center rounded-full border px-2 text-[0.62rem] font-bold tracking-wide uppercase",
                 channel.is_active
-                  ? "border-field/40 bg-field/10 text-field"
+                  ? "border-field/40 bg-field/10 text-success"
                   : "border-line/20 bg-court-raised/40 text-line-dim",
               )}
             >

@@ -67,7 +67,7 @@ function StatusPill({ status }: { status: OrganizerStatus }) {
         status === "pending"
           ? "border-signal-amber/40 bg-signal-amber/10 text-signal-amber"
           : status === "approved"
-            ? "border-field/40 bg-field/10 text-field"
+            ? "border-field/40 bg-field/10 text-success"
             : "border-signal-red/40 bg-signal-red/10 text-signal-red",
       )}
     >
@@ -205,7 +205,7 @@ function ApplicationCard({
       <div className="flex items-start gap-3">
         <span
           aria-hidden
-          className="grid size-11 shrink-0 place-items-center rounded-2xl border border-field/20 bg-field/10 text-sm font-extrabold text-field"
+          className="grid size-11 shrink-0 place-items-center rounded-2xl border border-field/20 bg-field/10 text-sm font-extrabold text-success"
         >
           {initials(application.applicant.name)}
         </span>
@@ -219,7 +219,7 @@ function ApplicationCard({
           </div>
           {crewName(application) && (
             <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-line">
-              <Sparkles className="size-3.5 text-ball" aria-hidden />
+              <Sparkles className="size-3.5 text-accent" aria-hidden />
               {crewName(application)}
             </p>
           )}
@@ -320,7 +320,7 @@ function ReviewBody({
       <div className="flex items-start gap-3">
         <span
           aria-hidden
-          className="grid size-12 shrink-0 place-items-center rounded-2xl border border-field/20 bg-field/10 text-sm font-extrabold text-field"
+          className="grid size-12 shrink-0 place-items-center rounded-2xl border border-field/20 bg-field/10 text-sm font-extrabold text-success"
         >
           {initials(application.applicant.name)}
         </span>
@@ -397,7 +397,7 @@ function ReviewBody({
         >
           <p className="flex items-center gap-2 text-sm font-semibold">
             {application.status === "approved" ? (
-              <BadgeCheck className="size-4 text-field" aria-hidden />
+              <BadgeCheck className="size-4 text-success" aria-hidden />
             ) : (
               <X className="size-4 text-signal-red" aria-hidden />
             )}
@@ -416,7 +416,7 @@ function ReviewBody({
       {pending && mode === "review" && (
         <div className="flex flex-col gap-2.5">
           <div className="flex items-start gap-2 rounded-xl border border-line/12 bg-court-deep/25 px-3 py-2.5 text-xs leading-relaxed text-line-dim">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-field" aria-hidden />
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
             Approving opens their account right away and emails them. Declining keeps it locked and sends
             your reason.
           </div>

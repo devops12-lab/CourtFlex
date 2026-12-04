@@ -90,7 +90,7 @@ export function CourtGrid({
           </div>
 
           {day.courts.map((court) => (
-            <div key={court.id} className="relative flex-1 border-l-2 border-line" style={{ minWidth: 168 }}>
+            <div key={court.id} className="relative flex-1 border-l-2 border-line/25" style={{ minWidth: 168 }}>
               {/* half-hour rules and tappable empty slots */}
               {Array.from({ length: slots }, (_, i) => {
                 const startsAt = new Date(openTime + i * 30 * 60_000).toISOString();

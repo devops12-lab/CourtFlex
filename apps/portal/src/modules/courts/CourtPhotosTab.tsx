@@ -170,7 +170,7 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
               className="sr-only"
               onChange={(e) => pick(e.target.files)}
             />
-            <ImagePlus className="size-5 text-ball" aria-hidden />
+            <ImagePlus className="size-5 text-accent" aria-hidden />
             <span className="font-semibold">Choose photos</span>
             <span className="text-sm text-line-dim">
               JPG, PNG or WebP · {RECOMMENDED} recommended · up to 5 MB each ·{" "}

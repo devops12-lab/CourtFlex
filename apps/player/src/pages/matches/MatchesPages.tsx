@@ -29,7 +29,7 @@ export function MatchesPage() {
         description={
           <>
             Games you played, are playing, or keep score for.{" "}
-            <Link to="/players/me" className="font-semibold text-ball underline underline-offset-4">
+            <Link to="/players/me" className="font-semibold text-accent underline underline-offset-4">
               See my stats
             </Link>
           </>
@@ -161,7 +161,7 @@ export function MatchCard({ m }: { m: MatchSummary }) {
                 <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", sideTone[side].dot)} />
                 <span className="truncate">{names(m.teams[side])}</span>
                 {m.winner === side && (
-                  <span className="shrink-0 text-[0.62rem] font-bold tracking-[0.1em] text-ball uppercase">
+                  <span className="shrink-0 text-[0.62rem] font-bold tracking-[0.1em] text-accent uppercase">
                     Won
                   </span>
                 )}
@@ -190,10 +190,10 @@ export function MatchCard({ m }: { m: MatchSummary }) {
 
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/10 pt-3 text-xs text-line-dim">
           <span className="flex min-w-0 items-center gap-1.5">
-            <MapPin className="size-3.5 shrink-0 text-field" aria-hidden />
+            <MapPin className="size-3.5 shrink-0 text-success" aria-hidden />
             <span className="truncate">{where}</span>
           </span>
-          <span className="inline-flex shrink-0 items-center gap-1 font-semibold transition-colors group-hover:text-ball">
+          <span className="inline-flex shrink-0 items-center gap-1 font-semibold transition-colors group-hover:text-accent">
             {live ? "Open live match" : "Open match"}
             <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
           </span>
@@ -217,7 +217,7 @@ function MatchPulse({
   const items = [
     { label: "Live now", value: live, icon: Radio, tone: "text-signal-red" },
     { label: "Needs you", value: pending, icon: ShieldCheck, tone: "text-signal-amber" },
-    { label: "Ready to start", value: upcoming, icon: CalendarDays, tone: "text-ball" },
+    { label: "Ready to start", value: upcoming, icon: CalendarDays, tone: "text-accent" },
     { label: "Recent", value: recent, icon: History, tone: "text-line-dim" },
   ] as const;
   return (

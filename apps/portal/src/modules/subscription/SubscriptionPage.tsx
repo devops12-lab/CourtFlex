@@ -85,7 +85,7 @@ function Body({ sub, timeZone, plans }: { sub: ClubSubscription; timeZone: strin
             <h2 id="plan-h" className="text-3xl font-extrabold tracking-[-0.03em]">
               {sub.plan.name}
             </h2>
-            <p className="text-3xl font-extrabold font-condensed text-ball tabular-nums">
+            <p className="text-3xl font-extrabold font-condensed text-accent tabular-nums">
               {formatMoney(sub.plan.price)}
               <span className="ml-1.5 text-sm font-normal text-line-dim">/ {sub.plan.billing_interval}</span>
             </p>
@@ -215,7 +215,7 @@ function Body({ sub, timeZone, plans }: { sub: ClubSubscription; timeZone: strin
                   <span
                     className={cn(
                       inv.status === "paid"
-                        ? "text-field"
+                        ? "text-success"
                         : inv.status === "overdue"
                           ? "text-signal-red"
                           : "",
@@ -252,7 +252,7 @@ function Body({ sub, timeZone, plans }: { sub: ClubSubscription; timeZone: strin
                     <button
                       type="button"
                       onClick={() => setPaying(inv)}
-                      className="tap font-semibold text-ball underline underline-offset-4"
+                      className="tap font-semibold text-accent underline underline-offset-4"
                     >
                       Pay
                     </button>
@@ -297,7 +297,7 @@ function PlanCard({ plan, current, onChoose }: { plan: ClubPlan; current: boolea
           </p>
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-lg font-extrabold font-condensed text-ball tabular-nums">
+          <p className="text-lg font-extrabold font-condensed text-accent tabular-nums">
             {yearlyOnly
               ? `${formatMoney(plan.yearly_price)} /year`
               : `${formatMoney(plan.monthly_price ?? plan.price)} /month`}
@@ -312,7 +312,7 @@ function PlanCard({ plan, current, onChoose }: { plan: ClubPlan; current: boolea
       <ul className="mt-4 flex-1 space-y-2 text-sm">
         {limits.map((e) => (
           <li key={e.feature_key} className="flex items-center gap-2">
-            <Check className="size-4 shrink-0 text-field" aria-hidden />
+            <Check className="size-4 shrink-0 text-success" aria-hidden />
             <span>
               {e.limit_value === "unlimited" ? "Unlimited" : `Up to ${e.limit_value}`} {e.label.toLowerCase()}
             </span>
@@ -320,7 +320,7 @@ function PlanCard({ plan, current, onChoose }: { plan: ClubPlan; current: boolea
         ))}
         {included.map((e) => (
           <li key={e.feature_key} className="flex items-center gap-2">
-            <Check className="size-4 shrink-0 text-field" aria-hidden />
+            <Check className="size-4 shrink-0 text-success" aria-hidden />
             <span>{e.label}</span>
           </li>
         ))}

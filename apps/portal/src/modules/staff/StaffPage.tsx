@@ -159,7 +159,7 @@ function StaffCount({ label, value, tone }: { label: string; value: number; tone
       <p
         className={cn(
           "mt-1 text-2xl leading-none font-extrabold font-condensed",
-          tone === "field" && "text-field",
+          tone === "field" && "text-success",
           tone === "amber" && "text-signal-amber",
         )}
       >
@@ -188,7 +188,7 @@ function StaffUsage() {
               "grid size-9 shrink-0 place-items-center rounded-xl border",
               full
                 ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
-                : "border-field/25 bg-field/10 text-field",
+                : "border-field/25 bg-field/10 text-success",
             )}
           >
             <Users className="size-4" aria-hidden />
@@ -361,7 +361,7 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
               className="absolute -top-14 -right-10 size-36 rounded-full border border-ball/10 shadow-[0_0_0_1.75rem_rgb(252_191_14/0.025)]"
             />
             <div className="relative flex items-start gap-3">
-              <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-ball/30 bg-ball/10 text-ball shadow-[0_1px_0_rgb(255_255_255/0.08)_inset]">
+              <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-ball/30 bg-ball/10 text-accent shadow-[0_1px_0_rgb(255_255_255/0.08)_inset]">
                 {initials ? (
                   <span className="text-sm font-extrabold tracking-[-0.03em]">{initials}</span>
                 ) : (
@@ -369,7 +369,7 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[0.62rem] font-bold tracking-[0.16em] text-ball uppercase">
+                <p className="text-[0.62rem] font-bold tracking-[0.16em] text-accent uppercase">
                   Front desk access
                 </p>
                 <p className="mt-1 truncate text-base font-bold">{name.trim() || "New team member"}</p>
@@ -388,7 +388,7 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
                   key={ability}
                   className="inline-flex items-center gap-1 rounded-full border border-line/10 bg-court-deep/30 px-2 py-1 text-[0.62rem] font-semibold text-line-dim"
                 >
-                  <Check className="size-3 text-field" aria-hidden />
+                  <Check className="size-3 text-success" aria-hidden />
                   {ability}
                 </li>
               ))}
@@ -485,7 +485,7 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
                     className={cn(
                       "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[0.62rem] font-semibold transition-colors",
                       check.met
-                        ? "border-field/25 bg-field/10 text-field"
+                        ? "border-field/25 bg-field/10 text-success"
                         : "border-line/10 bg-court-deep/25 text-line-dim",
                     )}
                   >

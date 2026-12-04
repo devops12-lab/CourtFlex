@@ -28,7 +28,7 @@ export function HeroBoard() {
       <div className="app-card relative min-w-0 rounded-[30px] p-4 shadow-[0_40px_100px_-42px_rgb(0_0_0/0.95)] sm:p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/10 text-ball">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/10 text-accent">
               <MapPin className="size-4" aria-hidden />
             </span>
             <div className="min-w-0">
@@ -39,7 +39,7 @@ export function HeroBoard() {
               </p>
             </div>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-field/30 bg-field/8 px-2.5 py-1 text-[0.62rem] font-semibold text-field">
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-field/30 bg-field/8 px-2.5 py-1 text-[0.62rem] font-semibold text-success">
             <span aria-hidden className="size-1.5 rounded-full bg-field" />
             Live
           </span>
@@ -86,7 +86,7 @@ export function HeroBoard() {
             <span className="rounded-full border border-line/15 bg-court-deep/70 px-2.5 py-1 text-[0.62rem] font-semibold backdrop-blur">
               7:00 – 8:00 PM
             </span>
-            <span className="rounded-full border border-ball/25 bg-court-deep/70 px-2.5 py-1 text-[0.62rem] font-bold text-ball backdrop-blur">
+            <span className="rounded-full border border-ball/25 bg-court-deep/70 px-2.5 py-1 text-[0.62rem] font-bold text-accent backdrop-blur">
               ₱400
             </span>
           </div>
@@ -135,7 +135,7 @@ export function HeroBoard() {
       {/* The booking code, pinned to the board like a ticket stub. */}
       <div className="hero-ticket relative z-10 -mt-3 ml-4 w-fit rounded-2xl border border-ball/35 bg-court-deep/95 px-4 py-3 shadow-[0_20px_50px_-24px_rgb(0_0_0/0.95)] backdrop-blur sm:-ml-7">
         <p className="text-[0.62rem] font-semibold tracking-[0.12em] text-line-dim uppercase">Booking code</p>
-        <p className="mt-0.5 text-xl font-extrabold tracking-[0.12em] text-ball">CF-4127</p>
+        <p className="mt-0.5 text-xl font-extrabold tracking-[0.12em] text-accent">CF-4127</p>
         <p className="mt-0.5 text-[0.65rem] text-line-dim">7:00 PM · ₱400 at the venue</p>
       </div>
     </figure>

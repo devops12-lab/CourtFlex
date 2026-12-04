@@ -138,7 +138,7 @@ export function ProfilePage() {
             <ul className="grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
               {membership.permissions.map((p) => (
                 <li key={p} className="flex items-start gap-2.5 text-sm">
-                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-field/10 text-field">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-field/10 text-success">
                     <Check className="size-3" aria-hidden />
                   </span>
                   <span className="min-w-0 text-line-dim">{permissionLabels[p]}</span>
@@ -156,7 +156,7 @@ export function ProfilePage() {
                 <dd className="mt-1 flex items-center gap-2 text-sm break-all">
                   <span className="min-w-0">{person.email}</span>
                   {person.email_verified && (
-                    <BadgeCheck className="size-4 shrink-0 text-field" aria-label="Verified" />
+                    <BadgeCheck className="size-4 shrink-0 text-success" aria-label="Verified" />
                   )}
                 </dd>
               </div>
@@ -204,7 +204,7 @@ export function ProfilePage() {
                         className={cn(
                           "grid size-9 shrink-0 place-items-center rounded-xl border text-[0.65rem] font-extrabold tracking-wide",
                           current
-                            ? "border-ball/30 bg-ball/12 text-ball"
+                            ? "border-ball/30 bg-ball/12 text-accent"
                             : "border-line/15 bg-court-deep/40 text-line-dim",
                         )}
                       >
@@ -217,7 +217,7 @@ export function ProfilePage() {
                         </span>
                       </span>
                       {current ? (
-                        <span className="shrink-0 rounded-full bg-field/10 px-2.5 py-1 text-[0.68rem] font-semibold text-field">
+                        <span className="shrink-0 rounded-full bg-field/10 px-2.5 py-1 text-[0.68rem] font-semibold text-success">
                           Here
                         </span>
                       ) : (
@@ -272,7 +272,7 @@ function HeroChip({
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.7rem] font-semibold",
-        tone === "field" && "border-field/25 bg-field/10 text-field",
+        tone === "field" && "border-field/25 bg-field/10 text-success",
         tone === "amber" && "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
         tone === "neutral" && "border-line/15 bg-court-raised/35 text-line-dim",
       )}
@@ -416,7 +416,7 @@ function PersonalDetails({
 function MessageIcon({ verified }: { verified: boolean }) {
   return verified ? (
     <BadgeCheck
-      className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-field"
+      className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-success"
       aria-label="Verified email"
     />
   ) : (

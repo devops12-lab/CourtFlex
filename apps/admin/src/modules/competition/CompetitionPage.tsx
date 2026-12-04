@@ -85,7 +85,7 @@ export function CompetitionPage() {
     ? "border-signal-red/30 bg-signal-red/10 text-signal-red"
     : openCount
       ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
-      : "border-field/30 bg-field/10 text-field";
+      : "border-field/30 bg-field/10 text-success";
   const OpenIcon = openDisputes.isError || openCount ? ShieldAlert : CheckCircle2;
 
   return (
@@ -280,7 +280,7 @@ function DisputeCard({ d }: { d: AdminDispute }) {
                 "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.65rem] font-bold tracking-wide uppercase",
                 d.resolution
                   ? d.resolution.decision === "keep"
-                    ? "border-field/30 bg-field/10 text-field"
+                    ? "border-field/30 bg-field/10 text-success"
                     : "border-signal-red/30 bg-signal-red/10 text-signal-red"
                   : "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
               )}
@@ -297,7 +297,7 @@ function DisputeCard({ d }: { d: AdminDispute }) {
           </div>
           <a
             href={`/matches/${m.id}`}
-            className="inline-flex items-center gap-1 text-sm font-semibold text-ball underline underline-offset-4 transition-colors hover:text-ball-bright"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-accent underline underline-offset-4 transition-colors hover:text-accent-strong"
           >
             Open the match
             <ExternalLink className="size-3.5" aria-hidden />
@@ -347,7 +347,7 @@ function DisputeCard({ d }: { d: AdminDispute }) {
               className={cn(
                 "grid size-9 shrink-0 place-items-center rounded-xl border",
                 d.resolution.decision === "keep"
-                  ? "border-field/25 bg-field/10 text-field"
+                  ? "border-field/25 bg-field/10 text-success"
                   : "border-signal-red/25 bg-signal-red/10 text-signal-red",
               )}
             >
@@ -430,7 +430,7 @@ function DisputeCard({ d }: { d: AdminDispute }) {
               className={cn(
                 "grid size-9 shrink-0 place-items-center rounded-xl border",
                 deciding === "keep"
-                  ? "border-field/25 bg-field/10 text-field"
+                  ? "border-field/25 bg-field/10 text-success"
                   : "border-signal-red/25 bg-signal-red/10 text-signal-red",
               )}
             >
@@ -516,7 +516,7 @@ function Team({
       >
         <span className="truncate">{names(players)}</span>
         {winner && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ball/25 bg-ball/10 px-1.5 py-0.5 text-[0.6rem] font-bold text-ball uppercase">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ball/25 bg-ball/10 px-1.5 py-0.5 text-[0.6rem] font-bold text-accent uppercase">
             <Trophy className="size-2.5" aria-hidden />
             Winner
           </span>
@@ -698,7 +698,7 @@ function Ratings() {
                       className={cn(
                         "rounded-full border px-1.5 py-0.5 text-[0.62rem] font-bold tabular-nums",
                         delta >= 0
-                          ? "border-field/25 bg-field/10 text-field"
+                          ? "border-field/25 bg-field/10 text-success"
                           : "border-signal-amber/25 bg-signal-amber/10 text-signal-amber",
                       )}
                     >
@@ -727,7 +727,7 @@ function RatingRow({ row, onCorrect }: { row: AdminRatingRow; onCorrect: () => v
   return (
     <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full border border-field/20 bg-field/8 text-xs font-bold text-field">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full border border-field/20 bg-field/8 text-xs font-bold text-success">
           {initials(row.player.name)}
         </span>
         <div className="min-w-0">
@@ -802,7 +802,7 @@ function AdjustForm({ row, onDone }: { row: AdminRatingRow; onDone: () => void }
       }}
     >
       <div className="flex items-center gap-3 rounded-2xl border border-line/10 bg-court-deep/35 p-4">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full border border-field/20 bg-field/8 text-sm font-bold text-field">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full border border-field/20 bg-field/8 text-sm font-bold text-success">
           {initials(row.player.name)}
         </span>
         <div className="min-w-0">
@@ -1084,7 +1084,7 @@ function RuleCard({
   return (
     <section className="app-card overflow-hidden">
       <div className="flex items-start gap-3 border-b border-line/10 px-4 py-4 sm:px-5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/10 text-field">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/10 text-success">
           <Icon className="size-4.5" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -1118,7 +1118,7 @@ function EmptyPanel({
         className={cn(
           "grid size-12 place-items-center rounded-2xl border",
           tone === "field"
-            ? "border-field/25 bg-field/10 text-field"
+            ? "border-field/25 bg-field/10 text-success"
             : "border-line/15 bg-court-raised/40 text-line-dim",
         )}
       >

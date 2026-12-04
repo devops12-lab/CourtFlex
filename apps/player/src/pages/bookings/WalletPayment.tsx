@@ -41,7 +41,7 @@ export function WalletPayment({ booking: b, guest }: { booking: PlayerBooking; g
             Send the amount, then upload the confirmation. Two steps, one held court.
           </p>
         </div>
-        <span className="hidden items-center gap-1.5 rounded-full border border-field/20 bg-field/[0.06] px-3 py-1.5 text-xs font-semibold text-field sm:inline-flex">
+        <span className="hidden items-center gap-1.5 rounded-full border border-field/20 bg-field/[0.06] px-3 py-1.5 text-xs font-semibold text-success sm:inline-flex">
           <ShieldCheck className="size-3.5" aria-hidden />
           Checked by {b.venue.name}
         </span>
@@ -87,7 +87,7 @@ function AccountCard({ booking: b }: { booking: PlayerBooking }) {
     <section className="app-card mt-4 overflow-hidden" aria-labelledby="account-h">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b court-line p-5 sm:p-6">
         <div className="flex min-w-0 items-start gap-3.5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/[0.08] text-ball">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/[0.08] text-accent">
             <Smartphone className="size-5" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -115,7 +115,7 @@ function AccountCard({ booking: b }: { booking: PlayerBooking }) {
               </div>
               <div className="sm:text-right">
                 <dt className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">Amount</dt>
-                <dd className="mt-1 text-xl font-extrabold font-condensed text-ball">{pesos(b.total)}</dd>
+                <dd className="mt-1 text-xl font-extrabold font-condensed text-accent">{pesos(b.total)}</dd>
               </div>
             </dl>
 
@@ -134,7 +134,7 @@ function AccountCard({ booking: b }: { booking: PlayerBooking }) {
                   aria-label={`Copy ${method} number`}
                 >
                   {copied ? (
-                    <Check className="size-3.5 text-field" aria-hidden />
+                    <Check className="size-3.5 text-success" aria-hidden />
                   ) : (
                     <Copy className="size-3.5 text-line-dim" aria-hidden />
                   )}
@@ -144,7 +144,7 @@ function AccountCard({ booking: b }: { booking: PlayerBooking }) {
             </div>
 
             <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-line-dim">
-              <ReceiptText className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+              <ReceiptText className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
               Keep the confirmation. The receipt is checked against this exact amount.
             </p>
           </div>
@@ -166,7 +166,7 @@ function AccountCard({ booking: b }: { booking: PlayerBooking }) {
             </figure>
           ) : (
             <div className="hidden w-36 flex-col items-center justify-center rounded-[22px] border border-line/12 bg-court-deep/35 px-4 py-5 text-center sm:flex">
-              <span className="grid size-12 place-items-center rounded-2xl border border-ball/20 bg-ball/[0.08] text-ball">
+              <span className="grid size-12 place-items-center rounded-2xl border border-ball/20 bg-ball/[0.08] text-accent">
                 <Smartphone className="size-6" aria-hidden />
               </span>
               <p className="mt-3 text-sm font-bold">{method}</p>
@@ -215,7 +215,7 @@ function ReceiptForm({ booking: b, guest }: { booking: PlayerBooking; guest?: Gu
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b court-line p-5 sm:p-6">
         <div className="flex min-w-0 items-start gap-3.5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-field/25 bg-field/[0.07] text-field">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-field/25 bg-field/[0.07] text-success">
             <FileCheck2 className="size-5" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -270,15 +270,15 @@ function ReceiptForm({ booking: b, guest }: { booking: PlayerBooking; guest?: Gu
             <p className="text-xs font-bold tracking-[0.1em] text-line-dim uppercase">Before you send</p>
             <ul className="mt-3 flex flex-col gap-2.5 text-xs leading-relaxed text-line-dim">
               <li className="flex gap-2">
-                <Check className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+                <Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
                 The full {pesos(b.total)} was sent.
               </li>
               <li className="flex gap-2">
-                <Check className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+                <Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
                 The reference number is readable.
               </li>
               <li className="flex gap-2">
-                <Check className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+                <Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
                 The screenshot shows the amount and recipient.
               </li>
             </ul>
@@ -294,7 +294,7 @@ function ReceiptForm({ booking: b, guest }: { booking: PlayerBooking; guest?: Gu
 
       <div className="flex flex-col gap-3 border-t court-line bg-court-deep/20 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <p className="flex items-start gap-2 text-xs leading-relaxed text-line-dim">
-          <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+          <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
           Your court stays held while the venue checks the receipt.
         </p>
         <Button
@@ -362,7 +362,7 @@ function ReceiptUploader({
           Receipt screenshot
         </label>
         {value && (
-          <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-field">
+          <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-success">
             <CircleCheck className="size-3.5" aria-hidden />
             Ready to send
           </span>
@@ -395,7 +395,7 @@ function ReceiptUploader({
               />
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-line/10 p-2.5">
-              <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-field">
+              <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-success">
                 <Check className="size-3.5 shrink-0" aria-hidden />
                 Receipt attached
               </span>
@@ -427,7 +427,7 @@ function ReceiptUploader({
             onClick={() => inputRef.current?.click()}
             className="flex w-full flex-col items-center justify-center gap-1 px-5 py-8 text-center"
           >
-            <span className="grid size-12 place-items-center rounded-2xl border border-line/12 bg-court-raised/40 text-ball">
+            <span className="grid size-12 place-items-center rounded-2xl border border-line/12 bg-court-raised/40 text-accent">
               <ImageUp className="size-5" aria-hidden />
             </span>
             <span className="mt-1 text-sm font-semibold">Upload payment screenshot</span>
@@ -475,7 +475,7 @@ function ReceiptReview({
     <section aria-labelledby="receipt-h" className="app-card mt-4 overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b court-line p-5 sm:p-6">
         <div className="flex min-w-0 items-start gap-3.5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-field/25 bg-field/[0.07] text-field">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-field/25 bg-field/[0.07] text-success">
             <FileCheck2 className="size-5" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -519,7 +519,7 @@ function ReceiptReview({
             </div>
             <div>
               <dt className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">Amount</dt>
-              <dd className="mt-1 font-semibold font-condensed text-ball">{pesos(b.total)}</dd>
+              <dd className="mt-1 font-semibold font-condensed text-accent">{pesos(b.total)}</dd>
             </div>
             <div>
               <dt className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">Payment</dt>
@@ -532,7 +532,7 @@ function ReceiptReview({
       </div>
 
       <p className="flex items-start gap-2 border-t court-line bg-court-deep/20 px-5 py-4 text-xs leading-relaxed text-line-dim sm:px-6">
-        <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+        <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
         If the venue needs anything else, they will contact you. You can still call them while you wait.
       </p>
     </section>
@@ -587,9 +587,9 @@ function ReceiptSteps() {
               className={cn(
                 "truncate text-[0.65rem] font-semibold",
                 step.state === "done"
-                  ? "text-field"
+                  ? "text-success"
                   : step.state === "current"
-                    ? "text-ball"
+                    ? "text-accent"
                     : "text-line-dim",
               )}
             >

@@ -252,7 +252,7 @@ function ReceiptField({
           Payment receipt
         </label>
         {value && (
-          <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-field">
+          <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-success">
             <CircleCheck className="size-3.5" aria-hidden />
             Ready to send
           </span>
@@ -277,7 +277,7 @@ function ReceiptField({
               />
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-line/10 p-2.5">
-              <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-field">
+              <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-success">
                 <CircleCheck className="size-3.5 shrink-0" aria-hidden />
                 Receipt attached
               </span>
@@ -309,7 +309,7 @@ function ReceiptField({
             onClick={() => inputRef.current?.click()}
             className="flex w-full flex-col items-center justify-center gap-1 px-5 py-7 text-center"
           >
-            <span className="grid size-11 place-items-center rounded-2xl border border-line/12 bg-court-raised/40 text-ball">
+            <span className="grid size-11 place-items-center rounded-2xl border border-line/12 bg-court-raised/40 text-accent">
               <ImageUp className="size-5" aria-hidden />
             </span>
             <span className="mt-1 text-sm font-semibold">Upload payment screenshot</span>

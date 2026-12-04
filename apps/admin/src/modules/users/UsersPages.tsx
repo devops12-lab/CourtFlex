@@ -98,7 +98,7 @@ function StatusBadge({ status }: { status: UserStatus }) {
       className={cn(
         "inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap",
         status === "active"
-          ? "border-field/60 text-field"
+          ? "border-field/60 text-success"
           : status === "suspended"
             ? "border-signal-red/70 text-signal-red"
             : "border-dashed border-signal-amber text-signal-amber",
@@ -111,7 +111,7 @@ function StatusBadge({ status }: { status: UserStatus }) {
 
 /** A person's monogram takes the colour of where their account stands. */
 const userTone: Record<UserStatus, string> = {
-  active: "border-field/25 bg-field/10 text-field",
+  active: "border-field/25 bg-field/10 text-success",
   suspended: "border-signal-red/25 bg-signal-red/8 text-signal-red",
   unverified: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
 };
@@ -641,16 +641,16 @@ export function UserDetailPage() {
                     >
                       <span
                         aria-hidden
-                        className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/25 bg-field/10 text-field"
+                        className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/25 bg-field/10 text-success"
                       >
                         <Building2 className="size-4" />
                       </span>
-                      <span className="min-w-0 flex-1 truncate font-semibold transition-colors group-hover:text-ball">
+                      <span className="min-w-0 flex-1 truncate font-semibold transition-colors group-hover:text-accent">
                         {v.club_name}
                       </span>
                       <span className="shrink-0 text-xs text-line-dim">{venueRoleLabels[v.role_key]}</span>
                       <ChevronRight
-                        className="size-4 shrink-0 text-line-dim transition-transform group-hover:translate-x-0.5 group-hover:text-ball"
+                        className="size-4 shrink-0 text-line-dim transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
                         aria-hidden
                       />
                     </Link>
@@ -678,18 +678,18 @@ export function UserDetailPage() {
                     >
                       <span
                         aria-hidden
-                        className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-ball"
+                        className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-accent"
                       >
                         <Users className="size-4" />
                       </span>
-                      <span className="min-w-0 flex-1 truncate font-semibold transition-colors group-hover:text-ball">
+                      <span className="min-w-0 flex-1 truncate font-semibold transition-colors group-hover:text-accent">
                         {c.name}
                       </span>
                       <span className="shrink-0 text-xs text-line-dim capitalize">
                         {c.role}, {c.status.replace("_", " ")}
                       </span>
                       <ChevronRight
-                        className="size-4 shrink-0 text-line-dim transition-transform group-hover:translate-x-0.5 group-hover:text-ball"
+                        className="size-4 shrink-0 text-line-dim transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
                         aria-hidden
                       />
                     </Link>

@@ -26,7 +26,7 @@ export function BookingTicket({ booking: b, className }: { booking: PlayerBookin
       <CourtLines dashed={off} />
 
       <div className="relative flex items-center justify-between gap-3 px-5 pt-4 pb-2">
-        <span className="app-eyebrow text-[0.62rem] text-ball/90">Court pass</span>
+        <span className="app-eyebrow text-[0.62rem] text-accent/90">Court pass</span>
         <span
           className={cn(
             "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6rem] font-semibold",
@@ -66,7 +66,7 @@ export function BookingTicket({ booking: b, className }: { booking: PlayerBookin
           data-testid="booking-code"
           className={cn(
             "mt-1 text-[clamp(1.6rem,7vw,2.5rem)] leading-[1.06] font-expanded tracking-[0.015em] break-all",
-            off ? "text-line-dim line-through decoration-line-dim/50" : "text-ball",
+            off ? "text-line-dim line-through decoration-line-dim/50" : "text-accent",
           )}
         >
           {b.booking_code}

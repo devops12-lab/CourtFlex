@@ -100,7 +100,7 @@ function StatusPill({ m }: { m: MemberSummary }) {
           : memberStatusLabels[m.status];
   const tone =
     m.status === "active"
-      ? "border-field/30 bg-field/10 text-field"
+      ? "border-field/30 bg-field/10 text-success"
       : m.status === "pending"
         ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
         : "border-signal-red/30 bg-signal-red/10 text-signal-red";
@@ -143,14 +143,14 @@ function NotJoined({ club }: { club: ClubProfile }) {
               <ArrowRight className="size-4" aria-hidden />
             </Link>
             <span className="inline-flex items-center gap-1.5 text-xs text-line-dim">
-              <ShieldCheck className="size-3.5 text-field" aria-hidden />
+              <ShieldCheck className="size-3.5 text-success" aria-hidden />
               Only club admins see your details
             </span>
           </div>
         </div>
         {plan && (
           <div className="w-full rounded-2xl border border-ball/25 bg-court-deep/55 p-4 backdrop-blur lg:w-64">
-            <p className="text-[0.6rem] font-bold tracking-[0.14em] text-ball uppercase">Starting plan</p>
+            <p className="text-[0.6rem] font-bold tracking-[0.14em] text-accent uppercase">Starting plan</p>
             <p className="mt-2 text-lg font-extrabold">{plan.name}</p>
             <p className="mt-1 text-sm text-line-dim">
               {pesos(plan.price)}
@@ -260,7 +260,7 @@ function Standing({ club, m }: { club: ClubProfile; m: MemberSummary }) {
         {p.receipt_url && (
           <section className="app-card p-4 sm:p-5">
             <p className="flex items-center gap-2 text-xs font-semibold text-line">
-              <ReceiptText className="size-4 text-ball" aria-hidden />
+              <ReceiptText className="size-4 text-accent" aria-hidden />
               Receipt you sent
             </p>
             <img
@@ -296,12 +296,12 @@ function ActiveMembership({ club, m }: { club: ClubProfile; m: MemberSummary }) 
             and club sessions are open to you.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/[0.07] px-3 py-1 text-xs font-semibold text-field">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/[0.07] px-3 py-1 text-xs font-semibold text-success">
               <CircleCheck className="size-3.5" aria-hidden />
               {m.plan?.name ?? "Member"}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line/15 bg-court-deep/30 px-3 py-1 text-xs text-line-dim">
-              <CalendarDays className="size-3.5 text-ball" aria-hidden />
+              <CalendarDays className="size-3.5 text-accent" aria-hidden />
               {m.expires_at ? `Until ${formatDateShort(m.expires_at, TZ)}` : "No expiry"}
             </span>
           </div>
@@ -347,7 +347,7 @@ function MemberCard({ club, planName, m }: { club: ClubProfile; planName: string
       </p>
       <div className="relative mt-6 flex items-end justify-between gap-3 border-t border-line/10 pt-3">
         <span className="text-[0.58rem] font-bold tracking-[0.14em] text-line-dim uppercase">Status</span>
-        <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-field">
+        <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-success">
           <span className="size-1.5 rounded-full bg-field" aria-hidden />
           Active
         </span>
@@ -509,7 +509,7 @@ function Journey({ steps }: { steps: Array<{ label: string; state: "done" | "cur
             <span
               className={cn(
                 "truncate text-xs font-semibold",
-                s.state === "done" ? "text-field" : s.state === "current" ? "text-ball" : "text-line-dim",
+                s.state === "done" ? "text-success" : s.state === "current" ? "text-accent" : "text-line-dim",
               )}
             >
               {s.label}
@@ -630,7 +630,7 @@ function PayAndUpload({
               </p>
             </div>
             <div className="rounded-2xl border border-ball/25 bg-court-deep/45 px-4 py-3 text-right backdrop-blur">
-              <p className="text-[0.6rem] font-bold tracking-[0.14em] text-ball uppercase">Amount due</p>
+              <p className="text-[0.6rem] font-bold tracking-[0.14em] text-accent uppercase">Amount due</p>
               <p className="mt-1 text-3xl font-extrabold font-condensed tracking-[-0.03em]">
                 {pesos(p.amount)}
               </p>
@@ -646,7 +646,7 @@ function PayAndUpload({
           )}
           {club.payment_options.instructions && (
             <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-line/60">
-              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
               {club.payment_options.instructions}
             </p>
           )}
@@ -667,7 +667,7 @@ function PayAndUpload({
         }}
       >
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-ball/20 bg-ball/[0.07] text-ball">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-ball/20 bg-ball/[0.07] text-accent">
             <Upload className="size-4" aria-hidden />
           </span>
           <div>
@@ -718,7 +718,7 @@ function PayAndUpload({
             Send receipt
           </Button>
           <span className="inline-flex items-center gap-1.5 text-xs text-line-dim">
-            <Clock3 className="size-3.5 text-field" aria-hidden />
+            <Clock3 className="size-3.5 text-success" aria-hidden />
             Usually checked within a day
           </span>
         </div>
@@ -777,7 +777,7 @@ function AccountCard({ account, label }: { account: WalletAccount; label: string
               className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line/20 bg-court-raised/35 px-2.5 text-xs font-semibold transition hover:border-line/35 hover:bg-court-raised"
             >
               {copied ? (
-                <Check className="size-3.5 text-field" aria-hidden />
+                <Check className="size-3.5 text-success" aria-hidden />
               ) : (
                 <Copy className="size-3.5 text-line-dim" aria-hidden />
               )}

@@ -73,7 +73,7 @@ function CourtView({ court: c }: { court: CourtPublic }) {
                 {c.indoor_outdoor} · {c.surface_type.toLowerCase()}
               </p>
               <p className="mt-4 flex max-w-2xl items-start gap-2 text-sm leading-relaxed text-line/75">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-field" aria-hidden />
+                <MapPin className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
                 <span>
                   {c.venue.address}, {c.venue.city}
                 </span>
@@ -83,7 +83,7 @@ function CourtView({ court: c }: { court: CourtPublic }) {
                   href={`tel:${c.venue.contact_phone.replace(/\s/g, "")}`}
                   className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-line-dim transition-colors hover:text-line"
                 >
-                  <Phone className="size-3.5 text-field" aria-hidden />
+                  <Phone className="size-3.5 text-success" aria-hidden />
                   {c.venue.contact_phone}
                 </a>
               )}
@@ -99,7 +99,7 @@ function CourtView({ court: c }: { court: CourtPublic }) {
                   <ArrowRight className="size-4" aria-hidden />
                 </Link>
               )}
-              <span className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-field/25 bg-court-deep/35 px-4 text-xs font-semibold text-field backdrop-blur">
+              <span className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-field/25 bg-court-deep/35 px-4 text-xs font-semibold text-success backdrop-blur">
                 <ShieldCheck className="size-3.5" aria-hidden />
                 {c.venue.bookable ? "Live availability" : "Call to book"}
               </span>
@@ -167,7 +167,7 @@ function CourtView({ court: c }: { court: CourtPublic }) {
                 Rates per hour
               </h2>
             </div>
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/20 bg-ball/8 text-ball">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/20 bg-ball/8 text-accent">
               <Clock3 className="size-4" aria-hidden />
             </span>
           </div>
@@ -194,7 +194,7 @@ function CourtView({ court: c }: { court: CourtPublic }) {
                 When the lights are on
               </h2>
             </div>
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-field">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-success">
               <Sun className="size-4" aria-hidden />
             </span>
           </div>
@@ -273,7 +273,7 @@ function Fact({ label, value, tone }: { label: string; value: string; tone?: "go
       <dd
         className={cn(
           "mt-0.5 text-sm leading-snug font-semibold [overflow-wrap:anywhere] capitalize",
-          tone === "gold" && "text-ball",
+          tone === "gold" && "text-accent",
         )}
       >
         {value}
@@ -322,7 +322,7 @@ function Availability({ court: c }: { court: CourtPublic }) {
     <section className="app-card mt-5 scroll-mt-24 p-5 sm:p-6" aria-labelledby="avail-h">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/10 text-ball">
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/10 text-accent">
             <CalendarDays className="size-5" aria-hidden />
           </span>
           <div>
@@ -335,7 +335,7 @@ function Availability({ court: c }: { court: CourtPublic }) {
             </p>
           </div>
         </div>
-        <span className="hidden items-center gap-1.5 rounded-full border border-field/20 bg-field/[0.06] px-3 py-1.5 text-xs font-semibold text-field sm:inline-flex">
+        <span className="hidden items-center gap-1.5 rounded-full border border-field/20 bg-field/[0.06] px-3 py-1.5 text-xs font-semibold text-success sm:inline-flex">
           <ShieldCheck className="size-3.5" aria-hidden />
           Straight from the venue
         </span>

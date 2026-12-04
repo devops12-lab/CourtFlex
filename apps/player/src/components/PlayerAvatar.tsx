@@ -31,7 +31,7 @@ export function PlayerAvatar({
       role="img"
       aria-label={`${name}'s avatar`}
       className={cn(
-        "inline-grid shrink-0 place-items-center overflow-hidden rounded-full border border-line/20 bg-court-raised font-expanded font-extrabold text-ball",
+        "inline-grid shrink-0 place-items-center overflow-hidden rounded-full border border-line/20 bg-court-raised font-expanded font-extrabold text-accent",
         sizes[size],
         className,
       )}

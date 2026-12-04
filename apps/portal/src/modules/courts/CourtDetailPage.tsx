@@ -59,7 +59,7 @@ export function CourtDetailPage() {
               className={cn(
                 "mt-3 inline-flex h-7 items-center rounded-full border px-3 text-xs font-semibold",
                 court.data.status === "active"
-                  ? "border-field/35 bg-field/10 text-field"
+                  ? "border-field/35 bg-field/10 text-success"
                   : "border-dashed border-signal-amber text-signal-amber",
               )}
             >

@@ -238,7 +238,7 @@ function WalkInForm({ preset, onCreated }: { preset: WalkInPreset; onCreated: (b
                     className={cn(
                       "grid size-8 shrink-0 place-items-center rounded-lg border text-[0.6rem] font-bold",
                       active
-                        ? "border-ball/50 bg-ball/15 text-ball"
+                        ? "border-ball/50 bg-ball/15 text-accent"
                         : "border-line/15 bg-court-raised/50 text-line-dim",
                     )}
                   >
@@ -253,7 +253,7 @@ function WalkInForm({ preset, onCreated }: { preset: WalkInPreset; onCreated: (b
                   <Check
                     aria-hidden
                     className={cn(
-                      "size-4 shrink-0 text-ball transition-opacity",
+                      "size-4 shrink-0 text-accent transition-opacity",
                       active ? "opacity-100" : "opacity-0",
                     )}
                   />

@@ -12,3 +12,4 @@ export * from "./Tabs";
 export * from "./DataTable";
 export * from "./Motion";
 export * from "./PageHeader";
+export * from "./theme";

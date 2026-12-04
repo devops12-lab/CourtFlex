@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { useMe, usePlatformSettings, useSessions } from "@courtflex/api";
 import { SessionGrid } from "@courtflex/features";
-import { cn, OfflineBanner, PageLoader, Reveal, Sheet, Wordmark } from "@courtflex/ui";
+import { cn, OfflineBanner, PageLoader, Reveal, Sheet, ThemeToggle, Wordmark } from "@courtflex/ui";
 import {
   canOfferInstallDialog,
   installGuide,
@@ -152,7 +152,7 @@ export function SiteHeader() {
             className={({ isActive }) =>
               cn(
                 "rounded-full px-2.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-court-raised/60 hover:text-line",
-                isActive ? "text-ball" : "text-line-dim",
+                isActive ? "text-accent" : "text-line-dim",
               )
             }
           >
@@ -163,7 +163,7 @@ export function SiteHeader() {
             className={({ isActive }) =>
               cn(
                 "rounded-full px-2.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-court-raised/60 hover:text-line",
-                isActive ? "text-ball" : "text-line-dim",
+                isActive ? "text-accent" : "text-line-dim",
               )
             }
           >
@@ -179,7 +179,7 @@ export function SiteHeader() {
               <NavLink
                 key={n.to}
                 to={n.to}
-                className={({ isActive }) => cn(siteNavItem, isActive && "text-ball")}
+                className={({ isActive }) => cn(siteNavItem, isActive && "text-accent")}
               >
                 {n.label}
               </NavLink>
@@ -187,6 +187,8 @@ export function SiteHeader() {
           )}
         </nav>
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          {/* Visitors get the appearance switch too, before they have an account. */}
+          <ThemeToggle variant="icon" />
           <Link
             to="/find-booking"
             className="hidden h-11 items-center rounded-full px-3 text-sm font-semibold whitespace-nowrap text-line-dim transition-colors hover:bg-court-raised/60 hover:text-line md:inline-flex xl:hidden"
@@ -328,7 +330,7 @@ function Hero() {
             {...rise(100)}
             className="rise mt-5 max-w-[12ch] text-[2.95rem] leading-[0.94] font-expanded tracking-[-0.05em] min-[360px]:text-[3.35rem] sm:text-6xl lg:text-[4.7rem]"
           >
-            Book a court near you <span className="text-ball">today.</span>
+            Book a court near you <span className="text-accent">today.</span>
           </h1>
           <p {...rise(220)} className="rise mt-6 max-w-[34rem] text-lg leading-relaxed text-line-dim">
             See which courts are free, pick your time, and show one code at the door. Open play, clubs and
@@ -367,7 +369,7 @@ function Hero() {
                 <ol className="mt-4 flex flex-col gap-3 text-sm leading-relaxed">
                   {guide.steps.map((step, index) => (
                     <li key={step} className="flex gap-3">
-                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ball/15 text-xs font-bold text-ball">
+                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ball/15 text-xs font-bold text-accent">
                         {index + 1}
                       </span>
                       <span className="pt-0.5">{step}</span>
@@ -388,7 +390,7 @@ function Hero() {
           <ul {...rise(420)} className="rise mt-7 flex flex-wrap gap-x-5 gap-y-2.5 text-sm text-line-dim">
             {["Free for players", "Pay at the venue", "Works in your browser"].map((item) => (
               <li key={item} className="inline-flex items-center gap-1.5">
-                <CircleCheck className="size-4 text-field" aria-hidden />
+                <CircleCheck className="size-4 text-success" aria-hidden />
                 {item}
               </li>
             ))}
@@ -457,10 +459,10 @@ function HowItWorks() {
               0{i + 1}
             </span>
             <div className="flex items-center justify-between gap-4">
-              <span className="grid size-11 place-items-center rounded-2xl border border-ball/25 bg-ball/10 text-ball">
+              <span className="grid size-11 place-items-center rounded-2xl border border-ball/25 bg-ball/10 text-accent">
                 <Icon className="size-5" aria-hidden />
               </span>
-              <span className="rounded-full border border-field/25 bg-field/8 px-3 py-1 text-[0.68rem] font-semibold text-field">
+              <span className="rounded-full border border-field/25 bg-field/8 px-3 py-1 text-[0.68rem] font-semibold text-success">
                 {note}
               </span>
             </div>
@@ -496,7 +498,7 @@ function OpenPlay() {
               <span className="grid size-11 place-items-center rounded-2xl bg-ball text-ball-ink shadow-[0_10px_26px_-12px_rgb(252_191_14/0.75)]">
                 <Trophy className="size-5" aria-hidden />
               </span>
-              <span className="rounded-full border border-field/25 bg-court-deep/25 px-3 py-1 text-[0.68rem] font-semibold text-field">
+              <span className="rounded-full border border-field/25 bg-court-deep/25 px-3 py-1 text-[0.68rem] font-semibold text-success">
                 Everyone gets games
               </span>
             </div>
@@ -513,7 +515,7 @@ function OpenPlay() {
           </Reveal>
           <Reveal as="article" delay={120} className="app-card flex flex-col p-6 sm:p-8">
             <div className="flex items-start justify-between gap-4">
-              <span className="grid size-11 place-items-center rounded-2xl border border-field/30 bg-field/10 text-field">
+              <span className="grid size-11 place-items-center rounded-2xl border border-field/30 bg-field/10 text-success">
                 <Users className="size-5" aria-hidden />
               </span>
               <span className="app-kicker">Play together</span>
@@ -676,7 +678,7 @@ function PublicRankings() {
               <span
                 className={cn(
                   "pb-3 font-expanded font-extrabold tabular-nums",
-                  rank === 1 ? "text-3xl text-ball" : "text-2xl text-line/70",
+                  rank === 1 ? "text-3xl text-accent" : "text-2xl text-line/70",
                 )}
               >
                 {rank}
@@ -713,7 +715,7 @@ function Paying() {
               "No booking fee added",
             ].map((item) => (
               <li key={item} className="flex items-start gap-2.5">
-                <CircleCheck className="mt-0.5 size-4 shrink-0 text-field" aria-hidden />
+                <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
                 {item}
               </li>
             ))}
@@ -731,13 +733,13 @@ function ReceiptCard() {
       <div className="rounded-[26px] border border-ball/20 bg-court-deep/65 p-5 shadow-[0_30px_70px_-32px_rgb(0_0_0/0.95)] backdrop-blur">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[0.65rem] font-bold tracking-[0.16em] text-ball uppercase">
+            <p className="text-[0.65rem] font-bold tracking-[0.16em] text-accent uppercase">
               Booking confirmed
             </p>
             <p className="mt-2 text-lg font-bold">Court 2 · 7:00 PM</p>
             <p className="mt-0.5 text-sm text-line-dim">Mauban Pickleball Courts</p>
           </div>
-          <span className="grid size-10 place-items-center rounded-full border border-field/30 bg-field/10 text-field">
+          <span className="grid size-10 place-items-center rounded-full border border-field/30 bg-field/10 text-success">
             <Check className="size-5" />
           </span>
         </div>
@@ -753,20 +755,20 @@ function ReceiptCard() {
             <span className="text-sm text-line-dim">Court fee</span>
             <span className="text-3xl font-extrabold font-condensed tabular-nums">₱400</span>
           </div>
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-field/8 px-3 py-2 text-xs text-field">
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-field/8 px-3 py-2 text-xs text-success">
             <Wallet className="size-4" aria-hidden />
             Pay ₱400 at the front desk
           </div>
         </div>
         <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-ball/25 bg-ball/6 px-3.5 py-3">
           <span className="flex items-center gap-2 text-xs text-line-dim">
-            <QrCode className="size-4 text-ball" aria-hidden />
+            <QrCode className="size-4 text-accent" aria-hidden />
             Booking code
           </span>
-          <span className="font-bold tracking-[0.12em] text-ball">CF-4127</span>
+          <span className="font-bold tracking-[0.12em] text-accent">CF-4127</span>
         </div>
       </div>
-      <div className="absolute -right-3 -bottom-4 rounded-full border border-field/25 bg-court-deep/95 px-4 py-2 text-[0.68rem] font-semibold text-field shadow-lg sm:-right-6">
+      <div className="absolute -right-3 -bottom-4 rounded-full border border-field/25 bg-court-deep/95 px-4 py-2 text-[0.68rem] font-semibold text-success shadow-lg sm:-right-6">
         Nothing charged in the app
       </div>
     </div>
@@ -809,7 +811,7 @@ function Owners() {
             <ul className="mt-7 grid gap-3 sm:grid-cols-2">
               {ownerPoints.map(({ icon: Icon, title, body }) => (
                 <li key={title} className="rounded-2xl border border-line/12 bg-court-deep/22 p-4">
-                  <span className="grid size-8 place-items-center rounded-xl bg-field/10 text-field">
+                  <span className="grid size-8 place-items-center rounded-xl bg-field/10 text-success">
                     <Icon className="size-4" aria-hidden />
                   </span>
                   <p className="mt-3 text-sm font-semibold">{title}</p>
@@ -854,7 +856,7 @@ function OwnerConsole() {
               <p className="text-[0.65rem] text-line-dim">Today at the venue</p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.62rem] font-semibold text-field">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.62rem] font-semibold text-success">
             <span className="size-1.5 rounded-full bg-field" />
             Open
           </span>
@@ -862,7 +864,7 @@ function OwnerConsole() {
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           {[
             ["Bookings today", "12", "text-line"],
-            ["Collected", "₱6,450", "text-field"],
+            ["Collected", "₱6,450", "text-success"],
           ].map(([label, value, tone]) => (
             <div key={label} className="rounded-xl border border-line/10 bg-court-surface/45 p-3">
               <p className="text-[0.58rem] font-semibold tracking-[0.1em] text-line-dim uppercase">{label}</p>
@@ -887,7 +889,7 @@ function OwnerConsole() {
               <span
                 className={cn(
                   "rounded-full px-2 py-0.5 text-[0.6rem] font-semibold",
-                  tone === "field" ? "bg-field/10 text-field" : "bg-ball/10 text-ball",
+                  tone === "field" ? "bg-field/10 text-success" : "bg-ball/10 text-accent",
                 )}
               >
                 {status}
@@ -897,13 +899,13 @@ function OwnerConsole() {
         </div>
         <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-ball/20 bg-ball/6 px-3 py-2.5 text-[0.65rem]">
           <span className="flex items-center gap-2 text-line-dim">
-            <Receipt className="size-3.5 text-ball" />
+            <Receipt className="size-3.5 text-accent" />
             Next payout
           </span>
-          <span className="font-bold text-ball">₱4,200 · Friday</span>
+          <span className="font-bold text-accent">₱4,200 · Friday</span>
         </div>
       </div>
-      <div className="absolute -top-3 -right-2 hidden items-center gap-1.5 rounded-full border border-field/30 bg-court-deep/95 px-3 py-1.5 text-[0.65rem] font-semibold text-field shadow-lg sm:flex">
+      <div className="absolute -top-3 -right-2 hidden items-center gap-1.5 rounded-full border border-field/30 bg-court-deep/95 px-3 py-1.5 text-[0.65rem] font-semibold text-success shadow-lg sm:flex">
         <ShieldCheck className="size-3.5" />
         Full access after approval
       </div>
@@ -967,7 +969,7 @@ export function SiteFooter() {
             Court booking and open play in the Philippines. Find a court, join a game, bring your club.
           </p>
           <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-line-dim">
-            <MapPin className="size-3.5 text-field" aria-hidden />
+            <MapPin className="size-3.5 text-success" aria-hidden />
             Quezon · Metro Manila · Cebu
           </p>
         </div>
@@ -1015,7 +1017,7 @@ function FooterColumn({ title, links }: { title: string; links: Array<[string, s
       <ul className="mt-4 flex flex-col gap-2.5 text-sm">
         {links.map(([label, href]) => (
           <li key={label}>
-            <Link to={href} className="text-line/75 transition-colors hover:text-ball">
+            <Link to={href} className="text-line/75 transition-colors hover:text-accent">
               {label}
             </Link>
           </li>

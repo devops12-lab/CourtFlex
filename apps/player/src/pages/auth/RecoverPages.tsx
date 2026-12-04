@@ -51,7 +51,7 @@ export function ForgotPasswordPage() {
           </Button>
         </form>
       ) : (
-        <Link to="/login" className="font-semibold text-ball underline underline-offset-4">
+        <Link to="/login" className="font-semibold text-accent underline underline-offset-4">
           Back to sign in
         </Link>
       )}

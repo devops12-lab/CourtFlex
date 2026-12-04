@@ -81,7 +81,7 @@ export function MePage() {
             <h2 className="mt-1 truncate text-2xl font-extrabold tracking-[-0.03em]">{me.data?.name}</h2>
             <p className="mt-0.5 truncate text-sm text-line-dim">{me.data?.email}</p>
             <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-line-dim">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-field/10 px-2.5 py-1 font-semibold text-field">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-field/10 px-2.5 py-1 font-semibold text-success">
                 <span className="size-1.5 rounded-full bg-field" aria-hidden /> Ready to play
               </span>
               <span className="rounded-full bg-court-raised/70 px-2.5 py-1">
@@ -94,7 +94,7 @@ export function MePage() {
           {!!me.data?.memberships.length && (
             <a
               href={portalEntry(me.data.memberships).href}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-ball/30 bg-ball/8 px-5 text-sm font-semibold text-ball transition hover:bg-ball/15"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-ball/30 bg-ball/8 px-5 text-sm font-semibold text-accent transition hover:bg-ball/15"
             >
               <Building2 className="size-4" aria-hidden />
               {portalEntry(me.data.memberships).label}
@@ -145,7 +145,7 @@ export function MePage() {
             title: "Nothing booked",
             body: "Open play is the easiest way to get a game today.",
             action: (
-              <Link to="/sessions" className="font-semibold text-ball underline underline-offset-4">
+              <Link to="/sessions" className="font-semibold text-accent underline underline-offset-4">
                 Find a session
               </Link>
             ),
@@ -158,7 +158,7 @@ export function MePage() {
           id="clubs-h"
           title="My clubs"
           action={
-            <Link to="/clubs" className="text-sm font-semibold text-ball hover:underline">
+            <Link to="/clubs" className="text-sm font-semibold text-accent hover:underline">
               Browse clubs
             </Link>
           }
@@ -167,14 +167,14 @@ export function MePage() {
         {clubs.error && <ErrorState message={clubs.error.message} onRetry={() => clubs.refetch()} />}
         {clubs.data?.length === 0 && (
           <div className="app-card flex flex-col items-start gap-3 p-6">
-            <CalendarDays className="size-5 text-ball" aria-hidden />
+            <CalendarDays className="size-5 text-accent" aria-hidden />
             <div>
               <h3 className="font-bold">You haven't joined a club</h3>
               <p className="mt-1 text-sm text-line-dim">
                 Clubs post sessions for their members first, often for less.
               </p>
             </div>
-            <Link to="/clubs" className="text-sm font-semibold text-ball underline underline-offset-4">
+            <Link to="/clubs" className="text-sm font-semibold text-accent underline underline-offset-4">
               Browse clubs
             </Link>
           </div>
@@ -189,7 +189,7 @@ export function MePage() {
                 >
                   <ClubLogo name={club.name} url={club.logo_url} />
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 block leading-snug font-semibold group-hover:text-ball">
+                    <span className="line-clamp-2 block leading-snug font-semibold group-hover:text-accent">
                       {club.name}
                     </span>
                     <span className="block truncate text-sm text-line-dim">
@@ -202,7 +202,7 @@ export function MePage() {
                   <span
                     className={
                       membership.status === "active"
-                        ? "rounded-full bg-field/10 px-2.5 py-1 text-xs font-semibold text-field"
+                        ? "rounded-full bg-field/10 px-2.5 py-1 text-xs font-semibold text-success"
                         : membership.status === "pending"
                           ? "rounded-full bg-signal-amber/10 px-2.5 py-1 text-xs font-semibold text-signal-amber"
                           : "rounded-full bg-signal-red/10 px-2.5 py-1 text-xs font-semibold text-signal-red"
@@ -232,7 +232,7 @@ function ProfileStat({ label, value, tone }: { label: string; value: number | st
       <dd
         className={cn(
           "mt-0.5 text-xl leading-none font-extrabold font-condensed tabular-nums",
-          tone === "gold" && "text-ball",
+          tone === "gold" && "text-accent",
         )}
       >
         {value}
@@ -272,7 +272,7 @@ function Shortcut({
 }) {
   return (
     <Link to={to} className="app-card app-card-hover group flex min-h-28 flex-col justify-between p-4">
-      <span className="grid size-9 place-items-center rounded-full border border-line/12 bg-court-raised/50 text-ball transition group-hover:border-ball/30 group-hover:bg-ball/10">
+      <span className="grid size-9 place-items-center rounded-full border border-line/12 bg-court-raised/50 text-accent transition group-hover:border-ball/30 group-hover:bg-ball/10">
         <Icon className="size-[1.1rem]" aria-hidden />
       </span>
       <span className="mt-4">

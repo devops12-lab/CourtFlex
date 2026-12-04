@@ -256,7 +256,7 @@ export function RegisterPage() {
           </div>
 
           <div className="register-check mx-auto grid size-24 place-items-center rounded-full border border-field/40 bg-field/10">
-            <svg viewBox="0 0 52 52" className="size-14 text-field" aria-hidden>
+            <svg viewBox="0 0 52 52" className="size-14 text-success" aria-hidden>
               <circle
                 className="register-check-ring"
                 cx="26"
@@ -278,7 +278,7 @@ export function RegisterPage() {
             </svg>
           </div>
 
-          <p className="mt-6 text-xs font-bold tracking-[0.2em] text-field uppercase">
+          <p className="mt-6 text-xs font-bold tracking-[0.2em] text-success uppercase">
             Registration complete
           </p>
           <h2
@@ -289,7 +289,7 @@ export function RegisterPage() {
             Account Successfully Created!
           </h2>
           <p className="mt-4 text-lg">
-            Welcome to CourtFlex, <strong className="text-ball">{firstName}</strong>.
+            Welcome to CourtFlex, <strong className="text-accent">{firstName}</strong>.
           </p>
           <p className="mx-auto mt-2 max-w-sm text-line-dim">
             You're all set. You can now sign in to your account with this email:
@@ -351,7 +351,7 @@ export function RegisterPage() {
                   aria-hidden
                   className={cn(
                     "grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold tabular-nums",
-                    done && "border-field/40 bg-field/15 text-field",
+                    done && "border-field/40 bg-field/15 text-success",
                     active && "border-ball bg-ball text-ball-ink",
                     !done && !active && "border-line-faint bg-court-deep/60 text-line-dim",
                   )}
@@ -362,7 +362,7 @@ export function RegisterPage() {
                   className={cn(
                     "hidden truncate text-xs font-semibold sm:inline",
                     active ? "text-line" : "text-line-dim",
-                    done && "text-field",
+                    done && "text-success",
                   )}
                 >
                   {label}
@@ -479,7 +479,7 @@ export function RegisterPage() {
 
             <p className="text-center text-sm text-line-dim">
               Already have an account?{" "}
-              <Link to="/login" className="tap font-semibold text-ball underline-offset-4 hover:underline">
+              <Link to="/login" className="tap font-semibold text-accent underline-offset-4 hover:underline">
                 Sign in
               </Link>
             </p>
@@ -536,7 +536,7 @@ export function RegisterPage() {
                 type="button"
                 onClick={resend}
                 disabled={busy || resendIn > 0}
-                className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-ball underline-offset-4 hover:underline disabled:text-line-dim disabled:no-underline"
+                className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-accent underline-offset-4 hover:underline disabled:text-line-dim disabled:no-underline"
               >
                 <RefreshCw className="size-3.5" aria-hidden />
                 {resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}
@@ -554,7 +554,7 @@ export function RegisterPage() {
                 Use a different email
               </button>
             </div>
-            {resendNotice && <p className="text-sm text-field">{resendNotice}</p>}
+            {resendNotice && <p className="text-sm text-success">{resendNotice}</p>}
             {codeWasSent && (
               <p className="text-xs text-line-dim">Can't find it? Check your spam folder too.</p>
             )}
@@ -581,7 +581,7 @@ export function RegisterPage() {
                 <dd className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
                   <span className="break-all">{email}</span>
                   {verificationRequired && (
-                    <Check className="size-4 shrink-0 text-field" aria-label="Email verified" />
+                    <Check className="size-4 shrink-0 text-success" aria-label="Email verified" />
                   )}
                 </dd>
               </div>

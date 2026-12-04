@@ -96,12 +96,12 @@ export function SignaturePad({
     >
       <div className="flex items-center justify-between gap-3 border-b border-line/10 bg-court-surface/45 px-4 py-2.5">
         <span className="flex items-center gap-2 text-xs font-semibold text-line">
-          <PenLine className="size-3.5 text-ball" aria-hidden />
+          <PenLine className="size-3.5 text-accent" aria-hidden />
           Signature pad
         </span>
         <div className="flex items-center gap-2">
           {inked && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-field/25 bg-field/[0.07] px-2 py-0.5 text-[0.62rem] font-semibold text-field">
+            <span className="inline-flex items-center gap-1 rounded-full border border-field/25 bg-field/[0.07] px-2 py-0.5 text-[0.62rem] font-semibold text-success">
               <Check className="size-3" aria-hidden />
               Signed
             </span>

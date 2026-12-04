@@ -14,7 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { ApiError, useLogout, useMe, type Me } from "@courtflex/api";
-import { cn, ErrorState, OfflineBanner, PageLoader, useOnline, Wordmark } from "@courtflex/ui";
+import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, useOnline, Wordmark } from "@courtflex/ui";
 import { SiteFooter, SiteHeader } from "../pages/landing/LandingPage";
 import { OfflinePage } from "../pages/OfflinePage";
 import { NotificationBell, NotificationCenterProvider } from "../components/NotificationCenter";
@@ -184,7 +184,7 @@ export function PlayerLayout() {
               <NotificationBell />
             </div>
             <div className="mt-4 flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-ball uppercase">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-accent uppercase">
                 <span className="size-1.5 rounded-full bg-ball" aria-hidden />
                 Player
               </span>
@@ -224,7 +224,7 @@ export function PlayerLayout() {
                           <span
                             className={cn(
                               "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
-                              isActive ? "bg-ball/12 text-ball" : "text-line-dim/80",
+                              isActive ? "bg-ball/12 text-accent" : "text-line-dim/80",
                             )}
                           >
                             <Icon className="size-4" aria-hidden />
@@ -262,7 +262,7 @@ export function PlayerLayout() {
               {me.data?.can_organize && (
                 <Link
                   to="/organizer"
-                  className="mt-2 flex h-8 items-center justify-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 text-xs font-semibold text-ball transition-colors hover:bg-ball/15"
+                  className="mt-2 flex h-8 items-center justify-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 text-xs font-semibold text-accent transition-colors hover:bg-ball/15"
                 >
                   <Megaphone className="size-3.5" aria-hidden />
                   Organizer dashboard
@@ -276,6 +276,7 @@ export function PlayerLayout() {
                   Switch to {portalEntry(me.data.memberships).name}
                 </a>
               )}
+              <ThemeToggle labels={false} className="mt-2 w-full justify-between" />
             </div>
           </div>
         </aside>
@@ -286,13 +287,14 @@ export function PlayerLayout() {
             <Link to="/home" aria-label="CourtFlex home" className="flex min-h-11 items-center gap-2.5">
               <Wordmark compact className="size-8" />
               <span>
-                <span className="block text-[0.6rem] font-bold tracking-[0.16em] text-ball uppercase">
+                <span className="block text-[0.6rem] font-bold tracking-[0.16em] text-accent uppercase">
                   Player
                 </span>
                 <span className="block text-sm leading-tight font-semibold">CourtFlex</span>
               </span>
             </Link>
             <div className="flex items-center gap-2">
+              <ThemeToggle variant="icon" />
               <NotificationBell />
               <NavLink
                 to="/me"
@@ -301,7 +303,7 @@ export function PlayerLayout() {
                   cn(
                     "grid size-11 place-items-center rounded-full border text-xs font-bold transition-colors",
                     isActive
-                      ? "border-ball/40 bg-ball/10 text-ball"
+                      ? "border-ball/40 bg-ball/10 text-accent"
                       : "border-line/15 bg-court-raised/50 text-line-dim hover:text-line",
                   )
                 }
@@ -329,7 +331,7 @@ export function PlayerLayout() {
               className={({ isActive }) =>
                 cn(
                   "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.56rem] font-semibold transition-colors min-[360px]:text-[0.6rem]",
-                  isActive ? "text-ball" : "text-line-dim",
+                  isActive ? "text-accent" : "text-line-dim",
                 )
               }
             >

@@ -193,7 +193,7 @@ export function StartClubPage() {
 function Fact({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
   return (
     <li className="inline-flex items-center gap-1.5 rounded-full border border-line/15 bg-court-deep/40 px-3 py-1.5 text-xs font-semibold text-line-dim">
-      <Icon className="size-3.5 shrink-0 text-ball" aria-hidden />
+      <Icon className="size-3.5 shrink-0 text-accent" aria-hidden />
       {children}
     </li>
   );
@@ -211,7 +211,7 @@ function ClubPreview({ draft, venueName }: { draft: CommunityInput; venueName: s
         >
           Your club card
         </h2>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-field/30 bg-field/10 px-2 py-0.5 text-[0.62rem] font-bold text-field">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-field/30 bg-field/10 px-2 py-0.5 text-[0.62rem] font-bold text-success">
           <span className="size-1.5 animate-pulse rounded-full bg-field" aria-hidden />
           Live
         </span>
@@ -285,10 +285,10 @@ function WhatHappensNext() {
         ))}
       </ol>
       <p className="mt-4 flex items-center gap-1.5 border-t border-line/10 pt-3 text-xs text-line-dim">
-        <Check className="size-3.5 shrink-0 text-field" aria-hidden />
+        <Check className="size-3.5 shrink-0 text-success" aria-hidden />
         You can edit every detail later.
       </p>
-      <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-ball">
+      <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-accent">
         Takes about five minutes
         <ArrowRight className="size-3.5" aria-hidden />
       </p>

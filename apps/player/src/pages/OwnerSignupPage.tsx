@@ -289,7 +289,7 @@ export function OwnerSignupPage() {
           CourtFlex isn't taking new venues right now. Please check back soon, or contact us at{" "}
           <a
             href={`mailto:${settings.support_email}`}
-            className="font-semibold text-ball underline underline-offset-4"
+            className="font-semibold text-accent underline underline-offset-4"
           >
             {settings.support_email}
           </a>{" "}
@@ -302,7 +302,7 @@ export function OwnerSignupPage() {
                 href={settings.support_facebook_url}
                 target="_blank"
                 rel="noreferrer"
-                className="font-semibold text-ball underline underline-offset-4"
+                className="font-semibold text-accent underline underline-offset-4"
               >
                 Facebook page
               </a>
@@ -310,7 +310,7 @@ export function OwnerSignupPage() {
           )}
           .
         </p>
-        <Link to="/join" className="mt-8 inline-block font-semibold text-ball underline underline-offset-4">
+        <Link to="/join" className="mt-8 inline-block font-semibold text-accent underline underline-offset-4">
           Back to Join CourtFlex
         </Link>
       </div>
@@ -321,7 +321,7 @@ export function OwnerSignupPage() {
     <div className="mx-auto w-full max-w-6xl py-4 sm:py-8">
       <PageBack to="/join">Join CourtFlex</PageBack>
       <header className="max-w-3xl">
-        <p className="text-xs font-bold tracking-[0.16em] text-field uppercase">For venues</p>
+        <p className="text-xs font-bold tracking-[0.16em] text-success uppercase">For venues</p>
         <h1 className="mt-2 text-3xl leading-tight font-expanded sm:text-5xl">
           List your venue on CourtFlex
         </h1>
@@ -357,7 +357,7 @@ export function OwnerSignupPage() {
             <div>
               <h2 className="text-2xl font-extrabold tracking-[-0.02em]">Your account</h2>
               <p className="mt-3 flex items-start gap-3 rounded-2xl border border-field/40 bg-field/10 p-4">
-                <Check className="mt-0.5 size-5 shrink-0 text-field" aria-hidden />
+                <Check className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
                 <span>
                   You're signed in as <strong>{signedIn.name}</strong> ({signedIn.email}). The venue joins
                   this account, and you'll manage it from the owner portal.
@@ -458,7 +458,7 @@ function VenueStep({
     <div className="flex flex-col gap-5">
       <div>
         <h2 className="flex items-center gap-2 text-2xl font-extrabold tracking-[-0.02em]">
-          <Building2 className="size-6 text-field" aria-hidden />
+          <Building2 className="size-6 text-success" aria-hidden />
           Your venue
         </h2>
         <p className="mt-1 text-sm text-line-dim">What players see when they search for courts.</p>
@@ -477,7 +477,7 @@ function VenueStep({
       <div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-sm font-medium">
-            <MapPin className="size-4 text-field" aria-hidden />
+            <MapPin className="size-4 text-success" aria-hidden />
             Pin your venue on the map
           </span>
           <Button size="sm" onClick={locate} loading={locating}>
@@ -602,7 +602,7 @@ function AccountStep({
           You'll sign in with this to run the venue.{" "}
           <Link
             to="/login?next=%2Fjoin%2Fowner"
-            className="font-semibold text-ball underline underline-offset-4"
+            className="font-semibold text-accent underline underline-offset-4"
           >
             Already have an account? Sign in
           </Link>
@@ -664,7 +664,7 @@ function AccountStep({
 
       <div className="rounded-2xl border border-line-faint bg-court-deep/40 p-4">
         {verify.isSuccess ? (
-          <p className="flex items-center gap-2 font-semibold text-field">
+          <p className="flex items-center gap-2 font-semibold text-success">
             <MailCheck className="size-5" aria-hidden />
             Email confirmed: {sendCode.data?.email}
           </p>
@@ -736,7 +736,7 @@ function CourtsStep({
     <div className="flex flex-col gap-5">
       <div>
         <h2 className="flex items-center gap-2 text-2xl font-extrabold tracking-[-0.02em]">
-          <Clock3 className="size-6 text-field" aria-hidden />
+          <Clock3 className="size-6 text-success" aria-hidden />
           Your courts
         </h2>
         <p className="mt-1 text-sm text-line-dim">

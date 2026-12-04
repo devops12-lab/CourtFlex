@@ -44,7 +44,7 @@ export function OrganizerPage() {
       <section className="app-hero" aria-labelledby="organizer-h">
         <div className="relative z-10 p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-ball uppercase">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
               <LayoutDashboard className="size-3.5" aria-hidden />
               Organizer
             </span>
@@ -110,7 +110,7 @@ export function OrganizerPage() {
         <aside className="flex flex-col gap-4">
           <section className="app-panel p-4 sm:p-5" aria-labelledby="own-h">
             <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/25 bg-field/8 text-field">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/25 bg-field/8 text-success">
                 <ShieldCheck className="size-4" aria-hidden />
               </span>
               <div className="min-w-0">
@@ -196,7 +196,7 @@ function ReceiptsPanel({
                   {review.event_starts_at ? ` · ${formatTime(review.event_starts_at, TZ)}` : ""}
                 </span>
               </span>
-              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-ball">
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent">
                 Confirm
                 <ArrowRight
                   className="size-3.5 transition-transform group-hover:translate-x-0.5"
@@ -244,7 +244,7 @@ function HeroStat({
     <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5">
       <div className="flex items-center justify-between gap-3 sm:block">
         <dt className="flex min-h-6 items-start gap-1.5 text-[0.56rem] leading-[1.3] font-bold tracking-[0.12em] text-line-dim uppercase">
-          <Icon className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+          <Icon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
           <span>{label}</span>
         </dt>
         <dd className="flex shrink-0 items-baseline gap-x-1.5 sm:mt-1.5">
@@ -273,7 +273,7 @@ function ClubsPanel({
     <section className="app-panel min-w-0 overflow-hidden" aria-labelledby="clubs-h">
       <header className="flex items-start justify-between gap-3 border-b border-line/10 px-4 py-4 sm:px-5">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/8 text-ball">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/8 text-accent">
             <UsersRound className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -366,7 +366,7 @@ function MoreToRun({ sessions, tournaments }: { sessions: number | string; tourn
   return (
     <section className="app-panel overflow-hidden" aria-labelledby="more-h">
       <header className="flex items-center gap-3 border-b border-line/10 px-4 py-4">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/25 bg-field/8 text-field">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/25 bg-field/8 text-success">
           <Trophy className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -381,7 +381,7 @@ function MoreToRun({ sessions, tournaments }: { sessions: number | string; tourn
           to="/organizer/sessions"
           className="group flex items-center gap-3 rounded-xl border border-line/10 bg-court-deep/20 p-3 transition hover:border-line/25 hover:bg-court-raised/35"
         >
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line/12 bg-court-raised/40 text-field">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line/12 bg-court-raised/40 text-success">
             <CalendarPlus className="size-4" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
@@ -397,7 +397,7 @@ function MoreToRun({ sessions, tournaments }: { sessions: number | string; tourn
           to="/organizer/tournaments"
           className="group flex items-center gap-3 rounded-xl border border-line/10 bg-court-deep/20 p-3 transition hover:border-line/25 hover:bg-court-raised/35"
         >
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line/12 bg-court-raised/40 text-ball">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line/12 bg-court-raised/40 text-accent">
             <Award className="size-4" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
@@ -414,7 +414,7 @@ function MoreToRun({ sessions, tournaments }: { sessions: number | string; tourn
           to="/organizer/payments"
           className="group flex items-center gap-3 rounded-xl border border-line/10 bg-court-deep/20 p-3 transition hover:border-line/25 hover:bg-court-raised/35"
         >
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line/12 bg-court-raised/40 text-field">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line/12 bg-court-raised/40 text-success">
             <Wallet className="size-4" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">

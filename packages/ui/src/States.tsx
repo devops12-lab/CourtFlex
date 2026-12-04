@@ -11,7 +11,7 @@ export function Skeleton({ className }: { className?: string }) {
 export function EmptyState({ title, body, action }: { title: string; body?: ReactNode; action?: ReactNode }) {
   return (
     <div className="app-card flex flex-col items-start gap-3 p-6 sm:p-7">
-      <span className="grid size-11 place-items-center rounded-full border border-line-faint/80 bg-court-raised/50 text-ball">
+      <span className="grid size-11 place-items-center rounded-full border border-line-faint/80 bg-court-raised/50 text-accent">
         <Flag className="size-5" aria-hidden />
       </span>
       <h3 className="text-lg font-bold tracking-[-0.02em] sm:text-xl">{title}</h3>
@@ -67,7 +67,7 @@ export function OfflineBanner() {
   return (
     <div
       role="alert"
-      className="flex items-center gap-2 bg-signal-amber px-4 py-2 text-sm font-semibold text-[#2a1d00]"
+      className="flex items-center gap-2 bg-signal-amber px-4 py-2 text-sm font-semibold text-on-warning"
     >
       <WifiOff className="size-4 shrink-0" aria-hidden />
       You're offline. Bookings and payments are paused until you reconnect, and what you see may be out of

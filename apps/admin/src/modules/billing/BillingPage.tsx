@@ -238,7 +238,7 @@ const statusWords: Record<string, string> = {
 
 /** A venue's monogram takes the colour of where its subscription stands. */
 const subscriptionTone: Record<SubscriptionStatus, string> = {
-  active: "border-field/25 bg-field/10 text-field",
+  active: "border-field/25 bg-field/10 text-success",
   trialing: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
   past_due: "border-signal-red/25 bg-signal-red/8 text-signal-red",
   grace_period: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
@@ -478,7 +478,7 @@ function SubscriptionPanel({
           </dl>
           <Link
             to={`/venues/${sub.club_id}`}
-            className="-mt-4 w-fit text-sm font-semibold text-ball underline underline-offset-4"
+            className="-mt-4 w-fit text-sm font-semibold text-accent underline underline-offset-4"
           >
             Open the venue
           </Link>
@@ -492,7 +492,7 @@ function SubscriptionPanel({
                 className="app-card flex flex-col p-4 text-left transition-colors hover:border-ball/35"
               >
                 <span className="flex items-center gap-2 text-sm font-semibold">
-                  <CreditCard className="size-4 text-ball" aria-hidden />
+                  <CreditCard className="size-4 text-accent" aria-hidden />
                   Change plan
                 </span>
                 <span className="mt-1.5 text-xs leading-relaxed text-line-dim">
@@ -723,7 +723,7 @@ function SubscriptionPanel({
 // ── Invoices ──────────────────────────────────────────────
 
 const invoiceTone: Record<string, string> = {
-  paid: "border-field/60 text-field",
+  paid: "border-field/60 text-success",
   issued: "border-line/60 text-line",
   overdue: "border-dashed border-signal-amber text-signal-amber",
   void: "border-line-faint text-line-dim",
@@ -760,7 +760,7 @@ function InvoiceBadge({ status }: { status: string }) {
 
 /** A monogram's tint for an invoice: green when paid, amber when it waits on money. */
 const invoiceFill: Record<string, string> = {
-  paid: "border-field/25 bg-field/10 text-field",
+  paid: "border-field/25 bg-field/10 text-success",
   issued: "border-line/20 bg-court-raised/40 text-line",
   overdue: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
   void: "border-line/15 bg-court-raised/40 text-line-dim",
@@ -991,7 +991,7 @@ export function InvoicePanel({
           {method === null ? (
             <div className="rounded-2xl border border-signal-amber/30 bg-signal-amber/[0.06] px-4 py-3 text-sm">
               No payment channel is active, so this payment can&apos;t be recorded yet.{" "}
-              <Link to="/payment-channels" className="font-semibold text-ball underline underline-offset-4">
+              <Link to="/payment-channels" className="font-semibold text-accent underline underline-offset-4">
                 Add a payment channel
               </Link>
               .
@@ -1143,7 +1143,7 @@ function PlansTab() {
                 return (
                   <li key={f.key} className={cn("flex items-center gap-2", !included && "text-line-dim")}>
                     {included ? (
-                      <Check className="size-4 shrink-0 text-field" aria-hidden />
+                      <Check className="size-4 shrink-0 text-success" aria-hidden />
                     ) : (
                       <Minus className="size-4 shrink-0 text-line-faint" aria-hidden />
                     )}

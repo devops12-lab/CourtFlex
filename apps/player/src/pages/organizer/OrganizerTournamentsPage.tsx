@@ -16,8 +16,8 @@ const statusLabels: Record<TournamentStatus, string> = {
 };
 
 const statusTone: Record<TournamentStatus, string> = {
-  registration: "border-ball/30 bg-ball/10 text-ball",
-  in_progress: "border-field/30 bg-field/10 text-field",
+  registration: "border-ball/30 bg-ball/10 text-accent",
+  in_progress: "border-field/30 bg-field/10 text-success",
   completed: "border-line/15 bg-court-raised/35 text-line-dim",
   cancelled: "border-signal-red/30 bg-signal-red/10 text-signal-red",
 };
@@ -73,7 +73,7 @@ export function OrganizerTournamentsPage() {
       <section className="app-hero mt-3" aria-labelledby="organizer-tournaments-h">
         <div className="relative z-10 p-5 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-ball uppercase">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
               <Award className="size-3.5" aria-hidden />
               Tournaments
             </span>
@@ -125,7 +125,7 @@ export function OrganizerTournamentsPage() {
         </div>
       ) : rows.length === 0 ? (
         <div className="app-panel mt-5 flex flex-col items-start gap-3 p-5 sm:mt-6">
-          <span className="grid size-11 place-items-center rounded-full border border-ball/25 bg-ball/10 text-ball">
+          <span className="grid size-11 place-items-center rounded-full border border-ball/25 bg-ball/10 text-accent">
             <Trophy className="size-5" aria-hidden />
           </span>
           <div>
@@ -192,14 +192,14 @@ function HeroStat({
         {live ? (
           <span aria-hidden className="mt-1 size-1.5 shrink-0 animate-pulse rounded-full bg-field" />
         ) : (
-          <Icon className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+          <Icon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
         )}
         <span>{label}</span>
       </dt>
       <dd
         className={cn(
           "mt-1.5 text-2xl leading-none font-extrabold font-condensed tabular-nums",
-          live && "text-field",
+          live && "text-success",
         )}
       >
         {value}
@@ -265,7 +265,7 @@ function TournamentCard({ t }: { t: TournamentSummary }) {
           aria-hidden
           className="flex w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-line/12 bg-court-deep/35 py-2"
         >
-          <span className="text-[0.56rem] font-bold tracking-[0.14em] text-ball uppercase">
+          <span className="text-[0.56rem] font-bold tracking-[0.14em] text-accent uppercase">
             {dayLong(t.starts_at)}
           </span>
           <span className="text-2xl leading-none font-extrabold font-condensed">
@@ -289,7 +289,7 @@ function TournamentCard({ t }: { t: TournamentSummary }) {
               {t.match_type === "singles" ? "Singles" : "Doubles"} · {formatLabels[t.format]}
             </span>
           </div>
-          <h2 className="mt-2 text-lg leading-snug font-bold tracking-[-0.02em] group-hover:text-ball sm:text-xl">
+          <h2 className="mt-2 text-lg leading-snug font-bold tracking-[-0.02em] group-hover:text-accent sm:text-xl">
             {t.name}
           </h2>
           <p className="mt-1 text-sm text-line-dim">
@@ -301,7 +301,7 @@ function TournamentCard({ t }: { t: TournamentSummary }) {
       <div className="mt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold">
-            <Users className="size-3.5 text-field" aria-hidden />
+            <Users className="size-3.5 text-success" aria-hidden />
             {t.entries_count} of {t.capacity} {noun}
           </span>
           <span className={cn("text-line-dim", full && "text-signal-amber")}>{fillHint}</span>
@@ -323,8 +323,8 @@ function TournamentCard({ t }: { t: TournamentSummary }) {
 
       {t.champion && (
         <div className="mt-3 flex min-w-0 items-center gap-2 rounded-xl border border-ball/25 bg-ball/8 px-3 py-2 text-xs">
-          <Trophy className="size-3.5 shrink-0 text-ball" aria-hidden />
-          <span className="shrink-0 font-bold tracking-[0.1em] text-ball uppercase">Champion</span>
+          <Trophy className="size-3.5 shrink-0 text-accent" aria-hidden />
+          <span className="shrink-0 font-bold tracking-[0.1em] text-accent uppercase">Champion</span>
           <span className="min-w-0 truncate font-semibold text-line">{t.champion.name}</span>
         </div>
       )}
@@ -334,7 +334,7 @@ function TournamentCard({ t }: { t: TournamentSummary }) {
           <MapPin className="size-3.5 shrink-0" aria-hidden />
           <span className="truncate">{t.venue.name}</span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold transition-colors group-hover:text-ball">
+        <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold transition-colors group-hover:text-accent">
           {openLabel[t.status]}
           <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
         </span>

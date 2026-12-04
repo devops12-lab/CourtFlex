@@ -217,7 +217,7 @@ function TodayHero({
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.66rem] font-bold tracking-[0.12em] uppercase",
                 isOpen
-                  ? "border-field/35 bg-field/10 text-field"
+                  ? "border-field/35 bg-field/10 text-success"
                   : "border-line/20 bg-court-raised/40 text-line-dim",
               )}
             >
@@ -340,7 +340,7 @@ function CourtsNow({
                 />
               </div>
               <div className="mt-auto">
-                <p className={cn("text-sm font-semibold", free ? "text-field" : "text-line")}>
+                <p className={cn("text-sm font-semibold", free ? "text-success" : "text-line")}>
                   {free ? "Free now" : court.closure ? `Closed: ${court.closure}` : "In play"}
                 </p>
                 <p className="mt-0.5 text-xs text-line-dim">
@@ -355,7 +355,7 @@ function CourtsNow({
                 <button
                   type="button"
                   onClick={() => onBook(court.id)}
-                  className="-mb-0.5 tap inline-flex w-fit items-center gap-1 text-sm font-semibold text-ball hover:underline hover:underline-offset-4"
+                  className="-mb-0.5 tap inline-flex w-fit items-center gap-1 text-sm font-semibold text-accent hover:underline hover:underline-offset-4"
                 >
                   Book this court
                   <ArrowRight className="size-3.5" aria-hidden />
@@ -415,7 +415,7 @@ function Glance({ summary }: { summary: DailySummary }) {
 
 const glanceTones = {
   default: { value: "text-line", icon: "border-line-faint bg-court-raised/60 text-line" },
-  field: { value: "text-field", icon: "border-field/30 bg-field/10 text-field" },
+  field: { value: "text-success", icon: "border-field/30 bg-field/10 text-success" },
   amber: { value: "text-signal-amber", icon: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber" },
 } as const;
 
@@ -523,12 +523,12 @@ function UpNext({
               onClick={() => onOpen(b.id)}
               className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left"
             >
-              <span className="w-full truncate font-semibold group-hover:text-ball">{block.label}</span>
+              <span className="w-full truncate font-semibold group-hover:text-accent">{block.label}</span>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-line-dim">
                 <span className="truncate">{courtName(b.court_id)}</span>
                 <PaymentStatusBadge status={b.payment_status} />
                 {playing && (
-                  <span className="inline-flex items-center gap-1 font-semibold text-ball">
+                  <span className="inline-flex items-center gap-1 font-semibold text-accent">
                     <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-ball" />
                     On court now
                   </span>
@@ -561,7 +561,7 @@ function Ledger({ summary }: { summary: DailySummary }) {
   return (
     <div>
       <div className="rounded-2xl border border-field/20 bg-[linear-gradient(150deg,rgb(0_210_154/0.1),transparent_65%)] p-4">
-        <p className="text-[0.62rem] font-bold tracking-[0.14em] text-field/80 uppercase">
+        <p className="text-[0.62rem] font-bold tracking-[0.14em] text-success/80 uppercase">
           Recorded at the venue
         </p>
         <p className="mt-2 text-[2.1rem] leading-none font-extrabold font-condensed tracking-[-0.03em]">
@@ -647,7 +647,7 @@ function OpenPlayToday() {
                 )}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold group-hover:text-ball">{s.title}</span>
+                <span className="block font-semibold group-hover:text-accent">{s.title}</span>
                 <span className="block text-sm text-line-dim">
                   {s.organizer.type !== "venue" ? `${s.organizer.name}, ` : ""}
                   {s.courts.map((c) => c.name).join(" and ")}

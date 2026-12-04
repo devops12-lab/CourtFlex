@@ -66,7 +66,7 @@ function auditTone(action: string) {
   if (/(suspend|delet|void|revers|fail|denied|reject|end)/.test(verb))
     return "border-signal-red/25 bg-signal-red/8 text-signal-red";
   if (/(creat|post|paid|approv|reactivat|success)/.test(verb))
-    return "border-field/25 bg-field/10 text-field";
+    return "border-field/25 bg-field/10 text-success";
   if (/(updat|edit|adjust|extend|chang|kept)/.test(verb))
     return "border-signal-amber/30 bg-signal-amber/10 text-signal-amber";
   return "border-line/15 bg-court-raised/40 text-line-dim";
@@ -139,7 +139,7 @@ function Entry({ entry }: { entry: AuditEntry }) {
       <div className="min-w-0 flex-1">
         <p className="text-sm leading-relaxed font-semibold break-words">
           {to ? (
-            <Link to={to} className="transition-colors hover:text-ball">
+            <Link to={to} className="transition-colors hover:text-accent">
               {entry.summary}
             </Link>
           ) : (

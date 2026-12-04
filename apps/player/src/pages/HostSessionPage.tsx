@@ -45,7 +45,7 @@ export function HostSessionPage() {
 
       <section className="app-hero mt-3" aria-labelledby="host-session-h">
         <div className="relative z-10 p-5 sm:p-7">
-          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-ball uppercase">
+          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
             <Clock3 className="size-3.5" aria-hidden />
             Open play
           </span>
@@ -62,15 +62,15 @@ export function HostSessionPage() {
           </p>
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-surface/35 px-2.5 py-1 text-line-dim">
-              <MapPin className="size-3.5 text-field" aria-hidden />
+              <MapPin className="size-3.5 text-success" aria-hidden />
               Court fee paid at the venue
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-surface/35 px-2.5 py-1 text-line-dim">
-              <Users className="size-3.5 text-field" aria-hidden />
+              <Users className="size-3.5 text-success" aria-hidden />
               Players register in the player app
             </span>
             {editing && (
-              <span className="inline-flex items-center rounded-full border border-ball/25 bg-ball/8 px-2.5 py-1 font-semibold text-ball">
+              <span className="inline-flex items-center rounded-full border border-ball/25 bg-ball/8 px-2.5 py-1 font-semibold text-accent">
                 Editing
               </span>
             )}
@@ -87,7 +87,7 @@ export function HostSessionPage() {
             className="app-panel flex flex-col items-start gap-3 p-5 sm:p-6"
             aria-labelledby="no-host-h"
           >
-            <span className="grid size-11 place-items-center rounded-full border border-ball/25 bg-ball/10 text-ball">
+            <span className="grid size-11 place-items-center rounded-full border border-ball/25 bg-ball/10 text-accent">
               <Users className="size-5" aria-hidden />
             </span>
             <div>

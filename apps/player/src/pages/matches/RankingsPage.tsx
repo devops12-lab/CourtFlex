@@ -235,7 +235,7 @@ function LocationPicker({
                       className={cn(
                         "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm",
                         i === active ? "bg-court-raised/70 text-line" : "text-line-dim",
-                        isCurrent(p) && "text-ball",
+                        isCurrent(p) && "text-accent",
                       )}
                     >
                       <span className="min-w-0 truncate">{p.name}</span>
@@ -410,7 +410,7 @@ function Board({ b }: { b: Leaderboard }) {
           <ul className="mt-3 divide-y divide-line-faint">
             {b.provisional.map((e) => (
               <li key={e.player.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <Link to={`/players/${e.player.id}`} className="font-semibold hover:text-ball">
+                <Link to={`/players/${e.player.id}`} className="font-semibold hover:text-accent">
                   {e.player.name}
                 </Link>
                 <span className="text-line-dim">
@@ -471,7 +471,7 @@ function PodiumPlayer({
         {first && entry && (
           <Crown
             aria-hidden
-            className="absolute -top-5 left-1/2 z-10 size-7 -translate-x-1/2 -rotate-6 text-ball drop-shadow-[0_4px_12px_rgb(252_191_14/0.45)] sm:-top-7 sm:size-9"
+            className="absolute -top-5 left-1/2 z-10 size-7 -translate-x-1/2 -rotate-6 text-accent drop-shadow-[0_4px_12px_rgb(252_191_14/0.45)] sm:-top-7 sm:size-9"
             fill="currentColor"
           />
         )}
@@ -496,7 +496,7 @@ function PodiumPlayer({
       </span>
       <span
         className={cn(
-          "mt-1 w-full truncate font-semibold transition-colors group-hover:text-ball",
+          "mt-1 w-full truncate font-semibold transition-colors group-hover:text-accent",
           first ? "text-sm text-line sm:text-base" : "text-[0.68rem] text-line/80 sm:text-sm",
           !entry && "font-medium text-line-dim/70 italic group-hover:text-line-dim/70",
         )}
@@ -506,7 +506,7 @@ function PodiumPlayer({
       <span
         className={cn(
           "font-extrabold font-condensed tabular-nums",
-          first ? "text-xl text-ball sm:text-2xl" : "text-base text-line/90 sm:text-xl",
+          first ? "text-xl text-accent sm:text-2xl" : "text-base text-line/90 sm:text-xl",
           !entry && "font-semibold text-line-dim/50",
         )}
       >
@@ -527,7 +527,7 @@ function PodiumPlayer({
         <span
           className={cn(
             "leading-none font-expanded font-extrabold",
-            first ? "text-2xl text-ball sm:text-3xl" : "text-base text-line-dim sm:text-xl",
+            first ? "text-2xl text-accent sm:text-3xl" : "text-base text-line-dim sm:text-xl",
             !entry && "text-line-dim/40",
           )}
         >
@@ -607,7 +607,7 @@ function Row({ e, mine }: { e: RankingEntry; mine: boolean }) {
         className={cn(
           "font-condensed tabular-nums",
           podium ? "text-3xl" : "text-xl text-line-dim",
-          e.rank === 1 && "text-ball",
+          e.rank === 1 && "text-accent",
         )}
       >
         {e.rank}
@@ -615,10 +615,10 @@ function Row({ e, mine }: { e: RankingEntry; mine: boolean }) {
       <span className="min-w-0">
         <Link
           to={`/players/${e.player.id}`}
-          className={cn("block truncate font-semibold hover:text-ball", podium && "text-lg")}
+          className={cn("block truncate font-semibold hover:text-accent", podium && "text-lg")}
         >
           {e.player.name}
-          {mine && <span className="ml-2 text-xs font-semibold text-ball">You</span>}
+          {mine && <span className="ml-2 text-xs font-semibold text-accent">You</span>}
         </Link>
         <span className="block truncate text-sm text-line-dim">
           {e.player.city?.replace(/^City of /, "") ?? ""}
@@ -655,7 +655,7 @@ function Movement({ m }: { m: number | null }) {
     );
   return (
     <span
-      className={cn(base, m > 0 ? "text-field" : "text-line-dim")}
+      className={cn(base, m > 0 ? "text-success" : "text-line-dim")}
       aria-label={m > 0 ? `Up ${m} this week` : `Down ${-m} this week`}
     >
       {m > 0 ? <ArrowUp className="size-3.5" aria-hidden /> : <ArrowDown className="size-3.5" aria-hidden />}

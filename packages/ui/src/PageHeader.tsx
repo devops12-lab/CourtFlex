@@ -68,8 +68,8 @@ export function SectionHeader({
 
 const tones = {
   default: { icon: "border-line-faint bg-court-raised/60 text-line", value: "text-line" },
-  gold: { icon: "border-ball/30 bg-ball/10 text-ball", value: "text-ball" },
-  field: { icon: "border-field/30 bg-field/10 text-field", value: "text-field" },
+  gold: { icon: "border-ball/30 bg-ball/10 text-accent", value: "text-accent" },
+  field: { icon: "border-field/30 bg-field/10 text-success", value: "text-success" },
   amber: { icon: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber", value: "text-signal-amber" },
   red: { icon: "border-signal-red/30 bg-signal-red/10 text-signal-red", value: "text-signal-red" },
 } as const;

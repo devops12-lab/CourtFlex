@@ -382,7 +382,7 @@ function FormSection({
             : "flex items-start gap-3 rounded-t-md border-b border-line/10 bg-court-raised/15 px-5 py-4 sm:px-6"
         }
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-full border border-ball/25 bg-ball/10 text-ball">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full border border-ball/25 bg-ball/10 text-accent">
           <Icon className="size-[1.15rem]" aria-hidden />
         </span>
         <div className="min-w-0">

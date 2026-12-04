@@ -57,7 +57,7 @@ type Filter = "pending" | "active" | "expired" | "suspended" | "";
 
 const statusTone: Record<MemberStatus, string> = {
   pending: "text-signal-amber",
-  active: "text-field",
+  active: "text-success",
   expired: "text-line-dim",
   suspended: "text-signal-red",
   rejected: "text-line-dim",
@@ -195,7 +195,7 @@ export function MembersPanel({
                     ) : m.dues.status === "not_required" ? (
                       <span className="text-line-dim">None</span>
                     ) : m.dues.status === "paid" ? (
-                      <span className="text-field">Paid</span>
+                      <span className="text-success">Paid</span>
                     ) : (
                       `Owes ${pesos(Number(m.dues.amount_due) - Number(m.dues.amount_paid))}`
                     ),
@@ -807,7 +807,7 @@ function PaymentReview({ payment, name }: { payment: MemberPayment; name: string
           className={cn(
             "rounded-full border px-3 py-0.5 text-xs font-semibold",
             payment.status === "confirmed"
-              ? "border-court-outer-bright text-field"
+              ? "border-court-outer-bright text-success"
               : payment.status === "rejected"
                 ? "border-signal-red/60 text-signal-red"
                 : "border-dashed border-signal-amber text-signal-amber",

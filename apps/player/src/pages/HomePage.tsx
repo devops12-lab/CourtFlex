@@ -154,14 +154,14 @@ export function HomePage() {
             <span>{dayLong.format(new Date())}</span>
             <span className="size-1 rounded-full bg-line-dim/50" aria-hidden />
             <span className="inline-flex items-center gap-1 tracking-normal normal-case">
-              <MapPin className="size-3.5 text-field" aria-hidden />
+              <MapPin className="size-3.5 text-success" aria-hidden />
               {place ?? "Your home court"}
             </span>
           </span>
         }
         title={
           <span className="block text-[clamp(2.3rem,5.5vw,3.45rem)] leading-[1.01] tracking-[-0.055em]">
-            {greeting()}, <span className="text-ball">{home.data.greeting_name}</span>.
+            {greeting()}, <span className="text-accent">{home.data.greeting_name}</span>.
           </span>
         }
         description={nextGameCopy(next)}
@@ -366,7 +366,7 @@ function NextGame({ next }: { next: NonNullable<PlayerHome["next_game"]> }) {
                 ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
                 : next.kind === "booking" && next.payment_status !== "paid"
                   ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
-                  : "border-field/30 bg-field/10 text-field",
+                  : "border-field/30 bg-field/10 text-success",
             )}
           >
             <span className="size-1.5 rounded-full bg-current" aria-hidden />
@@ -376,7 +376,7 @@ function NextGame({ next }: { next: NonNullable<PlayerHome["next_game"]> }) {
 
         <div className="mt-7 flex items-start gap-4">
           <div className="grid w-[3.75rem] shrink-0 place-items-center rounded-2xl border border-line/15 bg-court-deep/40 py-2.5 backdrop-blur-sm">
-            <span className="text-[0.6rem] font-bold tracking-[0.16em] text-ball uppercase">
+            <span className="text-[0.6rem] font-bold tracking-[0.16em] text-accent uppercase">
               {weekdayShort.format(date)}
             </span>
             <span className="text-2xl leading-none font-extrabold font-condensed text-line">
@@ -391,7 +391,7 @@ function NextGame({ next }: { next: NonNullable<PlayerHome["next_game"]> }) {
               {next.title}
             </h3>
             <p className="mt-1.5 flex items-center gap-1.5 text-sm text-line-dim">
-              <MapPin className="size-3.5 shrink-0 text-field" aria-hidden />
+              <MapPin className="size-3.5 shrink-0 text-success" aria-hidden />
               {next.venue_name}
             </p>
           </div>
@@ -406,7 +406,7 @@ function NextGame({ next }: { next: NonNullable<PlayerHome["next_game"]> }) {
 
         <div className="mt-auto flex flex-wrap items-end justify-between gap-4 border-t border-line/12 pt-5">
           <div className="min-w-0">{detail}</div>
-          <span className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-line px-5 text-sm font-semibold text-court-deep transition group-hover:bg-ball">
+          <span className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-line px-5 text-sm font-semibold text-court-deep transition group-hover:bg-ball group-hover:text-ball-ink">
             {next.kind === "booking" ? "View booking" : "View session"}
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
           </span>
@@ -527,7 +527,7 @@ function Momentum({ stats, loading }: { stats: PlayerStats | undefined; loading:
                 className={cn(
                   "mb-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.68rem] font-bold",
                   trend >= 0
-                    ? "border-field/25 bg-field/10 text-field"
+                    ? "border-field/25 bg-field/10 text-success"
                     : "border-signal-red/25 bg-signal-red/10 text-signal-red",
                 )}
               >
@@ -564,7 +564,7 @@ function Momentum({ stats, loading }: { stats: PlayerStats | undefined; loading:
                   aria-label={f === "W" ? "Win" : "Loss"}
                   className={cn(
                     "grid size-4 place-items-center rounded-[4px] text-[0.52rem] font-bold",
-                    f === "W" ? "bg-field/20 text-field" : "bg-court-raised text-line-dim",
+                    f === "W" ? "bg-field/20 text-success" : "bg-court-raised text-line-dim",
                   )}
                 >
                   {f}
@@ -582,7 +582,7 @@ function Momentum({ stats, loading }: { stats: PlayerStats | undefined; loading:
           {rank ? (
             <Link
               to={`/rankings?type=${focus}&scope=${rank.area.scope}&area=${rank.area.id}`}
-              className="mt-1 flex items-baseline gap-1 text-xl font-extrabold font-condensed tabular-nums transition hover:text-ball"
+              className="mt-1 flex items-baseline gap-1 text-xl font-extrabold font-condensed tabular-nums transition hover:text-accent"
             >
               #{rank.rank}
               <span className="text-[0.68rem] font-medium text-line-dim">of {rank.of}</span>
@@ -661,7 +661,7 @@ function QuickActions() {
             i > 0 && "border-l border-line/10",
           )}
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line/12 bg-court-deep/35 text-line-dim transition group-hover:border-ball/30 group-hover:bg-ball/10 group-hover:text-ball">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line/12 bg-court-deep/35 text-line-dim transition group-hover:border-ball/30 group-hover:bg-ball/10 group-hover:text-accent">
             <Icon className="size-[1.05rem]" aria-hidden />
           </span>
           <span className="min-w-0">
@@ -671,7 +671,7 @@ function QuickActions() {
             <span className="mt-0.5 hidden truncate text-xs text-line-dim xl:block">{note}</span>
           </span>
           <ArrowUpRight
-            className="ml-auto hidden size-4 shrink-0 text-line-dim transition group-hover:text-ball xl:block"
+            className="ml-auto hidden size-4 shrink-0 text-line-dim transition group-hover:text-accent xl:block"
             aria-hidden
           />
         </Link>
@@ -696,7 +696,7 @@ function VenueSpotlight({ venue }: { venue: VenueResult }) {
           className={cn(
             "absolute top-3 left-3 inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[0.66rem] font-semibold backdrop-blur-sm",
             venue.open_now
-              ? "border-field/30 bg-court-deep/60 text-field"
+              ? "border-field/30 bg-court-deep/60 text-success"
               : "border-line/15 bg-court-deep/60 text-line-dim",
           )}
         >
@@ -706,7 +706,7 @@ function VenueSpotlight({ venue }: { venue: VenueResult }) {
         <div className="absolute inset-x-4 bottom-3 flex items-end gap-2.5">
           <ClubLogo name={venue.name} url={venue.logo_url} size="sm" className="bg-court-deep" />
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-bold tracking-[-0.01em] group-hover:text-ball">
+            <h3 className="truncate text-sm font-bold tracking-[-0.01em] group-hover:text-accent">
               {venue.name}
             </h3>
             <p className="truncate text-xs text-line-dim">
@@ -726,7 +726,7 @@ function VenueSpotlight({ venue }: { venue: VenueResult }) {
             : "No slots left today"}
         </p>
         <ArrowUpRight
-          className="size-4 shrink-0 text-line-dim transition group-hover:text-ball"
+          className="size-4 shrink-0 text-line-dim transition group-hover:text-accent"
           aria-hidden
         />
       </div>
@@ -763,7 +763,7 @@ function YourClubs({ clubs, loading }: { clubs: MyClub[] | undefined; loading: b
                   <span className="block text-xs text-line-dim capitalize">{club.type}</span>
                 </span>
                 <ArrowUpRight
-                  className="size-4 shrink-0 text-line-dim transition group-hover:text-ball"
+                  className="size-4 shrink-0 text-line-dim transition group-hover:text-accent"
                   aria-hidden
                 />
               </Link>
@@ -772,7 +772,7 @@ function YourClubs({ clubs, loading }: { clubs: MyClub[] | undefined; loading: b
         </ul>
       ) : (
         <Link to="/clubs" className="group app-card app-card-hover flex items-center gap-3 p-4">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full border border-field/20 bg-field/10 text-field">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full border border-field/20 bg-field/10 text-success">
             <Users className="size-4" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">

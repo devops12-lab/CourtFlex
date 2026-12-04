@@ -29,7 +29,7 @@ import {
   useSubscription,
   usePlatformSettings,
 } from "@courtflex/api";
-import { cn, ErrorState, OfflineBanner, Sheet, Skeleton, Wordmark } from "@courtflex/ui";
+import { cn, ErrorState, OfflineBanner, Sheet, Skeleton, ThemeToggle, Wordmark } from "@courtflex/ui";
 import { NotificationBell, NotificationInboxProvider } from "@courtflex/features";
 import { ClubContext, roleLabels, useClubContext, type ClubContextValue } from "../app/club-context";
 import { FullPageLoading } from "../app/guards";
@@ -165,7 +165,7 @@ export function ClubLayout() {
                 <NotificationBell />
               </div>
               <div className="mt-4 flex items-center justify-between gap-3 px-1">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-field uppercase">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-success uppercase">
                   <span className="size-1.5 rounded-full bg-field" aria-hidden />
                   {isStaffPortal() ? "Venue staff" : "Venue owner"}
                 </span>
@@ -211,7 +211,7 @@ export function ClubLayout() {
                               <span
                                 className={cn(
                                   "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
-                                  isActive ? "bg-ball/12 text-ball" : "text-line-dim/80",
+                                  isActive ? "bg-ball/12 text-accent" : "text-line-dim/80",
                                 )}
                               >
                                 <Icon className="size-4" aria-hidden />
@@ -227,6 +227,7 @@ export function ClubLayout() {
               })}
             </nav>
             <div className="shrink-0 border-t border-line/10 p-3">
+              <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
               <UserBlock />
             </div>
           </aside>
@@ -241,6 +242,7 @@ export function ClubLayout() {
                 <ClubSwitcher />
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                <ThemeToggle variant="icon" />
                 <NotificationBell />
                 <UserBlock compact />
               </div>
@@ -343,7 +345,7 @@ function ClubSwitcher() {
                   <span className="block font-semibold">{m.club_name}</span>
                   <span className="block text-xs text-line-dim">{roleLabels[m.role_key]}</span>
                 </span>
-                {m.club_id === club.id && <Check className="size-4 text-ball" aria-label="Current venue" />}
+                {m.club_id === club.id && <Check className="size-4 text-accent" aria-label="Current venue" />}
               </button>
             </li>
           ))}
@@ -485,7 +487,7 @@ function TrialBanner() {
         in this venue's free trial of {sub.data.plan.name}. It ends{" "}
         {formatDateShort(sub.data.trial_ends_at, club.timezone)}.
       </span>
-      <Link to="subscription" className="tap font-semibold text-ball underline underline-offset-4">
+      <Link to="subscription" className="tap font-semibold text-accent underline underline-offset-4">
         View plan
       </Link>
     </div>
@@ -502,7 +504,7 @@ function PhoneNav({ items }: { items: NavItem[] }) {
   const tabClass = (active: boolean) =>
     cn(
       "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.63rem] font-semibold transition-colors",
-      active ? "text-ball" : "text-line-dim",
+      active ? "text-accent" : "text-line-dim",
     );
 
   return (

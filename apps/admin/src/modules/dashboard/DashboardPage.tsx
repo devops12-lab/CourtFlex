@@ -207,7 +207,7 @@ function RevenueStage({ d, revenue }: { d: AdminDashboard; revenue?: AdminRevenu
             <Banknote className="size-3.5" aria-hidden />
             Earned this month
           </p>
-          <p className="mt-3 text-[clamp(2.6rem,8vw,4rem)] leading-[0.92] font-extrabold font-condensed tracking-[-0.045em] text-ball tabular-nums">
+          <p className="mt-3 text-[clamp(2.6rem,8vw,4rem)] leading-[0.92] font-extrabold font-condensed tracking-[-0.045em] text-accent tabular-nums">
             {formatMoney(r.subscriptions_paid_this_month)}
           </p>
           <p className="mt-2.5 max-w-sm text-sm leading-relaxed text-line-dim">
@@ -292,7 +292,7 @@ function MoneyRow({
       <dd
         className={cn(
           "shrink-0 text-right text-[1.05rem] font-extrabold font-condensed tabular-nums",
-          tone === "field" && "text-field",
+          tone === "field" && "text-success",
           tone === "amber" && "text-signal-amber",
           tone === "dim" && "text-line-dim",
         )}
@@ -323,11 +323,11 @@ function Attention({
   if (pending === 0 && disputes === 0 && overdue === 0 && trials === 0) {
     return (
       <div className="relative mt-6 flex items-center gap-3 rounded-2xl border border-field/20 bg-field/6 px-3.5 py-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full border border-field/25 bg-field/12 text-field">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full border border-field/25 bg-field/12 text-success">
           <BadgeCheck className="size-4" aria-hidden />
         </span>
         <p className="min-w-0 text-sm">
-          <span className="font-semibold text-field">All clear.</span>{" "}
+          <span className="font-semibold text-success">All clear.</span>{" "}
           <span className="text-line-dim">
             No sign-ups, disputes, or overdue invoices are waiting on you.
           </span>
@@ -516,8 +516,8 @@ function OperatingScale({ d, revenue }: { d: AdminDashboard; revenue?: AdminReve
                   tone === "amber"
                     ? "border-signal-amber/25 text-signal-amber"
                     : tone === "field"
-                      ? "border-field/25 text-field"
-                      : "border-line/10 text-ball",
+                      ? "border-field/25 text-success"
+                      : "border-line/10 text-accent",
                 )}
               >
                 <Icon className="size-3.5" aria-hidden />
@@ -691,7 +691,7 @@ function RevenueChart({ r }: { r: AdminRevenue }) {
             className={cn(
               "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-bold font-condensed tabular-nums",
               delta >= 0
-                ? "border-field/25 bg-field/8 text-field"
+                ? "border-field/25 bg-field/8 text-success"
                 : "border-signal-amber/25 bg-signal-amber/8 text-signal-amber",
             )}
           >
@@ -724,7 +724,7 @@ function RevenueChart({ r }: { r: AdminRevenue }) {
             <span
               className={cn(
                 "text-[0.62rem] font-semibold",
-                m.month === latest.month ? "text-ball" : "text-line-dim",
+                m.month === latest.month ? "text-accent" : "text-line-dim",
               )}
             >
               {m.label.split(" ")[0]}
@@ -913,15 +913,15 @@ function ReviewQueue({ items, total }: { items: ReviewItem[]; total: number }) {
                     className={cn(
                       "grid size-11 shrink-0 place-items-center rounded-2xl border text-sm font-bold",
                       r.kind === "venue"
-                        ? "border-field/25 bg-field/10 text-field"
-                        : "border-ball/25 bg-ball/10 text-ball",
+                        ? "border-field/25 bg-field/10 text-success"
+                        : "border-ball/25 bg-ball/10 text-accent",
                     )}
                   >
                     {initials(r.name)}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="truncate font-semibold transition-colors group-hover:text-ball">
+                      <span className="truncate font-semibold transition-colors group-hover:text-accent">
                         {r.name}
                       </span>
                       <span className="shrink-0 rounded-full border border-signal-amber/25 bg-signal-amber/10 px-2 py-0.5 text-[0.58rem] font-bold tracking-[0.1em] text-signal-amber uppercase">
@@ -932,12 +932,12 @@ function ReviewQueue({ items, total }: { items: ReviewItem[]; total: number }) {
                       {r.city}, {r.province} · {r.submitted_by.name} · sent {ago(r.submitted_at)}
                     </span>
                   </span>
-                  <span className="hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-line/20 bg-court-raised/40 px-3.5 text-xs font-semibold transition-colors group-hover:border-ball/40 group-hover:text-ball sm:inline-flex">
+                  <span className="hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-line/20 bg-court-raised/40 px-3.5 text-xs font-semibold transition-colors group-hover:border-ball/40 group-hover:text-accent sm:inline-flex">
                     Review
                     <ArrowRight className="size-3.5" aria-hidden />
                   </span>
                   <ArrowRight
-                    className="size-4 shrink-0 text-line-dim transition-colors group-hover:text-ball sm:hidden"
+                    className="size-4 shrink-0 text-line-dim transition-colors group-hover:text-accent sm:hidden"
                     aria-hidden
                   />
                 </Link>
@@ -985,7 +985,7 @@ function TrialsEnding({ d }: { d: AdminDashboard }) {
                       urgent ? "border-signal-amber/30" : "border-line/12",
                     )}
                   >
-                    <span className="text-[0.52rem] font-bold tracking-[0.12em] text-ball uppercase">
+                    <span className="text-[0.52rem] font-bold tracking-[0.12em] text-accent uppercase">
                       {weekdayShort.format(ends)}
                     </span>
                     <span className="text-base leading-tight font-extrabold font-condensed">
@@ -1005,7 +1005,7 @@ function TrialsEnding({ d }: { d: AdminDashboard }) {
                     </span>
                   </span>
                   <ArrowUpRight
-                    className="size-4 shrink-0 text-line-dim transition-colors group-hover:text-ball"
+                    className="size-4 shrink-0 text-line-dim transition-colors group-hover:text-accent"
                     aria-hidden
                   />
                 </Link>

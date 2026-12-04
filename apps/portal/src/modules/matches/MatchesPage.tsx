@@ -21,7 +21,7 @@ const statusTone: Record<MatchSummary["status"], string> = {
   scheduled: "border-line/20 bg-court-raised/35 text-line-dim",
   in_progress: "border-signal-red/30 bg-signal-red/10 text-signal-red",
   awaiting_confirmation: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
-  completed: "border-field/30 bg-field/10 text-field",
+  completed: "border-field/30 bg-field/10 text-success",
   disputed: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
   voided: "border-line/10 bg-court-deep/30 text-line-dim",
 };
@@ -128,11 +128,11 @@ function MatchCard({ m, timeZone }: { m: MatchSummary; timeZone: string }) {
 
       <div className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
         <div className="min-w-0 space-y-1">
-          <p className={cn("truncate text-lg font-bold tracking-[-0.02em]", m.winner === 0 && "text-field")}>
+          <p className={cn("truncate text-lg font-bold tracking-[-0.02em]", m.winner === 0 && "text-success")}>
             {names(m.teams[0])}
           </p>
           <p className="text-[0.62rem] font-bold tracking-[0.16em] text-line-dim/70 uppercase">versus</p>
-          <p className={cn("truncate text-lg font-bold tracking-[-0.02em]", m.winner === 1 && "text-ball")}>
+          <p className={cn("truncate text-lg font-bold tracking-[-0.02em]", m.winner === 1 && "text-accent")}>
             {names(m.teams[1])}
           </p>
         </div>
@@ -141,13 +141,13 @@ function MatchCard({ m, timeZone }: { m: MatchSummary; timeZone: string }) {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/10 pt-3 text-xs text-line-dim">
         <span className="inline-flex min-w-0 items-center gap-1.5">
-          <MapPin className="size-3.5 shrink-0 text-field" aria-hidden />
+          <MapPin className="size-3.5 shrink-0 text-success" aria-hidden />
           <span className="truncate">
             {m.court?.name ?? "No court"}
             {m.session ? ` · ${m.session.title}` : ""}
           </span>
         </span>
-        <span className="inline-flex items-center gap-1.5 font-semibold text-line-dim transition-colors group-hover:text-ball">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-line-dim transition-colors group-hover:text-accent">
           Scored by {m.scorer.name}
           <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
         </span>

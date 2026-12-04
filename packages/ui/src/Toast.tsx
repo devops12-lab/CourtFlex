@@ -53,9 +53,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             style={{ borderColor: border[t.tone] }}
           >
             {t.tone === "success" ? (
-              <Check className="size-4 shrink-0 text-ball" aria-hidden />
+              <Check className="size-4 shrink-0 text-accent" aria-hidden />
             ) : t.tone === "info" ? (
-              <Bell className="size-4 shrink-0 text-field" aria-hidden />
+              <Bell className="size-4 shrink-0 text-success" aria-hidden />
             ) : (
               <CircleAlert className="size-4 shrink-0 text-signal-red" aria-hidden />
             )}

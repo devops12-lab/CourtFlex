@@ -53,7 +53,7 @@ function SectionHead({
         <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-[-0.02em]">
           {title}
           {typeof count === "number" && count > 0 && (
-            <span className="rounded-full border border-field/25 bg-field/10 px-2 py-0.5 text-[0.68rem] font-bold text-field tabular-nums">
+            <span className="rounded-full border border-field/25 bg-field/10 px-2 py-0.5 text-[0.68rem] font-bold text-success tabular-nums">
               {count}
             </span>
           )}
@@ -146,7 +146,7 @@ export function SubscriptionPaymentsPage() {
         ) : active.length === 0 ? (
           <p className="rounded-2xl border border-line/10 bg-court-deep/30 px-4 py-3 text-sm text-line-dim">
             No channel is on yet. Owners can choose a plan but can&apos;t pay for it until you add one under{" "}
-            <Link to="/payment-channels" className="font-semibold text-ball underline underline-offset-4">
+            <Link to="/payment-channels" className="font-semibold text-accent underline underline-offset-4">
               Payment channels
             </Link>
             .
@@ -160,7 +160,7 @@ export function SubscriptionPaymentsPage() {
                   key={c.id}
                   className="flex items-center gap-3 rounded-2xl border border-line/12 bg-court-deep/40 px-4 py-3"
                 >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/10 text-field">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/10 text-success">
                     <Icon className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -232,7 +232,7 @@ export function SubscriptionPaymentsPage() {
         </div>
       ) : unpaid.length === 0 ? (
         <div className="app-card flex flex-col items-center px-5 py-12 text-center">
-          <span className="grid size-12 place-items-center rounded-2xl border border-field/25 bg-field/10 text-field">
+          <span className="grid size-12 place-items-center rounded-2xl border border-field/25 bg-field/10 text-success">
             <CheckCheck className="size-5" aria-hidden />
           </span>
           <p className="mt-4 text-base font-bold">Everything is paid</p>

@@ -351,7 +351,7 @@ function FeeBadge({ p }: { p: SessionParticipant }) {
   if (p.status === "waitlisted") return null;
   const tone =
     p.fee_status === "paid"
-      ? "text-field"
+      ? "text-success"
       : p.fee_status === "pending"
         ? "text-signal-amber"
         : p.fee_status === "unpaid"

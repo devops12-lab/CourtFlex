@@ -49,7 +49,7 @@ export function PortalSection({
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-line/10 px-4 py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           {Icon && (
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-field">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-success">
               <Icon className="size-4" aria-hidden />
             </span>
           )}
@@ -71,7 +71,7 @@ export function PortalSection({
 export function PortalEyebrow({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <Icon className="size-3.5 text-field" aria-hidden />
+      <Icon className="size-3.5 text-success" aria-hidden />
       {children}
     </span>
   );

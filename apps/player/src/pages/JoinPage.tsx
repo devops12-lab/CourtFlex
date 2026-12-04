@@ -31,7 +31,7 @@ export function JoinPage() {
   return (
     <div className="mx-auto w-full max-w-6xl py-6 sm:py-10">
       <header className="rise text-center">
-        <p className="inline-flex items-center gap-2 rounded-full border border-ball/40 bg-ball/10 px-4 py-1.5 text-xs font-bold tracking-[0.16em] text-ball uppercase">
+        <p className="inline-flex items-center gap-2 rounded-full border border-ball/40 bg-ball/10 px-4 py-1.5 text-xs font-bold tracking-[0.16em] text-accent uppercase">
           <span aria-hidden className="size-1.5 rounded-full bg-ball" />
           Join the CourtFlex community
         </p>
@@ -70,7 +70,7 @@ export function JoinPage() {
               Already run a venue here?{" "}
               <Link
                 to={OWNER_SIGN_IN}
-                className="font-semibold text-line underline underline-offset-4 hover:text-ball"
+                className="font-semibold text-line underline underline-offset-4 hover:text-accent"
               >
                 Owner sign in
               </Link>
@@ -124,7 +124,7 @@ export function JoinPage() {
       >
         <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-xs font-bold tracking-[0.16em] text-field uppercase">
+            <p className="flex items-center gap-2 text-xs font-bold tracking-[0.16em] text-success uppercase">
               <UsersRound className="size-3.5" aria-hidden />
               For organizers
             </p>
@@ -141,7 +141,7 @@ export function JoinPage() {
             <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
               {["Your own club page", "Sessions and tournaments", "Dues in GCash or Maya"].map((point) => (
                 <li key={point} className="flex items-center gap-2 text-sm">
-                  <CircleCheck className="size-4 shrink-0 text-field" aria-hidden />
+                  <CircleCheck className="size-4 shrink-0 text-success" aria-hidden />
                   {point}
                 </li>
               ))}
@@ -150,7 +150,7 @@ export function JoinPage() {
 
           <div className="rounded-2xl border border-line/12 bg-court-deep/40 p-4 sm:p-5">
             <p className="flex items-center gap-2 text-sm font-semibold">
-              <ShieldCheck className="size-4 shrink-0 text-ball" aria-hidden />
+              <ShieldCheck className="size-4 shrink-0 text-accent" aria-hidden />
               Reviewed before it opens
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-line-dim">
@@ -167,7 +167,7 @@ export function JoinPage() {
             <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-line-dim">
               <CalendarCheck className="size-3.5 shrink-0" aria-hidden />
               Have an organizer account?{" "}
-              <Link to="/login" className="font-semibold text-line underline underline-offset-4 hover:text-ball">
+              <Link to="/login" className="font-semibold text-line underline underline-offset-4 hover:text-accent">
                 Sign in
               </Link>
             </p>
@@ -178,15 +178,15 @@ export function JoinPage() {
       {!signedIn && (
         <p className="mt-8 text-center text-line-dim">
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-ball underline underline-offset-4">
+          <Link to="/login" className="font-semibold text-accent underline underline-offset-4">
             Sign in to your account
           </Link>
         </p>
       )}
       <p className="mt-3 text-center text-sm text-line-dim">
-        <CalendarCheck className="mr-1.5 inline size-4 align-[-3px] text-field" aria-hidden />
+        <CalendarCheck className="mr-1.5 inline size-4 align-[-3px] text-success" aria-hidden />
         Just want to book once?{" "}
-        <Link to="/courts" className="font-semibold text-line underline underline-offset-4 hover:text-ball">
+        <Link to="/courts" className="font-semibold text-line underline underline-offset-4 hover:text-accent">
           Book as a guest
         </Link>{" "}
         at venues that allow it.
@@ -230,7 +230,7 @@ function PathCard({
       <span
         className={cn(
           "grid size-12 place-items-center rounded-2xl",
-          featured ? "bg-ball text-ball-ink" : "bg-field/15 text-field",
+          featured ? "bg-ball text-ball-ink" : "bg-field/15 text-success",
         )}
       >
         <Icon className="size-6" aria-hidden />
@@ -238,7 +238,7 @@ function PathCard({
       <p
         className={cn(
           "mt-5 text-xs font-bold tracking-[0.16em] uppercase",
-          featured ? "text-ball" : "text-field",
+          featured ? "text-accent" : "text-success",
         )}
       >
         {eyebrow}
@@ -254,7 +254,7 @@ function PathCard({
         {points.map((p) => (
           <li key={p} className="flex gap-2.5 text-sm">
             <CircleCheck
-              className={cn("mt-0.5 size-4 shrink-0", featured ? "text-ball" : "text-field")}
+              className={cn("mt-0.5 size-4 shrink-0", featured ? "text-accent" : "text-success")}
               aria-hidden
             />
             {p}

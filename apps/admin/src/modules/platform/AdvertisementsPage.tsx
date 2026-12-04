@@ -49,8 +49,8 @@ const statusLabels: Record<AdvertisementStatus, string> = {
 };
 
 const statusTone: Record<AdvertisementStatus, string> = {
-  live: "border-field/40 bg-field/10 text-field",
-  scheduled: "border-ball/40 bg-ball/10 text-ball",
+  live: "border-field/40 bg-field/10 text-success",
+  scheduled: "border-ball/40 bg-ball/10 text-accent",
   paused: "border-line/20 bg-court-raised/40 text-line-dim",
   ended: "border-line/15 bg-court-deep/40 text-line-dim/80",
 };
@@ -396,7 +396,7 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
             className="absolute inset-0 bg-linear-to-tr from-court-deep/85 via-court-deep/25 to-transparent"
           />
           <div className="absolute inset-x-3 bottom-3">
-            <p className="text-[0.58rem] font-bold tracking-[0.18em] text-ball uppercase">Sponsored</p>
+            <p className="text-[0.58rem] font-bold tracking-[0.18em] text-accent uppercase">Sponsored</p>
             <p className="mt-1 line-clamp-2 text-sm leading-tight font-bold tracking-[-0.01em]">{a.title}</p>
           </div>
         </div>
@@ -440,7 +440,7 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
                   target="_blank"
                   rel="noreferrer"
                   aria-label={`Open ${a.link_url} in a new tab`}
-                  className="inline-flex shrink-0 text-line-dim transition hover:text-ball"
+                  className="inline-flex shrink-0 text-line-dim transition hover:text-accent"
                 >
                   <ArrowUpRight className="size-3.5" aria-hidden />
                 </a>
@@ -645,7 +645,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
             className="absolute inset-0 bg-linear-to-tr from-court-deep/85 via-court-deep/20 to-transparent"
           />
           <div className="absolute inset-x-4 bottom-3">
-            <p className="text-[0.58rem] font-bold tracking-[0.18em] text-ball uppercase">
+            <p className="text-[0.58rem] font-bold tracking-[0.18em] text-accent uppercase">
               {v.advertiser.trim() || "Sponsored"}
             </p>
             <p className="mt-1 line-clamp-2 text-base leading-tight font-bold tracking-[-0.02em]">
@@ -684,7 +684,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
           )}
         </div>
         <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-line-dim">
-          <Info className="mt-0.5 size-3.5 shrink-0 text-ball" aria-hidden />
+          <Info className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
           <span>
             Recommended size:{" "}
             <span className="font-semibold text-line">

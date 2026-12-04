@@ -35,7 +35,7 @@ export function PaymentMethodsSection() {
   return (
     <section className="app-panel overflow-hidden">
       <div className="flex items-start gap-3 border-b border-line/10 px-5 py-4">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-field">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/8 text-success">
           <Wallet className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -55,7 +55,7 @@ export function PaymentMethodsSection() {
           <FormError error={list.error} fields={[]} />
         ) : list.data.length === 0 ? (
           <p className="flex items-center gap-3 rounded-xl border border-dashed border-line/25 bg-court-deep/25 p-4 text-sm text-line-dim">
-            <Banknote className="size-5 shrink-0 text-ball" aria-hidden />
+            <Banknote className="size-5 shrink-0 text-accent" aria-hidden />
             No channels yet. Players can't pay for bookings, open play or tournaments in the app until you add
             one.
           </p>

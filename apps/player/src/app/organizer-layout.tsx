@@ -111,7 +111,7 @@ function OrganizerShell() {
             <NotificationBell />
           </div>
           <div className="mt-4 flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-ball uppercase">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-accent uppercase">
               <span className="size-1.5 rounded-full bg-ball" aria-hidden />
               Organizer
             </span>
@@ -152,7 +152,7 @@ function OrganizerShell() {
                         <span
                           className={cn(
                             "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
-                            isActive ? "bg-ball/12 text-ball" : "text-line-dim/80",
+                            isActive ? "bg-ball/12 text-accent" : "text-line-dim/80",
                           )}
                         >
                           <Icon className="size-4" aria-hidden />
@@ -216,7 +216,7 @@ function OrganizerShell() {
           <Link to="/organizer" className="flex min-h-11 items-center gap-2.5">
             <Wordmark compact className="size-8" />
             <span>
-              <span className="block text-[0.6rem] font-bold tracking-[0.16em] text-ball uppercase">
+              <span className="block text-[0.6rem] font-bold tracking-[0.16em] text-accent uppercase">
                 Organizer
               </span>
               <span className="block text-sm leading-tight font-semibold">CourtFlex</span>
@@ -240,7 +240,7 @@ function OrganizerShell() {
                 cn(
                   "grid size-11 place-items-center rounded-full border text-xs font-bold transition-colors",
                   isActive
-                    ? "border-ball/40 bg-ball/10 text-ball"
+                    ? "border-ball/40 bg-ball/10 text-accent"
                     : "border-line/15 bg-court-raised/50 text-line-dim hover:text-line",
                 )
               }
@@ -270,7 +270,7 @@ function OrganizerShell() {
             className={({ isActive }) =>
               cn(
                 "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.63rem] font-semibold transition-colors",
-                isActive ? "text-ball" : "text-line-dim",
+                isActive ? "text-accent" : "text-line-dim",
               )
             }
           >

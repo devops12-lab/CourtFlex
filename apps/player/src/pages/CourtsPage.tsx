@@ -206,7 +206,7 @@ export function CourtsPage() {
           <h1 className="mt-4 max-w-4xl text-[2.65rem] leading-[0.96] font-expanded tracking-[-0.05em] min-[380px]:text-5xl lg:text-[3.8rem]">
             Discover courts.
             <br />
-            <span className="text-ball">Book. Play.</span>
+            <span className="text-accent">Book. Play.</span>
           </h1>
           <p className="mt-3 max-w-xl text-base leading-relaxed text-line-dim sm:text-lg">
             Compare real rates and open hours, then lock in your court in a few taps. No app needed.
@@ -222,7 +222,7 @@ export function CourtsPage() {
             }}
           >
             <label className="flex flex-1 items-center gap-3 px-3">
-              <MapPin className="size-5 shrink-0 text-field" aria-hidden />
+              <MapPin className="size-5 shrink-0 text-success" aria-hidden />
               <span className="sr-only">Search by city, barangay or venue</span>
               <input
                 type="search"
@@ -367,7 +367,7 @@ export function CourtsPage() {
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-            <span className="inline-flex h-8 items-center gap-2 rounded-full border border-field/30 bg-field/8 px-3 text-xs font-semibold text-field">
+            <span className="inline-flex h-8 items-center gap-2 rounded-full border border-field/30 bg-field/8 px-3 text-xs font-semibold text-success">
               <CircleCheck className="size-3.5" aria-hidden />
               Book on the web
               <span className="font-normal text-line-dim">· no app needed</span>
@@ -381,7 +381,7 @@ export function CourtsPage() {
                 onClick={() => update({ q: q === c ? null : c })}
                 className={cn(
                   "inline-flex h-9 items-center rounded-full border px-3 whitespace-nowrap transition-colors",
-                  q === c ? "border-ball bg-ball/8 text-ball" : "border-line-faint hover:border-line-dim",
+                  q === c ? "border-ball bg-ball/8 text-accent" : "border-line-faint hover:border-line-dim",
                 )}
               >
                 {c}
@@ -391,7 +391,7 @@ export function CourtsPage() {
               <button
                 type="button"
                 onClick={toggleNear}
-                className="inline-flex h-9 items-center gap-1.5 px-2 font-semibold text-ball underline-offset-4 hover:underline"
+                className="inline-flex h-9 items-center gap-1.5 px-2 font-semibold text-accent underline-offset-4 hover:underline"
               >
                 <LocateFixed className="size-4" aria-hidden />
                 Use my location
@@ -588,7 +588,7 @@ function Badges({ venue: v }: { venue: VenueResult }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
       {v.bookable ? (
-        <span className="rounded-full bg-ball/15 px-2.5 py-1 tracking-wide text-ball uppercase">
+        <span className="rounded-full bg-ball/15 px-2.5 py-1 tracking-wide text-accent uppercase">
           Book online
         </span>
       ) : (
@@ -602,7 +602,7 @@ function Badges({ venue: v }: { venue: VenueResult }) {
         </span>
       )}
       {v.upcoming_session_count > 0 && (
-        <span className="rounded-full bg-field/10 px-2.5 py-1 font-semibold text-field">Open play</span>
+        <span className="rounded-full bg-field/10 px-2.5 py-1 font-semibold text-success">Open play</span>
       )}
     </div>
   );
@@ -625,7 +625,7 @@ function Photo({ venue: v, className }: { venue: VenueResult; className?: string
         {courtType(v)}
       </span>
       {v.next_free_at && (
-        <span className="absolute right-3 bottom-3 rounded-full border border-ball/25 bg-court-deep/80 px-3 py-1 text-xs font-semibold text-ball backdrop-blur">
+        <span className="absolute right-3 bottom-3 rounded-full border border-ball/25 bg-court-deep/80 px-3 py-1 text-xs font-semibold text-accent backdrop-blur">
           Free today from {formatTime(v.next_free_at, TZ)}
         </span>
       )}
@@ -648,12 +648,12 @@ function VenueCard({ venue: v, wide }: { venue: VenueResult; wide?: boolean }) {
       <div className={cn("flex flex-1 flex-col p-5", wide && "sm:p-6")}>
         <Badges venue={v} />
         <h3 className={cn("mt-3 text-xl leading-snug font-bold tracking-[-0.02em]", wide && "sm:text-2xl")}>
-          <Link to={`/venues/${v.slug}`} className="transition-colors hover:text-ball">
+          <Link to={`/venues/${v.slug}`} className="transition-colors hover:text-accent">
             {v.name}
           </Link>
         </h3>
         <p className="mt-2 flex gap-1.5 text-sm leading-relaxed text-line-dim">
-          <MapPin className="mt-0.5 size-4 shrink-0 text-field" aria-hidden />
+          <MapPin className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
           <span className="line-clamp-2">
             {v.address}, {v.city}, {v.province}
             {v.distance_km !== null ? ` · ${v.distance_km} km away` : ""}
@@ -692,7 +692,7 @@ function VenueListRow({ venue: v }: { venue: VenueResult }) {
           </Link>
         </h3>
         <p className="mt-1 flex gap-1.5 text-sm text-line-dim">
-          <MapPin className="mt-0.5 size-4 shrink-0 text-field" aria-hidden />
+          <MapPin className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
           {v.address}, {v.city}, {v.province}
           {v.distance_km !== null ? ` · ${v.distance_km} km away` : ""}
         </p>
@@ -710,7 +710,7 @@ function VenueListRow({ venue: v }: { venue: VenueResult }) {
           ) : v.next_free_at ? (
             <>
               <p className="mt-1 text-lg font-bold">Today, {formatTime(v.next_free_at, TZ)}</p>
-              <p className="text-sm text-field">
+              <p className="text-sm text-success">
                 {v.free_slots_today} {v.free_slots_today === 1 ? "hour" : "hours"} free today
               </p>
             </>
@@ -756,7 +756,7 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
       <dd
         className={cn(
           "mt-0.5 text-[0.8rem] font-bold font-condensed [overflow-wrap:anywhere] sm:text-sm",
-          accent && "text-ball",
+          accent && "text-accent",
         )}
       >
         {value}
@@ -870,7 +870,7 @@ function SideCard({
 }) {
   return (
     <div className="app-card p-5">
-      <span className="grid size-10 place-items-center rounded-full border border-field/25 bg-field/10 text-field">
+      <span className="grid size-10 place-items-center rounded-full border border-field/25 bg-field/10 text-success">
         <Icon className="size-5" aria-hidden />
       </span>
       <h3 className="mt-3 text-lg leading-snug font-bold">{title}</h3>
@@ -907,7 +907,7 @@ function Chip({
       onClick={onClick}
       className={cn(
         "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
-        pressed ? "border-ball bg-ball/10 text-ball" : "border-line-faint hover:border-line-dim",
+        pressed ? "border-ball bg-ball/10 text-accent" : "border-line-faint hover:border-line-dim",
       )}
     >
       {pressed && <CircleCheck className="size-4" aria-hidden />}
@@ -924,7 +924,7 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       onClick={onClick}
       className={cn(
         "h-9 rounded-full border px-3 text-sm font-semibold transition-colors",
-        on ? "border-ball bg-ball/10 text-ball" : "border-line-faint text-line-dim hover:text-line",
+        on ? "border-ball bg-ball/10 text-accent" : "border-line-faint text-line-dim hover:text-line",
       )}
     >
       {children}
@@ -969,7 +969,7 @@ function Menu({
         onClick={() => setOpen((o) => !o)}
         className={cn(
           "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
-          on ? "border-ball bg-ball/10 text-ball" : "border-line-faint hover:border-line-dim",
+          on ? "border-ball bg-ball/10 text-accent" : "border-line-faint hover:border-line-dim",
         )}
       >
         {icon}
@@ -1035,7 +1035,7 @@ function MenuItem({
       onClick={onClick}
       className={cn(
         "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold",
-        selected ? "text-ball" : "hover:bg-court-surface",
+        selected ? "text-accent" : "hover:bg-court-surface",
       )}
     >
       {children}

@@ -40,7 +40,7 @@ export function OfflinePage({ onRetry }: { onRetry?: () => void }) {
           <span
             className={
               online
-                ? "grid size-12 shrink-0 place-items-center rounded-2xl border border-field/30 bg-field/10 text-field"
+                ? "grid size-12 shrink-0 place-items-center rounded-2xl border border-field/30 bg-field/10 text-success"
                 : "grid size-12 shrink-0 place-items-center rounded-2xl border border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
             }
           >
@@ -66,11 +66,11 @@ export function OfflinePage({ onRetry }: { onRetry?: () => void }) {
 
         <ul className="mt-5 flex flex-col gap-2.5 text-sm text-line-dim">
           <li className="flex items-start gap-2.5">
-            <CalendarX2 className="mt-0.5 size-4 shrink-0 text-ball" aria-hidden />
+            <CalendarX2 className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
             Bookings, payments and match scores wait until you're back online.
           </li>
           <li className="flex items-start gap-2.5">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-field" aria-hidden />
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
             Your account and saved data are unchanged.
           </li>
         </ul>

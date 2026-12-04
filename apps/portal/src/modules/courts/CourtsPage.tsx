@@ -114,7 +114,7 @@ function CourtCount({ label, value, tone }: { label: string; value: number; tone
       <p
         className={cn(
           "mt-1 text-2xl leading-none font-extrabold font-condensed",
-          tone === "field" && "text-field",
+          tone === "field" && "text-success",
           tone === "amber" && "text-signal-amber",
         )}
       >
@@ -145,7 +145,7 @@ function CourtUsage() {
               "grid size-9 shrink-0 place-items-center rounded-xl border",
               full
                 ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
-                : "border-field/25 bg-field/10 text-field",
+                : "border-field/25 bg-field/10 text-success",
             )}
           >
             {full ? <Wrench className="size-4" aria-hidden /> : <LayoutGrid className="size-4" aria-hidden />}

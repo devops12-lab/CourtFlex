@@ -113,7 +113,7 @@ function tally(rows: Array<{ status: OrgStatus }>): Counts {
 /** A row's monogram takes the colour of what it needs from you. */
 const monogramTone: Record<OrgStatus, string> = {
   pending_review: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
-  active: "border-field/25 bg-field/10 text-field",
+  active: "border-field/25 bg-field/10 text-success",
   suspended: "border-signal-red/25 bg-signal-red/8 text-signal-red",
   rejected: "border-line/15 bg-court-raised/40 text-line-dim",
 };

@@ -66,12 +66,12 @@ function ClubView({ club }: { club: ClubProfile }) {
             className="pointer-events-none absolute inset-0 bg-gradient-to-t from-court-deep via-court-deep/25 to-transparent"
           />
           <div className="absolute top-4 right-4 left-4 flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/30 bg-court-deep/75 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.14em] text-ball uppercase backdrop-blur">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/30 bg-court-deep/75 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.14em] text-accent uppercase backdrop-blur">
               <span className="size-1.5 rounded-full bg-ball" aria-hidden />
               {isVenue ? "Pickleball venue" : "Player club"}
             </span>
             <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line/15 bg-court-deep/65 px-3 py-1.5 text-xs font-semibold backdrop-blur">
-              <MapPin className="size-3.5 shrink-0 text-field" aria-hidden />
+              <MapPin className="size-3.5 shrink-0 text-success" aria-hidden />
               <span className="truncate">
                 {club.city}, {club.province}
               </span>
@@ -97,7 +97,7 @@ function ClubView({ club }: { club: ClubProfile }) {
                     Plays at{" "}
                     <Link
                       to={`/venues/${club.home_venue.slug}`}
-                      className="font-semibold text-line underline underline-offset-4 hover:text-ball"
+                      className="font-semibold text-line underline underline-offset-4 hover:text-accent"
                     >
                       {club.home_venue.name}
                     </Link>
@@ -341,7 +341,7 @@ function MembershipAction({ club }: { club: ClubProfile }) {
             className={cn(
               "inline-flex h-8 items-center rounded-full border px-3 text-sm font-semibold",
               m.status === "active"
-                ? "border-court-outer-bright text-field"
+                ? "border-court-outer-bright text-success"
                 : m.status === "pending"
                   ? "border-dashed border-signal-amber text-signal-amber"
                   : "border-signal-red/60 text-signal-red",

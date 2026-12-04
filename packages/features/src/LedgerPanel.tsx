@@ -63,7 +63,7 @@ export function LedgerPanel({ type, id, kinds }: { type: OrganizerType; id: stri
         {revenue.data && (
           <div className="app-panel grid gap-5 p-5 sm:p-6 md:grid-cols-[minmax(15rem,0.75fr)_minmax(0,1.6fr)] md:gap-7">
             <div className="rounded-2xl border border-field/20 bg-field/6 p-5">
-              <p className="text-[0.62rem] font-bold tracking-[0.14em] text-field/80 uppercase">
+              <p className="text-[0.62rem] font-bold tracking-[0.14em] text-success/80 uppercase">
                 Received, after refunds
               </p>
               <p className="mt-3 text-[2.5rem] leading-none font-extrabold font-condensed tracking-[-0.035em]">

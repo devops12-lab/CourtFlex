@@ -247,7 +247,7 @@ function Booker({
           <PageBack to="/courts" className="mb-0">
             All courts
           </PageBack>
-          <span className="hidden items-center gap-1.5 text-xs font-semibold text-field sm:inline-flex">
+          <span className="hidden items-center gap-1.5 text-xs font-semibold text-success sm:inline-flex">
             <ShieldCheck className="size-3.5" aria-hidden />
             Secure booking · no app needed
           </span>
@@ -260,7 +260,7 @@ function Booker({
             <p className="text-[0.65rem] font-bold tracking-[0.14em] text-line-dim uppercase">
               Step {stepIndex + 1} of {STEPS.length}
             </p>
-            <p className="text-xs font-semibold text-ball">{STEPS[stepIndex]!.label}</p>
+            <p className="text-xs font-semibold text-accent">{STEPS[stepIndex]!.label}</p>
           </div>
           <ol aria-label="Booking progress" className="relative grid grid-cols-4">
             <span
@@ -460,7 +460,7 @@ function VenueHeader({ day }: { day: VenueBookingDay }) {
             aria-hidden
             className="pointer-events-none absolute inset-0 bg-gradient-to-t from-court-deep via-court-deep/10 to-transparent @[40rem]:bg-gradient-to-r @[40rem]:from-transparent @[40rem]:via-court-deep/5 @[40rem]:to-court-surface"
           />
-          <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-ball/30 bg-court-deep/75 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.14em] text-ball uppercase backdrop-blur">
+          <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-ball/30 bg-court-deep/75 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.14em] text-accent uppercase backdrop-blur">
             <span className="size-1.5 rounded-full bg-ball" aria-hidden />
             Pickleball venue
           </span>
@@ -468,7 +468,7 @@ function VenueHeader({ day }: { day: VenueBookingDay }) {
             <span className="rounded-full border border-line/15 bg-court-deep/70 px-2.5 py-1 text-xs font-semibold backdrop-blur">
               {day.courts.length} {day.courts.length === 1 ? "court" : "courts"}
             </span>
-            <span className="rounded-full border border-field/25 bg-court-deep/70 px-2.5 py-1 text-xs font-semibold text-field backdrop-blur">
+            <span className="rounded-full border border-field/25 bg-court-deep/70 px-2.5 py-1 text-xs font-semibold text-success backdrop-blur">
               Book online
             </span>
           </div>
@@ -480,7 +480,7 @@ function VenueHeader({ day }: { day: VenueBookingDay }) {
             {v.name}
           </h1>
           <p className="mt-2.5 flex gap-1.5 text-xs leading-relaxed text-line-dim sm:mt-3 sm:text-sm">
-            <MapPin className="mt-0.5 size-3.5 shrink-0 text-field sm:size-4" aria-hidden />
+            <MapPin className="mt-0.5 size-3.5 shrink-0 text-success sm:size-4" aria-hidden />
             <span>
               {v.address}, {v.city}, {v.province}
             </span>
@@ -492,10 +492,10 @@ function VenueHeader({ day }: { day: VenueBookingDay }) {
               rel="noreferrer"
               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line/15 px-3 text-sm font-semibold text-line transition-colors hover:border-line/30 hover:bg-court-raised/45"
             >
-              <Navigation className="size-3.5 text-ball" aria-hidden />
+              <Navigation className="size-3.5 text-accent" aria-hidden />
               Directions
             </a>
-            <span className="hidden h-9 items-center gap-1.5 rounded-full border border-field/20 bg-field/6 px-3 text-sm font-semibold text-field min-[380px]:inline-flex">
+            <span className="hidden h-9 items-center gap-1.5 rounded-full border border-field/20 bg-field/6 px-3 text-sm font-semibold text-success min-[380px]:inline-flex">
               <ShieldCheck className="size-3.5" aria-hidden />
               Live availability
             </span>
@@ -581,7 +581,7 @@ function Schedule({
     <section aria-labelledby="sched-h" className="app-card overflow-hidden">
       <div className="flex items-start justify-between gap-3 border-b court-line p-4 sm:p-6">
         <div className="flex min-w-0 gap-3">
-          <span className="hidden size-11 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/10 text-ball sm:grid md:hidden xl:grid">
+          <span className="hidden size-11 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/10 text-accent sm:grid md:hidden xl:grid">
             <CalendarDays className="size-5" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -695,7 +695,7 @@ function Schedule({
             Booked or unavailable
           </li>
           <li className="flex items-center gap-1.5">
-            <Zap className="size-3 text-ball" />
+            <Zap className="size-3 text-accent" />
             Different rate
           </li>
         </ul>
@@ -736,7 +736,7 @@ function Schedule({
                             title={c.name}
                             className={cn(
                               "line-clamp-2 block text-[0.8rem] leading-snug font-semibold",
-                              on ? "text-ball" : "text-line",
+                              on ? "text-accent" : "text-line",
                             )}
                           >
                             {c.name}
@@ -800,7 +800,7 @@ function Schedule({
                             "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border text-sm transition-[border-color,background-color,color,transform] active:scale-[0.98]",
                             on
                               ? "border-ball bg-ball text-ball-ink shadow-[0_8px_22px_-12px_rgb(252_191_14/0.75)]"
-                              : "border-field/20 bg-field/7 text-field hover:border-field/40 hover:bg-field/12",
+                              : "border-field/20 bg-field/7 text-success hover:border-field/40 hover:bg-field/12",
                           )}
                         >
                           <span className="flex items-center gap-1 font-semibold font-condensed">
@@ -814,7 +814,7 @@ function Schedule({
                             )}
                           >
                             {cell.special_rate && (
-                              <Zap className="mr-0.5 inline size-2.5 text-ball" aria-hidden />
+                              <Zap className="mr-0.5 inline size-2.5 text-accent" aria-hidden />
                             )}
                             {pesos(cell.price)}
                           </span>
@@ -899,13 +899,13 @@ function Schedule({
                                   onClick={() => onChoose(ci, r)}
                                   className={cn(
                                     "flex h-11 w-full items-center justify-center gap-1.5 rounded-xl font-semibold transition-colors",
-                                    on ? "bg-ball text-ball-ink" : "bg-field/10 text-field hover:bg-field/20",
+                                    on ? "bg-ball text-ball-ink" : "bg-field/10 text-success hover:bg-field/20",
                                   )}
                                 >
                                   {on ? (
                                     <Check className="size-4" aria-hidden />
                                   ) : (
-                                    cell.special_rate && <Zap className="size-3.5 text-ball" aria-hidden />
+                                    cell.special_rate && <Zap className="size-3.5 text-accent" aria-hidden />
                                   )}
                                   {pesos(cell.price)}
                                 </button>
@@ -1356,7 +1356,7 @@ function Summary({
     <aside aria-label="Your booking" className="app-card overflow-hidden">
       <div className="border-b court-line p-4 xl:p-5">
         <div className="flex items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/10 text-ball">
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/10 text-accent">
             <CalendarDays className="size-4.5" aria-hidden />
           </span>
           <div>
@@ -1394,14 +1394,14 @@ function Summary({
         )}
         <ul className="mt-4 hidden flex-col gap-3 rounded-2xl border border-line-faint bg-court-deep/40 p-4 text-xs [@media(min-height:960px)]:flex">
           <li className="flex gap-2.5">
-            <Zap className="size-4 shrink-0 text-field" aria-hidden />
+            <Zap className="size-4 shrink-0 text-success" aria-hidden />
             <span>
               <span className="block font-semibold text-line">Live price and availability</span>
               <span className="text-line-dim">Checked again when you confirm.</span>
             </span>
           </li>
           <li className="flex gap-2.5">
-            <Wallet className="size-4 shrink-0 text-field" aria-hidden />
+            <Wallet className="size-4 shrink-0 text-success" aria-hidden />
             <span>
               <span className="block font-semibold text-line">Payment options</span>
               <span className="text-line-dim">
@@ -1412,7 +1412,7 @@ function Summary({
             </span>
           </li>
           <li className="flex gap-2.5">
-            <ShieldCheck className="size-4 shrink-0 text-field" aria-hidden />
+            <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden />
             <span>
               <span className="block font-semibold text-line">Your booking page</span>
               <span className="text-line-dim">Shows the booking code, payment and receipt status.</span>
@@ -1461,7 +1461,7 @@ function ResendCode({
         type="button"
         disabled={wait > 0 || sending}
         onClick={onResend}
-        className="font-semibold text-ball underline-offset-4 hover:underline disabled:text-line-dim disabled:no-underline"
+        className="font-semibold text-accent underline-offset-4 hover:underline disabled:text-line-dim disabled:no-underline"
       >
         {wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}
       </button>
@@ -1492,7 +1492,7 @@ function DetailsStep({
         <Link
           to="/login"
           state={{ from: signInTo }}
-          className="font-semibold text-ball underline-offset-4 hover:underline"
+          className="font-semibold text-accent underline-offset-4 hover:underline"
         >
           Have an account? Sign in
         </Link>
@@ -1539,7 +1539,7 @@ function DetailsStep({
         </Field>
       </div>
       <p className="mt-5 flex items-start gap-2 rounded-2xl border border-line-faint bg-court-deep/40 p-3 text-xs text-line-dim">
-        <ShieldCheck className="size-4 shrink-0 text-field" aria-hidden />
+        <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden />
         Used for this booking only. To see it later, use View Bookings with your booking code and this email.
       </p>
     </section>

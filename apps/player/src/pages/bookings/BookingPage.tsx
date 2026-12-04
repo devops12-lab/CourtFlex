@@ -143,7 +143,7 @@ export function BookingView({
         )}
 
         <span className="hidden items-center gap-1.5 text-xs font-semibold text-line-dim sm:inline-flex">
-          <ShieldCheck className="size-3.5 text-field" aria-hidden />
+          <ShieldCheck className="size-3.5 text-success" aria-hidden />
           Secure booking
         </span>
       </div>
@@ -269,7 +269,7 @@ function HoldHero({
       <div className="relative z-10 p-5 sm:p-7">
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <div className="flex min-w-0 items-start gap-4">
-            <span className="relative grid size-12 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/[0.09] text-ball sm:size-14">
+            <span className="relative grid size-12 shrink-0 place-items-center rounded-2xl border border-ball/25 bg-ball/[0.09] text-accent sm:size-14">
               {waiting ? (
                 <CircleCheck className="size-6 sm:size-7" aria-hidden />
               ) : (
@@ -304,14 +304,14 @@ function HoldHero({
 
           {waiting ? (
             <div className="flex items-center gap-3 rounded-2xl border border-field/25 bg-court-deep/45 px-4 py-3 backdrop-blur sm:min-w-56">
-              <span className="grid size-10 place-items-center rounded-xl bg-field/10 text-field">
+              <span className="grid size-10 place-items-center rounded-xl bg-field/10 text-success">
                 <Hourglass className="size-5" aria-hidden />
               </span>
               <div>
                 <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">
                   Receipt sent
                 </p>
-                <p className="mt-0.5 text-xl font-extrabold font-condensed text-field">{submitted}</p>
+                <p className="mt-0.5 text-xl font-extrabold font-condensed text-success">{submitted}</p>
                 <p className="text-[0.65rem] text-line-dim">Waiting for approval</p>
               </div>
             </div>
@@ -320,7 +320,7 @@ function HoldHero({
               <div>
                 <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">Time left</p>
                 <p
-                  className="mt-0.5 text-3xl leading-none font-extrabold font-condensed text-ball tabular-nums"
+                  className="mt-0.5 text-3xl leading-none font-extrabold font-condensed text-accent tabular-nums"
                   aria-label={`${countdown.text} left on the hold`}
                 >
                   {countdown.text}
@@ -372,7 +372,7 @@ function HeroFact({ label, value, tone }: { label: string; value: string; tone?:
       <dd
         className={cn(
           "mt-0.5 text-sm leading-snug font-semibold [overflow-wrap:anywhere]",
-          tone === "gold" && "text-ball",
+          tone === "gold" && "text-accent",
         )}
       >
         {value}
@@ -425,7 +425,7 @@ function PaymentSummary({ booking: b }: { booking: PlayerBooking }) {
       </dl>
 
       {wallet && b.receipt?.status === "approved" && (
-        <p className="mt-3 text-sm text-field">
+        <p className="mt-3 text-sm text-success">
           Receipt approved by the venue. Reference {b.receipt.reference_number}.
         </p>
       )}
@@ -446,7 +446,7 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
       <dd
         className={cn(
           "text-right font-condensed tabular-nums",
-          strong ? "text-xl font-extrabold text-ball" : "text-sm",
+          strong ? "text-xl font-extrabold text-accent" : "text-sm",
         )}
       >
         {value}
@@ -460,7 +460,7 @@ function VenueCard({ booking: b, upcoming }: { booking: PlayerBooking; upcoming:
   return (
     <section className="app-card p-4 sm:p-5" aria-labelledby="where-h">
       <div className="flex min-w-0 items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/[0.06] text-field">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-field/20 bg-field/[0.06] text-success">
           <MapPin className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -486,7 +486,7 @@ function VenueCard({ booking: b, upcoming }: { booking: PlayerBooking; upcoming:
           href={`tel:${tel}`}
           className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line/20 px-3.5 text-xs font-semibold transition hover:border-line/35 hover:bg-court-raised/40"
         >
-          <Phone className="size-3.5 text-field" aria-hidden />
+          <Phone className="size-3.5 text-success" aria-hidden />
           Call venue
         </a>
         <Link
@@ -555,7 +555,7 @@ function Notice({
   action?: ReactNode;
 }) {
   const styles = {
-    success: "border-field/25 bg-field/[0.055] text-field",
+    success: "border-field/25 bg-field/[0.055] text-success",
     warn: "border-signal-amber/25 bg-signal-amber/[0.06] text-signal-amber",
     danger: "border-signal-red/25 bg-signal-red/[0.05] text-signal-red",
     neutral: "border-line/15 bg-court-deep/25 text-line-dim",

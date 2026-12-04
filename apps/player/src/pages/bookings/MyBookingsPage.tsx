@@ -60,11 +60,11 @@ export function MyBookingsPage() {
           Your court passes
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <CalendarDays className="size-3.5 text-ball" aria-hidden />
+          <CalendarDays className="size-3.5 text-accent" aria-hidden />
           Upcoming, past and cancelled
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <MapPin className="size-3.5 text-field" aria-hidden />
+          <MapPin className="size-3.5 text-success" aria-hidden />
           Venue details at a glance
         </span>
       </div>
@@ -171,19 +171,19 @@ function BookingRow({ booking: b }: { booking: PlayerBooking }) {
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span
             className={cn(
-              "text-base leading-snug font-bold tracking-[-0.02em] transition-colors group-hover:text-ball sm:text-lg",
+              "text-base leading-snug font-bold tracking-[-0.02em] transition-colors group-hover:text-accent sm:text-lg",
               off && "text-line-dim line-through",
             )}
           >
             {formatTimeRange(b.starts_at, b.ends_at, TZ)}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full border border-line/15 bg-court-raised/35 px-2 py-0.5 text-[0.62rem] font-semibold tracking-[0.06em] text-line-dim">
-            <Ticket className="size-2.5 text-ball" aria-hidden />
+            <Ticket className="size-2.5 text-accent" aria-hidden />
             {b.booking_code}
           </span>
         </span>
         <span className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-line-dim">
-          <MapPin className="size-3.5 shrink-0 text-field" aria-hidden />
+          <MapPin className="size-3.5 shrink-0 text-success" aria-hidden />
           <span className="truncate">{b.venue.name}</span>
         </span>
         <span className="mt-0.5 block truncate text-xs text-line-dim">
@@ -199,7 +199,7 @@ function BookingRow({ booking: b }: { booking: PlayerBooking }) {
         <span className="hidden flex-wrap items-center justify-end gap-2 sm:flex">
           <Badges booking={b} />
         </span>
-        <span className="flex items-center gap-1.5 text-xs font-semibold text-line-dim transition-colors group-hover:text-ball">
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-line-dim transition-colors group-hover:text-accent">
           {awaiting ? "Pay now" : "View pass"}
           <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
         </span>

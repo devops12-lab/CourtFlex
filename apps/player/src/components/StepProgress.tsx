@@ -24,7 +24,7 @@ export function StepProgress({
           </p>
           <p className="mt-1 truncate text-sm font-semibold text-line sm:hidden">{steps[step]}</p>
         </div>
-        <span className="hidden items-center gap-1.5 rounded-full border border-ball/20 bg-ball/[0.06] px-2.5 py-1 text-[0.65rem] font-semibold text-ball sm:inline-flex">
+        <span className="hidden items-center gap-1.5 rounded-full border border-ball/20 bg-ball/[0.06] px-2.5 py-1 text-[0.65rem] font-semibold text-accent sm:inline-flex">
           <Sparkles className="size-3" aria-hidden />
           {badge}
         </span>
@@ -45,7 +45,7 @@ export function StepProgress({
               <span
                 className={cn(
                   "mt-2 hidden items-center gap-1.5 text-[0.65rem] font-semibold sm:flex",
-                  done ? "text-field" : current ? "text-ball" : "text-line-dim",
+                  done ? "text-success" : current ? "text-accent" : "text-line-dim",
                 )}
               >
                 {done ? (

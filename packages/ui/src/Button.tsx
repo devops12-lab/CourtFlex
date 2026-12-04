@@ -18,7 +18,7 @@ const variants: Record<Variant, string> = {
   secondary:
     "border border-line/25 bg-court-raised/45 text-line shadow-[0_1px_0_rgb(255_255_255/0.05)_inset] hover:border-line/40 hover:bg-court-raised disabled:border-line-faint disabled:text-line-dim",
   ghost:
-    "text-line-dim hover:bg-court-raised/70 hover:text-line disabled:text-line-faint disabled:hover:bg-transparent",
+    "text-line-dim hover:bg-court-raised/70 hover:text-line disabled:text-line-dim/55 disabled:hover:bg-transparent",
   danger:
     "border border-signal-red/45 bg-signal-red/8 text-signal-red hover:border-signal-red/70 hover:bg-signal-red/15 disabled:opacity-50",
 };

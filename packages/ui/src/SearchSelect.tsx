@@ -208,7 +208,7 @@ export function SearchSelect({
                     onMouseEnter={() => setActive(index)}
                     className={cn(
                       "flex min-h-11 w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm transition-colors",
-                      option.value === value ? "text-ball" : "text-line hover:bg-court-raised/60",
+                      option.value === value ? "text-accent" : "text-line hover:bg-court-raised/60",
                       index === active && "bg-court-raised/60",
                       option.disabled && "cursor-not-allowed opacity-45 hover:bg-transparent",
                     )}

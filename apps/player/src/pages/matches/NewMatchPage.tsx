@@ -216,7 +216,7 @@ export function NewMatchPage() {
             </div>
 
             <p className="mt-3 flex items-start gap-2 rounded-xl border border-line/10 bg-court-deep/25 px-3 py-2.5 text-xs leading-relaxed text-line-dim">
-              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-field" aria-hidden />
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
               {category === "competitive"
                 ? "Competitive results count for ratings once the other side confirms them."
                 : "Casual matches go in your history but don't change ratings."}
@@ -225,7 +225,7 @@ export function NewMatchPage() {
             {staffVenues.length > 0 && (
               <div className="mt-5 border-t border-line/10 pt-5">
                 <div className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-ball" aria-hidden />
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
                   <div>
                     <p className="text-sm font-semibold">Playing at a venue?</p>
                     <p className="mt-0.5 text-xs leading-relaxed text-line-dim">
@@ -459,7 +459,7 @@ function SetupSection({
         <div className="flex items-start gap-3">
           <span
             aria-hidden
-            className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-ball/25 bg-ball/10 text-[0.68rem] font-bold text-ball tabular-nums"
+            className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-ball/25 bg-ball/10 text-[0.68rem] font-bold text-accent tabular-nums"
           >
             {step}
           </span>
@@ -505,7 +505,7 @@ function ChoiceCard({
           className={cn(
             "grid size-8 shrink-0 place-items-center rounded-lg border",
             selected
-              ? "border-ball/30 bg-ball/10 text-ball"
+              ? "border-ball/30 bg-ball/10 text-accent"
               : "border-line/12 bg-court-raised/45 text-line-dim group-hover:text-line",
           )}
         >
@@ -655,7 +655,7 @@ function TeamBuilder({
           aria-live="polite"
           className={cn(
             "text-xs font-semibold font-condensed tabular-nums",
-            full ? "text-field" : "text-line-dim",
+            full ? "text-success" : "text-line-dim",
           )}
         >
           {players.length}/{size}
@@ -688,7 +688,7 @@ function TeamBuilder({
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
                   <span className="truncate text-sm font-semibold">{player.name}</span>
                   {player.id === selfId && (
-                    <span className="shrink-0 rounded-full bg-ball/12 px-1.5 py-0.5 text-[0.58rem] font-bold tracking-[0.06em] text-ball uppercase">
+                    <span className="shrink-0 rounded-full bg-ball/12 px-1.5 py-0.5 text-[0.58rem] font-bold tracking-[0.06em] text-accent uppercase">
                       You
                     </span>
                   )}
@@ -707,7 +707,7 @@ function TeamBuilder({
         </ul>
 
         {full ? (
-          <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-field">
+          <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-success">
             <Check className="size-3.5" aria-hidden />
             Side complete
           </p>
@@ -790,9 +790,9 @@ function PlayerMark({ name, side }: { name: string; side?: Side }) {
       className={cn(
         "grid size-8 shrink-0 place-items-center rounded-full border text-[0.62rem] font-bold",
         side === 0
-          ? "border-field/30 bg-field/10 text-field"
+          ? "border-field/30 bg-field/10 text-success"
           : side === 1
-            ? "border-ball/30 bg-ball/10 text-ball"
+            ? "border-ball/30 bg-ball/10 text-accent"
             : "border-line/15 bg-court-raised/50 text-line-dim",
       )}
     >
@@ -849,7 +849,7 @@ function MatchSummary({
             className={cn(
               "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[0.65rem] font-bold",
               complete
-                ? "border-field/35 bg-field/10 text-field"
+                ? "border-field/35 bg-field/10 text-success"
                 : "border-line/15 bg-court-raised/35 text-line-dim",
             )}
           >
@@ -977,7 +977,7 @@ function MatchSummary({
               : `Add ${missing} more ${missing === 1 ? "player" : "players"} to continue.`}
         </p>
         <div className="mt-3 flex items-center justify-center gap-1.5 border-t border-line/8 pt-3 text-[0.65rem] text-line-dim">
-          <Radio className="size-3.5 shrink-0 text-ball" aria-hidden />
+          <Radio className="size-3.5 shrink-0 text-accent" aria-hidden />
           Anyone with the link can watch.
         </div>
       </div>

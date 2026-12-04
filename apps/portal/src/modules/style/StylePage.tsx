@@ -435,7 +435,7 @@ function FeedbackDemo() {
         <p className="mb-2 text-sm text-line-dim">
           Offline banner (appears at the top of every page when offline)
         </p>
-        <div className="flex items-center gap-2 bg-signal-amber px-4 py-2 text-sm font-semibold text-[#2a1d00]">
+        <div className="flex items-center gap-2 bg-signal-amber px-4 py-2 text-sm font-semibold text-on-warning">
           You're offline. Bookings and payments are paused until you reconnect, and what you see may be out of
           date.
         </div>

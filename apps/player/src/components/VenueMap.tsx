@@ -5,11 +5,13 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
 setWorkerUrl(workerUrl);
+import { useTheme } from "@courtflex/ui";
 import type { VenueResult } from "@courtflex/api";
 import { pesos } from "@courtflex/features";
 
-/** Free dark basemap, no key. Swap for Google Maps or Mapbox here if the project chooses one (blueprint §3). */
-const STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
+/** Free basemaps, no key. Swap for Google Maps or Mapbox here if the project chooses one (blueprint §3). */
+const NIGHT_STYLE = "https://tiles.openfreemap.org/styles/dark";
+const DAY_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
 /**
  * Venues as price pins on a dark map. The selected venue's pin turns ball-yellow.
@@ -32,12 +34,15 @@ export default function VenueMap({
   const fit = useRef<(() => void) | null>(null);
   // MapLibre needs WebGL. Without it, say so and leave the list to do the work.
   const [failed, setFailed] = useState(() => !webglAvailable());
+  // A dark basemap under a paper-white page reads as a hole in the layout.
+  const { resolved } = useTheme();
+  const light = resolved === "light";
 
   useEffect(() => {
     if (!box.current || failed) return;
     const m = new MapLibre({
       container: box.current,
-      style: STYLE_URL,
+      style: light ? DAY_STYLE : NIGHT_STYLE,
       center: [121.6, 14.0],
       zoom: 8,
       attributionControl: { compact: true },
@@ -48,7 +53,9 @@ export default function VenueMap({
       if (!m.isStyleLoaded() && String(e.error?.message ?? "").length) setFailed(true);
     });
     m.on("load", () => {
-      // Pull the basemap toward the court-blue palette.
+      // Pull the night basemap toward the court-blue palette. The daylight
+      // basemap is already the right temperature; leave it alone.
+      if (light) return;
       for (const layer of m.getStyle().layers ?? []) {
         if (layer.type === "background") m.setPaintProperty(layer.id, "background-color", "#001321");
         if (layer.id.includes("water") && layer.type === "fill")
@@ -67,7 +74,7 @@ export default function VenueMap({
       ro.disconnect();
       m.remove();
     };
-  }, [failed]);
+  }, [failed, light]);
 
   useEffect(() => {
     const m = map.current;

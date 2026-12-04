@@ -77,7 +77,7 @@ function StatusBadge({ status }: { status: Announcement["status"] }) {
       className={cn(
         "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap",
         status === "live"
-          ? "border-field/60 bg-field/10 text-field"
+          ? "border-field/60 bg-field/10 text-success"
           : status === "scheduled"
             ? "border-signal-amber/50 text-signal-amber"
             : "border-line/20 text-line-dim",
@@ -337,7 +337,7 @@ function AnnouncementItem({ a, onEdit }: { a: Announcement; onEdit: () => void }
               "mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border",
               warning
                 ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
-                : "border-field/30 bg-field/10 text-field",
+                : "border-field/30 bg-field/10 text-success",
             )}
           >
             <Icon className="size-4" />

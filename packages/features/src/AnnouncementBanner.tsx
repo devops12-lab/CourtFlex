@@ -45,7 +45,7 @@ export function AnnouncementBanner({ audience }: { audience: "players" | "owners
             <Icon
               className={cn(
                 "mt-0.5 size-4 shrink-0",
-                a.tone === "warning" ? "text-signal-amber" : "text-field",
+                a.tone === "warning" ? "text-signal-amber" : "text-success",
               )}
               aria-hidden
             />

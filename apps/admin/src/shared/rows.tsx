@@ -59,7 +59,7 @@ export function ListRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="truncate font-semibold transition-colors group-hover:text-ball">{name}</span>
+          <span className="truncate font-semibold transition-colors group-hover:text-accent">{name}</span>
           {badge}
         </span>
         <span className="mt-1 block truncate text-xs text-line-dim">{meta}</span>
@@ -67,7 +67,7 @@ export function ListRow({
       </span>
       {aside && <span className="hidden w-32 shrink-0 text-right md:block">{aside}</span>}
       <ChevronRight
-        className="size-4 shrink-0 text-line-dim transition-[color,transform] group-hover:translate-x-0.5 group-hover:text-ball"
+        className="size-4 shrink-0 text-line-dim transition-[color,transform] group-hover:translate-x-0.5 group-hover:text-accent"
         aria-hidden
       />
     </>

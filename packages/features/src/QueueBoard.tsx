@@ -154,7 +154,7 @@ export function QueueBoard({
                   </span>
                 </span>
                 {i < 4 && nextFour.length === 4 && i === 0 && (
-                  <span className="hidden text-xs font-semibold text-ball sm:inline">Next game</span>
+                  <span className="hidden text-xs font-semibold text-accent sm:inline">Next game</span>
                 )}
                 {can && (
                   <span className="flex gap-1">
@@ -346,7 +346,7 @@ function CourtTile({
             {game.match.status === "scheduled" ? "Scoring set up" : "Live score"}
             <span className="text-lg font-condensed tabular-nums">{game.match.called}</span>
           </span>
-          <span className="font-semibold text-ball">Open</span>
+          <span className="font-semibold text-accent">Open</span>
         </button>
       )}
       {!game && (

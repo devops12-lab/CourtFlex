@@ -52,22 +52,22 @@ const categoryMeta: Record<FeedCategory, { label: string; icon: typeof Bell; ton
   announcements: {
     label: "CourtFlex update",
     icon: Megaphone,
-    tone: "border-field/25 bg-field/10 text-field",
+    tone: "border-field/25 bg-field/10 text-success",
   },
   bookings: {
     label: "Booking",
     icon: CalendarCheck,
-    tone: "border-ball/25 bg-ball/10 text-ball",
+    tone: "border-ball/25 bg-ball/10 text-accent",
   },
   matches: {
     label: "Match",
     icon: Swords,
-    tone: "border-field/25 bg-field/10 text-field",
+    tone: "border-field/25 bg-field/10 text-success",
   },
   tournaments: {
     label: "Tournament",
     icon: Trophy,
-    tone: "border-ball/25 bg-ball/10 text-ball",
+    tone: "border-ball/25 bg-ball/10 text-accent",
   },
   clubs: {
     label: "Club",
@@ -77,12 +77,12 @@ const categoryMeta: Record<FeedCategory, { label: string; icon: typeof Bell; ton
   friends: {
     label: "Social",
     icon: UserRound,
-    tone: "border-field/25 bg-field/10 text-field",
+    tone: "border-field/25 bg-field/10 text-success",
   },
   platform: {
     label: "CourtFlex",
     icon: ShieldCheck,
-    tone: "border-field/25 bg-field/10 text-field",
+    tone: "border-field/25 bg-field/10 text-success",
   },
 };
 
@@ -293,7 +293,7 @@ export function NotificationCenterProvider({ children }: { children: ReactNode }
                 className={cn(
                   "inline-flex h-11 shrink-0 items-center rounded-full border px-3 text-[0.68rem] font-semibold transition",
                   filter === option.key
-                    ? "border-ball/40 bg-ball/12 text-ball"
+                    ? "border-ball/40 bg-ball/12 text-accent"
                     : "border-line/12 bg-court-deep/20 text-line-dim hover:border-line/25 hover:text-line",
                 )}
               >
@@ -322,7 +322,7 @@ export function NotificationCenterProvider({ children }: { children: ReactNode }
               <>
                 {(inbox.error || announcements.error) && <PartialError onRetry={retry} />}
                 <div className="flex flex-col items-center px-6 py-10 text-center">
-                  <span className="grid size-12 place-items-center rounded-full border border-field/20 bg-field/10 text-field">
+                  <span className="grid size-12 place-items-center rounded-full border border-field/20 bg-field/10 text-success">
                     <Bell className="size-5" aria-hidden />
                   </span>
                   <p className="mt-4 font-semibold">
@@ -402,7 +402,7 @@ export function NotificationCenterProvider({ children }: { children: ReactNode }
                             {!item.read && <span className="size-2 rounded-full bg-ball" aria-hidden />}
                             {item.link && (
                               <ChevronRight
-                                className="size-4 text-line-dim transition-transform group-hover:translate-x-0.5 group-hover:text-ball"
+                                className="size-4 text-line-dim transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
                                 aria-hidden
                               />
                             )}
@@ -432,7 +432,7 @@ export function NotificationBell({ className }: { className?: string }) {
       title="Notifications"
       aria-haspopup="dialog"
       className={cn(
-        "relative grid size-11 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/50 text-line-dim transition hover:border-ball/35 hover:bg-ball/10 hover:text-ball",
+        "relative grid size-11 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/50 text-line-dim transition hover:border-ball/35 hover:bg-ball/10 hover:text-accent",
         className,
       )}
     >
