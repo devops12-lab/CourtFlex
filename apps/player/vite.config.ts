@@ -1,4 +1,5 @@
-import { createReadStream, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
@@ -8,6 +9,17 @@ import type { Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Install-dialog screenshots live in `public/`, so the build cannot hash their names.
+ * They are still served with a one-year immutable cache, so the manifest points at a
+ * content hash: re-running `pnpm pwa:assets` produces a new URL, never stale bytes.
+ */
+function screenshotUrl(file: string): string {
+  const bytes = readFileSync(join(appRoot, "public", "screenshots", `${file}.png`));
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 10);
+  return `/screenshots/${file}.png?v=${hash}`;
+}
 
 /**
  * `vite preview` serves everything with a 4-hour `max-age`, which stalls service
@@ -107,20 +119,37 @@ export default defineConfig({
           },
         ],
         // Shown in the richer install dialog on Android and desktop Chrome.
+        // A manifest is static, so it cannot pick a theme: both sets are listed and
+        // the dialog shows them in order, dark first (the app default). The theme
+        // is in every filename because these are cached immutable for a year.
         screenshots: [
           {
-            src: "/screenshots/home-phone.png",
+            src: screenshotUrl("home-phone-dark"),
             sizes: "780x1688",
             type: "image/png",
             form_factor: "narrow",
             label: "The player home screen",
           },
           {
-            src: "/screenshots/courts-wide.png",
+            src: screenshotUrl("home-phone-light"),
+            sizes: "780x1688",
+            type: "image/png",
+            form_factor: "narrow",
+            label: "The player home screen in light mode",
+          },
+          {
+            src: screenshotUrl("courts-wide-dark"),
             sizes: "1280x800",
             type: "image/png",
             form_factor: "wide",
             label: "Finding a court",
+          },
+          {
+            src: screenshotUrl("courts-wide-light"),
+            sizes: "1280x800",
+            type: "image/png",
+            form_factor: "wide",
+            label: "Finding a court in light mode",
           },
         ],
       },
