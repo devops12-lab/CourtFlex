@@ -1,0 +1,211 @@
+1
+00:00:00,450 --> 00:00:02,193
+CourtFlex Admin Portal Guide
+
+2
+00:00:06,160 --> 00:00:08,342
+Welcome to the CourtFlex Super Admin Portal
+
+3
+00:00:08,372 --> 00:00:10,876
+guide Start from the CourtFlex landing page
+
+4
+00:00:10,906 --> 00:00:11,975
+and tap Sign In
+
+5
+00:00:12,288 --> 00:00:14,800
+or go directly to slash admin slash login
+
+6
+00:00:14,944 --> 00:00:16,771
+to open the unified sign-in screen
+
+7
+00:00:21,900 --> 00:00:24,418
+Enter your Super Admin email and password then
+
+8
+00:00:24,448 --> 00:00:27,120
+tap Sign In CourtFlex automatically routes
+
+9
+00:00:27,150 --> 00:00:29,104
+administrators straight into the platform
+
+10
+00:00:29,134 --> 00:00:30,191
+governance dashboard
+
+11
+00:00:31,760 --> 00:00:33,521
+Here on the Admin Dashboard you get a
+
+12
+00:00:33,551 --> 00:00:36,243
+complete platform overview active venues
+
+13
+00:00:36,387 --> 00:00:39,031
+registered players pending organizer requests
+
+14
+00:00:39,188 --> 00:00:40,846
+and subscription revenue metrics
+
+15
+00:00:43,260 --> 00:00:45,670
+Open Venues to inspect every court facility on
+
+16
+00:00:45,700 --> 00:00:48,530
+CourtFlex check their plan status or tap into
+
+17
+00:00:48,560 --> 00:00:50,772
+any venue for detailed tenant controls
+
+18
+00:00:57,480 --> 00:00:59,842
+Under Clubs administrators can review all
+
+19
+00:00:59,872 --> 00:01:02,306
+community clubs member counts and hosted
+
+20
+00:01:02,336 --> 00:01:02,973
+activity
+
+21
+00:01:07,290 --> 00:01:09,399
+Open Users to search across all accounts on
+
+22
+00:01:09,429 --> 00:01:12,320
+the platform verify account status and review
+
+23
+00:01:12,350 --> 00:01:13,143
+user roles
+
+24
+00:01:18,930 --> 00:01:21,063
+In Organizers you can review incoming
+
+25
+00:01:21,093 --> 00:01:23,696
+organizer applications and approve qualified
+
+26
+00:01:23,726 --> 00:01:25,511
+community leaders to host sessions and
+
+27
+00:01:25,541 --> 00:01:26,250
+tournaments
+
+28
+00:01:30,870 --> 00:01:33,304
+Next open Billing to configure subscription
+
+29
+00:01:33,334 --> 00:01:35,557
+tiers and track overall platform billing
+
+30
+00:01:40,390 --> 00:01:42,668
+Under Subscription Payments administrators
+
+31
+00:01:42,698 --> 00:01:44,963
+review incoming payment proofs and verify
+
+32
+00:01:44,993 --> 00:01:46,099
+invoices cleanly
+
+33
+00:01:48,090 --> 00:01:50,187
+Open Payment Channels to view your configured
+
+34
+00:01:50,217 --> 00:01:53,012
+e-wallets bank accounts and QRPH receiving
+
+35
+00:01:53,042 --> 00:01:53,787
+details
+
+36
+00:01:58,280 --> 00:02:00,720
+In Competition monitor active tournaments
+
+37
+00:02:00,720 --> 00:02:02,986
+match activity and leaderboard integrity
+
+38
+00:02:03,016 --> 00:02:04,061
+across the platform
+
+39
+00:02:08,090 --> 00:02:10,151
+Open Advertisements to manage promotional
+
+40
+00:02:10,181 --> 00:02:12,693
+banners displayed to players across CourtFlex
+
+41
+00:02:16,990 --> 00:02:19,099
+Under Announcements broadcast important
+
+42
+00:02:19,129 --> 00:02:21,287
+maintenance updates or platform news to all
+
+43
+00:02:21,317 --> 00:02:21,942
+portals
+
+44
+00:02:26,330 --> 00:02:29,419
+Open Backups to verify automated daily weekly
+
+45
+00:02:29,431 --> 00:02:32,308
+and monthly database backups Always exercise
+
+46
+00:02:32,338 --> 00:02:34,729
+caution before running any restore operation
+
+47
+00:02:38,690 --> 00:02:40,908
+The Audit Log keeps a transparent record of
+
+48
+00:02:40,938 --> 00:02:43,131
+administrative actions for accountability and
+
+49
+00:02:43,161 --> 00:02:43,834
+security
+
+50
+00:02:48,910 --> 00:02:51,741
+Finally under Settings Super Admins configure
+
+51
+00:02:51,771 --> 00:02:55,100
+SMTP email delivery toggle email verification
+
+52
+00:02:55,364 --> 00:02:57,371
+and maintain official platform information
+
+53
+00:02:57,598 --> 00:02:59,605
+That completes our Super Admin walkthrough

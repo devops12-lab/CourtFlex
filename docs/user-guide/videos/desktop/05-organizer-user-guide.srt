@@ -1,0 +1,123 @@
+1
+00:00:00,450 --> 00:00:02,433
+CourtFlex Organizer Portal Guide
+
+2
+00:00:06,400 --> 00:00:09,661
+Welcome to the CourtFlex Organizer Portal guide Start from
+
+3
+00:00:09,691 --> 00:00:11,981
+the CourtFlex landing page and tap Sign In to
+
+4
+00:00:12,011 --> 00:00:13,633
+reach the unified login screen
+
+5
+00:00:19,130 --> 00:00:22,477
+Sign in with your approved organizer credentials and CourtFlex
+
+6
+00:00:22,507 --> 00:00:25,380
+automatically opens your dedicated event management hub
+
+7
+00:00:25,960 --> 00:00:28,166
+Here on your Organizer Dashboard you can see a
+
+8
+00:00:28,196 --> 00:00:31,507
+live snapshot of your pickleball communities upcoming open
+
+9
+00:00:31,537 --> 00:00:33,724
+play sessions and active tournaments
+
+10
+00:00:35,920 --> 00:00:38,390
+Open Open Play in the navigation menu to manage
+
+11
+00:00:38,420 --> 00:00:40,828
+all of your drop-in sessions You can check player
+
+12
+00:00:40,858 --> 00:00:43,472
+sign-ups open the live check-in queue or host a
+
+13
+00:00:43,502 --> 00:00:44,452
+brand new session
+
+14
+00:00:51,330 --> 00:00:54,058
+Creating a new session is simple pick your club
+
+15
+00:00:54,263 --> 00:00:57,117
+choose the venue and court times set your player
+
+16
+00:00:57,147 --> 00:00:59,713
+cap and entry fee and publish it so players
+
+17
+00:00:59,743 --> 00:01:00,945
+can join immediately
+
+18
+00:01:06,620 --> 00:01:10,218
+Next open Tournaments to manage your competitive events Let's
+
+19
+00:01:10,248 --> 00:01:12,381
+inspect how you can create or run a tournament
+
+20
+00:01:12,411 --> 00:01:13,697
+right from this workspace
+
+21
+00:01:18,600 --> 00:01:21,340
+From the Create Tournament form set your tournament title
+
+22
+00:01:21,533 --> 00:01:25,575
+schedule venue and divisions Once published you can manage
+
+23
+00:01:25,605 --> 00:01:29,644
+teams generate brackets and score matches all inside CourtFlex
+
+24
+00:01:32,670 --> 00:01:35,825
+Open Clubs to oversee your pickleball communities approve new
+
+25
+00:01:35,855 --> 00:01:38,998
+members configure membership plans or start a new community
+
+26
+00:01:39,028 --> 00:01:39,449
+club
+
+27
+00:01:43,270 --> 00:01:45,872
+Under Payments keep an eye on entry fees collected
+
+28
+00:01:45,902 --> 00:01:48,480
+across your sessions and clubs so your accounting stays
+
+29
+00:01:48,510 --> 00:01:49,892
+clean and organized
+
+30
+00:01:54,740 --> 00:01:58,280
+Finally open Profile to update your organizer information or
+
+31
+00:01:58,310 --> 00:02:01,685
+sign out safely Thanks for organizing with CourtFlex

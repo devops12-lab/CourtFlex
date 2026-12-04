@@ -1,0 +1,223 @@
+1
+00:00:00,450 --> 00:00:02,217
+CourtFlex Public Pages Guide
+
+2
+00:00:05,850 --> 00:00:08,025
+Hey everyone welcome to CourtFlex
+
+3
+00:00:08,252 --> 00:00:09,845
+In this quick guide I'll walk
+
+4
+00:00:09,875 --> 00:00:10,794
+you through everything you can
+
+5
+00:00:10,824 --> 00:00:12,417
+explore as a visitor before you
+
+6
+00:00:12,447 --> 00:00:14,159
+even create an account Here on
+
+7
+00:00:14,189 --> 00:00:15,518
+the homepage you can see how
+
+8
+00:00:15,548 --> 00:00:16,888
+booking works in three simple
+
+9
+00:00:16,918 --> 00:00:18,919
+steps find a court pick your
+
+10
+00:00:18,949 --> 00:00:20,674
+time and show your booking code
+
+11
+00:00:20,704 --> 00:00:21,365
+at the venue
+
+12
+00:00:44,380 --> 00:00:45,702
+To find a place to play
+
+13
+00:00:45,822 --> 00:00:48,170
+open Discover Courts From here you
+
+14
+00:00:48,200 --> 00:00:49,612
+can search by venue name or
+
+15
+00:00:49,642 --> 00:00:52,533
+city filter by availability indoor
+
+16
+00:00:52,563 --> 00:00:54,396
+or outdoor surfaces and switch
+
+17
+00:00:54,426 --> 00:00:56,133
+between list and map views
+
+18
+00:01:01,520 --> 00:01:02,740
+Let's type a venue name in
+
+19
+00:01:02,770 --> 00:01:04,709
+the search bar CourtFlex filters
+
+20
+00:01:04,739 --> 00:01:06,464
+matching venues right away so you
+
+21
+00:01:06,494 --> 00:01:08,063
+can spot nearby pickleball clubs
+
+22
+00:01:08,093 --> 00:01:08,838
+in seconds
+
+23
+00:01:14,810 --> 00:01:16,403
+Tap any venue card to open
+
+24
+00:01:16,433 --> 00:01:18,155
+its public profile Here you can
+
+25
+00:01:18,185 --> 00:01:19,736
+check the facility address
+
+26
+00:01:19,868 --> 00:01:21,503
+available amenities like lights
+
+27
+00:01:21,647 --> 00:01:23,937
+showers and paddle rentals and see
+
+28
+00:01:23,967 --> 00:01:25,253
+all courts ready to book
+
+29
+00:01:30,380 --> 00:01:31,732
+Opening Book a Court shows the
+
+30
+00:01:31,762 --> 00:01:33,738
+live schedule You can browse open
+
+31
+00:01:33,768 --> 00:01:35,108
+dates and time slots in real
+
+32
+00:01:35,138 --> 00:01:36,262
+time before locking in your
+
+33
+00:01:36,292 --> 00:01:37,049
+reservation
+
+34
+00:01:53,210 --> 00:01:54,496
+Don't have a full group yet
+
+35
+00:01:54,722 --> 00:01:56,387
+Visit Open Play to browse drop-in
+
+36
+00:01:56,417 --> 00:01:57,974
+sessions hosted by venues and
+
+37
+00:01:58,004 --> 00:01:59,741
+local clubs complete with skill
+
+38
+00:01:59,771 --> 00:02:01,970
+levels fees and open spots
+
+39
+00:02:17,300 --> 00:02:19,143
+Ready to compete Open Tournaments
+
+40
+00:02:19,173 --> 00:02:20,964
+to view upcoming pickleball events
+
+41
+00:02:21,072 --> 00:02:22,821
+check divisions and follow public
+
+42
+00:02:22,851 --> 00:02:23,993
+tournament brackets
+
+43
+00:02:37,230 --> 00:02:38,594
+You can also check Rankings to
+
+44
+00:02:38,624 --> 00:02:40,277
+see top players and club standings
+
+45
+00:02:40,307 --> 00:02:42,116
+across your city province and
+
+46
+00:02:42,146 --> 00:02:42,711
+country
+
+47
+00:02:57,480 --> 00:02:59,215
+Booked as a guest Just open
+
+48
+00:02:59,245 --> 00:03:00,309
+View Bookings and enter your
+
+49
+00:03:00,339 --> 00:03:01,655
+booking reference code to check
+
+50
+00:03:01,685 --> 00:03:02,802
+your schedule anytime
+
+51
+00:03:07,940 --> 00:03:09,202
+When you're ready to get started
+
+52
+00:03:09,286 --> 00:03:10,879
+tap Join CourtFlex to choose your
+
+53
+00:03:10,909 --> 00:03:12,922
+path whether you're a player a
+
+54
+00:03:12,952 --> 00:03:14,635
+court owner listing your facility
+
+55
+00:03:14,815 --> 00:03:16,534
+or an organizer hosting events
+
+56
+00:03:16,760 --> 00:03:17,709
+Thanks for watching

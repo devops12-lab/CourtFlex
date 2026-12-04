@@ -1,0 +1,103 @@
+1
+00:00:00,100 --> 00:00:02,977
+Welcome to the CourtFlex Desktop Overview Let's take a
+
+2
+00:00:03,007 --> 00:00:05,525
+quick tour of every portal from public discovery to
+
+3
+00:00:05,555 --> 00:00:09,990
+players owners staff organizers and platform admins
+
+4
+00:00:12,200 --> 00:00:15,733
+First Public Pages let anyone discover pickleball venues
+
+5
+00:00:15,878 --> 00:00:18,925
+inspect live court availability browse open play and
+
+6
+00:00:18,955 --> 00:00:21,695
+tournaments and check rankings before signing up
+
+7
+00:00:23,900 --> 00:00:26,707
+Next the Player Portal gives players a smooth web
+
+8
+00:00:26,737 --> 00:00:29,585
+and mobile app to book courts track check-in codes
+
+9
+00:00:29,693 --> 00:00:33,251
+join clubs log matches and climb regional leaderboards
+
+10
+00:00:35,400 --> 00:00:38,080
+The Owner Portal puts venue owners in full control
+
+11
+00:00:38,224 --> 00:00:41,716
+manage today's court board walk-in bookings hourly pricing
+
+12
+00:00:41,746 --> 00:00:45,418
+rules staff roles payments and facility settings from one
+
+13
+00:00:45,448 --> 00:00:45,893
+screen
+
+14
+00:00:48,100 --> 00:00:50,540
+The Staff Portal gives Front Desk teams a clean
+
+15
+00:00:50,732 --> 00:00:53,761
+role-scoped workspace to book walk-ins check players in
+
+16
+00:00:54,074 --> 00:00:56,970
+and collect on-site payments without risking owner settings
+
+17
+00:00:59,100 --> 00:01:02,231
+The Organizer Portal helps club managers host drop-in open
+
+18
+00:01:02,261 --> 00:01:05,284
+play sessions create and run pickleball tournaments with
+
+19
+00:01:05,314 --> 00:01:07,621
+brackets and track session collections
+
+20
+00:01:09,800 --> 00:01:12,679
+Finally the Super Admin Portal empowers platform
+
+21
+00:01:12,709 --> 00:01:16,879
+administrators to oversee venues users organizer approvals
+
+22
+00:01:17,024 --> 00:01:20,563
+subscription billing payment channels backups and system
+
+23
+00:01:20,593 --> 00:01:21,218
+settings
+
+24
+00:01:21,600 --> 00:01:24,405
+Thanks for watching Check out each individual role guide
+
+25
+00:01:24,435 --> 00:01:27,914
+video and the complete PDF user manual for step-by-step
+
+26
+00:01:27,944 --> 00:01:28,749
+instructions

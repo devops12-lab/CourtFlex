@@ -1,0 +1,271 @@
+1
+00:00:00,450 --> 00:00:02,193
+CourtFlex Admin Portal Guide
+
+2
+00:00:06,740 --> 00:00:08,309
+Welcome to the CourtFlex Super
+
+3
+00:00:08,339 --> 00:00:10,218
+Admin Portal guide Start from the
+
+4
+00:00:10,248 --> 00:00:11,864
+CourtFlex landing page and tap
+
+5
+00:00:11,894 --> 00:00:12,555
+Sign In
+
+6
+00:00:12,868 --> 00:00:14,509
+or go directly to slash admin
+
+7
+00:00:14,539 --> 00:00:16,492
+slash login to open the unified
+
+8
+00:00:16,522 --> 00:00:17,351
+sign-in screen
+
+9
+00:00:24,800 --> 00:00:26,308
+Enter your Super Admin email and
+
+10
+00:00:26,338 --> 00:00:28,237
+password then tap Sign In
+
+11
+00:00:28,464 --> 00:00:30,020
+CourtFlex automatically routes
+
+12
+00:00:30,050 --> 00:00:31,463
+administrators straight into the
+
+13
+00:00:31,493 --> 00:00:33,091
+platform governance dashboard
+
+14
+00:00:33,670 --> 00:00:35,214
+Here on the Admin Dashboard you
+
+15
+00:00:35,244 --> 00:00:37,131
+get a complete platform overview
+
+16
+00:00:37,240 --> 00:00:39,355
+active venues registered players
+
+17
+00:00:39,475 --> 00:00:41,200
+pending organizer requests and
+
+18
+00:00:41,230 --> 00:00:42,756
+subscription revenue metrics
+
+19
+00:00:44,880 --> 00:00:46,677
+Open Venues to inspect every court
+
+20
+00:00:46,707 --> 00:00:48,516
+facility on CourtFlex check their
+
+21
+00:00:48,546 --> 00:00:50,367
+plan status or tap into any
+
+22
+00:00:50,397 --> 00:00:52,392
+venue for detailed tenant controls
+
+23
+00:00:58,920 --> 00:01:00,693
+Under Clubs administrators can
+
+24
+00:01:00,723 --> 00:01:02,592
+review all community clubs member
+
+25
+00:01:02,622 --> 00:01:04,413
+counts and hosted activity
+
+26
+00:01:08,730 --> 00:01:10,371
+Open Users to search across all
+
+27
+00:01:10,401 --> 00:01:12,186
+accounts on the platform verify
+
+28
+00:01:12,216 --> 00:01:14,073
+account status and review user
+
+29
+00:01:14,103 --> 00:01:14,583
+roles
+
+30
+00:01:20,190 --> 00:01:21,843
+In Organizers you can review
+
+31
+00:01:21,873 --> 00:01:23,718
+incoming organizer applications
+
+32
+00:01:23,748 --> 00:01:25,388
+and approve qualified community
+
+33
+00:01:25,418 --> 00:01:26,771
+leaders to host sessions and
+
+34
+00:01:26,801 --> 00:01:27,510
+tournaments
+
+35
+00:01:32,150 --> 00:01:34,019
+Next open Billing to configure
+
+36
+00:01:34,049 --> 00:01:35,497
+subscription tiers and track
+
+37
+00:01:35,527 --> 00:01:36,837
+overall platform billing
+
+38
+00:01:41,500 --> 00:01:42,978
+Under Subscription Payments
+
+39
+00:01:43,062 --> 00:01:44,583
+administrators review incoming
+
+40
+00:01:44,613 --> 00:01:46,614
+payment proofs and verify invoices
+
+41
+00:01:46,644 --> 00:01:47,209
+cleanly
+
+42
+00:01:49,110 --> 00:01:50,654
+Open Payment Channels to view your
+
+43
+00:01:50,684 --> 00:01:52,800
+configured e-wallets bank accounts
+
+44
+00:01:52,944 --> 00:01:54,807
+and QRPH receiving details
+
+45
+00:01:59,190 --> 00:02:00,903
+In Competition monitor active
+
+46
+00:02:00,933 --> 00:02:02,886
+tournaments match activity and
+
+47
+00:02:02,916 --> 00:02:04,340
+leaderboard integrity across the
+
+48
+00:02:04,370 --> 00:02:04,971
+platform
+
+49
+00:02:08,880 --> 00:02:10,400
+Open Advertisements to manage
+
+50
+00:02:10,430 --> 00:02:11,879
+promotional banners displayed to
+
+51
+00:02:11,909 --> 00:02:13,483
+players across CourtFlex
+
+52
+00:02:17,780 --> 00:02:19,433
+Under Announcements broadcast
+
+53
+00:02:19,463 --> 00:02:20,947
+important maintenance updates or
+
+54
+00:02:20,977 --> 00:02:22,732
+platform news to all portals
+
+55
+00:02:27,070 --> 00:02:29,035
+Open Backups to verify automated
+
+56
+00:02:29,065 --> 00:02:31,030
+daily weekly and monthly database
+
+57
+00:02:31,060 --> 00:02:33,480
+backups Always exercise caution
+
+58
+00:02:33,510 --> 00:02:34,742
+before running any restore
+
+59
+00:02:34,772 --> 00:02:35,469
+operation
+
+60
+00:02:39,350 --> 00:02:41,159
+The Audit Log keeps a transparent
+
+61
+00:02:41,189 --> 00:02:42,709
+record of administrative actions
+
+62
+00:02:42,739 --> 00:02:44,494
+for accountability and security
+
+63
+00:02:49,550 --> 00:02:51,599
+Finally under Settings Super
+
+64
+00:02:51,629 --> 00:02:53,414
+Admins configure SMTP email
+
+65
+00:02:53,444 --> 00:02:55,740
+delivery toggle email verification
+
+66
+00:02:56,004 --> 00:02:57,296
+and maintain official platform
+
+67
+00:02:57,326 --> 00:02:58,953
+information That completes our
+
+68
+00:02:58,983 --> 00:03:00,245
+Super Admin walkthrough

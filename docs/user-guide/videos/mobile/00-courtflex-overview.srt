@@ -1,0 +1,167 @@
+1
+00:00:00,100 --> 00:00:01,524
+Welcome to the CourtFlex Mobile
+
+2
+00:00:01,554 --> 00:00:03,325
+Overview Let's take a quick tour
+
+3
+00:00:03,355 --> 00:00:04,732
+of every portal from public
+
+4
+00:00:04,762 --> 00:00:07,466
+discovery to players owners staff
+
+5
+00:00:07,670 --> 00:00:09,821
+organizers and platform admins
+
+6
+00:00:12,000 --> 00:00:13,989
+First Public Pages let anyone
+
+7
+00:00:14,019 --> 00:00:16,117
+discover pickleball venues inspect
+
+8
+00:00:16,147 --> 00:00:18,016
+live court availability browse
+
+9
+00:00:18,046 --> 00:00:19,710
+open play and tournaments and
+
+10
+00:00:19,740 --> 00:00:21,495
+check rankings before signing up
+
+11
+00:00:23,700 --> 00:00:25,269
+Next the Player Portal gives
+
+12
+00:00:25,299 --> 00:00:26,975
+players a smooth web and mobile
+
+13
+00:00:27,005 --> 00:00:28,766
+app to book courts track check-in
+
+14
+00:00:28,796 --> 00:00:31,591
+codes join clubs log matches and
+
+15
+00:00:31,621 --> 00:00:33,051
+climb regional leaderboards
+
+16
+00:00:35,200 --> 00:00:36,865
+The Owner Portal puts venue owners
+
+17
+00:00:36,895 --> 00:00:38,668
+in full control manage today's
+
+18
+00:00:38,698 --> 00:00:40,584
+court board walk-in bookings
+
+19
+00:00:40,801 --> 00:00:43,048
+hourly pricing rules staff roles
+
+20
+00:00:43,121 --> 00:00:44,894
+payments and facility settings
+
+21
+00:00:44,924 --> 00:00:45,693
+from one screen
+
+22
+00:00:47,900 --> 00:00:49,444
+The Staff Portal gives Front Desk
+
+23
+00:00:49,474 --> 00:00:50,983
+teams a clean role-scoped
+
+24
+00:00:51,013 --> 00:00:52,858
+workspace to book walk-ins check
+
+25
+00:00:52,888 --> 00:00:53,561
+players in
+
+26
+00:00:53,874 --> 00:00:55,166
+and collect on-site payments
+
+27
+00:00:55,196 --> 00:00:56,770
+without risking owner settings
+
+28
+00:00:58,900 --> 00:01:00,577
+The Organizer Portal helps club
+
+29
+00:01:00,607 --> 00:01:02,271
+managers host drop-in open play
+
+30
+00:01:02,301 --> 00:01:04,483
+sessions create and run pickleball
+
+31
+00:01:04,513 --> 00:01:06,021
+tournaments with brackets and
+
+32
+00:01:06,051 --> 00:01:07,421
+track session collections
+
+33
+00:01:09,600 --> 00:01:11,481
+Finally the Super Admin Portal
+
+34
+00:01:11,511 --> 00:01:13,236
+empowers platform administrators
+
+35
+00:01:13,266 --> 00:01:15,988
+to oversee venues users organizer
+
+36
+00:01:16,018 --> 00:01:17,869
+approvals subscription billing
+
+37
+00:01:17,953 --> 00:01:19,991
+payment channels backups and
+
+38
+00:01:20,021 --> 00:01:21,018
+system settings
+
+39
+00:01:21,400 --> 00:01:23,195
+Thanks for watching Check out each
+
+40
+00:01:23,225 --> 00:01:24,914
+individual role guide video and
+
+41
+00:01:24,944 --> 00:01:26,969
+the complete PDF user manual for
+
+42
+00:01:26,999 --> 00:01:28,549
+step-by-step instructions

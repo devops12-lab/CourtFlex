@@ -1,0 +1,103 @@
+1
+00:00:00,450 --> 00:00:02,048
+CourtFlex Staff Portal Guide
+
+2
+00:00:06,110 --> 00:00:09,528
+Hey Welcome to the CourtFlex Staff Portal guide Start
+
+3
+00:00:09,558 --> 00:00:11,919
+on the CourtFlex landing page and tap Sign In
+
+4
+00:00:11,949 --> 00:00:13,788
+to open the unified login page
+
+5
+00:00:19,290 --> 00:00:22,407
+Enter your assigned staff email and password CourtFlex
+
+6
+00:00:22,437 --> 00:00:24,931
+automatically detects your Front Desk role and routes you
+
+7
+00:00:24,961 --> 00:00:27,148
+directly to your venue's Staff workspace
+
+8
+00:00:27,720 --> 00:00:31,216
+Notice the clean navigation menu As Front Desk staff
+
+9
+00:00:31,276 --> 00:00:34,689
+you have direct access to Today Bookings Open Play
+
+10
+00:00:34,894 --> 00:00:38,385
+Matches Tournaments and Profile while owner-only tools like
+
+11
+00:00:38,415 --> 00:00:42,352
+court pricing staff management settings and billing are safely
+
+12
+00:00:42,382 --> 00:00:42,874
+hidden
+
+13
+00:00:45,190 --> 00:00:47,971
+Open Bookings to view today's schedule You can quickly
+
+14
+00:00:48,001 --> 00:00:51,144
+book walk-in players check in arriving guests and record
+
+15
+00:00:51,174 --> 00:00:54,070
+on-site cash or digital payments right at the counter
+
+16
+00:00:59,450 --> 00:01:02,346
+Under Open Play you can see active drop-in sessions
+
+17
+00:01:02,431 --> 00:01:05,213
+approve player requests and check participants in as they
+
+18
+00:01:05,243 --> 00:01:06,469
+arrive at the facility
+
+19
+00:01:11,520 --> 00:01:13,868
+Need to help score a game Open Matches to
+
+20
+00:01:13,898 --> 00:01:16,939
+inspect live court matchups and record scores accurately
+
+21
+00:01:21,260 --> 00:01:24,319
+Open Tournaments to keep track of ongoing facility tournaments
+
+22
+00:01:24,349 --> 00:01:26,260
+and direct players to the right courts
+
+23
+00:01:30,650 --> 00:01:32,747
+At the end of your shift open your Profile
+
+24
+00:01:32,777 --> 00:01:34,779
+to review your account details and make sure you
+
+25
+00:01:34,809 --> 00:01:38,250
+sign out especially on a shared front-desk device You're
+
+26
+00:01:38,280 --> 00:01:39,855
+all set to run the desk smoothly

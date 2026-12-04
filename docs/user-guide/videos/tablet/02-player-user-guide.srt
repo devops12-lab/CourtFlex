@@ -1,0 +1,175 @@
+1
+00:00:00,450 --> 00:00:02,096
+CourtFlex Player Portal Guide
+
+2
+00:00:09,490 --> 00:00:11,718
+Hey there Welcome to the CourtFlex Player
+
+3
+00:00:11,748 --> 00:00:14,206
+Portal guide Always start from the CourtFlex
+
+4
+00:00:14,236 --> 00:00:17,150
+landing page If you're new tap Join CourtFlex
+
+5
+00:00:17,180 --> 00:00:18,418
+to create a player account
+
+6
+00:00:18,767 --> 00:00:20,612
+or if you already have an account tap
+
+7
+00:00:20,642 --> 00:00:22,264
+Sign In to open the login screen
+
+8
+00:00:30,210 --> 00:00:32,211
+Now enter your registered email address and
+
+9
+00:00:32,241 --> 00:00:34,950
+password then tap Sign In CourtFlex
+
+10
+00:00:34,980 --> 00:00:36,632
+automatically takes you straight to your
+
+11
+00:00:36,662 --> 00:00:37,876
+Player Home dashboard
+
+12
+00:00:38,450 --> 00:00:40,353
+Welcome to your Player Home screen At a
+
+13
+00:00:40,383 --> 00:00:42,973
+glance you can see your upcoming matches quick
+
+14
+00:00:43,003 --> 00:00:45,125
+shortcuts to book a court or join open
+
+15
+00:00:45,155 --> 00:00:46,957
+play and the clubs you follow
+
+16
+00:00:50,860 --> 00:00:52,801
+To book a court tap Find Courts in
+
+17
+00:00:52,831 --> 00:00:55,239
+your navigation menu You can browse nearby
+
+18
+00:00:55,269 --> 00:00:57,919
+venues check amenities and open a venue to
+
+19
+00:00:57,949 --> 00:00:59,115
+reserve a time slot
+
+20
+00:01:06,490 --> 00:01:08,852
+Open My Bookings anytime to view your upcoming
+
+21
+00:01:08,882 --> 00:01:11,374
+and past reservations Tapping any booking
+
+22
+00:01:11,404 --> 00:01:14,042
+shows your check-in code payment status and
+
+23
+00:01:14,072 --> 00:01:15,346
+cancellation options
+
+24
+00:01:18,810 --> 00:01:20,966
+Want to meet new players Open Open Play
+
+25
+00:01:20,996 --> 00:01:22,937
+to browse upcoming social and competitive
+
+26
+00:01:22,967 --> 00:01:25,521
+sessions see remaining spots and join with a
+
+27
+00:01:25,551 --> 00:01:26,392
+single tap
+
+28
+00:01:31,610 --> 00:01:33,924
+Under Clubs you can discover local pickleball
+
+29
+00:01:33,954 --> 00:01:36,424
+communities view club schedules and manage
+
+30
+00:01:36,454 --> 00:01:37,319
+your memberships
+
+31
+00:01:41,560 --> 00:01:43,790
+Open Matches to track your singles and doubles
+
+32
+00:01:43,820 --> 00:01:46,662
+match history check verified scores or start
+
+33
+00:01:46,692 --> 00:01:47,678
+logging a new game
+
+34
+00:01:53,400 --> 00:01:55,642
+In Rankings you can filter leaderboards across
+
+35
+00:01:55,672 --> 00:01:58,598
+your city province country and clubs to see
+
+36
+00:01:58,628 --> 00:01:59,409
+where you stand
+
+37
+00:02:04,790 --> 00:02:06,887
+Under Tournaments you can explore upcoming
+
+38
+00:02:06,917 --> 00:02:09,616
+competitions inspect divisions and sign up to
+
+39
+00:02:09,646 --> 00:02:10,222
+compete
+
+40
+00:02:13,330 --> 00:02:15,620
+Finally open your Profile to review your
+
+41
+00:02:15,650 --> 00:02:18,594
+player stats edit your bio and home location
+
+42
+00:02:18,835 --> 00:02:20,536
+and safely sign out when you're finished on
+
+43
+00:02:20,566 --> 00:02:22,673
+a shared device Have a great game on
+
+44
+00:02:22,703 --> 00:02:23,508
+CourtFlex

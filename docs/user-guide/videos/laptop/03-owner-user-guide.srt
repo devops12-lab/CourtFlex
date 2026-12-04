@@ -1,0 +1,135 @@
+1
+00:00:00,450 --> 00:00:02,096
+CourtFlex Owner Portal Guide
+
+2
+00:00:06,060 --> 00:00:08,732
+Welcome to the CourtFlex Owner Portal guide Every
+
+3
+00:00:08,762 --> 00:00:11,893
+session starts on the CourtFlex landing page Tap Sign
+
+4
+00:00:11,923 --> 00:00:13,817
+In in the top bar or open the menu
+
+5
+00:00:13,847 --> 00:00:16,208
+on mobile and tablet to go to the unified
+
+6
+00:00:16,238 --> 00:00:17,092
+sign-in screen
+
+7
+00:00:23,860 --> 00:00:26,570
+Enter your venue owner email and password then tap
+
+8
+00:00:26,600 --> 00:00:29,693
+Sign In CourtFlex recognizes your owner role and takes
+
+9
+00:00:29,723 --> 00:00:31,586
+you straight to your facility dashboard
+
+10
+00:00:32,170 --> 00:00:34,586
+This is your Today view for CourtFlex Demo Club
+
+11
+00:00:34,812 --> 00:00:37,246
+It gives you a real-time Court Board showing active
+
+12
+00:00:37,276 --> 00:00:40,840
+courts upcoming bookings a quick New Walk-in button and
+
+13
+00:00:40,870 --> 00:00:42,408
+total payments collected today
+
+14
+00:00:47,630 --> 00:00:50,399
+Open Bookings to see your full schedule grid From
+
+15
+00:00:50,429 --> 00:00:53,524
+here you can create walk-in reservations verify customer
+
+16
+00:00:53,554 --> 00:00:56,354
+payments or cancel bookings in a couple of taps
+
+17
+00:01:01,290 --> 00:01:04,012
+Next open Courts to manage your facility's playing
+
+18
+00:01:04,042 --> 00:01:06,871
+surfaces Let's open a court to see how operating
+
+19
+00:01:06,901 --> 00:01:08,848
+hours and peak pricing are configured
+
+20
+00:01:13,540 --> 00:01:16,455
+Open Open Play to schedule venue-hosted sessions manage
+
+21
+00:01:16,485 --> 00:01:19,549
+player check-ins and run court rotation queues smoothly
+
+22
+00:01:22,780 --> 00:01:25,358
+Under Payments you get a complete financial ledger
+
+23
+00:01:25,388 --> 00:01:28,688
+broken down by payment method collected totals and any
+
+24
+00:01:28,718 --> 00:01:29,955
+remaining balances due
+
+25
+00:01:33,740 --> 00:01:36,306
+Open Staff to invite your team and assign role-based
+
+26
+00:01:36,336 --> 00:01:39,575
+permissions like Manager or Front Desk so every staff
+
+27
+00:01:39,605 --> 00:01:41,444
+member only sees the tools they need
+
+28
+00:01:45,970 --> 00:01:49,714
+In Settings keep your venue name address amenities and
+
+29
+00:01:49,744 --> 00:01:52,442
+public storefront details up to date so players can
+
+30
+00:01:52,472 --> 00:01:53,975
+easily discover your courts
+
+31
+00:01:57,780 --> 00:02:00,695
+Finally open Plan and Billing to review your active
+
+32
+00:02:00,725 --> 00:02:04,421
+CourtFlex facility plan check billing history or upgrade
+
+33
+00:02:04,451 --> 00:02:07,147
+as your venue grows That's the Owner Portal built
+
+34
+00:02:07,177 --> 00:02:09,064
+to run your whole venue from any screen

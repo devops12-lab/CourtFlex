@@ -1,0 +1,127 @@
+1
+00:00:00,100 --> 00:00:02,652
+Welcome to the CourtFlex Tablet Overview Let's
+
+2
+00:00:02,682 --> 00:00:04,479
+take a quick tour of every portal from
+
+3
+00:00:04,509 --> 00:00:07,538
+public discovery to players owners staff
+
+4
+00:00:07,742 --> 00:00:09,894
+organizers and platform admins
+
+5
+00:00:12,100 --> 00:00:14,522
+First Public Pages let anyone discover
+
+6
+00:00:14,552 --> 00:00:16,721
+pickleball venues inspect live court
+
+7
+00:00:16,751 --> 00:00:19,576
+availability browse open play and tournaments
+
+8
+00:00:19,732 --> 00:00:21,595
+and check rankings before signing up
+
+9
+00:00:23,800 --> 00:00:26,246
+Next the Player Portal gives players a smooth
+
+10
+00:00:26,276 --> 00:00:28,482
+web and mobile app to book courts track
+
+11
+00:00:28,512 --> 00:00:31,691
+check-in codes join clubs log matches and
+
+12
+00:00:31,721 --> 00:00:33,151
+climb regional leaderboards
+
+13
+00:00:35,300 --> 00:00:37,349
+The Owner Portal puts venue owners in full
+
+14
+00:00:37,379 --> 00:00:40,018
+control manage today's court board walk-in
+
+15
+00:00:40,048 --> 00:00:43,148
+bookings hourly pricing rules staff roles
+
+16
+00:00:43,221 --> 00:00:45,793
+payments and facility settings from one screen
+
+17
+00:00:48,000 --> 00:00:49,845
+The Staff Portal gives Front Desk teams a
+
+18
+00:00:49,875 --> 00:00:52,627
+clean role-scoped workspace to book walk-ins
+
+19
+00:00:52,724 --> 00:00:53,661
+check players in
+
+20
+00:00:53,974 --> 00:00:55,999
+and collect on-site payments without risking
+
+21
+00:00:56,029 --> 00:00:56,870
+owner settings
+
+22
+00:00:59,000 --> 00:01:01,446
+The Organizer Portal helps club managers host
+
+23
+00:01:01,476 --> 00:01:04,066
+drop-in open play sessions create and run
+
+24
+00:01:04,096 --> 00:01:06,434
+pickleball tournaments with brackets and track
+
+25
+00:01:06,464 --> 00:01:07,521
+session collections
+
+26
+00:01:09,700 --> 00:01:12,062
+Finally the Super Admin Portal empowers
+
+27
+00:01:12,092 --> 00:01:14,580
+platform administrators to oversee venues
+
+28
+00:01:14,736 --> 00:01:17,969
+users organizer approvals subscription billing
+
+29
+00:01:18,053 --> 00:01:21,118
+payment channels backups and system settings
+
+30
+00:01:21,500 --> 00:01:23,824
+Thanks for watching Check out each individual
+
+31
+00:01:23,854 --> 00:01:26,444
+role guide video and the complete PDF user
+
+32
+00:01:26,474 --> 00:01:28,649
+manual for step-by-step instructions

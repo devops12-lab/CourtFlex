@@ -1,0 +1,171 @@
+1
+00:00:00,450 --> 00:00:02,048
+CourtFlex Staff Portal Guide
+
+2
+00:00:06,039 --> 00:00:08,110
+Hey Welcome to the CourtFlex Staff
+
+3
+00:00:08,140 --> 00:00:09,637
+Portal guide Start on the
+
+4
+00:00:09,667 --> 00:00:11,416
+CourtFlex landing page and tap
+
+5
+00:00:11,446 --> 00:00:12,834
+Sign In to open the unified
+
+6
+00:00:12,864 --> 00:00:13,717
+login page
+
+7
+00:00:20,970 --> 00:00:22,418
+Enter your assigned staff email
+
+8
+00:00:22,448 --> 00:00:24,087
+and password CourtFlex
+
+9
+00:00:24,117 --> 00:00:25,566
+automatically detects your Front
+
+10
+00:00:25,596 --> 00:00:27,116
+Desk role and routes you directly
+
+11
+00:00:27,146 --> 00:00:28,828
+to your venue's Staff workspace
+
+12
+00:00:30,440 --> 00:00:32,399
+Notice the clean navigation menu
+
+13
+00:00:32,626 --> 00:00:34,206
+As Front Desk staff you have
+
+14
+00:00:34,236 --> 00:00:36,508
+direct access to Today Bookings
+
+15
+00:00:36,700 --> 00:00:39,122
+Open Play Matches Tournaments and
+
+16
+00:00:39,152 --> 00:00:40,973
+Profile while owner-only tools
+
+17
+00:00:41,003 --> 00:00:42,548
+like court pricing staff
+
+18
+00:00:42,578 --> 00:00:44,603
+management settings and billing
+
+19
+00:00:44,633 --> 00:00:45,594
+are safely hidden
+
+20
+00:00:48,100 --> 00:00:49,464
+Open Bookings to view today's
+
+21
+00:00:49,494 --> 00:00:51,085
+schedule You can quickly book
+
+22
+00:00:51,115 --> 00:00:52,864
+walk-in players check in arriving
+
+23
+00:00:52,894 --> 00:00:55,232
+guests and record on-site cash or
+
+24
+00:00:55,262 --> 00:00:56,409
+digital payments right at the
+
+25
+00:00:56,439 --> 00:00:56,980
+counter
+
+26
+00:01:02,680 --> 00:01:04,104
+Under Open Play you can see
+
+27
+00:01:04,134 --> 00:01:05,991
+active drop-in sessions approve
+
+28
+00:01:06,021 --> 00:01:07,458
+player requests and check
+
+29
+00:01:07,488 --> 00:01:08,960
+participants in as they arrive at
+
+30
+00:01:08,990 --> 00:01:09,699
+the facility
+
+31
+00:01:16,210 --> 00:01:17,484
+Need to help score a game
+
+32
+00:01:17,710 --> 00:01:19,592
+Open Matches to inspect live court
+
+33
+00:01:19,622 --> 00:01:20,914
+matchups and record scores
+
+34
+00:01:20,944 --> 00:01:21,629
+accurately
+
+35
+00:01:27,630 --> 00:01:29,138
+Open Tournaments to keep track of
+
+36
+00:01:29,168 --> 00:01:30,869
+ongoing facility tournaments and
+
+37
+00:01:30,899 --> 00:01:32,630
+direct players to the right courts
+
+38
+00:01:36,960 --> 00:01:38,090
+At the end of your shift
+
+39
+00:01:38,246 --> 00:01:39,634
+open your Profile to review your
+
+40
+00:01:39,664 --> 00:01:41,089
+account details and make sure you
+
+41
+00:01:41,119 --> 00:01:42,988
+sign out especially on a shared
+
+42
+00:01:43,018 --> 00:01:44,933
+front-desk device You're all set
+
+43
+00:01:44,963 --> 00:01:46,165
+to run the desk smoothly

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect } from "@playwright/test";
-import { DOCS_ROOT, loadDemoCredentials, signInAs, waitForSettle, type RoleKey } from "./doc-helpers";
+import { DEVICE_RESULTS_DIR, DOCS_ROOT, loadDemoCredentials, signInAs, waitForSettle, type RoleKey } from "./doc-helpers";
 
 test("Phase 2: Validate all 5 demo accounts and inspect live roles/permissions", async ({ browser }) => {
   const creds = loadDemoCredentials();
@@ -51,9 +51,12 @@ test("Phase 2: Validate all 5 demo accounts and inspect live roles/permissions",
     }
   }
 
-  const outPath = path.join(DOCS_ROOT, "test-results", "auth-validation.json");
+  const outPath = path.join(DEVICE_RESULTS_DIR, "auth-validation.json");
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, JSON.stringify(summary, null, 2), "utf-8");
+  const rootAuthPath = path.join(DOCS_ROOT, "test-results", "auth-validation.json");
+  fs.mkdirSync(path.dirname(rootAuthPath), { recursive: true });
+  fs.writeFileSync(rootAuthPath, JSON.stringify(summary, null, 2), "utf-8");
 
   for (const role of ["player", "owner", "staff", "organizer", "admin"]) {
     expect((summary[role] as { status: string }).status, `Login failed for ${role}`).toBe("LOGIN_OK");
