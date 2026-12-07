@@ -21,6 +21,7 @@ for (const u of users) {
     preferred_times: ["evening"],
     visibility: "public",
     avatar_style: null,
+    avatar_frame: null,
     barangay_id: pick?.id ?? null,
     location_verified: !!pick,
   };
@@ -102,6 +103,7 @@ export function board(type: MatchType, scope: RankingScope, areaId: string, view
       city: r.u.home_city,
       avatar_url: r.u.avatar ?? null,
       avatar_style: profiles[r.u.id]?.avatar_style ?? null,
+      avatar_frame: profiles[r.u.id]?.avatar_frame ?? null,
     },
     rating: r.rating,
     games: r.games,

@@ -555,6 +555,7 @@ export const matchHandlers = [
         skill: skillOf(u.id),
         avatar_url: u.avatar ?? null,
         avatar_style: profiles[u.id]?.avatar_style ?? null,
+        avatar_frame: profiles[u.id]?.avatar_frame ?? null,
       },
       ratings: { singles: summary1("singles"), doubles: summary1("doubles") },
       totals: {

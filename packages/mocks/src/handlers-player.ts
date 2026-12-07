@@ -258,6 +258,8 @@ export const playerHandlers = [
     if ((body.bio ?? "").length > 280) errors.bio = ["Keep it under 280 characters."];
     if (body.avatar_style && !["male", "female"].includes(body.avatar_style))
       errors.avatar_style = ["Choose a male, female or initials avatar."];
+    if (body.avatar_frame && !["classic", "champion", "emerald", "cobalt", "prism"].includes(body.avatar_frame))
+      errors.avatar_frame = ["Choose one of the available avatar frames."];
     if (Object.keys(errors).length) return invalid(errors);
     const p = (profiles[auth.user.id] ??= {
       user_id: auth.user.id,
@@ -267,6 +269,7 @@ export const playerHandlers = [
       preferred_times: [],
       visibility: "public",
       avatar_style: null,
+      avatar_frame: null,
       barangay_id: null,
       location_verified: false,
     });
@@ -278,6 +281,7 @@ export const playerHandlers = [
       visibility: body.visibility,
     });
     if ("avatar_style" in body) p.avatar_style = body.avatar_style ?? null;
+    if ("avatar_frame" in body) p.avatar_frame = body.avatar_frame ?? null;
     skills[auth.user.id] = body.skill_level;
     auth.user.has_player_profile = true;
     return ok(profileView(auth.user.id));

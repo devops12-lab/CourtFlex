@@ -6,14 +6,17 @@ import {
   BarChart3,
   Building2,
   CalendarDays,
+  Check,
   LogOut,
   Medal,
   Megaphone,
   Pencil,
+  Sparkles,
   Swords,
   Trophy,
   UserRound,
 } from "lucide-react";
+import type { AvatarFrame } from "@courtflex/api";
 import {
   formatDateShort,
   useLogout,
@@ -21,11 +24,12 @@ import {
   useMyClubs,
   usePlayerStats,
   useProfile,
+  useSaveProfile,
   useSessions,
 } from "@courtflex/api";
-import { AvatarPreview, Button, cn, ErrorState, PageHeader, SectionHeader, Skeleton } from "@courtflex/ui";
+import { AvatarPreview, Button, cn, ErrorState, PageHeader, SectionHeader, Sheet, Skeleton, useToast } from "@courtflex/ui";
 import { ClubLogo, SessionGrid, memberStatusLabels } from "@courtflex/features";
-import { PlayerAvatar } from "../components/PlayerAvatar";
+import { AVATAR_FRAMES, PlayerAvatar } from "../components/PlayerAvatar";
 import { portalEntry } from "../app/portal";
 
 /** Your upcoming games and your clubs. */
@@ -36,8 +40,42 @@ export function MePage() {
   const joined = useSessions({ scope: "joined" });
   const clubs = useMyClubs();
   const stats = usePlayerStats("me");
+  const saveProfile = useSaveProfile();
+  const toast = useToast();
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [frameOpen, setFrameOpen] = useState(false);
+  const [selectedFrame, setSelectedFrame] = useState<AvatarFrame>("classic");
   const avatarName = profile.data?.display_name ?? me.data?.name ?? "Player";
+  const currentFrame: AvatarFrame = profile.data?.avatar_frame ?? "classic";
+
+  const openFramePicker = () => {
+    setSelectedFrame(currentFrame);
+    setFrameOpen(true);
+  };
+
+  const applyFrame = () => {
+    const p = profile.data;
+    if (!p) return;
+    saveProfile.mutate(
+      {
+        display_name: p.display_name,
+        avatar_style: p.avatar_style,
+        avatar_frame: selectedFrame,
+        skill_level: p.skill_level,
+        bio: p.bio,
+        play_formats: p.play_formats,
+        preferred_times: p.preferred_times,
+        visibility: p.visibility,
+      },
+      {
+        onSuccess: () => {
+          const chosen = AVATAR_FRAMES.find((f) => f.id === selectedFrame);
+          toast({ tone: "success", message: `${chosen?.label ?? "Avatar"} frame applied.` });
+          setFrameOpen(false);
+        },
+      },
+    );
+  };
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -102,6 +140,16 @@ export function MePage() {
               </span>
             </p>
           </div>
+          {profile.data && (
+            <Button
+              variant="secondary"
+              onClick={openFramePicker}
+              className="shrink-0"
+            >
+              <Sparkles className="size-4 text-accent" aria-hidden />
+              Avatar frame
+            </Button>
+          )}
           {!!me.data?.memberships.length && (
             <a
               href={portalEntry(me.data.memberships).href}
@@ -244,11 +292,72 @@ export function MePage() {
             name={avatarName}
             src={null}
             style={profile.data?.avatar_style}
+            frame={currentFrame}
             size="xl"
             className="size-full border-0"
           />
         }
       />
+
+      <Sheet
+        open={frameOpen}
+        onClose={() => setFrameOpen(false)}
+        title="Choose your avatar frame"
+        description="Pick one of 5 signature frames. It appears on your profile, stats, and rankings."
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button onClick={() => setFrameOpen(false)}>Cancel</Button>
+            <Button variant="primary" loading={saveProfile.isPending} onClick={applyFrame}>
+              Use this frame
+            </Button>
+          </div>
+        }
+      >
+        <div role="radiogroup" aria-label="Avatar frame" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {AVATAR_FRAMES.map((option) => {
+            const active = selectedFrame === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setSelectedFrame(option.id)}
+                className={cn(
+                  "relative flex flex-col items-center gap-2.5 rounded-2xl border p-4 text-center transition-all duration-200",
+                  active
+                    ? "border-ball/60 bg-ball/10 shadow-[0_12px_28px_-16px_rgb(252_191_14/0.55)]"
+                    : "border-line/12 bg-court-deep/30 hover:border-line/30 hover:bg-court-raised/50",
+                )}
+              >
+                {active && (
+                  <span className="absolute top-2.5 right-2.5 grid size-5 place-items-center rounded-full bg-ball text-ball-ink">
+                    <Check className="size-3" aria-hidden />
+                  </span>
+                )}
+                <PlayerAvatar
+                  name={avatarName}
+                  src={profile.data?.avatar_url}
+                  style={profile.data?.avatar_style}
+                  frame={option.id}
+                  size="lg"
+                />
+                <span>
+                  <span className={cn("block text-sm font-bold", active ? "text-accent" : "text-line")}>
+                    {option.label}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-tight text-line-dim">{option.tagline}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {saveProfile.error && (
+          <p role="alert" className="mt-4 text-sm text-signal-red">
+            {saveProfile.error.message}
+          </p>
+        )}
+      </Sheet>
     </div>
   );
 }

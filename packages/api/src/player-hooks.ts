@@ -284,6 +284,8 @@ function useProfileMutation<I>(path: string) {
         qc.invalidateQueries({ queryKey: ["me"] }),
         qc.invalidateQueries({ queryKey: ["op"] }),
         qc.invalidateQueries({ queryKey: ["player"] }),
+        qc.invalidateQueries({ queryKey: ["players"] }),
+        qc.invalidateQueries({ queryKey: ["rankings"] }),
       ]),
   });
 }
