@@ -19,6 +19,7 @@ import type {
   PriceRule,
   ReservationType,
   ScheduleException,
+  StaffRole,
   SubscriptionInvoice,
   SubscriptionStatus,
   Weekday,
@@ -123,22 +124,28 @@ export const rolePermissions: Record<ClubRole, Permission[]> = {
     "viewClubReports",
     "manageClubSubscription",
   ],
-  manager: [
+  organizer: [
     "viewClub",
-    "manageCourts",
-    "manageCourtSchedules",
+    "viewBookings",
+    "manageOpenPlay",
+    "approvePlayerOpenPlay",
+    "checkInOpenPlay",
+  ],
+  staff: [
+    "viewClub",
     "viewBookings",
     "createWalkInBooking",
     "recordOnsitePayment",
-    "adjustOnsitePayment",
     "cancelBooking",
     "manageOpenPlay",
     "approvePlayerOpenPlay",
     "checkInOpenPlay",
-    "manageClubMembers",
-    "viewClubReports",
   ],
-  front_desk: [
+};
+
+export const staffRolePermissions: Record<StaffRole, Permission[]> = {
+  manager: rolePermissions.staff,
+  frontdesk: [
     "viewClub",
     "viewBookings",
     "createWalkInBooking",
@@ -146,7 +153,6 @@ export const rolePermissions: Record<ClubRole, Permission[]> = {
     "cancelBooking",
     "checkInOpenPlay",
   ],
-  court_attendant: ["viewClub", "viewBookings", "createWalkInBooking", "checkInOpenPlay"],
   scorer: ["viewClub", "viewBookings"],
 };
 
@@ -155,6 +161,7 @@ export interface MockMembership {
   club_id: string;
   user_id: string;
   role_key: ClubRole;
+  staff_role?: StaffRole | null;
   status: "active" | "invited" | "removed";
   invited_by: string | null;
   joined_at: string | null;
@@ -166,6 +173,7 @@ export const memberships: MockMembership[] = [
     club_id: "c-001",
     user_id: "u-002",
     role_key: "owner",
+    staff_role: null,
     status: "active",
     invited_by: null,
     joined_at: "2026-10-20T01:00:00.000Z",
@@ -174,7 +182,8 @@ export const memberships: MockMembership[] = [
     id: "cm-002",
     club_id: "c-001",
     user_id: "u-005",
-    role_key: "front_desk",
+    role_key: "staff",
+    staff_role: "frontdesk",
     status: "active",
     invited_by: "u-002",
     joined_at: "2026-10-22T02:30:00.000Z",
@@ -183,7 +192,8 @@ export const memberships: MockMembership[] = [
     id: "cm-004",
     club_id: "c-001",
     user_id: "u-013",
-    role_key: "manager",
+    role_key: "staff",
+    staff_role: "manager",
     status: "active",
     invited_by: "u-002",
     joined_at: "2026-10-21T03:00:00.000Z",
@@ -192,7 +202,8 @@ export const memberships: MockMembership[] = [
     id: "cm-005",
     club_id: "c-001",
     user_id: "u-014",
-    role_key: "court_attendant",
+    role_key: "staff",
+    staff_role: "scorer",
     status: "invited",
     invited_by: "u-002",
     joined_at: null,
@@ -202,6 +213,7 @@ export const memberships: MockMembership[] = [
     club_id: "c-002",
     user_id: "u-002",
     role_key: "owner",
+    staff_role: null,
     status: "active",
     invited_by: null,
     joined_at: "2026-06-02T01:00:00.000Z",
@@ -211,6 +223,7 @@ export const memberships: MockMembership[] = [
     club_id: "c-003",
     user_id: "u-002",
     role_key: "owner",
+    staff_role: null,
     status: "active",
     invited_by: null,
     joined_at: "2026-03-10T01:00:00.000Z",

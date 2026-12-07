@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import {
   Building2,
   CircleUserRound,
   ClipboardCheck,
   CreditCard,
-  DatabaseBackup,
   Images,
   Ellipsis,
   LayoutDashboard,
@@ -23,13 +22,14 @@ import {
 } from "lucide-react";
 import { useLogout, useMe, useOrganizerQueue } from "@courtflex/api";
 import { cn, OfflineBanner, Sheet, ThemeToggle, Wordmark } from "@courtflex/ui";
-import { NotificationBell, NotificationInboxProvider } from "@courtflex/features";
+import { NotificationBell, NotificationInboxProvider, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
 
 interface NavItem {
   to: string;
   label: string;
   icon: typeof LayoutDashboard;
   end?: boolean;
+  tourId?: string;
 }
 
 /** `/billing?tab=plans` is its own menu entry, so links carry the tab they open. */
@@ -51,17 +51,17 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
   {
     label: "Overview",
     items: [
-      { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-      { to: "/venues", label: "Venues", icon: Building2 },
-      { to: "/clubs", label: "Clubs", icon: Users },
-      { to: "/users", label: "Users", icon: UserRound },
-      { to: "/organizer-requests", label: "Organizers", icon: ClipboardCheck },
+      { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true, tourId: "admin-dashboard" },
+      { to: "/venues", label: "Venues", icon: Building2, tourId: "admin-venues" },
+      { to: "/clubs", label: "Clubs", icon: Users, tourId: "admin-clubs" },
+      { to: "/users", label: "Users", icon: UserRound, tourId: "admin-users" },
+      { to: "/organizer-requests", label: "Organizers", icon: ClipboardCheck, tourId: "admin-organizers" },
     ],
   },
   {
     label: "Finance",
     items: [
-      { to: "/billing", label: "Billing", icon: Receipt },
+      { to: "/billing", label: "Billing", icon: Receipt, tourId: "admin-billing" },
       { to: "/subscription-payments", label: "Subscription payments", icon: Wallet },
       { to: "/payment-channels", label: "Payment channels", icon: Smartphone },
       { to: "/billing?tab=plans", label: "Plans", icon: CreditCard },
@@ -70,12 +70,11 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
   {
     label: "Platform",
     items: [
-      { to: "/competition", label: "Competition", icon: Swords },
+      { to: "/competition", label: "Competition", icon: Swords, tourId: "admin-competition" },
       { to: "/announcements", label: "Announcements", icon: Megaphone },
       { to: "/advertisements", label: "Advertisements", icon: Images },
-      { to: "/database-backups", label: "Backups", icon: DatabaseBackup },
       { to: "/audit-log", label: "Audit log", icon: ScrollText },
-      { to: "/settings", label: "Settings", icon: Settings },
+      { to: "/settings", label: "Settings", icon: Settings, tourId: "admin-settings" },
     ],
   },
   {
@@ -99,12 +98,15 @@ const PHONE_TABS = 4;
 
 export function AdminLayout() {
   const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const me = useMe();
   const tab = new URLSearchParams(search).get("tab");
   // A quiet badge on the menu: organizers waiting for a decision.
   const organizerQueue = useOrganizerQueue({ status: "pending" });
   const waiting = organizerQueue.data?.counts.pending ?? 0;
   return (
-    <NotificationInboxProvider config={{ scope: "platform" }}>
+    <RoleTourProvider role="admin" userId={me.data?.id} onNavigate={(route) => navigate(route)}>
+      <NotificationInboxProvider config={{ scope: "platform" }}>
       <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
         <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
           <div className="shrink-0 border-b border-line/10 px-5 pt-5 pb-4">
@@ -130,13 +132,14 @@ export function AdminLayout() {
                 </p>
                 <div className="flex flex-col gap-0.5">
                   {group.items.map((item) => {
-                    const { to, label, icon: Icon, end } = item;
+                    const { to, label, icon: Icon, end, tourId } = item;
                     const active = isNavActive(item, pathname, tab);
                     return (
                       <NavLink
                         key={label}
                         to={to}
                         end={end}
+                        data-tour={tourId}
                         aria-current={active ? "page" : undefined}
                         className={cn(
                           "relative flex h-10.5 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
@@ -177,6 +180,7 @@ export function AdminLayout() {
             ))}
           </nav>
           <div className="shrink-0 border-t border-line/10 p-3">
+            <TourTriggerButton className="mb-2" />
             <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
             <UserBlock />
           </div>
@@ -194,6 +198,7 @@ export function AdminLayout() {
             </p>
             {/* The sidebar carries the bell and the account on desktop; phones get them here. */}
             <div className="ml-auto flex items-center gap-2">
+              <TourTriggerButton compact />
               <ThemeToggle variant="icon" />
               <NotificationBell />
               <UserBlock compact />
@@ -208,7 +213,8 @@ export function AdminLayout() {
 
         {nav.length > 1 && <PhoneNav />}
       </div>
-    </NotificationInboxProvider>
+      </NotificationInboxProvider>
+    </RoleTourProvider>
   );
 }
 

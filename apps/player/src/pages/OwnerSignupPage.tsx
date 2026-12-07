@@ -25,12 +25,13 @@ import { Button, cn, Field, Input, Segmented, Select, Skeleton, useOnline } from
 import { pesos } from "@courtflex/features";
 import { LocationPicker } from "./LocationPicker";
 import { PageBack } from "../components/PageBack";
+import { GoogleAuthButton, GoogleAuthErrorBanner } from "./auth/GoogleAuthButton";
 import type { Pin } from "../components/PinPicker";
 
 const PinPicker = lazy(() => import("../components/PinPicker"));
 
 const DRAFT = "courtflex-owner-signup";
-const STEPS = ["Venue", "Your account", "Courts"] as const;
+const STEPS = ["Your account", "Venue", "Courts"] as const;
 type Step = 0 | 1 | 2;
 
 interface VenueDraft {
@@ -130,9 +131,9 @@ function courtProblems(c: OwnerSignupCourts): Errors {
 let submitted: { key: string; result: OwnerSignupResult } | null = null;
 
 /**
- * Owner sign-up: the venue, the owner's account (email confirmed by a code),
- * then the first courts. The venue waits for CourtFlex approval before players
- * can find it, and its free trial starts then.
+ * Owner sign-up: the owner's account (email confirmed by a code or Google),
+ * the venue, then the first courts. The venue waits for CourtFlex approval before
+ * players can find it, and its free trial starts then.
  */
 export function OwnerSignupPage() {
   const me = useMe();
@@ -199,19 +200,19 @@ export function OwnerSignupPage() {
   };
 
   const next = () => {
-    const e = d.step === 0 ? venueProblems(d.venue, maxCourts) : ownerProblems();
+    const e = d.step === 0 ? ownerProblems() : venueProblems(d.venue, maxCourts);
     setErrors(e);
     if (Object.keys(e).length) return;
     go((d.step + 1) as Step);
   };
 
   const submit = () => {
-    const e = { ...venueProblems(d.venue, maxCourts), ...ownerProblems(), ...courtProblems(d.courts) };
+    const e = { ...ownerProblems(), ...venueProblems(d.venue, maxCourts), ...courtProblems(d.courts) };
     setErrors(e);
     const keys = Object.keys(e);
     if (keys.length)
       return go(
-        keys.some((k) => k.startsWith("venue.")) ? 0 : keys.some((k) => k.startsWith("owner.")) ? 1 : 2,
+        keys.some((k) => k.startsWith("owner.")) ? 0 : keys.some((k) => k.startsWith("venue.")) ? 1 : 2,
       );
     signup.mutate(
       {
@@ -272,8 +273,8 @@ export function OwnerSignupPage() {
           }
           setErrors(found);
           const ks = Object.keys(found);
-          if (ks.some((k) => k.startsWith("venue."))) go(0);
-          else if (ks.some((k) => k.startsWith("owner."))) go(1);
+          if (ks.some((k) => k.startsWith("owner."))) go(0);
+          else if (ks.some((k) => k.startsWith("venue."))) go(1);
         },
       },
     );
@@ -348,11 +349,7 @@ export function OwnerSignupPage() {
       </ol>
 
       <section className="mt-6 max-w-3xl rounded-[28px] border border-line-faint bg-court-surface p-5 sm:p-8">
-        {d.step === 0 && (
-          <VenueStep v={d.venue} set={setVenue} errors={errors} maxCourts={maxCourts} />
-        )}
-
-        {d.step === 1 &&
+        {d.step === 0 &&
           (signedIn ? (
             <div>
               <h2 className="text-2xl font-extrabold tracking-[-0.02em]">Your account</h2>
@@ -365,20 +362,33 @@ export function OwnerSignupPage() {
               </p>
             </div>
           ) : (
-            <AccountStep
-              owner={d.owner}
-              setOwner={setOwner}
-              password={password}
-              setPassword={setPassword}
-              confirm={confirm}
-              setConfirm={setConfirm}
-              code={code}
-              setCode={setCode}
-              errors={errors}
-              sendCode={sendCode}
-              verify={verify}
-            />
+            <div className="flex flex-col gap-5">
+              <GoogleAuthErrorBanner />
+              <GoogleAuthButton
+                role="owner"
+                intent="register"
+                label="Register as Venue Owner with Google"
+                dividerLabel="Or create an owner account with email"
+              />
+              <AccountStep
+                owner={d.owner}
+                setOwner={setOwner}
+                password={password}
+                setPassword={setPassword}
+                confirm={confirm}
+                setConfirm={setConfirm}
+                code={code}
+                setCode={setCode}
+                errors={errors}
+                sendCode={sendCode}
+                verify={verify}
+              />
+            </div>
           ))}
+
+        {d.step === 1 && (
+          <VenueStep v={d.venue} set={setVenue} errors={errors} maxCourts={maxCourts} />
+        )}
 
         {d.step === 2 && (
           <CourtsStep c={d.courts} count={d.venue.court_count} set={setCourts} errors={errors} />

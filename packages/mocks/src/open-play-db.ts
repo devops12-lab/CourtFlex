@@ -45,6 +45,7 @@ import {
   priceFor,
   reservations,
   rolePermissions,
+  staffRolePermissions,
   users,
 } from "./db";
 
@@ -509,7 +510,12 @@ export function canManageOrganizer(
   if (type === "personal") return userId === id;
   if (type === "venue") {
     const m = activeMembership(id, userId);
-    return !!m && rolePermissions[m.role_key].includes(venuePermission);
+    if (!m) return false;
+    const perms =
+      m.role_key === "staff"
+        ? staffRolePermissions[m.staff_role ?? "frontdesk"]
+        : rolePermissions[m.role_key];
+    return perms.includes(venuePermission);
   }
   return members.some(
     (m) =>

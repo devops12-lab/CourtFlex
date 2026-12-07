@@ -64,7 +64,11 @@ export type OrganizerStatus = "pending" | "approved" | "rejected";
 export type SubscriptionStatus =
   "trialing" | "active" | "past_due" | "grace_period" | "cancelled" | "expired" | "suspended";
 
-export type ClubRole = "owner" | "manager" | "front_desk" | "court_attendant" | "scorer";
+export type GlobalRole = "admin" | "sysadmin";
+
+export type ClubRole = "owner" | "organizer" | "staff";
+
+export type StaffRole = "manager" | "frontdesk" | "scorer";
 
 /**
  * Permission keys from blueprint §8.3, plus adjustOnsitePayment (refunds and
@@ -120,6 +124,7 @@ export interface ClubMembershipSummary {
   club_slug: string;
   club_name: string;
   role_key: ClubRole;
+  staff_role?: StaffRole | null;
   permissions: Permission[];
 }
 
@@ -131,7 +136,7 @@ export interface Me {
   phone: string | null;
   /** A profile photo URL; null shows initials. */
   avatar_url: string | null;
-  global_roles: Array<"super_admin">;
+  global_roles: GlobalRole[];
   /**
    * An organizer account: it works in the organizer app at /organizer and is not a player
    * account, the same way venue staff work in their portal instead of the player app.
@@ -308,6 +313,7 @@ export interface StaffMember {
   membership_id: UUID;
   user: { id: UUID; name: string; email: string };
   role_key: ClubRole;
+  staff_role: StaffRole;
   status: "active" | "invited";
   invited_by: PersonRef | null;
   joined_at: ISODateTime | null;
@@ -581,6 +587,7 @@ export interface StaffCreateInput {
   email: string;
   name: string;
   password: string;
+  staff_role?: StaffRole;
 }
 
 export interface AdjustmentInput {

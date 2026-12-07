@@ -44,7 +44,7 @@ export function MatchesPage() {
       <PageHeader
         eyebrow={<PortalEyebrow icon={Swords}>Live from your courts</PortalEyebrow>}
         title="Matches"
-        description="Games scored on your courts. To score an open play game, use “Score this game” on its court in the session."
+        description="Games scored on your courts. To score an open play game, use 'Score this game' on its court in the session."
         actions={
           <Link to="new" className={portalPrimaryLink}>
             <Swords className="size-4" aria-hidden />

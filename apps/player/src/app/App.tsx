@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useParams } from "react-router";
 import { ApiError } from "@courtflex/api";
-import { ScrollToTop } from "@courtflex/features";
+import { InstallAppAlert, ScrollToTop } from "@courtflex/features";
 import { PageLoader, ToastProvider } from "@courtflex/ui";
 import { PlayerLayout, PublicOrPlayer, RequirePlayerReady, RequireSession } from "./layout";
 import { OrganizerLayout } from "./organizer-layout";
@@ -268,6 +268,7 @@ export function App() {
           <RouterProvider router={router} />
         </Suspense>
         <UpdatePrompt />
+        <InstallAppAlert />
       </ToastProvider>
     </QueryClientProvider>
   );

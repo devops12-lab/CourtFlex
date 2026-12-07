@@ -1,6 +1,14 @@
 import { delay, HttpResponse } from "msw";
 import type { Me, Permission } from "@courtflex/api";
-import { activeMembership, clubs, memberships, rolePermissions, users, viaSuperAdmin } from "./db";
+import {
+  activeMembership,
+  clubs,
+  memberships,
+  rolePermissions,
+  staffRolePermissions,
+  users,
+  viaSuperAdmin,
+} from "./db";
 import { audit, supportLine, suspendedUsers } from "./admin-db";
 import { needsOnboarding, unverified } from "./player-db";
 import { members } from "./open-play-db";
@@ -48,19 +56,16 @@ export function meFor(userId: string): Me {
     email: u.email,
     phone: u.phone,
     avatar_url: u.avatar ?? null,
-    global_roles: u.super_admin ? ["super_admin"] : [],
+    global_roles: u.super_admin ? ["admin"] : [],
     // Approved organizer sign-ups open the organizer app; a club owner still reaches the
     // organizer area through can_organize, as before.
     is_organizer: isApprovedOrganizer(u.email),
-    // Organizers sign in as managers of their club; the Super Admin can do everything.
     can_start_club:
-      !!u.super_admin ||
       isApprovedOrganizer(u.email) ||
-      memberships.some((m) => m.user_id === u.id && m.status === "active" && m.role_key === "manager"),
+      memberships.some((m) => m.user_id === u.id && m.status === "active" && m.role_key === "organizer"),
     can_organize:
-      !!u.super_admin ||
       isApprovedOrganizer(u.email) ||
-      memberships.some((m) => m.user_id === u.id && m.status === "active" && m.role_key === "manager") ||
+      memberships.some((m) => m.user_id === u.id && m.status === "active" && m.role_key === "organizer") ||
       members.some(
         (m) =>
           m.organizer_type === "community" &&
@@ -83,7 +88,11 @@ export function meFor(userId: string): Me {
           club_slug: club.slug,
           club_name: club.name,
           role_key: m.role_key,
-          permissions: rolePermissions[m.role_key],
+          staff_role: m.role_key === "staff" ? (m.staff_role ?? "frontdesk") : null,
+          permissions:
+            m.role_key === "staff"
+              ? staffRolePermissions[m.staff_role ?? "frontdesk"]
+              : rolePermissions[m.role_key],
         };
       }),
   };
@@ -99,7 +108,11 @@ export function authorize(clubId: string, permission: Permission) {
   const club = clubs.find((c) => c.id === clubId);
   const membership = activeMembership(clubId, user.id);
   if (!club || !membership) return { error: fail(404, "Venue not found.") } as const;
-  if (!rolePermissions[membership.role_key].includes(permission)) {
+  const perms =
+    membership.role_key === "staff"
+      ? staffRolePermissions[membership.staff_role ?? "frontdesk"]
+      : rolePermissions[membership.role_key];
+  if (!perms.includes(permission)) {
     return { error: fail(403, "Your role at this venue doesn't allow this action.") } as const;
   }
   return { user, club, membership, error: null } as const;

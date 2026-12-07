@@ -14,7 +14,6 @@ import { CompetitionPage } from "../modules/competition/CompetitionPage";
 import { AuditLogPage } from "../modules/platform/AuditLogPage";
 import { AdvertisementsPage } from "../modules/platform/AdvertisementsPage";
 import { AnnouncementsPage } from "../modules/platform/AnnouncementsPage";
-import { DatabaseBackupsPage } from "../modules/platform/DatabaseBackupsPage";
 import { SettingsPage } from "../modules/platform/SettingsPage";
 import { ProfilePage } from "../modules/profile/ProfilePage";
 import { OrganizerRequestsPage } from "../modules/organizers/OrganizerRequestsPage";
@@ -53,7 +52,6 @@ export const router = createBrowserRouter(
                 { path: "/audit-log", element: <AuditLogPage /> },
                 { path: "/announcements", element: <AnnouncementsPage /> },
                 { path: "/advertisements", element: <AdvertisementsPage /> },
-                { path: "/database-backups", element: <DatabaseBackupsPage /> },
                 { path: "/settings", element: <SettingsPage /> },
                 { path: "*", element: <NotFoundPage /> },
               ],

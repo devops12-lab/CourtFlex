@@ -31,17 +31,12 @@ export function JoinPage() {
   return (
     <div className="mx-auto w-full max-w-6xl py-6 sm:py-10">
       <header className="rise text-center">
-        <p className="inline-flex items-center gap-2 rounded-full border border-ball/40 bg-ball/10 px-4 py-1.5 text-xs font-bold tracking-[0.16em] text-accent uppercase">
-          <span aria-hidden className="size-1.5 rounded-full bg-ball" />
-          Join the CourtFlex community
-        </p>
-        <h1 className="mx-auto mt-5 max-w-[20ch] text-4xl leading-[1.05] font-expanded sm:max-w-none sm:text-6xl">
-          <span className="sm:block">Built for Players.</span>{" "}
-          <span className="sm:block">Designed for Court Owners.</span>
+        <p className="text-xs font-bold tracking-[0.16em] text-accent uppercase">Join CourtFlex</p>
+        <h1 className="mx-auto mt-3 max-w-[18ch] text-4xl leading-[1.08] font-expanded sm:max-w-none sm:text-5xl">
+          Pick how you use CourtFlex
         </h1>
-        <p className="mx-auto mt-4 max-w-[42rem] text-lg text-line-dim">
-          Book a court, manage your facility, or run the games for your own crew. CourtFlex makes it easy to
-          find your place, connect with players, and get in the game.
+        <p className="mx-auto mt-3 max-w-[38rem] text-base text-line-dim sm:text-lg">
+          Play at local venues, manage your own courts, or organize clubs and tournaments.
         </p>
       </header>
 
@@ -92,10 +87,7 @@ export function JoinPage() {
             signedIn ? (
               <Link
                 to="/home"
-                className={cn(
-                  press,
-                  "bg-ball text-ball-ink hover:bg-ball-bright hover:shadow-[0_12px_34px_-10px_rgb(252_191_14/0.6)]",
-                )}
+                className={cn(press, "bg-ball text-ball-ink hover:bg-ball-bright")}
               >
                 You're signed in: go to your home
                 <ArrowRight className="size-4" aria-hidden />
@@ -103,10 +95,7 @@ export function JoinPage() {
             ) : (
               <Link
                 to="/register"
-                className={cn(
-                  press,
-                  "bg-ball text-ball-ink hover:bg-ball-bright hover:shadow-[0_12px_34px_-10px_rgb(252_191_14/0.6)]",
-                )}
+                className={cn(press, "bg-ball text-ball-ink hover:bg-ball-bright")}
               >
                 Create a free account
                 <ArrowRight className="size-4" aria-hidden />
@@ -119,7 +108,7 @@ export function JoinPage() {
 
       <section
         aria-labelledby="organizers-h"
-        className="rise mt-5 overflow-hidden rounded-[28px] border border-field/30 bg-linear-to-br from-field/12 via-court-surface to-court-surface"
+        className="rise mt-5 overflow-hidden rounded-[24px] border border-line-faint bg-court-surface"
         style={{ "--rise-delay": "240ms" } as CSSProperties}
       >
         <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center">
@@ -154,7 +143,7 @@ export function JoinPage() {
               Reviewed before it opens
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-line-dim">
-              Apply in about three minutes. A Super Admin reads every application, then your account opens and
+              Apply in about three minutes. An Admin reviews every application, then your account opens and
               you can sign in.
             </p>
             <Link
@@ -218,12 +207,12 @@ function PathCard({
     <section
       aria-labelledby={`${eyebrow.toLowerCase().replace(/\W+/g, "-")}-h`}
       className={cn(
-        "rise relative flex flex-col overflow-hidden rounded-[28px] border p-6 sm:p-8",
+        "rise relative flex flex-col overflow-hidden rounded-[24px] border p-6 sm:p-8",
         // Most people are here to play: on phones the player path comes first.
         featured && "max-md:order-first",
         featured
-          ? "border-ball/50 bg-court-surface shadow-[0_40px_90px_-40px_rgb(252_191_14/0.35)]"
-          : "border-line-faint bg-court-surface/70",
+          ? "border-ball/45 bg-court-surface"
+          : "border-line-faint bg-court-surface/80",
       )}
       style={{ "--rise-delay": featured ? "160ms" : "80ms" } as CSSProperties}
     >

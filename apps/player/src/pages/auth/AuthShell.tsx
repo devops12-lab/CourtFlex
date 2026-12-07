@@ -84,11 +84,10 @@ export function AuthShell({
   return (
     <div className="relative isolate min-h-dvh overflow-clip">
       <OfflineBanner />
-      {/* Two rings, like the lines of a court seen up close: a thin green one, a heavy one behind the card. */}
+      {/* Subtle court lines behind the auth layout. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <span className="absolute top-20 -left-40 size-[22rem] rounded-full border border-field/35" />
-        <span className="absolute -right-44 -bottom-56 size-[34rem] rounded-full border-[44px] border-court-raised/45" />
-        <span className="absolute top-1/3 right-1/4 size-[30rem] rounded-full bg-[radial-gradient(closest-side,rgb(252_191_14/0.07),transparent)] blur-2xl" />
+        <span className="absolute top-20 -left-40 size-[22rem] rounded-full border border-field/20" />
+        <span className="absolute -right-44 -bottom-56 size-[32rem] rounded-full border border-line/10" />
       </div>
 
       <div
@@ -105,8 +104,8 @@ export function AuthShell({
         <div className={cn("page-enter mx-auto w-full max-w-[30rem] min-w-0 lg:max-w-none", cardClassName)}>
           <main
             className={cn(
-              "rounded-[28px] border border-line-faint bg-court-surface/95 px-6 py-9 shadow-[0_40px_90px_-40px_rgb(0_0_0/0.9)] backdrop-blur sm:px-8",
-              compact && "max-sm:rounded-[24px] max-sm:px-4 max-sm:py-3.5",
+              "rounded-[24px] border border-line-faint bg-court-surface px-6 py-8 shadow-[0_20px_50px_-30px_rgb(0_0_0/0.55)] sm:px-8",
+              compact && "max-sm:rounded-[20px] max-sm:px-4 max-sm:py-4",
               fill && "flex h-[58rem] flex-col overflow-hidden lg:h-[52rem]",
             )}
           >
@@ -238,9 +237,8 @@ export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>,
   );
 }
 
-/** The big gold submit button on the card. */
-export const authSubmit =
-  "h-12 w-full rounded-2xl text-base hover:shadow-[0_14px_36px_-12px_rgb(252_191_14/0.6)] sm:h-14";
+/** Primary submit button on auth forms. */
+export const authSubmit = "h-12 w-full rounded-2xl text-base sm:h-13";
 
 /** "New to CourtFlex? Create an account" and "Back to CourtFlex", under the button. */
 export function AuthFooter({ prompt, to, action }: { prompt: string; to: string; action: string }) {

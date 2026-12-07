@@ -14,3 +14,7 @@ export * from "./ImagePicker";
 export * from "./AnnouncementBanner";
 export * from "./NotificationInbox";
 export * from "./ScrollToTop";
+export * from "./pwa/install";
+export * from "./pwa/InstallAppAlert";
+export * from "./tour/tours";
+export * from "./tour/RoleTourGuide";

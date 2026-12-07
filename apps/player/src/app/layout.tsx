@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import {
   Award,
   CalendarCheck,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { ApiError, useLogout, useMe, useProfile, type Me } from "@courtflex/api";
 import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, useOnline, Wordmark } from "@courtflex/ui";
+import { RoleTourProvider, TourTriggerButton } from "@courtflex/features";
 import { SiteFooter, SiteHeader } from "../pages/landing/LandingPage";
 import { OfflinePage } from "../pages/OfflinePage";
 import { NotificationBell, NotificationCenterProvider } from "../components/NotificationCenter";
@@ -30,8 +31,12 @@ function LeaveForPortal({ to }: { to: string }) {
   return <PageLoader />;
 }
 
-const venuePortal = (me: Me | undefined) =>
-  me && !me.is_organizer && me.memberships.length > 0 ? portalEntry(me.memberships).href : null;
+const venuePortal = (me: Me | undefined) => {
+  if (!me) return null;
+  if (me.global_roles.includes("admin")) return "/admin/";
+  if (!me.is_organizer && me.memberships.length > 0) return portalEntry(me.memberships).href;
+  return null;
+};
 
 /** Organizer accounts work at /organizer, not in the player app. */
 const organizerPath = (pathname: string) => /^\/organizer(\/|$)/.test(pathname);
@@ -121,25 +126,25 @@ const navGroups = [
   {
     label: "Play",
     items: [
-      { to: "/home", label: "Home", icon: House },
-      { to: "/courts", label: "Find courts", icon: MapPinned },
-      { to: "/bookings", label: "My bookings", icon: CalendarCheck },
-      { to: "/sessions", label: "Open play", icon: Trophy },
+      { to: "/home", label: "Home", icon: House, tourId: "player-home" },
+      { to: "/courts", label: "Find courts", icon: MapPinned, tourId: "player-courts" },
+      { to: "/bookings", label: "My bookings", icon: CalendarCheck, tourId: "player-bookings" },
+      { to: "/sessions", label: "Open play", icon: Trophy, tourId: "player-sessions" },
     ],
   },
   {
     label: "Compete",
     items: [
-      { to: "/matches", label: "Matches", icon: Swords },
-      { to: "/rankings", label: "Rankings", icon: Medal },
-      { to: "/tournaments", label: "Tournaments", icon: Award },
+      { to: "/matches", label: "Matches", icon: Swords, tourId: "player-matches" },
+      { to: "/rankings", label: "Rankings", icon: Medal, tourId: "player-rankings" },
+      { to: "/tournaments", label: "Tournaments", icon: Award, tourId: "player-tournaments" },
     ],
   },
   {
     label: "Community",
     items: [
-      { to: "/clubs", label: "Clubs", icon: Users },
-      { to: "/me", label: "Profile & games", icon: UserRound },
+      { to: "/clubs", label: "Clubs", icon: Users, tourId: "player-clubs" },
+      { to: "/me", label: "Profile & games", icon: UserRound, tourId: "player-me" },
     ],
   },
 ];
@@ -158,6 +163,7 @@ const phoneNav = nav
  */
 export function PlayerLayout() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   // Keep the booking action bar and mobile filter sheet fixed, and in the tab order.
   const keepFixed = pathname === "/courts" || /^\/venues\/[^/]+\/book\/?$/.test(pathname);
   const me = useMe();
@@ -173,8 +179,9 @@ export function PlayerLayout() {
   };
 
   return (
-    <NotificationCenterProvider>
-      <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
+    <RoleTourProvider role="player" userId={me.data?.id} onNavigate={(route) => navigate(route)}>
+      <NotificationCenterProvider>
+        <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
         <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
           <div className="shrink-0 border-b border-line/10 px-5 pt-5 pb-4">
             <div className="flex items-center justify-between gap-3">
@@ -199,10 +206,11 @@ export function PlayerLayout() {
                   {group.label}
                 </p>
                 <div className="flex flex-col gap-0.5">
-                  {group.items.map(({ to, label, icon: Icon }) => (
+                  {group.items.map(({ to, label, icon: Icon, tourId }) => (
                     <NavLink
                       key={to}
                       to={to}
+                      data-tour={tourId}
                       className={({ isActive }) =>
                         cn(
                           "relative flex h-10.5 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
@@ -240,6 +248,7 @@ export function PlayerLayout() {
           </nav>
 
           <div className="shrink-0 border-t border-line/10 p-3">
+            <TourTriggerButton className="mb-2" />
             <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
             <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
               <div className="flex items-center gap-2.5">
@@ -292,6 +301,7 @@ export function PlayerLayout() {
               </span>
             </Link>
             <div className="flex items-center gap-2">
+              <TourTriggerButton compact />
               <ThemeToggle variant="icon" />
               <NotificationBell />
               <NavLink
@@ -354,6 +364,7 @@ export function PlayerLayout() {
           ))}
         </nav>
       </div>
-    </NotificationCenterProvider>
+      </NotificationCenterProvider>
+    </RoleTourProvider>
   );
 }

@@ -273,13 +273,6 @@ export function VenueDetailPage() {
 
         <aside className="flex flex-col gap-6">
           <DecisionPanel kind="venue" id={v.id} name={v.name} status={v.status} decision={v.decision} />
-          <ManageLink
-            href={`/owner/v/${v.slug}`}
-            title="Owner access"
-            note="Opens the owner portal with full access. Changes you make there are recorded in the audit log."
-          >
-            Manage this venue
-          </ManageLink>
           <History entries={v.history} />
         </aside>
       </div>

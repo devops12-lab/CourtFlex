@@ -15,22 +15,15 @@ describe("portal base", () => {
     expect(portalBase()).toBe(OWNER_BASE);
   });
 
-  it("sends owners and managers to the owner portal", () => {
+  it("sends owners to the owner portal", () => {
     expect(portalHomeFor({ global_roles: [], memberships: [member("owner")] })).toBe(OWNER_BASE);
-    expect(portalHomeFor({ global_roles: [], memberships: [member("manager")] })).toBe(OWNER_BASE);
     // Owner at one venue is enough, even while staffing another.
-    expect(portalHomeFor({ global_roles: [], memberships: [member("front_desk"), member("owner")] })).toBe(
+    expect(portalHomeFor({ global_roles: [], memberships: [member("staff"), member("owner")] })).toBe(
       OWNER_BASE,
     );
   });
 
-  it("sends every other staff role to the staff portal", () => {
-    expect(portalHomeFor({ global_roles: [], memberships: [member("front_desk")] })).toBe(STAFF_BASE);
-    expect(portalHomeFor({ global_roles: [], memberships: [member("court_attendant")] })).toBe(STAFF_BASE);
-    expect(portalHomeFor({ global_roles: [], memberships: [member("scorer")] })).toBe(STAFF_BASE);
-  });
-
-  it("treats the Super Admin as owner tier", () => {
-    expect(portalHomeFor({ global_roles: ["super_admin"], memberships: [] })).toBe(OWNER_BASE);
+  it("sends venue staff to the staff portal", () => {
+    expect(portalHomeFor({ global_roles: [], memberships: [member("staff")] })).toBe(STAFF_BASE);
   });
 });

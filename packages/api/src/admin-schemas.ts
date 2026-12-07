@@ -319,6 +319,7 @@ export const platformSettingsSchema: z.ZodType<PlatformSettings> = z.object({
   support_email: z.string(),
   support_phone: z.string(),
   support_facebook_url: z.string(),
+  google_auth_enabled: z.boolean().optional(),
 });
 
 export const emailSettingsSchema: z.ZodType<EmailSettings> = z.object({

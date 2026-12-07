@@ -589,7 +589,7 @@ function ProfileStep({ d, set, errors }: StepProps) {
       <FormSection
         icon={Sparkles}
         title="Your level"
-        description="Pick the range that feels closest. There is no wrong answer."
+        description="Pick the range that feels closest. There's no wrong answer."
       >
         <fieldset>
           <legend className="sr-only">Your level</legend>

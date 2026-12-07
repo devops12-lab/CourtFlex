@@ -232,7 +232,7 @@ describe("staff", () => {
     expect(owner.is_you).toBe(true);
     await expectApiError(api(`/clubs/c-001/staff/${owner.membership_id}`, { method: "DELETE" }), 403);
     await expectApiError(
-      api(`/clubs/c-001/staff/${owner.membership_id}`, { method: "PATCH", body: { role_key: "manager" } }),
+      api(`/clubs/c-001/staff/${owner.membership_id}`, { method: "PATCH", body: { staff_role: "manager" } }),
       403,
     );
   });
@@ -244,7 +244,8 @@ describe("staff", () => {
       method: "POST",
       body: { email: "a@example.test", name: "Ana", password: "Password123!" },
     });
-    expect(ana.role_key).toBe("front_desk");
+    expect(ana.role_key).toBe("staff");
+    expect(ana.staff_role).toBe("frontdesk");
     expect(ana.status).toBe("active");
     await api("/clubs/c-002/staff", {
       method: "POST",
@@ -264,7 +265,7 @@ describe("staff", () => {
       method: "POST",
       body: { email: "a@example.test", password: "Password123!" },
     });
-    expect(session.memberships.some((m) => m.role_key === "front_desk")).toBe(true);
+    expect(session.memberships.some((m) => m.role_key === "staff" && m.staff_role === "frontdesk")).toBe(true);
   });
 
   test("a role change takes effect on the person's permissions", async () => {
@@ -273,7 +274,7 @@ describe("staff", () => {
     const taylor = staff.find((m) => m.user.email === "staff@example.test")!;
     await api(`/clubs/c-001/staff/${taylor.membership_id}`, {
       method: "PATCH",
-      body: { role_key: "scorer" },
+      body: { staff_role: "scorer" },
     });
     await login("staff@example.test");
     await expectApiError(

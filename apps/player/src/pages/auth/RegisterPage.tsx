@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button, cn, useOnline } from "@courtflex/ui";
 import { AuthField, AuthInput, AuthShell, PasswordInput, authSubmit, joinAside } from "./AuthShell";
+import { GoogleAuthButton, GoogleAuthErrorBanner } from "./GoogleAuthButton";
 
 type Step = "details" | "verify" | "review" | "success";
 
@@ -286,7 +287,7 @@ export function RegisterPage() {
             tabIndex={-1}
             className="mt-2 text-2xl leading-tight font-expanded focus:outline-none sm:text-3xl"
           >
-            Account Successfully Created!
+            Account created
           </h2>
           <p className="mt-4 text-lg">
             Welcome to CourtFlex, <strong className="text-accent">{firstName}</strong>.
@@ -377,6 +378,13 @@ export function RegisterPage() {
 
         {step === "details" && (
           <form noValidate onSubmit={submitDetails} className="flex flex-col gap-5">
+            <GoogleAuthErrorBanner />
+            <GoogleAuthButton
+              role="player"
+              intent="register"
+              label="Register as Player with Google"
+              dividerLabel="Or register with email"
+            />
             <div className="grid gap-4 sm:grid-cols-2">
               <AuthField label="Full name" icon={UserRound} error={nameError}>
                 {(p) => (

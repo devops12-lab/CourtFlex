@@ -43,7 +43,13 @@ export function RequireSession() {
   }
   if (!me.data) return <FullPageLoading />;
 
-  // Owners and managers belong at /owner, staff at /staff. Anyone who opens the other base is
+  // Platform admins and organizers without venue memberships belong in their own portal.
+  if (me.data.memberships.length === 0) {
+    if (me.data.global_roles.includes("admin")) return <CrossBaseRedirect to="/admin/" />;
+    if (me.data.is_organizer) return <CrossBaseRedirect to="/organizer" />;
+  }
+
+  // Owners belong at /owner, staff at /staff. Anyone who opens the other base is
   // sent to their own, which is also what stops staff from reaching the owner portal.
   const home = portalHomeFor(me.data);
   if (home !== portalBase())

@@ -41,12 +41,12 @@ describe("Super Admin: users", () => {
     await login(ADMIN);
     expect((await users({ q: "jamie" })).map((u) => u.email)).toContain("player1@example.test");
     expect((await users({ q: "0917 123 0003" })).map((u) => u.email)).toEqual(["player1@example.test"]);
-    const staff = await users({ role: "venue_staff" });
-    expect(staff.map((u) => u.email)).toEqual(
-      expect.arrayContaining(["owner@example.test", "staff@example.test"]),
-    );
-    expect(staff.every((u) => u.roles.includes("venue_staff"))).toBe(true);
-    expect((await users({ role: "super_admin" })).map((u) => u.email)).toEqual([ADMIN]);
+    const owners = await users({ role: "owner" });
+    expect(owners.map((u) => u.email)).toContain("owner@example.test");
+    const staff = await users({ role: "staff" });
+    expect(staff.map((u) => u.email)).toContain("staff@example.test");
+    expect(staff.every((u) => u.roles.includes("staff"))).toBe(true);
+    expect((await users({ role: "admin" })).map((u) => u.email)).toEqual([ADMIN]);
   });
 
   it("shows an account across the system", async () => {
@@ -55,7 +55,7 @@ describe("Super Admin: users", () => {
     expect(owner.venue_roles).toContainEqual(
       expect.objectContaining({ club_name: "Mauban Pickleball Courts", role_key: "owner" }),
     );
-    expect(owner.roles).toEqual(expect.arrayContaining(["venue_staff", "player"]));
+    expect(owner.roles).toEqual(expect.arrayContaining(["owner", "player"]));
     const jamie = await api<AdminUserDetail>(`/admin/users/${await idOf("player1@example.test")}`);
     expect(jamie.player).not.toBeNull();
     expect(jamie.bookings.total).toBeGreaterThan(0);

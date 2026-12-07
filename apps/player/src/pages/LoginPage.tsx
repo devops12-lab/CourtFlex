@@ -4,29 +4,31 @@ import { ApiError, useLogin, useMe, type Me } from "@courtflex/api";
 import { LockKeyhole, Mail } from "lucide-react";
 import { Button, useOnline } from "@courtflex/ui";
 import { AuthField, AuthFooter, AuthInput, AuthShell, authSubmit, PasswordInput } from "./auth/AuthShell";
+import { GoogleAuthButton, GoogleAuthErrorBanner } from "./auth/GoogleAuthButton";
 import { portalEntry } from "../app/portal";
 
 /** Only paths on this site, never another address. */
 const safeNext = (next: string | null) =>
   next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : null;
 
-/** The owner, staff and admin portals are separate apps: going there is a full page load. */
-const isPortal = (path: string) => /^\/(owner|staff|admin)(\/|$)/.test(path);
+/** The owner, staff, admin and sysadmin portals are separate apps: going there is a full page load. */
+const isPortal = (path: string) => /^\/(owner|staff|admin|sysadmin)(\/|$)/.test(path);
 
 /**
- * Where someone goes when no page asked for sign-in. The Super Admin goes to the admin portal;
- * an organizer account goes straight to its organizer dashboard; owners and managers go to the
- * owner portal and the rest of a venue's staff to the staff portal — even if they also play:
- * they switch to the player app from the portal's menu.
+ * Where someone goes when no page asked for sign-in. System Admin goes to the
+ * sysadmin panel; Admin goes to the admin portal; an organizer account goes
+ * straight to its organizer dashboard; owners and staff go to their venue portal.
  */
 const homeFor = (me: Me) =>
-  me.global_roles.includes("super_admin")
-    ? "/admin/"
-    : me.is_organizer
-      ? "/organizer"
-      : me.memberships.length > 0
-        ? portalEntry(me.memberships).href
-        : "/home";
+  me.global_roles.includes("sysadmin")
+    ? "/sysadmin/panel"
+    : me.global_roles.includes("admin")
+      ? "/admin/"
+      : me.is_organizer
+        ? "/organizer"
+        : me.memberships.length > 0
+          ? portalEntry(me.memberships).href
+          : "/home";
 
 /**
  * Where to go after signing in. Venue and platform accounts belong in their own portal, so
@@ -88,6 +90,7 @@ export function LoginPage() {
           : "Sign in to your CourtFlex account."
       }
     >
+      <GoogleAuthErrorBanner className="mb-4" />
       <form
         noValidate
         className="flex flex-col gap-5 max-sm:gap-3.5"
@@ -138,6 +141,12 @@ export function LoginPage() {
           Sign in
         </Button>
       </form>
+      <GoogleAuthButton
+        role="player"
+        intent="login"
+        label="Continue with Google"
+        className="mt-4"
+      />
       <AuthFooter prompt="New to CourtFlex?" to="/join" action="Join CourtFlex" />
     </AuthShell>
   );

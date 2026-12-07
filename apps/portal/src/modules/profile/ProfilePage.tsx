@@ -25,7 +25,7 @@ import {
   useOnline,
   useToast,
 } from "@courtflex/ui";
-import { roleLabels, useClubContext } from "../../app/club-context";
+import { membershipRoleLabel, useClubContext } from "../../app/club-context";
 import { FormError, fieldError } from "../../shared/FormFeedback";
 import { PortalPage, PortalSection } from "../../shared/PageChrome";
 
@@ -60,7 +60,7 @@ const initials = (name: string | undefined) =>
 /** Your account: the details you can change yourself, and the venue you work in. */
 export function ProfilePage() {
   const me = useMe();
-  const { club, membership, superAdmin } = useClubContext();
+  const { club, membership } = useClubContext();
   const logout = useLogout();
   const toast = useToast();
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -79,7 +79,7 @@ export function ProfilePage() {
   }
 
   const person = me.data;
-  const role = superAdmin ? "Super Admin" : roleLabels[membership.role_key];
+  const role = membershipRoleLabel(membership);
   const signOut = () => logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
 
   return (
@@ -211,7 +211,6 @@ export function ProfilePage() {
             <ul className="flex flex-col gap-2">
               {me.data.memberships.map((m) => {
                 const current = m.club_id === club.id;
-                const isSuper = superAdmin && current;
                 const venueName = current ? club.name : m.club_name;
                 return (
                   <li key={m.club_id}>
@@ -238,7 +237,7 @@ export function ProfilePage() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold">{venueName}</span>
                         <span className="block truncate text-xs text-line-dim">
-                          {isSuper ? "Super Admin access" : roleLabels[m.role_key]}
+                          {membershipRoleLabel(m)}
                         </span>
                       </span>
                       {current ? (
@@ -256,18 +255,6 @@ export function ProfilePage() {
                 );
               })}
             </ul>
-            {superAdmin && (
-              <p className="mt-4 border-l-2 border-field/50 pl-3 text-sm text-line-dim">
-                You're managing {club.name} as Super Admin.{" "}
-                <a
-                  href={`/admin/venues/${club.id}`}
-                  className="font-semibold text-line underline underline-offset-4"
-                >
-                  Open it in the admin portal
-                </a>
-                .
-              </p>
-            )}
           </PortalSection>
         </div>
       </div>

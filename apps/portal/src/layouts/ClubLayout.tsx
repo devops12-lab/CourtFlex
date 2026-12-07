@@ -18,11 +18,10 @@ import {
   Trophy,
   Wallet,
 } from "lucide-react";
-import type { ClubMembershipSummary, Permission } from "@courtflex/api";
+import type { Permission } from "@courtflex/api";
 import {
   allPermissions,
   formatDateShort,
-  useAdminVenue,
   useClub,
   useLogout,
   useMe,
@@ -30,8 +29,8 @@ import {
   usePlatformSettings,
 } from "@courtflex/api";
 import { cn, ErrorState, OfflineBanner, Sheet, Skeleton, ThemeToggle, Wordmark } from "@courtflex/ui";
-import { NotificationBell, NotificationInboxProvider } from "@courtflex/features";
-import { ClubContext, roleLabels, useClubContext, type ClubContextValue } from "../app/club-context";
+import { NotificationBell, NotificationInboxProvider, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
+import { ClubContext, membershipRoleLabel, useClubContext, type ClubContextValue } from "../app/club-context";
 import { FullPageLoading } from "../app/guards";
 import { isStaffPortal } from "../app/portal-base";
 import { NotFoundPage } from "../modules/clubs/NotFoundPage";
@@ -43,48 +42,50 @@ interface NavItem {
   /** Shown when the person has any of these. */
   anyOf: Permission[];
   end?: boolean;
+  tourId?: string;
 }
 
 const navGroups: Array<{ label: string; items: NavItem[] }> = [
   {
     label: "Front desk",
     items: [
-      { to: "", label: "Today", icon: Sun, anyOf: ["viewBookings"], end: true },
-      { to: "bookings", label: "Bookings", icon: CalendarDays, anyOf: ["viewBookings"] },
+      { to: "", label: "Today", icon: Sun, anyOf: ["viewBookings"], end: true, tourId: "portal-today" },
+      { to: "bookings", label: "Bookings", icon: CalendarDays, anyOf: ["viewBookings"], tourId: "portal-bookings" },
       {
         to: "open-play",
         label: "Open play",
         icon: Trophy,
         anyOf: ["manageOpenPlay", "checkInOpenPlay", "approvePlayerOpenPlay"],
+        tourId: "portal-open-play",
       },
     ],
   },
   {
     label: "Competition",
     items: [
-      { to: "matches", label: "Matches", icon: Swords, anyOf: ["viewBookings"] },
-      { to: "tournaments", label: "Tournaments", icon: Award, anyOf: ["viewBookings"] },
+      { to: "matches", label: "Matches", icon: Swords, anyOf: ["viewBookings"], tourId: "portal-matches" },
+      { to: "tournaments", label: "Tournaments", icon: Award, anyOf: ["viewBookings"], tourId: "portal-tournaments" },
     ],
   },
   {
     label: "Business",
     items: [
-      { to: "payments", label: "Payments", icon: Wallet, anyOf: ["viewClubReports"] },
-      { to: "courts", label: "Courts", icon: LayoutGrid, anyOf: ["manageCourts", "manageCourtSchedules"] },
-      { to: "staff", label: "Staff", icon: Users, anyOf: ["manageClubStaff"] },
+      { to: "payments", label: "Payments", icon: Wallet, anyOf: ["viewClubReports"], tourId: "portal-payments" },
+      { to: "courts", label: "Courts", icon: LayoutGrid, anyOf: ["manageCourts", "manageCourtSchedules"], tourId: "portal-courts" },
+      { to: "staff", label: "Staff", icon: Users, anyOf: ["manageClubStaff"], tourId: "portal-staff" },
     ],
   },
   {
     label: "Venue",
     items: [
-      { to: "settings", label: "Settings", icon: Settings, anyOf: ["updateClub"] },
-      { to: "subscription", label: "Plan & billing", icon: Receipt, anyOf: ["manageClubSubscription"] },
+      { to: "settings", label: "Settings", icon: Settings, anyOf: ["updateClub"], tourId: "portal-settings" },
+      { to: "subscription", label: "Plan & billing", icon: Receipt, anyOf: ["manageClubSubscription"], tourId: "portal-subscription" },
     ],
   },
   {
     // Everyone has a profile, whatever their role: it's where their own account lives.
     label: "You",
-    items: [{ to: "profile", label: "Profile", icon: UserRound, anyOf: allPermissions }],
+    items: [{ to: "profile", label: "Profile", icon: UserRound, anyOf: allPermissions, tourId: "portal-profile" }],
   },
 ];
 const nav: NavItem[] = navGroups.flatMap((group) => group.items);
@@ -102,24 +103,10 @@ const PHONE_TABS = 4;
 
 export function ClubLayout() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const { clubSlug } = useParams();
   const me = useMe();
-  const staff = me.data?.memberships.find((m) => m.club_slug === clubSlug);
-  // The Super Admin owns the whole system: full access to any venue, looked up by its address.
-  const isSuperAdmin = !!me.data?.global_roles.includes("super_admin");
-  const lookup = useAdminVenue(!staff && isSuperAdmin ? clubSlug : undefined);
-  const membership = useMemo<ClubMembershipSummary | undefined>(
-    () =>
-      staff ??
-      (lookup.data && {
-        club_id: lookup.data.id,
-        club_slug: lookup.data.slug,
-        club_name: lookup.data.name,
-        role_key: "owner",
-        permissions: allPermissions,
-      }),
-    [staff, lookup.data],
-  );
+  const membership = me.data?.memberships.find((m) => m.club_slug === clubSlug);
   const club = useClub(membership?.club_id);
 
   const value = useMemo<ClubContextValue | null>(() => {
@@ -128,11 +115,9 @@ export function ClubLayout() {
       club: club.data,
       membership,
       can: (p) => membership.permissions.includes(p),
-      superAdmin: !staff,
     };
-  }, [membership, club.data, staff]);
+  }, [membership, club.data]);
 
-  if (!staff && isSuperAdmin && lookup.isPending) return <FullPageLoading />;
   if (!membership)
     return <NotFoundPage message="You aren't on the staff of this venue, or it doesn't exist." />;
   if (club.isPending) return <FullPageLoading />;
@@ -149,11 +134,20 @@ export function ClubLayout() {
 
   const items = nav.filter((n) => n.anyOf.some((p) => value.can(p)));
 
+  const tourRole = membership.role_key === "owner" ? "owner" : "staff";
+
   return (
     <ClubContext.Provider value={value}>
-      <NotificationInboxProvider
-        config={{ scope: "venue", pathPrefix: `/v/${clubSlug ?? value.club.slug}`, audience: "owners" }}
+      <RoleTourProvider
+        role={tourRole}
+        userId={me.data?.id}
+        staffRole={membership.staff_role}
+        clubSlug={clubSlug ?? value.club.slug}
+        onNavigate={(route) => navigate(route)}
       >
+        <NotificationInboxProvider
+          config={{ scope: "venue", pathPrefix: `/v/${clubSlug ?? value.club.slug}`, audience: "owners" }}
+        >
         <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
           {/* Sidebar, desktop and up */}
           <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
@@ -185,11 +179,12 @@ export function ClubLayout() {
                       {group.label}
                     </p>
                     <div className="flex flex-col gap-0.5">
-                      {groupItems.map(({ to, label, icon: Icon, end }) => (
+                      {groupItems.map(({ to, label, icon: Icon, end, tourId }) => (
                         <NavLink
                           key={label}
                           to={to}
                           end={end}
+                          data-tour={tourId}
                           className={({ isActive }) =>
                             cn(
                               "relative flex h-10.5 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
@@ -227,6 +222,7 @@ export function ClubLayout() {
               })}
             </nav>
             <div className="shrink-0 border-t border-line/10 p-3">
+              <TourTriggerButton className="mb-2" />
               <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
               <UserBlock />
             </div>
@@ -242,6 +238,7 @@ export function ClubLayout() {
                 <ClubSwitcher />
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                <TourTriggerButton compact />
                 <ThemeToggle variant="icon" />
                 <NotificationBell />
                 <UserBlock compact />
@@ -258,14 +255,15 @@ export function ClubLayout() {
           {/* Bottom bar, phones */}
           <PhoneNav items={items} />
         </div>
-      </NotificationInboxProvider>
+        </NotificationInboxProvider>
+      </RoleTourProvider>
     </ClubContext.Provider>
   );
 }
 
 function ClubSwitcher() {
   const me = useMe();
-  const { club, membership, superAdmin } = useClubContext();
+  const { club, membership } = useClubContext();
   const memberships = me.data?.memberships ?? [];
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -298,7 +296,7 @@ function ClubSwitcher() {
             {club.city}, {club.province}
           </span>
           <span className="hidden shrink-0 border-l court-line pl-2 sm:inline">
-            {superAdmin ? "Super Admin" : roleLabels[membership.role_key]}
+            {membershipRoleLabel(membership)}
           </span>
         </span>
       </span>
@@ -343,7 +341,7 @@ function ClubSwitcher() {
               >
                 <span>
                   <span className="block font-semibold">{m.club_name}</span>
-                  <span className="block text-xs text-line-dim">{roleLabels[m.role_key]}</span>
+                  <span className="block text-xs text-line-dim">{membershipRoleLabel(m)}</span>
                 </span>
                 {m.club_id === club.id && <Check className="size-4 text-accent" aria-label="Current venue" />}
               </button>
@@ -410,22 +408,10 @@ function UserBlock({ compact }: { compact?: boolean }) {
 
 /** Per-club subscription notice. Only people who manage the plan see trial details. */
 function TrialBanner() {
-  const { club, can, superAdmin } = useClubContext();
+  const { club, can } = useClubContext();
   const { settings } = usePlatformSettings();
   const canManage = can("manageClubSubscription");
   const sub = useSubscription(club.id, canManage && club.subscription_status !== "active");
-
-  if (superAdmin) {
-    return (
-      <div role="status" className="border-b border-field/50 bg-field/10 px-4 py-3 text-sm sm:px-6">
-        <strong className="font-semibold">You're managing {club.name} as Super Admin.</strong> You have full
-        access. Changes you make are recorded in the audit log.{" "}
-        <a href={`/admin/venues/${club.id}`} className="font-semibold underline underline-offset-4">
-          Back to the admin portal
-        </a>
-      </div>
-    );
-  }
 
   if (club.status === "suspended" || club.status === "rejected") {
     return (

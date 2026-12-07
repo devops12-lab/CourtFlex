@@ -15,6 +15,7 @@ import type {
   ScheduleException,
   StaffCreateInput,
   StaffMember,
+  StaffRole,
   Weekday,
 } from "@courtflex/api";
 import {
@@ -96,6 +97,7 @@ function staffMember(m: (typeof memberships)[number], viewerId: string): StaffMe
     membership_id: m.id,
     user: { id: u.id, name: u.name, email: u.email },
     role_key: m.role_key,
+    staff_role: m.staff_role ?? "frontdesk",
     status: m.status === "invited" ? "invited" : "active",
     invited_by: m.invited_by ? person(m.invited_by) : null,
     joined_at: m.joined_at,
@@ -103,8 +105,8 @@ function staffMember(m: (typeof memberships)[number], viewerId: string): StaffMe
   };
 }
 
-const roleOrder: ClubRole[] = ["owner", "manager", "front_desk", "court_attendant", "scorer"];
-const assignable: ClubRole[] = ["manager", "front_desk", "court_attendant", "scorer"];
+const roleOrder: ClubRole[] = ["owner", "organizer", "staff"];
+const assignable: StaffRole[] = ["manager", "frontdesk", "scorer"];
 
 export const setupHandlers = [
   // ── Club profile and settings ───────────────────────────
@@ -503,7 +505,8 @@ export const setupHandlers = [
       id: nextId("cm"),
       club_id: auth.club.id,
       user_id: user.id,
-      role_key: "front_desk" as const,
+      role_key: "staff" as const,
+      staff_role: (body.staff_role && assignable.includes(body.staff_role) ? body.staff_role : "frontdesk") as StaffRole,
       status: "active" as const,
       invited_by: null,
       joined_at: new Date().toISOString(),
@@ -522,9 +525,12 @@ export const setupHandlers = [
     if (!m) return fail(404, "Staff member not found.");
     if (m.role_key === "owner") return fail(403, "The owner's role can't be changed.");
     if (m.user_id === auth.user.id) return fail(403, "You can't change your own role.");
-    const { role_key } = (await request.json()) as { role_key: ClubRole };
-    if (!assignable.includes(role_key)) return invalid({ role_key: ["Choose a role."] });
-    m.role_key = role_key;
+    const payload = (await request.json()) as { staff_role?: StaffRole; role_key?: StaffRole };
+    const nextRole = payload.staff_role ?? payload.role_key;
+    if (!nextRole || !assignable.includes(nextRole))
+      return invalid({ staff_role: ["Choose manager, frontdesk, or scorer."] });
+    m.role_key = "staff";
+    m.staff_role = nextRole;
     return ok(staffMember(m, auth.user.id));
   }),
 

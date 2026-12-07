@@ -80,7 +80,8 @@ function readCookie(name: string): string | undefined {
  */
 let csrfCookie: Promise<void> | undefined;
 
-function ensureCsrfCookie(): Promise<void> {
+function ensureCsrfCookie(force = false): Promise<void> {
+  if (force) csrfCookie = undefined;
   csrfCookie ??= fetch(new URL("/sanctum/csrf-cookie", new URL(baseUrl, window.location.origin)), {
     credentials: "include",
     headers: { Accept: "application/json" },
@@ -114,30 +115,41 @@ export async function api<T>(
 ): Promise<T> {
   if (simulatedOffline) throw offlineError();
 
+  const method = init.method ?? "GET";
+  const isUnsafe = !safeMethods.has(method);
+
   const url = new URL(baseUrl + path, window.location.origin);
   for (const [key, value] of Object.entries(init.query ?? {})) {
     if (value !== undefined && value !== "") url.searchParams.set(key, value);
   }
 
-  if (sanctum && !safeMethods.has(init.method ?? "GET") && !readCookie("XSRF-TOKEN")) {
+  if (sanctum && isUnsafe && !readCookie("XSRF-TOKEN")) {
     await ensureCsrfCookie();
   }
 
   const isForm = init.body instanceof FormData;
-  const headers: Record<string, string> = { Accept: "application/json" };
-  if (init.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
-  const xsrf = readCookie("XSRF-TOKEN");
-  if (xsrf) headers["X-XSRF-TOKEN"] = xsrf;
-
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method: init.method ?? "GET",
+  const send = () => {
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (init.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
+    const xsrf = readCookie("XSRF-TOKEN");
+    if (xsrf) headers["X-XSRF-TOKEN"] = xsrf;
+    return fetch(url, {
+      method,
       headers,
       credentials: "include",
       body:
         init.body === undefined ? undefined : isForm ? (init.body as FormData) : JSON.stringify(init.body),
     });
+  };
+
+  let response: Response;
+  try {
+    response = await send();
+    // If Laravel's CSRF token rotated or expired (419), refresh once and retry.
+    if (response.status === 419 && sanctum && isUnsafe) {
+      await ensureCsrfCookie(true);
+      response = await send();
+    }
   } catch {
     throw offlineError();
   }

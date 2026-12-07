@@ -55,7 +55,9 @@ const weekday = z.union([
   z.literal(5),
   z.literal(6),
 ]);
-const clubRole = z.enum(["owner", "manager", "front_desk", "court_attendant", "scorer"]);
+const globalRole = z.enum(["admin", "sysadmin"]);
+const clubRole = z.enum(["owner", "organizer", "staff"]);
+const staffRole = z.enum(["manager", "frontdesk", "scorer"]);
 
 const bookingStatus = z.enum(["pending", "confirmed", "cancelled", "expired", "completed", "no_show"]);
 const paymentStatus = z.enum(["unpaid", "partially_paid", "paid", "refunded", "voided"]);
@@ -94,7 +96,7 @@ export const meSchema: z.ZodType<Me> = z.object({
   email: z.string(),
   phone: z.string().nullable(),
   avatar_url: z.string().nullable(),
-  global_roles: z.array(z.literal("super_admin")),
+  global_roles: z.array(globalRole),
   is_organizer: z.boolean(),
   can_start_club: z.boolean(),
   can_organize: z.boolean(),
@@ -107,6 +109,7 @@ export const meSchema: z.ZodType<Me> = z.object({
       club_slug: z.string(),
       club_name: z.string(),
       role_key: clubRole,
+      staff_role: staffRole.nullable().optional(),
       permissions: z.array(permission),
     }),
   ),
@@ -219,6 +222,7 @@ export const staffMemberSchema: z.ZodType<StaffMember> = z.object({
   membership_id: z.string(),
   user: z.object({ id: z.string(), name: z.string(), email: z.string() }),
   role_key: clubRole,
+  staff_role: staffRole,
   status: z.enum(["active", "invited"]),
   invited_by: person.nullable(),
   joined_at: isoDateTime.nullable(),

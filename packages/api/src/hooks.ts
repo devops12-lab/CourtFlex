@@ -44,7 +44,6 @@ import type {
   ClubPaymentMethod,
   ClubPaymentMethodInput,
   ClubPlan,
-  ClubRole,
   ChoosePlanInput,
   PaySubscriptionInvoiceInput,
   PaymentAdjustment,
@@ -57,6 +56,7 @@ import type {
   ScheduleException,
   StaffCreateInput,
   StaffMember,
+  StaffRole,
   SubscriptionPaymentChannel,
   UUID,
   WalkInBookingInput,
@@ -643,10 +643,10 @@ export function useCreateStaff(clubId: UUID) {
 export function useUpdateStaffRole(clubId: UUID) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ membershipId, role_key }: { membershipId: UUID; role_key: Exclude<ClubRole, "owner"> }) =>
+    mutationFn: ({ membershipId, staff_role }: { membershipId: UUID; staff_role: StaffRole }) =>
       api<StaffMember>(`/clubs/${clubId}/staff/${membershipId}`, {
         method: "PATCH",
-        body: { role_key },
+        body: { staff_role },
         schema: staffMemberSchema,
       }),
     onSettled: () => invalidateClubDay(qc, clubId),

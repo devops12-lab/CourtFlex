@@ -75,6 +75,8 @@ export default defineConfig({
         start_url: "/login",
         scope: "/",
         display: "standalone",
+        display_override: ["window-controls-overlay", "standalone", "minimal-ui"],
+        prefer_related_applications: false,
         // `any`: tablets and installed desktop windows must not be locked to portrait.
         orientation: "any",
         theme_color: "#001321",
@@ -195,6 +197,7 @@ export default defineConfig({
       "/api": { target: "http://127.0.0.1:8000" },
       "/sanctum": { target: "http://127.0.0.1:8000" },
       "/storage": { target: "http://127.0.0.1:8000" },
+      "/sysadmin": { target: "http://127.0.0.1:8000" },
       // The portals are separate apps, not part of this build; a player rebuild also empties
       // `dist/owner` and `dist/admin`, so keep them served by their own dev servers on the
       // same host, exactly like `server.proxy` does. The owner portal is mounted twice:
@@ -222,6 +225,7 @@ export default defineConfig({
       "/api": { target: "http://127.0.0.1:8000" },
       "/sanctum": { target: "http://127.0.0.1:8000" },
       "/storage": { target: "http://127.0.0.1:8000" },
+      "/sysadmin": { target: "http://127.0.0.1:8000" },
     },
   },
 });

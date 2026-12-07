@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   ArrowRight,
   BadgeCheck,
@@ -24,6 +24,7 @@ import {
 } from "@courtflex/api";
 import { Button, cn, Field, Input, useOnline } from "@courtflex/ui";
 import { PageBack } from "../../components/PageBack";
+import { GoogleAuthButton, GoogleAuthErrorBanner } from "../auth/GoogleAuthButton";
 
 interface Form {
   name: string;
@@ -65,6 +66,8 @@ function problems(f: Form): Errors {
  * it stays locked until a Super Admin approves the application.
  */
 export function OrganizerSignupPage() {
+  const [searchParams] = useSearchParams();
+  const googlePending = searchParams.get("google_status") === "pending";
   const online = useOnline();
   const signup = useOrganizerSignup();
   const sendCode = useOrganizerSignupCode();
@@ -203,6 +206,27 @@ export function OrganizerSignupPage() {
                 </p>
               </div>
             </div>
+
+            {googlePending && (
+              <div
+                role="status"
+                className="rounded-2xl border border-field/40 bg-field/10 p-4 text-sm text-line"
+              >
+                <p className="font-semibold text-success">Google organizer application received</p>
+                <p className="mt-1 text-line-dim">
+                  Your organizer account is pending Admin approval. You will be able to sign in as soon as it
+                  is approved.
+                </p>
+              </div>
+            )}
+
+            <GoogleAuthErrorBanner />
+            <GoogleAuthButton
+              role="organizer"
+              intent="register"
+              label="Apply as Organizer with Google"
+              dividerLabel="Or apply with email"
+            />
 
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Full name" error={errors.name} className="sm:col-span-2">
@@ -501,7 +525,7 @@ function Sent({ result }: { result: OrganizerSignupResult }) {
             Your application is in
           </h1>
           <p className="mt-3 max-w-[46ch] text-line-dim">
-            Thanks, {result.name.split(" ")[0]}. A Super Admin reads every organizer application before the
+            Thanks, {result.name.split(" ")[0]}. An Admin reviews every organizer application before the
             account opens. We sent a confirmation to{" "}
             <span className="font-semibold text-line">{result.email}</span>.
           </p>

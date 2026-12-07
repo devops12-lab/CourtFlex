@@ -4,14 +4,14 @@ import { auditEntrySchema } from "./admin-schemas";
 
 const iso = z.iso.datetime({ offset: true });
 const person = z.object({ id: z.string(), name: z.string() });
-const clubRole = z.enum(["owner", "manager", "front_desk", "court_attendant", "scorer"]);
+const clubRole = z.enum(["owner", "organizer", "staff"]);
 
 const rowShape = {
   id: z.string(),
   name: z.string(),
   email: z.string(),
   phone: z.string().nullable(),
-  roles: z.array(z.enum(["super_admin", "venue_staff", "club_admin", "organizer", "player"])),
+  roles: z.array(z.enum(["admin", "sysadmin", "owner", "staff", "club_admin", "organizer", "player"])),
   status: z.enum(["active", "suspended", "unverified"]),
   venue_roles: z.array(z.object({ club_id: z.string(), club_name: z.string(), role_key: clubRole })),
 };

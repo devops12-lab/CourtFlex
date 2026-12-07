@@ -12,8 +12,11 @@ import { API, fail, invalid, latency, ok } from "./http-helpers";
 function rolesOf(userId: string): UserRole[] {
   const u = users.find((x) => x.id === userId)!;
   const roles: UserRole[] = [];
-  if (u.super_admin) roles.push("super_admin");
-  if (memberships.some((m) => m.user_id === userId && m.status === "active")) roles.push("venue_staff");
+  if (u.super_admin) roles.push("admin");
+  const active = memberships.filter((m) => m.user_id === userId && m.status === "active");
+  if (active.some((m) => m.role_key === "organizer")) roles.push("organizer");
+  if (active.some((m) => m.role_key === "owner")) roles.push("owner");
+  if (active.some((m) => m.role_key === "staff")) roles.push("staff");
   if (
     members.some(
       (m) =>

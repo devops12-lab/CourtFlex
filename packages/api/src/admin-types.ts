@@ -380,6 +380,8 @@ export interface PlatformSettings {
   support_phone: string;
   /** Optional Facebook Page link shown with the support contact. Blank hides it. */
   support_facebook_url: string;
+  /** Controlled by backend GOOGLE_AUTH env flag; when true, Google login/register buttons are shown. */
+  google_auth_enabled?: boolean;
 }
 
 export type EmailEncryption = "tls" | "ssl" | "none";

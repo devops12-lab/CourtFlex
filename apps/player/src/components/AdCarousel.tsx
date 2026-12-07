@@ -213,7 +213,8 @@ function CarouselButton({
 }
 
 function Slide({ ad, first }: { ad: AdvertisementBanner; first: boolean }) {
-  const external = ad.link_url !== null && /^https?:\/\//.test(ad.link_url);
+  const external = ad.link_url !== null && /^https?:\/\//i.test(ad.link_url);
+  const internal = ad.link_url !== null && /^\/(?!\/)/.test(ad.link_url);
   // The photo fades over the frame's own glow instead of snapping in once decoded.
   const [loaded, setLoaded] = useState(false);
 
@@ -278,7 +279,7 @@ function Slide({ ad, first }: { ad: AdvertisementBanner; first: boolean }) {
     FRAME,
   );
 
-  if (!ad.link_url) {
+  if (!ad.link_url || (!external && !internal)) {
     return <div className={frame}>{body}</div>;
   }
 

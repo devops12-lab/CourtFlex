@@ -802,7 +802,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
             />
           )}
         </Field>
-        <Field label="Button label" hint="Defaults to “Learn more”." error={err?.field("cta_label")}>
+        <Field label="Button label" hint="Defaults to 'Learn more'." error={err?.field("cta_label")}>
           {(p) => (
             <Input
               {...p}

@@ -15,7 +15,18 @@ export const defaultPlatformSettings: PlatformSettings = {
   support_email: "support@courtflex.test",
   support_phone: "0917 555 0100",
   support_facebook_url: "",
+  google_auth_enabled: false,
 };
+
+export type GoogleAuthRole = "player" | "owner" | "organizer";
+
+export function googleAuthRedirectUrl(
+  role: GoogleAuthRole,
+  intent: "login" | "register" = "login",
+): string {
+  const params = new URLSearchParams({ role, intent });
+  return `/api/v1/auth/google/redirect?${params.toString()}`;
+}
 
 /** Trial length, sign-ups open, support contact. Public, cached for a few minutes. */
 export function usePlatformSettings() {

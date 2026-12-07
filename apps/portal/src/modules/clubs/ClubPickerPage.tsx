@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { useLogout, useMe } from "@courtflex/api";
 import { ArrowRight, Building2 } from "lucide-react";
 import { Button, EmptyState, PageHeader, ThemeToggle, Wordmark } from "@courtflex/ui";
-import { roleLabels } from "../../app/club-context";
+import { membershipRoleLabel } from "../../app/club-context";
 import { PortalEyebrow } from "../../shared/PageChrome";
 
 export function ClubPickerPage() {
@@ -38,12 +38,12 @@ export function ClubPickerPage() {
             <EmptyState
               title="You're not on any venue's staff yet"
               body={
-                me.data?.global_roles.includes("super_admin")
-                  ? "You're the Super Admin. Open any venue from the admin portal to manage it."
-                  : "Ask the venue owner to invite you with this email address, or register a new venue."
+                me.data?.global_roles.includes("admin")
+                  ? "You're signed in as an Admin. Open the admin portal to manage the platform."
+                  : "Ask the venue owner to create your staff account with this email address, or register a new venue."
               }
               action={
-                me.data?.global_roles.includes("super_admin") ? (
+                me.data?.global_roles.includes("admin") ? (
                   <a href="/admin/venues" className="font-semibold text-accent underline underline-offset-4">
                     Open the admin portal
                   </a>
@@ -67,7 +67,7 @@ export function ClubPickerPage() {
                       {m.club_name}
                     </span>
                     <span className="mt-1 inline-flex rounded-full border border-line/10 bg-court-raised/40 px-2 py-0.5 text-xs text-line-dim">
-                      {roleLabels[m.role_key]}
+                      {membershipRoleLabel(m)}
                     </span>
                   </span>
                   <ArrowRight

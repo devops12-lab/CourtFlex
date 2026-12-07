@@ -9,10 +9,10 @@ import type { AuditEntry } from "./admin-types";
 import type { ClubRole, ISODateTime, PersonRef, UUID } from "./types";
 
 /** What someone is on CourtFlex. One account can be several. */
-export type UserRole = "super_admin" | "venue_staff" | "club_admin" | "organizer" | "player";
+export type UserRole = "admin" | "sysadmin" | "owner" | "staff" | "club_admin" | "organizer" | "player";
 
-/** A role the Super Admin can grant when creating an account. */
-export type CreatableRole = "player" | "owner" | "staff" | "organizer" | "super_admin";
+/** A role an Admin can grant when creating an account. */
+export type CreatableRole = "player" | "owner" | "staff" | "organizer" | "admin";
 
 export interface CreateAdminUserInput {
   name: string;
@@ -53,10 +53,10 @@ export interface UserSearch {
 }
 
 /**
- * Super Admins run the platform rather than use it, so they are left out of the
+ * Platform admins run the platform rather than use it, so they are left out of the
  * customer account list shown to admins.
  */
-const isSuperAdmin = (row: AdminUserRow) => row.roles.includes("super_admin");
+const isPlatformAdmin = (row: AdminUserRow) => row.roles.includes("admin") || row.roles.includes("sysadmin");
 
 export function useAdminUsers(search: UserSearch) {
   return useQuery({
@@ -70,7 +70,7 @@ export function useAdminUsers(search: UserSearch) {
         },
         schema: z.array(adminUserRowSchema),
       });
-      return rows.filter((row) => !isSuperAdmin(row));
+      return rows.filter((row) => !isPlatformAdmin(row));
     },
     placeholderData: keepPreviousData,
   });

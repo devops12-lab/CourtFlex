@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, Plus, UserPlus, UserRound, Users } from "lucide-react";
-import type { ClubRole, StaffMember } from "@courtflex/api";
+import type { StaffMember, StaffRole } from "@courtflex/api";
 import {
   formatDateShort,
   useCreateStaff,
@@ -21,24 +21,19 @@ import {
   useOnline,
   useToast,
 } from "@courtflex/ui";
-import { roleLabels, useClubContext } from "../../app/club-context";
+import { staffRoleLabels, useClubContext } from "../../app/club-context";
 import { NotFoundPage } from "../clubs/NotFoundPage";
 import { FormError, ReadOnlyNote, fieldError } from "../../shared/FormFeedback";
 import { PortalEyebrow, PortalPage } from "../../shared/PageChrome";
 
-type AssignableRole = Exclude<ClubRole, "owner">;
-
-/** What each role can do, in the words staff use. The server enforces the real permissions. */
-export const roleDescriptions: Record<ClubRole, string> = {
-  owner: "Everything, including the plan, staff and venue settings.",
-  manager:
-    "Runs the venue day to day: bookings, payments and refunds, courts, hours, rates and open play. Can't change staff or the plan.",
-  front_desk: "Books walk-ins, records payments at the counter and cancels bookings.",
-  court_attendant: "Sees the schedule and books walk-ins at the courts.",
-  scorer: "Sees the schedule. Match scoring arrives with the Live Scorer.",
+/** What each staff role can do, in the words staff use. The server enforces the real permissions. */
+export const roleDescriptions: Record<StaffRole, string> = {
+  manager: "Coordinates shift operations, walk-in bookings, payments, cancellations and open play.",
+  frontdesk: "Books walk-ins, records payments at the counter, checks receipts and cancels bookings.",
+  scorer: "Views the schedule and scores live matches.",
 };
 
-const assignable: AssignableRole[] = ["manager", "front_desk", "court_attendant", "scorer"];
+const assignable: StaffRole[] = ["manager", "frontdesk", "scorer"];
 
 export function StaffPage() {
   const { club, can } = useClubContext();
@@ -107,7 +102,7 @@ export function StaffPage() {
                   </span>
                 ),
               },
-              { key: "role", header: "Role", cell: (m) => roleLabels[m.role_key] },
+              { key: "role", header: "Role", cell: (m) => staffRoleLabels[m.staff_role] },
               {
                 key: "status",
                 header: "Status",
@@ -137,9 +132,9 @@ export function StaffPage() {
           <p className="mt-0.5 text-sm text-line-dim">The server enforces the real permissions.</p>
         </div>
         <dl className="divide-y divide-line/10 px-4 sm:px-5">
-          {(Object.keys(roleDescriptions) as ClubRole[]).map((r) => (
+          {(Object.keys(roleDescriptions) as StaffRole[]).map((r) => (
             <div key={r} className="grid gap-1 py-3.5 sm:grid-cols-[10rem_1fr] sm:gap-6">
-              <dt className="font-semibold">{roleLabels[r]}</dt>
+              <dt className="font-semibold">{staffRoleLabels[r]}</dt>
               <dd className="text-sm text-line-dim sm:text-base">{roleDescriptions[r]}</dd>
             </div>
           ))}
@@ -226,8 +221,8 @@ function RolePicker({
   onChange,
   name,
 }: {
-  value: AssignableRole;
-  onChange: (r: AssignableRole) => void;
+  value: StaffRole;
+  onChange: (r: StaffRole) => void;
   name: string;
 }) {
   return (
@@ -250,7 +245,7 @@ function RolePicker({
               className="mt-1 size-4 accent-[var(--color-ball)]"
             />
             <span>
-              <span className="block font-semibold">{roleLabels[r]}</span>
+              <span className="block font-semibold">{staffRoleLabels[r]}</span>
               <span className="block text-sm text-line-dim">{roleDescriptions[r]}</span>
             </span>
           </label>
@@ -514,9 +509,9 @@ function MemberSheet({ member, onClose }: { member: StaffMember | null; onClose:
   const remove = useRemoveStaff(club.id);
   const toast = useToast();
   const online = useOnline();
-  const [role, setRole] = useState<AssignableRole | null>(null);
+  const [role, setRole] = useState<StaffRole | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const current = (role ?? member?.role_key) as AssignableRole;
+  const current: StaffRole = role ?? member?.staff_role ?? "frontdesk";
   const close = () => {
     updateRole.reset();
     remove.reset();
@@ -542,12 +537,12 @@ function MemberSheet({ member, onClose }: { member: StaffMember | null; onClose:
           onSubmit={(e) => {
             e.preventDefault();
             updateRole.mutate(
-              { membershipId: member.membership_id, role_key: current },
+              { membershipId: member.membership_id, staff_role: current },
               {
                 onSuccess: (m) => {
                   toast({
                     tone: "success",
-                    message: `${m.user.name} is now ${roleLabels[m.role_key].toLowerCase()}.`,
+                    message: `${m.user.name} is now ${staffRoleLabels[m.staff_role].toLowerCase()}.`,
                   });
                   close();
                 },
@@ -563,7 +558,7 @@ function MemberSheet({ member, onClose }: { member: StaffMember | null; onClose:
               variant="primary"
               size="lg"
               loading={updateRole.isPending}
-              disabled={!online || current === member.role_key}
+              disabled={!online || current === member.staff_role}
             >
               Save role
             </Button>

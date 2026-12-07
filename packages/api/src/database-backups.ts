@@ -48,9 +48,9 @@ export type DatabaseBackup = z.infer<typeof databaseBackupSchema>;
 export type BackupSchedule = z.infer<typeof backupScheduleSchema>;
 
 export const backupKeys = {
-  all: ["admin", "database-backups"] as const,
-  list: ["admin", "database-backups", "list"] as const,
-  schedules: ["admin", "database-backups", "schedules"] as const,
+  all: ["sysadmin", "database-backups"] as const,
+  list: ["sysadmin", "database-backups", "list"] as const,
+  schedules: ["sysadmin", "database-backups", "schedules"] as const,
 };
 
 const backupListSchema = z.array(databaseBackupSchema);
@@ -60,7 +60,7 @@ export function useDatabaseBackups() {
   return useQuery({
     queryKey: backupKeys.list,
     queryFn: () =>
-      api<DatabaseBackup[]>("/admin/database-backups", {
+      api<DatabaseBackup[]>("/sysadmin/database-backups", {
         query: { per_page: "50" },
         schema: backupListSchema,
       }),
@@ -78,7 +78,7 @@ export function useBackupSchedules() {
   return useQuery({
     queryKey: backupKeys.schedules,
     queryFn: () =>
-      api<BackupSchedule[]>("/admin/backup-schedules", { schema: z.array(backupScheduleSchema) }),
+      api<BackupSchedule[]>("/sysadmin/backup-schedules", { schema: z.array(backupScheduleSchema) }),
   });
 }
 
@@ -86,7 +86,7 @@ export function useCreateDatabaseBackup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (notes: string) =>
-      api<DatabaseBackup>("/admin/database-backups", {
+      api<DatabaseBackup>("/sysadmin/database-backups", {
         method: "POST",
         body: { notes: notes || undefined },
         schema: databaseBackupSchema,
@@ -98,7 +98,7 @@ export function useCreateDatabaseBackup() {
 export function useDeleteDatabaseBackup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api<void>(`/admin/database-backups/${id}`, { method: "DELETE" }),
+    mutationFn: (id: number) => api<void>(`/sysadmin/database-backups/${id}`, { method: "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: backupKeys.all }),
   });
 }
@@ -111,7 +111,7 @@ export function useRestoreDatabaseBackup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, confirmation }: { id: number; confirmation: string }) =>
-      api<unknown>(`/admin/database-backups/${id}/restore`, {
+      api<unknown>(`/sysadmin/database-backups/${id}/restore`, {
         method: "POST",
         body: { confirmation, acknowledge: true },
       }),
@@ -122,7 +122,7 @@ export function useRestoreDatabaseBackup() {
 export function useRunBackupSchedule() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api<unknown>(`/admin/backup-schedules/${id}/run`, { method: "POST" }),
+    mutationFn: (id: number) => api<unknown>(`/sysadmin/backup-schedules/${id}/run`, { method: "POST" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: backupKeys.all }),
   });
 }
@@ -134,7 +134,7 @@ export function useRunBackupSchedule() {
 export async function downloadDatabaseBackup(backup: DatabaseBackup): Promise<void> {
   const base = new URL("/api/v1", window.location.origin);
   const response = await fetch(
-    new URL(base.pathname + `/admin/database-backups/${backup.id}/download`, base.origin),
+    new URL(base.pathname + `/sysadmin/database-backups/${backup.id}/download`, base.origin),
     {
       credentials: "include",
       headers: { Accept: "application/octet-stream" },

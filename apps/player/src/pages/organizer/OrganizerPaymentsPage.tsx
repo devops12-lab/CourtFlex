@@ -248,7 +248,7 @@ function MethodForm({ method, onDone }: { method?: ClubPaymentMethod; onDone: ()
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="What players see" hint="For example “GCash — Mara”." error={err?.field("name")}>
+        <Field label="What players see" hint="For example 'GCash - Mara'." error={err?.field("name")}>
           {(p) => (
             <Input {...p} value={v.name} onChange={(e) => set("name", e.target.value)} maxLength={100} />
           )}

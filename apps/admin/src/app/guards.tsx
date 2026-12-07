@@ -34,7 +34,7 @@ export function RequireAdmin() {
       </div>
     );
   }
-  if (!me.data.global_roles.includes("super_admin")) {
+  if (!me.data.global_roles.includes("admin")) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6">
         <Wordmark />

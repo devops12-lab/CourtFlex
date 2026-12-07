@@ -55,29 +55,29 @@ import { ListRow, ListSkeleton, RowAside } from "../../shared/rows";
 import { ago } from "../../shared/time";
 
 export const roleLabels: Record<UserRole, string> = {
-  super_admin: "Super Admin",
-  venue_staff: "Venue owner or staff",
+  admin: "Admin",
+  sysadmin: "System Admin",
+  owner: "Owner",
+  staff: "Staff",
   club_admin: "Club admin",
   organizer: "Organizer",
   player: "Player",
 };
 
-/** The roles a Super Admin can create, in the order they appear in the form. */
+/** The roles an Admin can create, in the order they appear in the form. */
 const creatableRoles: Array<{ value: CreatableRole; label: string; hint: string }> = [
   { value: "player", label: "Player", hint: "Books courts and joins clubs, open plays and tournaments." },
-  { value: "owner", label: "Venue owner", hint: "Runs a venue: courts, staff, payments and reports." },
-  { value: "staff", label: "Venue staff", hint: "Helps at a venue: bookings, check-ins and court work." },
+  { value: "owner", label: "Owner", hint: "Runs a venue: courts, staff, payments and reports." },
+  { value: "staff", label: "Staff", hint: "Helps at a venue: bookings, check-ins and court work." },
   { value: "organizer", label: "Organizer", hint: "Runs tournaments and club activities." },
-  { value: "super_admin", label: "Super Admin", hint: "Full control of the whole platform." },
+  { value: "admin", label: "Admin", hint: "Full control of the whole platform." },
 ];
 
 const needsVenue = (role: CreatableRole) => role === "owner" || role === "staff" || role === "organizer";
 const venueRoleLabels: Record<ClubRole, string> = {
   owner: "Owner",
-  manager: "Manager",
-  front_desk: "Front desk",
-  court_attendant: "Court attendant",
-  scorer: "Scorer",
+  organizer: "Organizer",
+  staff: "Staff",
 };
 const statusLabels: Record<UserStatus, string> = {
   active: "Active",
@@ -119,7 +119,11 @@ const userTone: Record<UserStatus, string> = {
 /** "Owner at Mauban Pickleball Courts", or the roles in plain words. */
 function describe(r: AdminUserRow) {
   const parts = r.venue_roles.map((v) => `${venueRoleLabels[v.role_key]} at ${v.club_name}`);
-  for (const role of r.roles) if (role !== "venue_staff") parts.push(roleLabels[role]);
+  const venueKeys = new Set(r.venue_roles.map((v) => v.role_key));
+  for (const role of r.roles) {
+    if ((role === "owner" || role === "staff") && venueKeys.has(role)) continue;
+    parts.push(roleLabels[role]);
+  }
   return parts.join(", ") || "No role yet";
 }
 
@@ -246,8 +250,8 @@ export function UsersPage() {
             <Select {...p} value={role} onChange={(e) => set("role", e.target.value)}>
               <option value="">Everyone</option>
               {(Object.keys(roleLabels) as UserRole[])
-                // Super Admins aren't in this list, so filtering by them would always be empty.
-                .filter((r) => r !== "super_admin")
+                // Platform admins aren't in this list, so filtering by them would always be empty.
+                .filter((r) => r !== "admin" && r !== "sysadmin")
                 .map((r) => (
                   <option key={r} value={r}>
                     {roleLabels[r]}
@@ -533,8 +537,16 @@ export function UserDetailPage() {
       </div>
     );
   const u = q.data;
+  if (u.roles.includes("sysadmin")) {
+    return (
+      <div className="flex flex-col gap-6">
+        {back}
+        <EmptyState title="Account not found" body="This account isn't available in the users directory." />
+      </div>
+    );
+  }
   const isSelf = me.data?.id === u.id;
-  const protectedAccount = u.roles.includes("super_admin");
+  const protectedAccount = u.roles.includes("admin") || u.roles.includes("sysadmin");
   const player = u.player;
   return (
     <div className="flex flex-col gap-6">

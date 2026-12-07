@@ -16,11 +16,11 @@ export const portalBase = (): string =>
 
 export const isStaffPortal = () => portalBase() === STAFF_BASE;
 
-/** Owners and managers run the venue; every other membership is staff-only. */
+/** Owners run the venue; venue staff accounts belong in the staff portal. */
 export const runsVenue = (memberships: readonly ClubMembershipSummary[]) =>
-  memberships.some((m) => m.role_key === "owner" || m.role_key === "manager");
+  memberships.some((m) => m.role_key === "owner");
 
-/** The base an account belongs at. The Super Admin counts as owner tier: they manage any venue. */
+/** The base an account belongs at: owners at /owner, staff at /staff. */
 export const portalHomeFor = (
   me: { global_roles: readonly string[]; memberships: readonly ClubMembershipSummary[] } | undefined,
-) => (me?.global_roles.includes("super_admin") || runsVenue(me?.memberships ?? []) ? OWNER_BASE : STAFF_BASE);
+) => (runsVenue(me?.memberships ?? []) ? OWNER_BASE : STAFF_BASE);

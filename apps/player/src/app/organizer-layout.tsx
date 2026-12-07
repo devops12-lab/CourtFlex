@@ -1,27 +1,27 @@
-import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { Award, House, LayoutDashboard, LogOut, Trophy, UserRound, UsersRound, Wallet } from "lucide-react";
 import { useLogout, useMe } from "@courtflex/api";
 import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, Wordmark } from "@courtflex/ui";
-import { NotificationBell, NotificationInboxProvider } from "@courtflex/features";
+import { NotificationBell, NotificationInboxProvider, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
 
 const navGroups = [
   {
     label: "Overview",
-    items: [{ to: "/organizer", label: "Dashboard", icon: LayoutDashboard, end: true }],
+    items: [{ to: "/organizer", label: "Dashboard", icon: LayoutDashboard, end: true, tourId: "org-dashboard" }],
   },
   {
     label: "Run",
     items: [
-      { to: "/organizer/clubs", label: "Clubs", icon: UsersRound, end: false },
-      { to: "/organizer/sessions", label: "Open Play", icon: Trophy, end: false },
-      { to: "/organizer/tournaments", label: "Tournaments", icon: Award, end: false },
+      { to: "/organizer/clubs", label: "Clubs", icon: UsersRound, end: false, tourId: "org-clubs" },
+      { to: "/organizer/sessions", label: "Open Play", icon: Trophy, end: false, tourId: "org-sessions" },
+      { to: "/organizer/tournaments", label: "Tournaments", icon: Award, end: false, tourId: "org-tournaments" },
     ],
   },
   {
     label: "Account",
     items: [
-      { to: "/organizer/payments", label: "Payments", icon: Wallet, end: false },
-      { to: "/organizer/profile", label: "Profile", icon: UserRound, end: false },
+      { to: "/organizer/payments", label: "Payments", icon: Wallet, end: false, tourId: "org-payments" },
+      { to: "/organizer/profile", label: "Profile", icon: UserRound, end: false, tourId: "org-profile" },
     ],
   },
 ];
@@ -63,6 +63,7 @@ export function OrganizerLayout() {
 
 function OrganizerShell() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const me = useMe();
   const logout = useLogout();
   const signOut = () => logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
@@ -101,7 +102,8 @@ function OrganizerShell() {
   }
 
   return (
-    <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
+    <RoleTourProvider role="organizer" userId={me.data.id} onNavigate={(route) => navigate(route)}>
+      <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
       <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
         <div className="shrink-0 border-b border-line/10 px-5 pt-5 pb-4">
           <div className="flex items-center justify-between gap-3">
@@ -126,11 +128,12 @@ function OrganizerShell() {
                 {group.label}
               </p>
               <div className="flex flex-col gap-0.5">
-                {group.items.map(({ to, label, icon: Icon, end }) => (
+                {group.items.map(({ to, label, icon: Icon, end, tourId }) => (
                   <NavLink
                     key={to}
                     to={to}
                     end={end}
+                    data-tour={tourId}
                     className={({ isActive }) =>
                       cn(
                         "relative flex h-10.5 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
@@ -181,6 +184,7 @@ function OrganizerShell() {
         </nav>
 
         <div className="shrink-0 border-t border-line/10 p-3">
+          <TourTriggerButton className="mb-2" />
           <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
           <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
             <div className="flex items-center gap-2">
@@ -228,6 +232,7 @@ function OrganizerShell() {
             </span>
           </Link>
           <div className="flex items-center gap-2">
+            <TourTriggerButton compact />
             <ThemeToggle variant="icon" />
             <NotificationBell />
             {!me.data.is_organizer && (
@@ -301,5 +306,6 @@ function OrganizerShell() {
         ))}
       </nav>
     </div>
+    </RoleTourProvider>
   );
 }
