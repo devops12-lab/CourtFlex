@@ -1,8 +1,10 @@
 import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
-import { ApiError, useMe } from "@courtflex/api";
+import { ApiError, useMe, type Permission } from "@courtflex/api";
 import { ErrorState, PageLoader } from "@courtflex/ui";
+import { useClubContext } from "./club-context";
 import { portalBase, portalHomeFor } from "./portal-base";
+import { NotFoundPage } from "../modules/clubs/NotFoundPage";
 
 export function FullPageLoading() {
   return <PageLoader />;
@@ -43,10 +45,11 @@ export function RequireSession() {
   }
   if (!me.data) return <FullPageLoading />;
 
-  // Platform admins and organizers without venue memberships belong in their own portal.
+  // Accounts without venue memberships do not belong in /owner or /staff.
   if (me.data.memberships.length === 0) {
     if (me.data.global_roles.includes("admin")) return <CrossBaseRedirect to="/admin/" />;
     if (me.data.is_organizer) return <CrossBaseRedirect to="/organizer" />;
+    return <CrossBaseRedirect to="/home" />;
   }
 
   // Owners belong at /owner, staff at /staff. Anyone who opens the other base is
@@ -55,6 +58,24 @@ export function RequireSession() {
   if (home !== portalBase())
     return <CrossBaseRedirect to={`${home}${location.pathname}${location.search}`} />;
 
+  return <Outlet />;
+}
+
+/**
+ * Route-level permission guard inside `/owner/v/:clubSlug/*` and `/staff/v/:clubSlug/*`.
+ * Blocks unauthorized roles before the target page mounts or fires its queries.
+ */
+export function RequirePermission({
+  anyOf,
+  message = "Your role doesn't have access to this page.",
+}: {
+  anyOf: readonly Permission[];
+  message?: string;
+}) {
+  const { can } = useClubContext();
+  if (!anyOf.some((permission) => can(permission))) {
+    return <NotFoundPage message={message} />;
+  }
   return <Outlet />;
 }
 

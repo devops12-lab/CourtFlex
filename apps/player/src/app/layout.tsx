@@ -121,6 +121,19 @@ export function RequirePlayerReady() {
   return <Outlet />;
 }
 
+/**
+ * Restricts `/organizer/*` strictly to accounts with organizer privileges.
+ * Plain players are sent back to `/home` before the organizer shell mounts.
+ */
+export function RequireOrganizer() {
+  const me = useMe();
+  if (!me.data) return null;
+  if (!me.data.is_organizer && !me.data.can_organize) {
+    return <Navigate to="/home" replace />;
+  }
+  return <Outlet />;
+}
+
 // Blueprint §10.2.4: Home, Courts, bookings, Open play, then clubs and you.
 const navGroups = [
   {
@@ -176,6 +189,7 @@ export function PlayerLayout() {
     name: profile.data?.display_name ?? me.data?.name ?? "Player",
     src: profile.data?.avatar_url ?? me.data?.avatar_url,
     style: profile.data?.avatar_style,
+    frame: profile.data?.avatar_frame,
   };
 
   return (
@@ -253,7 +267,7 @@ export function PlayerLayout() {
             <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
             <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
               <div className="flex items-center gap-2.5">
-                <PlayerAvatar name={avatar.name} src={avatar.src} style={avatar.style} size="sm" />
+                <PlayerAvatar name={avatar.name} src={avatar.src} style={avatar.style} frame={avatar.frame} size="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{me.data?.name}</span>
                   <span className="block truncate text-xs text-line-dim">{me.data?.email}</span>
@@ -320,6 +334,7 @@ export function PlayerLayout() {
                   name={avatar.name}
                   src={avatar.src}
                   style={avatar.style}
+                  frame={avatar.frame}
                   size="sm"
                   className="size-11"
                 />

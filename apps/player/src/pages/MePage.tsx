@@ -83,8 +83,8 @@ export function MePage() {
               name={avatarName}
               src={profile.data?.avatar_url}
               style={profile.data?.avatar_style}
+              frame={profile.data?.avatar_frame}
               size="lg"
-              className="border-ball/25 shadow-[0_16px_40px_-22px_rgb(0_0_0/0.9)]"
             />
           </button>
           <div className="min-w-0 flex-1">

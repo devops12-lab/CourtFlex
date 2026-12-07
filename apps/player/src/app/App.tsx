@@ -4,7 +4,7 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider, useParams } from
 import { ApiError } from "@courtflex/api";
 import { InstallAppAlert, ScrollToTop } from "@courtflex/features";
 import { PageLoader, ToastProvider } from "@courtflex/ui";
-import { PlayerLayout, PublicOrPlayer, RequirePlayerReady, RequireSession } from "./layout";
+import { PlayerLayout, PublicOrPlayer, RequireOrganizer, RequirePlayerReady, RequireSession } from "./layout";
 import { OrganizerLayout } from "./organizer-layout";
 import { LoginPage } from "../pages/LoginPage";
 import { NotFound } from "../pages/NotFound";
@@ -135,12 +135,16 @@ function VenueRedirect() {
 }
 
 /** Player-app addresses for organizer tools now live under /organizer. */
-function OrganizerRedirect({ to }: { to: "manage" | "edit" }) {
+function OrganizerRedirect({ to }: { to: "manage" | "edit" | "run" }) {
   const { type, slug, sessionId } = useParams();
   return (
     <Navigate
       to={
-        to === "manage" ? `/organizer/clubs/${type}/${slug}/manage` : `/organizer/sessions/${sessionId}/edit`
+        to === "manage"
+          ? `/organizer/clubs/${type}/${slug}/manage`
+          : to === "run"
+            ? `/organizer/sessions/${sessionId}/run`
+            : `/organizer/sessions/${sessionId}/edit`
       }
       replace
     />
@@ -189,7 +193,6 @@ const router = createBrowserRouter([
           { path: "/sessions/:sessionId", element: <SessionPage /> },
           { path: "/rankings", element: <RankingsPage /> },
           { path: "/tournaments", element: <TournamentsPage /> },
-          { path: "/tournaments/new", element: <NewTournamentPage /> },
           { path: "/tournaments/:slug", element: <TournamentPage /> },
           // Old address for booking one court: opens the venue booking page with that court picked.
           { path: "/courts/:courtId/book", element: <CourtBookRedirect /> },
@@ -204,26 +207,31 @@ const router = createBrowserRouter([
             element: <RequirePlayerReady />,
             children: [
               {
-                // The organizer area has its own shell and dashboard: no player menus there.
-                element: <OrganizerLayout />,
+                // The organizer area is restricted strictly to organizers.
+                element: <RequireOrganizer />,
                 children: [
-                  { path: "/organizer", element: <OrganizerPage /> },
-                  { path: "/organizer/sessions", element: <OrganizerSessionsPage /> },
-                  { path: "/organizer/sessions/new", element: <HostSessionPage /> },
-                  { path: "/organizer/sessions/:sessionId/edit", element: <HostSessionPage /> },
-                  // Check-in, fees and the live queue, inside the organizer's own area.
-                  { path: "/organizer/sessions/:sessionId/run", element: <RunSessionPage /> },
-                  { path: "/organizer/tournaments", element: <OrganizerTournamentsPage /> },
-                  // Tournaments run from here stay in the organizer area, not the player app.
-                  { path: "/organizer/tournaments/new", element: <NewTournamentPage /> },
-                  { path: "/organizer/tournaments/:slug", element: <TournamentPage /> },
-                  // A draw match opened from the organizer area: scored inside the same shell.
-                  { path: "/organizer/matches/:matchId", element: <MatchPage /> },
-                  { path: "/organizer/clubs", element: <OrganizerClubsPage /> },
-                  { path: "/organizer/clubs/new", element: <StartClubPage /> },
-                  { path: "/organizer/clubs/:type/:slug/manage", element: <ManageClubPage /> },
-                  { path: "/organizer/payments", element: <OrganizerPaymentsPage /> },
-                  { path: "/organizer/profile", element: <OrganizerProfilePage /> },
+                  {
+                    element: <OrganizerLayout />,
+                    children: [
+                      { path: "/organizer", element: <OrganizerPage /> },
+                      { path: "/organizer/sessions", element: <OrganizerSessionsPage /> },
+                      { path: "/organizer/sessions/new", element: <HostSessionPage /> },
+                      { path: "/organizer/sessions/:sessionId/edit", element: <HostSessionPage /> },
+                      // Check-in, fees and the live queue, inside the organizer's own area.
+                      { path: "/organizer/sessions/:sessionId/run", element: <RunSessionPage /> },
+                      { path: "/organizer/tournaments", element: <OrganizerTournamentsPage /> },
+                      // Tournaments run from here stay in the organizer area, not the player app.
+                      { path: "/organizer/tournaments/new", element: <NewTournamentPage /> },
+                      { path: "/organizer/tournaments/:slug", element: <TournamentPage /> },
+                      // A draw match opened from the organizer area: scored inside the same shell.
+                      { path: "/organizer/matches/:matchId", element: <MatchPage /> },
+                      { path: "/organizer/clubs", element: <OrganizerClubsPage /> },
+                      { path: "/organizer/clubs/new", element: <StartClubPage /> },
+                      { path: "/organizer/clubs/:type/:slug/manage", element: <ManageClubPage /> },
+                      { path: "/organizer/payments", element: <OrganizerPaymentsPage /> },
+                      { path: "/organizer/profile", element: <OrganizerProfilePage /> },
+                    ],
+                  },
                 ],
               },
               {
@@ -236,8 +244,9 @@ const router = createBrowserRouter([
                   { path: "/matches", element: <MatchesPage /> },
                   { path: "/matches/new", element: <NewMatchPage /> },
                   { path: "/players/:playerId", element: <PlayerStatsPage /> },
+                  { path: "/tournaments/new", element: <Navigate to="/organizer/tournaments/new" replace /> },
                   { path: "/sessions/new", element: <Navigate to="/organizer/sessions/new" replace /> },
-                  { path: "/sessions/:sessionId/run", element: <RunSessionPage /> },
+                  { path: "/sessions/:sessionId/run", element: <OrganizerRedirect to="run" /> },
                   { path: "/sessions/:sessionId/edit", element: <OrganizerRedirect to="edit" /> },
                   { path: "/clubs", element: <ClubsPage /> },
                   { path: "/clubs/new", element: <Navigate to="/organizer/clubs/new" replace /> },

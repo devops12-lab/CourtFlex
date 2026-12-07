@@ -31,15 +31,29 @@ const homeFor = (me: Me) =>
           : "/home";
 
 /**
- * Where to go after signing in. Venue and platform accounts belong in their own portal, so
- * a player page that asked for sign-in can't pull them into the player app.
+ * Where to go after signing in. Each role only honors `?next=` paths inside its
+ * own allowed prefix so a link for another portal can never cross role boundaries.
  */
+const matchesPrefix = (path: string, prefix: string) =>
+  path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`);
+
 const destinationFor = (me: Me, asked: string | null) => {
   const home = homeFor(me);
-  // An organizer stays in the organizer app: a player page can't pull them in.
-  if (me.is_organizer) return asked && asked.startsWith("/organizer") ? asked : home;
-  if (!isPortal(home)) return asked ?? home;
-  return asked && isPortal(asked) ? asked : home;
+  if (!asked) return home;
+  if (me.global_roles.includes("admin")) {
+    return matchesPrefix(asked, "/admin") ? asked : home;
+  }
+  if (me.is_organizer) {
+    return matchesPrefix(asked, "/organizer") ? asked : home;
+  }
+  if (me.memberships.length > 0) {
+    const allowedPrefix = portalEntry(me.memberships).href.replace(/\/$/, "");
+    return matchesPrefix(asked, allowedPrefix) ? asked : home;
+  }
+  // Plain players: allow non-portal paths (and /organizer only if they have can_organize).
+  if (isPortal(asked)) return home;
+  if (matchesPrefix(asked, "/organizer") && !me.can_organize) return home;
+  return asked;
 };
 
 /**

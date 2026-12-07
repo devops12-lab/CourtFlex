@@ -39,6 +39,7 @@ export const profileSchema = z.object({
   display_name: z.string(),
   avatar_url: z.string().nullable(),
   avatar_style: z.enum(["male", "female"]).nullable(),
+  avatar_frame: z.enum(["classic", "champion", "emerald", "cobalt", "prism"]).nullable().optional(),
   skill_level: skill,
   bio: z.string(),
   play_formats: z.array(z.enum(["singles", "doubles"])),

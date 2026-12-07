@@ -48,7 +48,8 @@ function Stats({ s, mine }: { s: PlayerStats; mine: boolean }) {
                 name={s.player.name}
                 src={s.player.avatar_url}
                 style={s.player.avatar_style}
-                size="sm"
+                frame={s.player.avatar_frame}
+                size="md"
               />
               <span>{mine ? "My stats" : s.player.name}</span>
             </span>

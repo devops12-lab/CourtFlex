@@ -7,6 +7,8 @@ export type Currency = "PHP";
 
 /** The illustrated fallback a player picks when they have no photo. */
 export type AvatarStyle = "male" | "female";
+/** Decorative ring design wrapped around a player's avatar. */
+export type AvatarFrame = "classic" | "champion" | "emerald" | "cobalt" | "prism";
 export type ISODateTime = string; // UTC from the server, displayed in the club's timezone
 export type ISODate = string; // YYYY-MM-DD in the club's timezone
 

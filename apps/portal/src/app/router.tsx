@@ -1,6 +1,6 @@
 import { createBrowserRouter, Outlet } from "react-router";
 import { ScrollToTop } from "@courtflex/features";
-import { RequireSession, HomeRedirect, SignInRedirect } from "./guards";
+import { RequirePermission, RequireSession, HomeRedirect, SignInRedirect } from "./guards";
 import { portalBase } from "./portal-base";
 import { ClubLayout } from "../layouts/ClubLayout";
 import { ClubPickerPage } from "../modules/clubs/ClubPickerPage";
@@ -40,35 +40,101 @@ export const router = createBrowserRouter(
       ),
       children: [
         { path: "/login", element: <SignInRedirect /> },
-        { path: "/style", element: <StylePage /> },
         {
           element: <RequireSession />,
           children: [
             { path: "/", element: <HomeRedirect /> },
+            { path: "/style", element: <StylePage /> },
             { path: "/venues", element: <ClubPickerPage /> },
             {
               path: "/v/:clubSlug",
               element: <ClubLayout />,
               children: [
                 { index: true, element: <TodayPage /> },
-                { path: "bookings", element: <BookingsPage /> },
-                { path: "open-play", element: <OpenPlayPage /> },
-                { path: "open-play/new", element: <SessionEditorPage /> },
-                { path: "open-play/:sessionId", element: <OpenPlaySessionPage /> },
-                { path: "open-play/:sessionId/edit", element: <SessionEditorPage /> },
-                { path: "payments", element: <PaymentsPage /> },
-                { path: "matches", element: <MatchesPage /> },
-                { path: "matches/new", element: <NewMatchPage /> },
-                { path: "matches/:matchId", element: <MatchPage /> },
-                { path: "tournaments", element: <TournamentsPage /> },
-                { path: "tournaments/new", element: <NewTournamentPage /> },
-                { path: "tournaments/:slug", element: <TournamentPage /> },
-                { path: "courts", element: <CourtsPage /> },
-                { path: "courts/:courtId", element: <CourtDetailPage /> },
-                { path: "staff", element: <StaffPage /> },
+                {
+                  element: <RequirePermission anyOf={["viewBookings"]} />,
+                  children: [
+                    { path: "bookings", element: <BookingsPage /> },
+                    { path: "matches", element: <MatchesPage /> },
+                    { path: "matches/new", element: <NewMatchPage /> },
+                    { path: "matches/:matchId", element: <MatchPage /> },
+                    { path: "tournaments", element: <TournamentsPage /> },
+                    { path: "tournaments/:slug", element: <TournamentPage /> },
+                  ],
+                },
+                {
+                  element: (
+                    <RequirePermission
+                      anyOf={["manageOpenPlay", "checkInOpenPlay", "approvePlayerOpenPlay"]}
+                    />
+                  ),
+                  children: [
+                    { path: "open-play", element: <OpenPlayPage /> },
+                    { path: "open-play/:sessionId", element: <OpenPlaySessionPage /> },
+                  ],
+                },
+                {
+                  element: (
+                    <RequirePermission
+                      anyOf={["manageOpenPlay"]}
+                      message="Your role can't create or edit sessions or tournaments."
+                    />
+                  ),
+                  children: [
+                    { path: "open-play/new", element: <SessionEditorPage /> },
+                    { path: "open-play/:sessionId/edit", element: <SessionEditorPage /> },
+                    { path: "tournaments/new", element: <NewTournamentPage /> },
+                  ],
+                },
+                {
+                  element: (
+                    <RequirePermission
+                      anyOf={["viewClubReports"]}
+                      message="Only owners and managers can see the venue's payments."
+                    />
+                  ),
+                  children: [{ path: "payments", element: <PaymentsPage /> }],
+                },
+                {
+                  element: (
+                    <RequirePermission
+                      anyOf={["manageCourts", "manageCourtSchedules"]}
+                      message="Only owners and managers can manage courts."
+                    />
+                  ),
+                  children: [
+                    { path: "courts", element: <CourtsPage /> },
+                    { path: "courts/:courtId", element: <CourtDetailPage /> },
+                  ],
+                },
+                {
+                  element: (
+                    <RequirePermission
+                      anyOf={["manageClubStaff"]}
+                      message="Only the venue owner can manage staff."
+                    />
+                  ),
+                  children: [{ path: "staff", element: <StaffPage /> }],
+                },
                 { path: "profile", element: <ProfilePage /> },
-                { path: "settings", element: <SettingsPage /> },
-                { path: "subscription", element: <SubscriptionPage /> },
+                {
+                  element: (
+                    <RequirePermission
+                      anyOf={["updateClub"]}
+                      message="Only the venue owner can change venue settings."
+                    />
+                  ),
+                  children: [{ path: "settings", element: <SettingsPage /> }],
+                },
+                {
+                  element: (
+                    <RequirePermission
+                      anyOf={["manageClubSubscription"]}
+                      message="Only the venue owner can manage the venue plan and billing."
+                    />
+                  ),
+                  children: [{ path: "subscription", element: <SubscriptionPage /> }],
+                },
               ],
             },
           ],

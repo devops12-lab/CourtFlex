@@ -35,23 +35,39 @@ export function RequireAdmin() {
     );
   }
   if (!me.data.global_roles.includes("admin")) {
+    const isOwner = me.data.memberships.some((m) => m.role_key === "owner");
+    const homeHref = me.data.is_organizer
+      ? "/organizer"
+      : me.data.memberships.length > 0
+        ? isOwner
+          ? "/owner/"
+          : "/staff/"
+        : "/home";
+    const homeLabel = me.data.is_organizer
+      ? "Go to organizer dashboard"
+      : me.data.memberships.length > 0
+        ? isOwner
+          ? "Go to owner portal"
+          : "Go to staff portal"
+        : "Go to your home";
+
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6">
         <Wordmark />
         <div className="app-card p-7">
-          <p className="app-eyebrow">Super Admin</p>
+          <p className="app-eyebrow">Admin</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em]">
-            This area is for the Super Admin
+            This area is for Admins
           </h1>
           <p className="mt-2 text-line-dim">
-            You're signed in as {me.data.email}, which doesn't have Super Admin access.
+            You're signed in as {me.data.email}, which doesn't have Admin access.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a
-              href={me.data.memberships.length > 0 ? "/owner/" : "/home"}
+              href={homeHref}
               className="inline-flex h-11 items-center rounded-full bg-ball px-5 font-semibold text-ball-ink hover:bg-ball-bright"
             >
-              {me.data.memberships.length > 0 ? "Go to your venue" : "Go to your home"}
+              {homeLabel}
             </a>
             <Button
               onClick={() =>

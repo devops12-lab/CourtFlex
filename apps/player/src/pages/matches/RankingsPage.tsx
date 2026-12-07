@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, Crown, Minus, Search } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, Crown, Minus, Search, Trophy } from "lucide-react";
 import type { Leaderboard, MatchType, RankingArea, RankingEntry, RankingScope } from "@courtflex/api";
 import { useLeaderboard, useMe, useRankingAreas } from "@courtflex/api";
 import { cn, ErrorState, Input, PageHeader, Segmented, Skeleton } from "@courtflex/ui";
@@ -321,27 +321,31 @@ export function RankingsPage() {
         }
       />
 
-      <div className="app-card flex flex-col gap-4 p-4 sm:p-5">
-        <Segmented
-          label="Format"
-          value={type}
-          onChange={(t) => set({ type: t })}
-          options={[
-            { value: "doubles", label: "Doubles" },
-            { value: "singles", label: "Singles" },
-          ]}
-          className="max-w-xs"
-        />
-        <LocationPicker
-          areas={areas.data ?? []}
-          current={selected}
-          loading={areas.isPending}
-          homes={q.data?.my_areas.map((a) => a.id) ?? []}
-          onChoose={(place) => {
-            setPicked(place);
-            set({ scope: place.scope, area: place.id });
-          }}
-        />
+      <div className="app-card flex flex-col gap-5 p-4 sm:p-6">
+        <div className="flex flex-col gap-4 border-b border-line/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <LocationPicker
+              areas={areas.data ?? []}
+              current={selected}
+              loading={areas.isPending}
+              homes={q.data?.my_areas.map((a) => a.id) ?? []}
+              onChoose={(place) => {
+                setPicked(place);
+                set({ scope: place.scope, area: place.id });
+              }}
+            />
+          </div>
+          <Segmented
+            label="Format"
+            value={type}
+            onChange={(t) => set({ type: t })}
+            options={[
+              { value: "doubles", label: "Doubles" },
+              { value: "singles", label: "Singles" },
+            ]}
+            className="w-full sm:w-64"
+          />
+        </div>
         {scope === "global" ? (
           <p className="rounded-2xl border border-dashed border-line-faint p-6 text-line-dim">
             Global rankings aren't open yet. They start once CourtFlex covers more countries. For now, the
@@ -363,16 +367,32 @@ export function RankingsPage() {
   );
 }
 
+function winRateOf(wins: number, losses: number): number | null {
+  const total = wins + losses;
+  return total > 0 ? Math.round((wins / total) * 100) : null;
+}
+
 function Board({ b }: { b: Leaderboard }) {
   const label = b.type === "singles" ? "singles" : "doubles";
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-2xl font-extrabold tracking-[-0.02em]">{b.area.name}</h2>
-        <p className="text-sm text-line-dim">
-          {b.ranked.length} ranked in {label}
-        </p>
-      </div>{" "}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[0.65rem] font-bold tracking-[0.14em] text-accent uppercase">
+            {b.area.scope} leaderboard
+          </p>
+          <h2 className="mt-0.5 text-2xl font-extrabold tracking-[-0.025em] sm:text-3xl">{b.area.name}</h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/10 px-3 py-1 text-accent">
+            <Trophy className="size-3.5" aria-hidden />
+            {b.ranked.length} ranked
+          </span>
+          <span className="rounded-full border border-line/12 bg-court-deep/40 px-3 py-1 text-line-dim capitalize">
+            {label}
+          </span>
+        </div>
+      </div>
       {b.me && <MyPosition me={b.me} min={b.minimum_matches} area={b.area.name} />}
       <Podium entries={b.ranked.slice(0, 3)} />
       {b.ranked.length === 0 && (
@@ -391,7 +411,7 @@ function Board({ b }: { b: Leaderboard }) {
           </div>
           <ol
             aria-label={`${b.area.name} ${label} rankings, rank 4 onward`}
-            className="app-card flex flex-col overflow-hidden px-2 sm:px-4"
+            className="flex flex-col gap-1.5"
           >
             {b.ranked.slice(3).map((e) => (
               <Row key={e.player.id} e={e} mine={e.player.id === b.me?.player.id} />
@@ -400,22 +420,31 @@ function Board({ b }: { b: Leaderboard }) {
         </section>
       )}
       {b.provisional.length > 0 && (
-        <details className="rounded-2xl border border-line-faint p-4">
+        <details className="rounded-2xl border border-line/12 bg-court-deep/25 p-4">
           <summary className="cursor-pointer font-semibold">
             Not ranked yet ({b.provisional.length})
             <span className="ml-2 text-sm font-normal text-line-dim">
               fewer than {b.minimum_matches} rated {label} matches
             </span>
           </summary>
-          <ul className="mt-3 divide-y divide-line-faint">
+          <ul className="mt-3 divide-y divide-line/10">
             {b.provisional.map((e) => (
-              <li key={e.player.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <Link to={`/players/${e.player.id}`} className="font-semibold hover:text-accent">
-                  {e.player.name}
+              <li key={e.player.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                <Link to={`/players/${e.player.id}`} className="flex min-w-0 items-center gap-2.5 font-semibold hover:text-accent">
+                  <PlayerAvatar
+                    name={e.player.name}
+                    src={e.player.avatar_url}
+                    style={e.player.avatar_style}
+                    frame={e.player.avatar_frame}
+                    size="sm"
+                  />
+                  <span className="truncate">{e.player.name}</span>
                 </Link>
-                <span className="text-line-dim">
-                  <span className="text-base font-condensed text-line tabular-nums">{e.rating}</span> ·{" "}
-                  {b.minimum_matches - e.games} more to go
+                <span className="shrink-0 text-right text-line-dim">
+                  <span className="text-base font-condensed text-line tabular-nums">{e.rating}</span>
+                  <span className="ml-2 rounded-full border border-line/12 bg-court-raised/50 px-2 py-0.5 text-xs">
+                    {b.minimum_matches - e.games} more
+                  </span>
                 </span>
               </li>
             ))}
@@ -426,29 +455,48 @@ function Board({ b }: { b: Leaderboard }) {
   );
 }
 
+const podiumTiers = {
+  1: {
+    placement: "col-start-2",
+    pedestal: "h-20 border-ball/35 from-ball/25 via-ball/12 to-ball/5 sm:h-24",
+    rankText: "text-3xl text-accent sm:text-4xl",
+    badge: "border-ball/40 bg-ball/20 text-accent",
+    label: "1st",
+  },
+  2: {
+    placement: "col-start-1",
+    pedestal: "h-14 border-slate-300/30 from-slate-300/18 via-slate-400/8 to-transparent sm:h-16",
+    rankText: "text-2xl text-slate-200 sm:text-3xl",
+    badge: "border-slate-300/35 bg-slate-300/15 text-slate-200",
+    label: "2nd",
+  },
+  3: {
+    placement: "col-start-3",
+    pedestal: "h-10 border-amber-600/35 from-amber-600/20 via-amber-700/8 to-transparent sm:h-12",
+    rankText: "text-xl text-amber-400 sm:text-2xl",
+    badge: "border-amber-500/35 bg-amber-600/15 text-amber-300",
+    label: "3rd",
+  },
+} as const;
+
 function Podium({ entries }: { entries: RankingEntry[] }) {
   const slots = [
-    { rank: 1, entry: entries[0] ?? null },
-    { rank: 2, entry: entries[1] ?? null },
-    { rank: 3, entry: entries[2] ?? null },
-  ] as const;
-  const placement: Record<1 | 2 | 3, string> = {
-    1: "col-start-2",
-    2: "col-start-1",
-    3: "col-start-3",
-  };
+    { rank: 1 as const, entry: entries[0] ?? null },
+    { rank: 2 as const, entry: entries[1] ?? null },
+    { rank: 3 as const, entry: entries[2] ?? null },
+  ];
   return (
     <section
       aria-label="Top three leaderboard positions"
-      className="relative overflow-hidden rounded-[28px] border border-line/15 bg-linear-to-b from-court-surface/90 to-court-deep/70 px-2 pt-10 sm:px-6 sm:pt-12"
+      className="relative overflow-hidden rounded-[28px] border border-line/15 bg-linear-to-b from-court-surface/95 via-court-deep/80 to-court-deep/95 px-2 pt-11 sm:px-6 sm:pt-14"
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(ellipse_at_top,rgb(252_191_14/0.16),transparent_65%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgb(252_191_14/0.2),transparent_68%)]"
       />
-      <div className="relative grid grid-cols-3 items-end gap-1.5 sm:gap-4">
+      <div className="relative grid grid-cols-3 items-end gap-2 sm:gap-5">
         {slots.map(({ rank, entry }) => (
-          <PodiumPlayer key={rank} rank={rank} entry={entry} className={placement[rank]} />
+          <PodiumPlayer key={rank} rank={rank} entry={entry} />
         ))}
       </div>
     </section>
@@ -458,20 +506,20 @@ function Podium({ entries }: { entries: RankingEntry[] }) {
 function PodiumPlayer({
   rank,
   entry,
-  className,
 }: {
-  rank: number;
+  rank: 1 | 2 | 3;
   entry: RankingEntry | null;
-  className: string;
 }) {
   const first = rank === 1;
+  const tier = podiumTiers[rank];
+  const wr = entry ? winRateOf(entry.wins, entry.losses) : null;
   const content = (
     <>
       <span className="relative mb-3 inline-flex shrink-0">
         {first && entry && (
           <Crown
             aria-hidden
-            className="absolute -top-5 left-1/2 z-10 size-7 -translate-x-1/2 -rotate-6 text-accent drop-shadow-[0_4px_12px_rgb(252_191_14/0.45)] sm:-top-7 sm:size-9"
+            className="absolute -top-6 left-1/2 z-10 size-7 -translate-x-1/2 -rotate-6 text-accent drop-shadow-[0_4px_12px_rgb(252_191_14/0.55)] sm:-top-8 sm:size-9"
             fill="currentColor"
           />
         )}
@@ -480,54 +528,76 @@ function PodiumPlayer({
             name={entry.player.name}
             src={entry.player.avatar_url}
             style={entry.player.avatar_style}
+            frame={entry.player.avatar_frame}
             size={first ? "lg" : "md"}
-            className={cn(
-              "border-2 transition-colors group-hover:border-ball/50",
-              first
-                ? "border-ball/70 shadow-[0_0_38px_-8px_rgb(252_191_14/0.5)] ring-4 ring-ball/10 sm:size-24"
-                : "border-line/25 bg-court-raised/70",
-            )}
+            className={cn(first && "sm:size-24")}
           />
         ) : (
           <span className="grid size-12 place-items-center rounded-full border-2 border-dashed border-line/15 bg-transparent text-sm text-line-dim/50 sm:size-16">
             ?
           </span>
         )}
+        {entry && (
+          <span
+            className={cn(
+              "absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border px-2 py-0.5 text-[0.6rem] font-extrabold tracking-wide shadow-sm backdrop-blur-sm",
+              tier.badge,
+            )}
+          >
+            #{rank}
+          </span>
+        )}
       </span>
       <span
         className={cn(
-          "mt-1 w-full truncate font-semibold transition-colors group-hover:text-accent",
-          first ? "text-sm text-line sm:text-base" : "text-[0.68rem] text-line/80 sm:text-sm",
+          "mt-1.5 w-full truncate font-bold transition-colors group-hover:text-accent",
+          first ? "text-sm text-line sm:text-base" : "text-xs text-line/85 sm:text-sm",
           !entry && "font-medium text-line-dim/70 italic group-hover:text-line-dim/70",
         )}
       >
         {entry?.player.name ?? "Open spot"}
       </span>
+      {entry?.player.city && (
+        <span className="hidden max-w-full truncate text-[0.65rem] text-line-dim sm:block">
+          {entry.player.city.replace(/^City of /, "")}
+        </span>
+      )}
       <span
         className={cn(
-          "font-extrabold font-condensed tabular-nums",
-          first ? "text-xl text-accent sm:text-2xl" : "text-base text-line/90 sm:text-xl",
+          "mt-0.5 font-extrabold font-condensed tabular-nums",
+          first ? "text-2xl text-accent sm:text-3xl" : "text-lg text-line/90 sm:text-2xl",
           !entry && "font-semibold text-line-dim/50",
         )}
       >
         {entry?.rating ?? "—"}
       </span>
-      <span className="mt-1 hidden text-[0.65rem] text-line-dim tabular-nums sm:block">
-        {entry ? `${entry.wins}–${entry.losses}` : "Unclaimed"}
+      <span className="mt-1 hidden items-center gap-1.5 text-[0.68rem] text-line-dim tabular-nums sm:inline-flex">
+        {entry ? (
+          <>
+            <span>
+              {entry.wins}–{entry.losses}
+            </span>
+            {wr !== null && (
+              <span className="rounded-full bg-field/12 px-1.5 py-0.5 text-[0.6rem] font-bold text-success">
+                {wr}% WR
+              </span>
+            )}
+          </>
+        ) : (
+          "Unclaimed"
+        )}
       </span>
       <span
         className={cn(
           "mt-3 flex w-full items-center justify-center rounded-t-2xl border border-b-0 bg-linear-to-b px-1",
-          first
-            ? "h-16 border-ball/25 from-ball/20 to-ball/5 sm:h-20"
-            : "h-9 border-line/15 from-line/8 to-transparent sm:h-12",
+          tier.pedestal,
           !entry && "border-dashed border-line/10 from-transparent",
         )}
       >
         <span
           className={cn(
             "leading-none font-expanded font-extrabold",
-            first ? "text-2xl text-accent sm:text-3xl" : "text-base text-line-dim sm:text-xl",
+            tier.rankText,
             !entry && "text-line-dim/40",
           )}
         >
@@ -544,7 +614,7 @@ function PodiumPlayer({
         aria-label={`Rank ${rank}: open spot`}
         className={cn(
           "flex min-w-0 flex-col items-center justify-end rounded-t-2xl text-center opacity-70",
-          className,
+          tier.placement,
         )}
       >
         {content}
@@ -556,8 +626,8 @@ function PodiumPlayer({
       to={`/players/${entry.player.id}`}
       aria-label={`Rank ${rank}: ${entry.player.name}`}
       className={cn(
-        "group flex min-w-0 flex-col items-center justify-end rounded-t-2xl text-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ball/60",
-        className,
+        "group flex min-w-0 flex-col items-center justify-end rounded-t-2xl text-center transition-transform duration-200 outline-none hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ball/60",
+        tier.placement,
       )}
     >
       {content}
@@ -566,73 +636,131 @@ function PodiumPlayer({
 }
 
 function MyPosition({ me, min, area }: { me: RankingEntry; min: number; area: string }) {
+  const wr = winRateOf(me.wins, me.losses);
+  const progress = Math.min(100, Math.round((me.games / Math.max(1, min)) * 100));
   return (
     <section
       aria-label="Your position"
-      className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ball/50 bg-ball/10 p-4 sm:p-5"
+      className="relative overflow-hidden rounded-2xl border border-ball/40 bg-linear-to-r from-ball/12 via-ball/6 to-court-raised/50 p-4 sm:p-5"
     >
-      {me.rank !== null ? (
-        <p>
-          <span className="text-sm text-line-dim">You're</span>
-          <span className="ml-2 text-4xl font-condensed tabular-nums">#{me.rank}</span>
-          <span className="ml-2 text-sm text-line-dim">in {area}</span>
-        </p>
-      ) : (
-        <p>
-          <span className="font-semibold">Not ranked yet.</span>{" "}
-          <span className="text-line-dim">
-            {min - me.games} more confirmed {min - me.games === 1 ? "match" : "matches"} to go.
-          </span>
-        </p>
-      )}
-      <p className="text-sm text-line-dim">
-        Rating <span className="text-xl font-condensed text-line tabular-nums">{me.rating}</span> · {me.wins}–
-        {me.losses}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <PlayerAvatar
+            name={me.player.name}
+            src={me.player.avatar_url}
+            style={me.player.avatar_style}
+            frame={me.player.avatar_frame}
+            size="md"
+          />
+          <div className="min-w-0">
+            {me.rank !== null ? (
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-xs font-bold tracking-[0.12em] text-accent uppercase">Your rank</span>
+                <span className="text-3xl font-extrabold font-condensed text-line tabular-nums">
+                  #{me.rank}
+                </span>
+                <span className="truncate text-sm text-line-dim">in {area}</span>
+              </p>
+            ) : (
+              <div>
+                <p className="text-sm font-bold text-line">
+                  Unranked in {area}
+                  <span className="ml-2 font-normal text-line-dim">
+                    · {Math.max(0, min - me.games)} more confirmed {min - me.games === 1 ? "match" : "matches"}
+                  </span>
+                </p>
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="h-1.5 w-32 overflow-hidden rounded-full bg-court-deep/70">
+                    <div
+                      className="h-full rounded-full bg-linear-to-r from-field to-ball transition-all"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                  <span className="text-xs font-semibold text-line-dim tabular-nums">
+                    {me.games}/{min}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <p className="text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">Rating</p>
+            <p className="text-2xl font-extrabold font-condensed text-accent tabular-nums">{me.rating}</p>
+          </div>
+          <div className="h-8 w-px bg-line/12" aria-hidden />
+          <div className="text-right">
+            <p className="text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">Record</p>
+            <p className="flex items-center gap-1.5 text-sm font-bold text-line tabular-nums">
+              {me.wins}–{me.losses}
+              {wr !== null && (
+                <span className="rounded-full bg-field/15 px-2 py-0.5 text-[0.65rem] font-bold text-success">
+                  {wr}%
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
 
 function Row({ e, mine }: { e: RankingEntry; mine: boolean }) {
-  const podium = e.rank! <= 3;
+  const wr = winRateOf(e.wins, e.losses);
   return (
     <li
       aria-current={mine ? "true" : undefined}
       className={cn(
-        "grid grid-cols-[3rem_1fr_auto] items-center gap-3 border-b border-line-faint px-2 py-3 sm:grid-cols-[3.5rem_1fr_5rem_4rem_3rem] sm:gap-4",
-        mine && "rounded-xl border-b-transparent bg-ball/10",
+        "group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border px-3 py-3 transition-all duration-150 sm:grid-cols-[3rem_minmax(0,1fr)_5.5rem_6.5rem_3.75rem] sm:gap-4 sm:px-4",
+        mine
+          ? "border-ball/45 bg-ball/10 shadow-[0_8px_24px_-16px_rgb(252_191_14/0.6)]"
+          : "border-line/10 bg-court-deep/30 hover:border-line/25 hover:bg-court-raised/55",
       )}
     >
-      <span
-        className={cn(
-          "font-condensed tabular-nums",
-          podium ? "text-3xl" : "text-xl text-line-dim",
-          e.rank === 1 && "text-accent",
-        )}
-      >
-        {e.rank}
+      <span className="inline-flex items-center justify-center font-condensed text-lg font-bold text-line-dim tabular-nums">
+        #{e.rank}
       </span>
-      <span className="min-w-0">
-        <Link
-          to={`/players/${e.player.id}`}
-          className={cn("block truncate font-semibold hover:text-accent", podium && "text-lg")}
-        >
-          {e.player.name}
-          {mine && <span className="ml-2 text-xs font-semibold text-accent">You</span>}
-        </Link>
-        <span className="block truncate text-sm text-line-dim">
-          {e.player.city?.replace(/^City of /, "") ?? ""}
-          <span className="sm:hidden">
-            {" "}
-            · {e.wins}–{e.losses}
+      <Link to={`/players/${e.player.id}`} className="flex min-w-0 items-center gap-3">
+        <PlayerAvatar
+          name={e.player.name}
+          src={e.player.avatar_url}
+          style={e.player.avatar_style}
+          frame={e.player.avatar_frame}
+          size="sm"
+        />
+        <span className="min-w-0">
+          <span className="flex items-center gap-1.5 truncate font-semibold text-line transition-colors group-hover:text-accent">
+            <span className="truncate">{e.player.name}</span>
+            {mine && (
+              <span className="shrink-0 rounded-full bg-ball/20 px-2 py-0.5 text-[0.62rem] font-bold text-accent uppercase">
+                You
+              </span>
+            )}
+          </span>
+          <span className="block truncate text-xs text-line-dim">
+            {e.player.city?.replace(/^City of /, "") ?? ""}
+            <span className="sm:hidden">
+              {e.player.city ? " · " : ""}
+              {e.wins}–{e.losses}
+              {wr !== null ? ` (${wr}%)` : ""}
+            </span>
           </span>
         </span>
-      </span>
-      <span className={cn("text-right font-condensed tabular-nums", podium ? "text-2xl" : "text-xl")}>
+      </Link>
+      <span className="text-right font-condensed text-xl font-extrabold text-line tabular-nums">
         {e.rating}
       </span>
-      <span className="hidden text-right text-sm text-line-dim tabular-nums sm:block">
-        {e.wins}–{e.losses}
+      <span className="hidden items-center justify-end gap-1.5 text-xs text-line-dim tabular-nums sm:flex">
+        <span>
+          {e.wins}–{e.losses}
+        </span>
+        {wr !== null && (
+          <span className="rounded-full bg-field/12 px-1.5 py-0.5 text-[0.62rem] font-bold text-success">
+            {wr}%
+          </span>
+        )}
       </span>
       <Movement m={e.movement} />
     </li>
@@ -640,10 +768,13 @@ function Row({ e, mine }: { e: RankingEntry; mine: boolean }) {
 }
 
 function Movement({ m }: { m: number | null }) {
-  const base = "hidden items-center justify-end gap-0.5 text-sm tabular-nums sm:flex";
+  const base = "hidden items-center justify-end gap-0.5 text-xs font-bold tabular-nums sm:flex";
   if (m === null)
     return (
-      <span className={cn(base, "text-xs text-line-dim")} aria-label="New this week">
+      <span
+        className={cn(base, "justify-self-end rounded-full border border-ball/25 bg-ball/10 px-2 py-0.5 text-[0.62rem] text-accent")}
+        aria-label="New this week"
+      >
         New
       </span>
     );
@@ -655,10 +786,14 @@ function Movement({ m }: { m: number | null }) {
     );
   return (
     <span
-      className={cn(base, m > 0 ? "text-success" : "text-line-dim")}
+      className={cn(
+        base,
+        "justify-self-end rounded-full px-2 py-0.5",
+        m > 0 ? "bg-field/12 text-success" : "bg-court-raised/70 text-line-dim",
+      )}
       aria-label={m > 0 ? `Up ${m} this week` : `Down ${-m} this week`}
     >
-      {m > 0 ? <ArrowUp className="size-3.5" aria-hidden /> : <ArrowDown className="size-3.5" aria-hidden />}
+      {m > 0 ? <ArrowUp className="size-3" aria-hidden /> : <ArrowDown className="size-3" aria-hidden />}
       {Math.abs(m)}
     </span>
   );

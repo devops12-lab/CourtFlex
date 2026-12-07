@@ -1,7 +1,7 @@
 // Geographic rankings (Phase 5, M3; blueprint §5.2 G "Geographic ranking model").
 // One rating per player per format, filtered into each area's leaderboard.
 import type { MatchType } from "./match-types";
-import type { AvatarStyle, UUID } from "./types";
+import type { AvatarFrame, AvatarStyle, UUID } from "./types";
 
 export type RankingScope = "barangay" | "city" | "province" | "country" | "global";
 
@@ -14,6 +14,7 @@ export interface RankingEntry {
     city: string | null;
     avatar_url?: string | null;
     avatar_style?: AvatarStyle | null;
+    avatar_frame?: AvatarFrame | null;
   };
   rating: number;
   games: number;

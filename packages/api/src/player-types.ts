@@ -2,6 +2,7 @@
 
 import type { SkillLevel } from "./open-play-types";
 import type {
+  AvatarFrame,
   AvatarStyle,
   CourtImage,
   Currency,
@@ -38,6 +39,7 @@ export interface PlayerProfile {
   display_name: string;
   avatar_url: string | null;
   avatar_style: AvatarStyle | null;
+  avatar_frame?: AvatarFrame | null;
   skill_level: SkillLevel;
   bio: string;
   play_formats: PlayFormat[];
@@ -52,6 +54,7 @@ export interface PlayerProfile {
 export interface ProfileInput {
   display_name: string;
   avatar_style?: AvatarStyle | null;
+  avatar_frame?: AvatarFrame | null;
   skill_level: SkillLevel;
   bio: string;
   play_formats: PlayFormat[];

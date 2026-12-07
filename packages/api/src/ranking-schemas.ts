@@ -18,6 +18,7 @@ export const rankingEntrySchema: z.ZodType<RankingEntry> = z.object({
     city: z.string().nullable(),
     avatar_url: z.string().nullable().optional(),
     avatar_style: z.enum(["male", "female"]).nullable().optional(),
+    avatar_frame: z.enum(["classic", "champion", "emerald", "cobalt", "prism"]).nullable().optional(),
   }),
   rating: z.number(),
   games: z.number().int().nonnegative(),

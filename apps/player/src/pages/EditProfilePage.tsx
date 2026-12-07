@@ -18,7 +18,7 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import type { AvatarStyle, PlayFormat, PlayTime, PlayerProfile, SkillLevel } from "@courtflex/api";
+import type { AvatarFrame, AvatarStyle, PlayFormat, PlayTime, PlayerProfile, SkillLevel } from "@courtflex/api";
 import {
   ApiError,
   useProfile,
@@ -43,7 +43,7 @@ import {
 } from "@courtflex/ui";
 import { ImagePicker, skillLabels } from "@courtflex/features";
 import { PageBack } from "../components/PageBack";
-import { PlayerAvatar } from "../components/PlayerAvatar";
+import { AVATAR_FRAMES, PlayerAvatar } from "../components/PlayerAvatar";
 import { LocationPicker } from "./LocationPicker";
 import { skillDescriptions } from "./OnboardingPage";
 
@@ -139,6 +139,7 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
   const [avatar, setAvatar] = useState(profile.avatar_url);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarStyle, setAvatarStyle] = useState<AvatarStyle>(profile.avatar_style ?? "male");
+  const [avatarFrame, setAvatarFrame] = useState<AvatarFrame>(profile.avatar_frame ?? "classic");
   const [skill, setSkill] = useState<SkillLevel>(profile.skill_level);
   const [bio, setBio] = useState(profile.bio);
   const [playFormats, setPlayFormats] = useState<PlayFormat[]>(profile.play_formats);
@@ -156,6 +157,7 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
         name={name}
         avatar={avatar}
         avatarStyle={avatarStyle}
+        avatarFrame={avatarFrame}
         skill={skill}
         bio={bio}
         formats={playFormats}
@@ -186,6 +188,7 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
             {
               display_name: name,
               avatar_style: avatarStyle,
+              avatar_frame: avatarFrame,
               skill_level: skill,
               bio,
               play_formats: playFormats,
@@ -242,6 +245,66 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
               </div>
               {err("avatar_style") && <p className="mt-2 text-sm text-signal-red">{err("avatar_style")}</p>}
             </div>
+          </div>
+
+          <div className="mt-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold">Avatar frame</p>
+                <p className="mt-0.5 text-sm leading-relaxed text-line-dim">
+                  Pick a signature frame for your player card, stats, and rankings.
+                </p>
+              </div>
+              <span className="rounded-full border border-ball/25 bg-ball/10 px-2.5 py-0.5 text-[0.65rem] font-bold tracking-[0.08em] text-accent uppercase">
+                5 designs
+              </span>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Avatar frame"
+              className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"
+            >
+              {AVATAR_FRAMES.map((option) => {
+                const active = avatarFrame === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setAvatarFrame(option.id)}
+                    className={cn(
+                      "group relative flex flex-col items-center gap-2 rounded-2xl border p-3 text-center transition-all duration-200",
+                      active
+                        ? "border-ball/60 bg-ball/10 shadow-[0_12px_28px_-16px_rgb(252_191_14/0.55)]"
+                        : "border-line/12 bg-court-deep/30 hover:border-line/30 hover:bg-court-raised/50",
+                    )}
+                  >
+                    {active && (
+                      <span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-ball text-ball-ink shadow-xs">
+                        <Check className="size-3" aria-hidden />
+                      </span>
+                    )}
+                    <PlayerAvatar
+                      name={name || "Player"}
+                      src={avatar}
+                      style={avatarStyle}
+                      frame={option.id}
+                      size="md"
+                    />
+                    <span className="min-w-0">
+                      <span className={cn("block text-xs font-bold", active ? "text-accent" : "text-line")}>
+                        {option.label}
+                      </span>
+                      <span className="mt-0.5 block text-[0.65rem] leading-tight text-line-dim">
+                        {option.tagline}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {err("avatar_frame") && <p className="mt-2 text-sm text-signal-red">{err("avatar_frame")}</p>}
           </div>
 
           <Field label="Name other players see" error={err("display_name")} className="mt-5">
@@ -388,6 +451,7 @@ function ProfilePreview({
   name,
   avatar,
   avatarStyle,
+  avatarFrame,
   skill,
   bio,
   formats: playFormats,
@@ -400,6 +464,7 @@ function ProfilePreview({
   name: string;
   avatar: string | null;
   avatarStyle: AvatarStyle;
+  avatarFrame: AvatarFrame;
   skill: SkillLevel;
   bio: string;
   formats: PlayFormat[];
@@ -443,8 +508,8 @@ function ProfilePreview({
                 name={displayName}
                 src={avatar}
                 style={avatarStyle}
+                frame={avatarFrame}
                 size="lg"
-                className="border-ball/25 shadow-[0_16px_40px_-22px_rgb(0_0_0/0.9)]"
               />
             </button>
             <div className="min-w-0">
