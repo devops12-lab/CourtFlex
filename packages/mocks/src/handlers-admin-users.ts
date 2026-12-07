@@ -127,7 +127,13 @@ export const adminUserHandlers = [
     if (auth.error) return auth.error;
     const u = users.find((x) => x.id === params.id);
     if (!u) return fail(404, "This account doesn't exist.");
-    const body = (await request.json()) as { name?: string; email?: string; phone?: string | null };
+    const body = (await request.json()) as {
+      name?: string;
+      email?: string;
+      phone?: string | null;
+      role?: "player" | "owner" | "staff" | "organizer" | "admin";
+      venue_id?: string;
+    };
     const name = (body.name ?? u.name).trim();
     const email = (body.email ?? u.email).trim().toLowerCase();
     const phone = body.phone === undefined ? u.phone : (body.phone ?? "").trim() || null;
@@ -136,15 +142,53 @@ export const adminUserHandlers = [
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = ["Enter a valid email address."];
     else if (users.some((x) => x.id !== u.id && x.email.toLowerCase() === email))
       errors.email = ["Another account already uses that email."];
+    if (body.role) {
+      if (u.id === auth.user.id) errors.role = ["You can't change your own role."];
+      if ((body.role === "owner" || body.role === "staff" || body.role === "organizer") && !body.venue_id) {
+        errors.venue_id = ["Choose the venue this person belongs to."];
+      }
+    }
     if (Object.keys(errors).length) return invalid(errors);
     u.name = name;
     u.email = email;
     u.phone = phone;
-    audit(auth.user.id, "user.updated", `Updated ${name}'s account details`, {
-      type: "user",
-      id: u.id,
-      name,
-    });
+    if (body.role) {
+      for (const m of memberships) {
+        if (m.user_id === u.id && m.status === "active") m.status = "removed";
+      }
+      u.super_admin = body.role === "admin";
+      if (body.role === "player") {
+        u.has_player_profile = true;
+      } else if (body.role === "owner" || body.role === "staff" || body.role === "organizer") {
+        const clubId = body.venue_id!;
+        const existing = memberships.find((m) => m.user_id === u.id && m.club_id === clubId);
+        if (existing) {
+          existing.role_key = body.role;
+          existing.status = "active";
+        } else {
+          memberships.push({
+            id: `mem-${Date.now()}`,
+            club_id: clubId,
+            user_id: u.id,
+            role_key: body.role,
+            staff_role: body.role === "staff" ? "frontdesk" : null,
+            status: "active",
+            invited_by: auth.user.id,
+            joined_at: new Date().toISOString(),
+          });
+        }
+      }
+    }
+    audit(
+      auth.user.id,
+      "user.updated",
+      body.role ? `Updated ${name}'s account details (role: ${body.role})` : `Updated ${name}'s account details`,
+      {
+        type: "user",
+        id: u.id,
+        name,
+      },
+    );
     return ok(userRow(u.id));
   }),
 

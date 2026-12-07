@@ -713,7 +713,15 @@ export function UserDetailPage() {
         </div>
 
         <aside className="flex flex-col gap-6">
-          <EditUserPanel id={u.id} name={u.name} email={u.email} phone={u.phone} />
+          <EditUserPanel
+            id={u.id}
+            name={u.name}
+            email={u.email}
+            phone={u.phone}
+            roles={u.roles}
+            venueRoles={u.venue_roles}
+            canChangeRole={!isSelf && !u.roles.includes("sysadmin")}
+          />
           <AccountActions
             id={u.id}
             name={u.name}
@@ -848,38 +856,74 @@ function AccountActions({
   );
 }
 
-/** Corrects the name, email or mobile on an account. */
+function primaryEditableRole(roles: UserRole[]): CreatableRole {
+  if (roles.includes("admin")) return "admin";
+  if (roles.includes("owner")) return "owner";
+  if (roles.includes("staff")) return "staff";
+  if (roles.includes("organizer")) return "organizer";
+  return "player";
+}
+
+/** Updates profile details and role assignment on an account. */
 function EditUserPanel({
   id,
   name,
   email,
   phone,
+  roles,
+  venueRoles,
+  canChangeRole,
 }: {
   id: string;
   name: string;
   email: string;
   phone: string | null;
+  roles: UserRole[];
+  venueRoles: AdminUserRow["venue_roles"];
+  canChangeRole: boolean;
 }) {
+  const initialRole = primaryEditableRole(roles);
+  const initialVenueId = venueRoles[0]?.club_id ?? "";
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name, email, phone: phone ?? "" });
+  const [form, setForm] = useState({
+    name,
+    email,
+    phone: phone ?? "",
+    role: initialRole,
+    venueId: initialVenueId,
+  });
   const update = useUpdateAdminUser(id);
+  const venues = useAdminVenues({ q: "", status: "" });
   const toast = useToast();
+  const chosen = creatableRoles.find((r) => r.value === form.role) ?? creatableRoles[0]!;
+  const venueRequired = canChangeRole && needsVenue(form.role);
   const error = (field: string) => (update.error instanceof ApiError ? update.error.field(field) : undefined);
-  const otherError = update.error && !error("name") && !error("email") ? update.error.message : null;
+  const otherError =
+    update.error && !error("name") && !error("email") && !error("phone") && !error("role") && !error("venue_id")
+      ? update.error.message
+      : null;
   const close = () => {
     update.reset();
     setOpen(false);
   };
+  const roleOrVenueChanged =
+    canChangeRole && (form.role !== initialRole || (needsVenue(form.role) && form.venueId !== initialVenueId));
   return (
     <section aria-labelledby="edit-user-h" className="app-card p-5">
       <h2 id="edit-user-h" className="text-lg font-bold tracking-[-0.02em]">
         Profile
       </h2>
-      <p className="mt-1 text-sm text-line-dim">Fix a name, email or mobile number.</p>
+      <p className="mt-1 text-sm text-line-dim">Fix a name, email, mobile number, or role.</p>
       <Button
         className="mt-4"
         onClick={() => {
-          setForm({ name, email, phone: phone ?? "" });
+          setForm({
+            name,
+            email,
+            phone: phone ?? "",
+            role: initialRole,
+            venueId: initialVenueId,
+          });
           setOpen(true);
         }}
       >
@@ -890,19 +934,26 @@ function EditUserPanel({
         open={open}
         onClose={close}
         title={`Edit ${name}`}
-        description="The change is recorded in the audit log. Roles and account status have their own actions."
+        description="Changes are recorded in the audit log."
         footer={
           <div className="flex justify-end gap-2">
             <Button onClick={close}>Cancel</Button>
             <Button
               variant="primary"
               loading={update.isPending}
+              disabled={venueRequired && !form.venueId}
               onClick={() =>
                 update.mutate(
                   {
                     name: form.name.trim(),
                     email: form.email.trim(),
                     phone: form.phone.trim() || null,
+                    ...(roleOrVenueChanged
+                      ? {
+                          role: form.role,
+                          venue_id: needsVenue(form.role) ? form.venueId : undefined,
+                        }
+                      : {}),
                   },
                   {
                     onSuccess: () => {
@@ -950,6 +1001,45 @@ function EditUserPanel({
               />
             )}
           </Field>
+          <Field
+            label="Role"
+            hint={canChangeRole ? chosen.hint : "This account's role can't be changed here."}
+            error={error("role")}
+          >
+            {(p) => (
+              <Select
+                {...p}
+                value={form.role}
+                disabled={!canChangeRole}
+                onChange={(e) => setForm((f) => ({ ...f, role: e.target.value as CreatableRole }))}
+              >
+                {creatableRoles.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          {venueRequired && (
+            <Field label="Venue" hint="Where they work." error={error("venue_id")}>
+              {(p) => (
+                <SearchSelect
+                  {...p}
+                  value={form.venueId}
+                  onChange={(venueId) => setForm((f) => ({ ...f, venueId }))}
+                  placeholder={venues.isPending ? "Loading venues…" : "Choose a venue"}
+                  searchPlaceholder="Search venues…"
+                  emptyLabel="No venues match that search"
+                  options={(venues.data ?? []).map((v) => ({
+                    value: v.id,
+                    label: v.name,
+                    hint: [v.city, v.province].filter(Boolean).join(", ") || undefined,
+                  }))}
+                />
+              )}
+            </Field>
+          )}
           {otherError && (
             <p role="alert" className="border-l-2 border-signal-red pl-3 text-sm">
               {otherError}

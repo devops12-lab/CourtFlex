@@ -108,9 +108,12 @@ export interface UpdateAdminUserInput {
   name: string;
   email: string;
   phone?: string | null;
+  role?: CreatableRole;
+  /** Required when changing role to owner, staff, or organizer. */
+  venue_id?: string;
 }
 
-/** Corrects the profile details on an account. Roles and status have their own actions. */
+/** Updates profile details and optionally changes the account's role. */
 export function useUpdateAdminUser(id: string) {
   const qc = useQueryClient();
   return useMutation({
