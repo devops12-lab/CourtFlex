@@ -153,6 +153,10 @@ export function StartClubPage() {
                 )}
                 {last ? (
                   <Button
+                    // Own key: without it React turns the "Next step" button into
+                    // this one mid-click, and the click's default action submits
+                    // the form, skipping the last step.
+                    key="submit"
                     type="submit"
                     form="start-club"
                     variant="primary"
@@ -165,10 +169,14 @@ export function StartClubPage() {
                   </Button>
                 ) : (
                   <Button
+                    key="next"
                     type="button"
                     variant="primary"
                     size="lg"
-                    onClick={() => go(step + 1)}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      go(step + 1);
+                    }}
                     className="w-full sm:w-auto"
                   >
                     Next step
