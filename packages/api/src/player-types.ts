@@ -263,6 +263,8 @@ export interface OrganizerSignupInput {
   phone: string;
   password: string;
   password_confirmation: string;
+  /** The email confirmed by a 6-digit code first, so bots can't apply. */
+  verification_id: string;
   /** Optional: the club's details are set up after approval. */
   community_name?: string;
   community_type?: OrganizerCommunityType;

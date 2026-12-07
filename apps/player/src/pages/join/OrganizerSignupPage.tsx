@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   Clock3,
   Mail,
+  MailCheck,
   Rocket,
   ShieldCheck,
   Sparkles,
@@ -14,7 +15,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { OrganizerSignupResult } from "@courtflex/api";
-import { ApiError, useOrganizerApplicationStatus, useOrganizerSignup } from "@courtflex/api";
+import {
+  ApiError,
+  useOrganizerApplicationStatus,
+  useOrganizerSignup,
+  useOrganizerSignupCode,
+  useVerifyOrganizerCode,
+} from "@courtflex/api";
 import { Button, cn, Field, Input, useOnline } from "@courtflex/ui";
 import { PageBack } from "../../components/PageBack";
 
@@ -39,7 +46,7 @@ const fresh: Form = {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^(\+?63|0)9\d{9}$/;
 
-type Errors = Partial<Record<keyof Form, string>>;
+type Errors = Partial<Record<keyof Form | "verification_id", string>>;
 
 function problems(f: Form): Errors {
   const e: Errors = {};
@@ -60,17 +67,49 @@ function problems(f: Form): Errors {
 export function OrganizerSignupPage() {
   const online = useOnline();
   const signup = useOrganizerSignup();
+  const sendCode = useOrganizerSignupCode();
+  const verify = useVerifyOrganizerCode();
   const [f, setF] = useState<Form>(fresh);
   const [errors, setErrors] = useState<Errors>({});
+  const [code, setCode] = useState("");
   const [done, setDone] = useState<OrganizerSignupResult | null>(null);
+
+  // The code is bound to the address it was sent to, so editing the email drops it.
+  const verified = verify.isSuccess && sendCode.data?.email === f.email.trim().toLowerCase();
+  const sendErr =
+    sendCode.error instanceof ApiError
+      ? (sendCode.error.field("email") ?? sendCode.error.field("name") ?? sendCode.error.message)
+      : undefined;
+  const codeErr =
+    verify.error instanceof ApiError ? (verify.error.field("code") ?? verify.error.message) : undefined;
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setF((x) => ({ ...x, [key]: value }));
-    setErrors((e) => ({ ...e, [key]: undefined }));
+    setErrors((e) => ({ ...e, [key]: undefined, verification_id: undefined }));
+    if (key === "email") {
+      sendCode.reset();
+      verify.reset();
+      setCode("");
+    }
+  };
+
+  const requestCode = () => {
+    const e: Errors = {};
+    if (f.name.trim().length < 2) e.name = "Enter your full name.";
+    if (!EMAIL_RE.test(f.email.trim())) e.email = "Enter a valid email. The code goes there.";
+    setErrors((x) => ({ ...x, name: e.name, email: e.email ?? x.email }));
+    if (Object.keys(e).length) return;
+    sendCode.mutate({ name: f.name.trim(), email: f.email.trim().toLowerCase() });
+  };
+
+  const confirmEmail = () => {
+    if (!sendCode.data || code.length !== 6) return;
+    verify.mutate({ verification_id: sendCode.data.verification_id, code: code.trim() });
   };
 
   const submit = () => {
     const e = problems(f);
+    if (!verified) e.verification_id = "Confirm your email with the code we sent before applying.";
     setErrors(e);
     if (Object.keys(e).length) return;
 
@@ -81,6 +120,7 @@ export function OrganizerSignupPage() {
         phone: f.phone.trim(),
         password: f.password,
         password_confirmation: f.confirm,
+        verification_id: sendCode.data!.verification_id,
         accept_terms: true,
       },
       {
@@ -93,7 +133,7 @@ export function OrganizerSignupPage() {
           const mapped: Errors = {};
           for (const field of Object.keys(error.errors)) {
             const message = error.field(field);
-            if (message) mapped[field as keyof Form] = message;
+            if (message) mapped[field as keyof Errors] = message;
           }
           setErrors(mapped);
         },
@@ -176,7 +216,11 @@ export function OrganizerSignupPage() {
                   />
                 )}
               </Field>
-              <Field label="Email" error={errors.email}>
+              <Field
+                label="Email"
+                hint="Your sign-in. We send a code here to confirm it."
+                error={errors.email ?? sendErr}
+              >
                 {(p) => (
                   <Input
                     {...p}
@@ -232,6 +276,85 @@ export function OrganizerSignupPage() {
               </Field>
             </div>
 
+            <div className="rounded-2xl border border-line/15 bg-court-deep/25 p-4">
+              {verified ? (
+                <p className="flex items-center gap-2 text-sm font-semibold text-success">
+                  <MailCheck className="size-4 shrink-0" aria-hidden />
+                  Email confirmed: {sendCode.data?.email}
+                </p>
+              ) : sendCode.data ? (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                  <Field
+                    label={`Code sent to ${sendCode.data.email}`}
+                    error={codeErr ?? errors.verification_id}
+                    className="flex-1"
+                  >
+                    {(p) => (
+                      <Input
+                        {...p}
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        className="font-condensed tracking-[0.4em]"
+                        value={code}
+                        onChange={(e) => {
+                          setCode(e.target.value.replace(/\D/g, ""));
+                          if (verify.error) verify.reset();
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key !== "Enter") return;
+                          // Enter confirms the code; it never sends the application.
+                          e.preventDefault();
+                          confirmEmail();
+                        }}
+                      />
+                    )}
+                  </Field>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="primary"
+                      loading={verify.isPending}
+                      disabled={code.length !== 6}
+                      onClick={confirmEmail}
+                    >
+                      Confirm email
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      loading={sendCode.isPending}
+                      disabled={!online}
+                      onClick={requestCode}
+                    >
+                      Resend
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm">
+                    <span className="font-semibold">Confirm your email.</span>{" "}
+                    <span className="text-line-dim">
+                      We send a 6-digit code to it, so only a real person can apply.
+                    </span>
+                  </p>
+                  <Button
+                    type="button"
+                    loading={sendCode.isPending}
+                    disabled={!online}
+                    onClick={requestCode}
+                    className="shrink-0"
+                  >
+                    Send code
+                  </Button>
+                </div>
+              )}
+              {!verified && sendCode.data && errors.verification_id && (
+                <p className="mt-2 text-sm text-signal-red">{errors.verification_id}</p>
+              )}
+            </div>
+
             <label
               className={cn(
                 "flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors",
@@ -272,14 +395,14 @@ export function OrganizerSignupPage() {
                 variant="primary"
                 size="lg"
                 loading={signup.isPending}
-                disabled={!online}
+                disabled={!online || !verified}
                 className="w-full sm:w-auto"
               >
                 Send my application
                 <Rocket className="size-4" aria-hidden />
               </Button>
               <p className="text-center text-xs leading-relaxed text-line-dim sm:text-left">
-                It opens only after we approve it.
+                {verified ? "It opens only after we approve it." : "Confirm your email above first."}
               </p>
             </div>
           </form>

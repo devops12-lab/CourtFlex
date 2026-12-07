@@ -442,6 +442,26 @@ export function useOwnerSignup() {
 
 // ── Organizer sign-up ─────────────────────────────────────
 
+/** Sends a 6-digit code to a new organizer's email, so a bot can't apply. */
+export function useOrganizerSignupCode() {
+  return useMutation({
+    mutationFn: (input: { name: string; email: string }) =>
+      api<GuestCodeSent>("/organizer-signup/code", {
+        method: "POST",
+        body: input,
+        schema: codeSentSchema,
+      }),
+  });
+}
+
+/** Checks the code. Applying checks again that the address was confirmed. */
+export function useVerifyOrganizerCode() {
+  return useMutation({
+    mutationFn: (input: { verification_id: string; code: string }) =>
+      api<{ verified: true }>("/organizer-signup/verify", { method: "POST", body: input }),
+  });
+}
+
 /** Applies to organize. The account stays locked until a Super Admin approves it. */
 export function useOrganizerSignup() {
   return useMutation({

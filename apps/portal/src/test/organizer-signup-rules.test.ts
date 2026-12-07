@@ -1,8 +1,9 @@
-// Organizer sign-up: applying opens nothing until a Super Admin approves it.
+// Organizer sign-up: the email is confirmed by a code first, and applying opens
+// nothing until a Super Admin approves it.
 import { setupServer } from "msw/node";
 import { handlers } from "@courtflex/mocks";
 import { ApiError, api, configureApi } from "@courtflex/api";
-import type { Me, OrganizerQueue, OrganizerSignupResult } from "@courtflex/api";
+import type { GuestCodeSent, Me, OrganizerQueue, OrganizerSignupResult } from "@courtflex/api";
 
 const server = setupServer(...handlers);
 vi.setConfig({ testTimeout: 30_000 });
@@ -35,8 +36,26 @@ const application = (email: string, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const apply = (email: string, over: Record<string, unknown> = {}) =>
-  api<OrganizerSignupResult>("/organizer-signup", { method: "POST", body: application(email, over) });
+const CODE = "246810"; // the mock always sends this code
+
+const sendCode = (email: string) =>
+  api<GuestCodeSent>("/organizer-signup/code", {
+    method: "POST",
+    body: { name: "Liza Fernandez", email },
+  });
+
+const confirmCode = (verification_id: string, code = CODE) =>
+  api("/organizer-signup/verify", { method: "POST", body: { verification_id, code } });
+
+/** Confirms the email first, the way the form does, then applies. */
+const apply = async (email: string, over: Record<string, unknown> = {}) => {
+  const sent = await sendCode(email);
+  await confirmCode(sent.verification_id);
+  return api<OrganizerSignupResult>("/organizer-signup", {
+    method: "POST",
+    body: { ...application(email, over), verification_id: sent.verification_id },
+  });
+};
 
 const queue = (status = "pending") =>
   api<OrganizerQueue>(`/admin/organizer-applications?status=${status}`);
@@ -47,6 +66,34 @@ const decide = (id: string, body: { decision: "approve" | "reject"; reason?: str
 const APPLICANT = "liza.organizer@example.test";
 
 describe("Organizer sign-up", () => {
+  it("won't create anything until the email code is confirmed", async () => {
+    // No code at all: a bot posting straight to the API is refused.
+    const missing = await expectApiError(
+      api("/organizer-signup", { method: "POST", body: application("no.code@example.test") }),
+      422,
+    );
+    expect(missing.field("verification_id")).toContain("Verify your email");
+
+    // A code was sent but never confirmed.
+    const sent = await sendCode("no.code@example.test");
+    const unconfirmed = await expectApiError(
+      api("/organizer-signup", {
+        method: "POST",
+        body: { ...application("no.code@example.test"), verification_id: sent.verification_id },
+      }),
+      422,
+    );
+    expect(unconfirmed.field("verification_id")).toBeTruthy();
+
+    const wrong = await expectApiError(confirmCode(sent.verification_id, "000000"), 422);
+    expect(wrong.field("code")).toBeTruthy();
+
+    const status = await api<{ status: string | null }>(
+      "/organizer-signup/status?email=no.code%40example.test",
+    );
+    expect(status.status).toBeNull();
+  });
+
   it("creates a locked account: nothing opens until it is approved", async () => {
     const sent = await apply(APPLICANT);
     expect(sent).toMatchObject({ status: "pending_review", email: APPLICANT });

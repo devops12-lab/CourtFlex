@@ -65,6 +65,19 @@ const ownerCodes: Record<
     used: boolean;
   }
 > = {};
+/** Codes sent to new organizers' emails, by verification id. In memory: used within one visit. */
+const organizerCodes: Record<
+  string,
+  {
+    email: string;
+    code: string;
+    sentAt: number;
+    expiresAt: number;
+    attempts: number;
+    verified: boolean;
+    used: boolean;
+  }
+> = {};
 const PHONE_RE = /^(09\d{9}|\+639\d{9})$/;
 
 function signedIn() {
@@ -485,6 +498,64 @@ export const playerHandlers = [
 
   // ── Organizer sign-up ───────────────────────────────────
   // The account is created but stays locked until a Super Admin approves it.
+  http.post(`${API}/organizer-signup/code`, async ({ request }) => {
+    await latency();
+    const body = (await request.json()) as { name?: string; email?: string };
+    const email = body.email?.trim().toLowerCase() ?? "";
+    const errors: Record<string, string[]> = {};
+    if (!body.name?.trim() || body.name.trim().length < 2) errors.name = ["Enter your full name."];
+    if (!EMAIL_RE.test(email)) errors.email = ["Enter a valid email. The code goes there."];
+    else if (users.some((u) => u.email === email)) {
+      errors.email =
+        organizerApplicationForEmail(email)?.status === "pending"
+          ? ["You already applied with this email. We are reviewing it."]
+          : ["This email already has a CourtFlex account. Sign in instead."];
+    }
+    if (Object.keys(errors).length) return invalid(errors);
+    if (
+      Object.values(organizerCodes).some(
+        (c) => c.email === email && !c.used && Date.now() - c.sentAt < 60_000,
+      )
+    )
+      return fail(429, "A code was just sent. Wait a minute before asking for another.");
+    const id = nextId("oc");
+    const now = Date.now();
+    // The real API emails a random code. The mock always uses 246810 (shown on screen as a mock hint).
+    organizerCodes[id] = {
+      email,
+      code: "246810",
+      sentAt: now,
+      expiresAt: now + 10 * 60_000,
+      attempts: 0,
+      verified: false,
+      used: false,
+    };
+    return ok(
+      {
+        verification_id: id,
+        email,
+        expires_at: new Date(now + 10 * 60_000).toISOString(),
+        resend_after: new Date(now + 60_000).toISOString(),
+      },
+      201,
+    );
+  }),
+
+  http.post(`${API}/organizer-signup/verify`, async ({ request }) => {
+    await latency();
+    const body = (await request.json()) as { verification_id?: string; code?: string };
+    const c = organizerCodes[body.verification_id ?? ""];
+    if (!c || c.used) return invalid({ code: ["Ask for a new code."] });
+    if (Date.now() > c.expiresAt) return invalid({ code: ["That code has expired. Ask for a new one."] });
+    if (c.attempts >= 5) return invalid({ code: ["Too many wrong codes. Ask for a new one."] });
+    if ((body.code ?? "").trim() !== c.code) {
+      c.attempts++;
+      return invalid({ code: [`That code doesn't match. ${5 - c.attempts} tries left.`] });
+    }
+    c.verified = true;
+    return ok({ verified: true });
+  }),
+
   http.post(`${API}/organizer-signup`, async ({ request }) => {
     await latency();
     const body = (await request.json()) as Partial<OrganizerSignupInput>;
@@ -508,8 +579,16 @@ export const playerHandlers = [
     // The form stays short: the crew's own details come after approval, so anything
     // extra here is optional and only kept for the reviewer.
     if (!body.accept_terms) errors.accept_terms = ["Agree to the organizer terms to apply."];
+    // The address must have been confirmed by a code first, so a bot can't apply.
+    const verification = organizerCodes[body.verification_id ?? ""];
+    if (!verification || !verification.verified || verification.used || verification.email !== email) {
+      errors.verification_id = [
+        "Verify your email address with the 6-digit code before applying.",
+      ];
+    }
     if (Object.keys(errors).length) return invalid(errors);
 
+    organizerCodes[body.verification_id!]!.used = true;
     const userId = nextId("u");
     users.push({
       id: userId,
