@@ -181,6 +181,7 @@ function OrganizerShell() {
         </nav>
 
         <div className="shrink-0 border-t border-line/10 p-3">
+          <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
           <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
             <div className="flex items-center gap-2">
               <Link
@@ -210,7 +211,6 @@ function OrganizerShell() {
                 <LogOut className="size-4" />
               </button>
             </div>
-            <ThemeToggle labels={false} className="mt-2 w-full justify-between" />
           </div>
         </div>
       </aside>

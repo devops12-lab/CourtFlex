@@ -240,6 +240,7 @@ export function PlayerLayout() {
           </nav>
 
           <div className="shrink-0 border-t border-line/10 p-3">
+            <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
             <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
               <div className="flex items-center gap-2.5">
                 <PlayerAvatar name={avatar.name} src={avatar.src} style={avatar.style} size="sm" />
@@ -274,7 +275,6 @@ export function PlayerLayout() {
                   Switch to {portalEntry(me.data.memberships).name}
                 </a>
               )}
-              <ThemeToggle labels={false} className="mt-2 w-full justify-between" />
             </div>
           </div>
         </aside>
