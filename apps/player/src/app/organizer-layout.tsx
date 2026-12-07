@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { Award, House, LayoutDashboard, LogOut, Trophy, UserRound, UsersRound, Wallet } from "lucide-react";
 import { useLogout, useMe } from "@courtflex/api";
-import { cn, ErrorState, OfflineBanner, PageLoader, Wordmark } from "@courtflex/ui";
+import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, Wordmark } from "@courtflex/ui";
 import { NotificationBell, NotificationInboxProvider } from "@courtflex/features";
 
 const navGroups = [
@@ -210,6 +210,7 @@ function OrganizerShell() {
                 <LogOut className="size-4" />
               </button>
             </div>
+            <ThemeToggle labels={false} className="mt-2 w-full justify-between" />
           </div>
         </div>
       </aside>
@@ -227,6 +228,7 @@ function OrganizerShell() {
             </span>
           </Link>
           <div className="flex items-center gap-2">
+            <ThemeToggle variant="icon" />
             <NotificationBell />
             {!me.data.is_organizer && (
               <Link
