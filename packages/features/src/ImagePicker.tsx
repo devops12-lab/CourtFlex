@@ -5,6 +5,10 @@ import { cn } from "@courtflex/ui";
 const MAX_BYTES = 1_000_000;
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 
+/** Read back the cap in the same unit the hint uses: KB under 1 MB, MB above. */
+const limit = (bytes: number) =>
+  bytes < 1_000_000 ? `${Math.round(bytes / 1_000)} KB` : `${Math.round(bytes / 1_000_000)} MB`;
+
 /**
  * Pick a logo, cover or profile photo. Emits a preview data URL and, when the
  * caller needs it, the original File for a multipart upload.
@@ -29,7 +33,7 @@ export function ImagePicker({
   shape?: "square" | "wide" | "circle";
   disabled?: boolean;
   error?: string;
-  /** Largest file accepted. 1 MB by default; receipts allow 5 MB. */
+  /** Largest file accepted. 1 MB by default; receipts allow 5 MB, QR codes 500 KB. */
   maxBytes?: number;
 }) {
   const id = useId();
@@ -76,7 +80,7 @@ export function ImagePicker({
                 if (!TYPES.includes(file.type)) return setProblem("Use a PNG, JPG or WebP image.");
                 if (file.size > maxBytes)
                   return setProblem(
-                    `That image is over ${Math.round(maxBytes / 1_000_000)} MB. Use a smaller one.`,
+                    `That image is over ${limit(maxBytes)}. Use a smaller one.`,
                   );
                 setProblem(null);
                 onFile?.(file);

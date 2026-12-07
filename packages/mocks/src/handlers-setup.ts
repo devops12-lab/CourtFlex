@@ -177,7 +177,7 @@ export const setupHandlers = [
       const v = body[key];
       if (v && !/^(data:image\/(png|jpeg|webp);base64,|https:\/\/)/.test(v))
         errors[key] = ["Upload a PNG, JPG or WebP image."];
-      if (v && v.length > 1_500_000) errors[key] = ["That image is too big. Use one under 1 MB."];
+      if (v && v.length > 7_000_000) errors[key] = ["That image is over 5 MB. Use a smaller one."];
     }
     if (Object.keys(errors).length) return invalid(errors);
 

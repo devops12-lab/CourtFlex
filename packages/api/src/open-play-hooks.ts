@@ -107,6 +107,26 @@ export function useUpdateCommunity(id: UUID) {
   );
 }
 
+/**
+ * Uploads a club logo or cover and returns its public URL. Sending the file
+ * keeps the club row small: the directory only ever carries the link.
+ */
+export function useUploadCommunityMedia() {
+  return useMutation({
+    mutationFn: (input: { kind: "logo" | "cover"; file: File }) => {
+      const form = new FormData();
+      form.append("kind", input.kind);
+      form.append("image", input.file);
+
+      return api<{ url: string }>("/communities/media", {
+        method: "POST",
+        body: form,
+        schema: z.object({ url: z.string() }),
+      });
+    },
+  });
+}
+
 /** Deletes the club along with its members and the events it hosted. */
 export function useDeleteCommunity(id: UUID) {
   return useOpMutation(() =>

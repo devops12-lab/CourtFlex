@@ -39,6 +39,9 @@ const fieldNames = [
   "settings.payment_instructions",
 ];
 
+/** The server stores the picture on its disk and keeps the link, up to 5 MB. */
+const MAX_IMAGE_BYTES = 5_000_000;
+
 export function SettingsPage() {
   const { club, can } = useClubContext();
   if (!can("updateClub")) return <NotFoundPage message="Only the venue owner can change venue settings." />;
@@ -116,17 +119,20 @@ function SettingsForm() {
             <div className="grid gap-6 sm:grid-cols-[auto_1fr]">
               <ImagePicker
                 label="Logo"
+                hint="PNG, JPG or WebP up to 5 MB."
                 value={v.logo_url}
                 onChange={(x) => set("logo_url", x)}
+                maxBytes={MAX_IMAGE_BYTES}
                 disabled={disabled}
                 error={err("logo_url")}
               />
               <ImagePicker
                 label="Cover image"
-                hint="Without one, your card shows a court drawing."
+                hint="Without one, your card shows a court drawing. PNG, JPG or WebP up to 5 MB."
                 shape="wide"
                 value={v.cover_url}
                 onChange={(x) => set("cover_url", x)}
+                maxBytes={MAX_IMAGE_BYTES}
                 disabled={disabled}
                 error={err("cover_url")}
               />

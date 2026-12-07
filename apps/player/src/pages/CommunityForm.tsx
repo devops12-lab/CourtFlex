@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import type { ClubProfile, CommunityInput, WalletAccount } from "@courtflex/api";
-import { ApiError, useClubDirectory } from "@courtflex/api";
+import { ApiError, useClubDirectory, useUploadCommunityMedia } from "@courtflex/api";
 import { Button, Field, Input, SearchSelect, Segmented, Select, Textarea, useOnline } from "@courtflex/ui";
 import { ImagePicker } from "@courtflex/features";
 import { MapPin, ShieldCheck, UsersRound, Wallet, type LucideIcon } from "lucide-react";
@@ -14,6 +14,15 @@ const STARTER_WAIVER = `Membership agreement
 5. Conduct. Admins can suspend members who break these rules, with a reason.`;
 
 const emptyWallet: WalletAccount = { account_name: "", account_number: "", qr_url: null };
+
+/** Which picture a picker holds. Both upload as files and save only the URL. */
+type MediaKind = "logo" | "cover";
+
+/** The server accepts logos and covers up to 20 MB. */
+const MAX_IMAGE_BYTES = 20_000_000;
+
+/** A payment QR is small, and the server keeps it inline in the club row. */
+const MAX_QR_BYTES = 500_000;
 
 /** A blank club, or the values of an existing one, ready for the form. */
 export function communityDraft(initial?: ClubProfile): CommunityInput {
@@ -81,6 +90,51 @@ export function CommunityForm({
   /** Guided setup shows one step at a time; the edit form shows everything. */
   const at = (index: number) => step === undefined || step === index;
 
+  // Logo and cover travel as files; the club keeps only the uploaded URL.
+  const logoUpload = useUploadCommunityMedia();
+  const coverUpload = useUploadCommunityMedia();
+  const [mediaProblem, setMediaProblem] = useState<Partial<Record<MediaKind, string>>>({});
+  const [preview, setPreview] = useState<Partial<Record<MediaKind, string | null>>>({});
+  const mediaUpload = (kind: MediaKind) => (kind === "logo" ? logoUpload : coverUpload);
+  const setMediaUrl = (kind: MediaKind, url: string | null) =>
+    kind === "logo" ? set("logo_url", url) : set("cover_url", url);
+
+  /** Picked: show the file at once, then swap in the URL the server returns. */
+  const pickMedia = (kind: MediaKind) => (file: File | null) => {
+    if (file === null) return;
+    const previous = kind === "logo" ? v.logo_url : v.cover_url;
+    setMediaProblem((p) => ({ ...p, [kind]: undefined }));
+
+    mediaUpload(kind).mutate(
+      { kind, file },
+      {
+        onSuccess: ({ url }) => {
+          setPreview((p) => ({ ...p, [kind]: url }));
+          setMediaUrl(kind, url);
+        },
+        onError: (e) => {
+          setPreview((p) => ({ ...p, [kind]: previous }));
+          setMediaProblem((p) => ({
+            ...p,
+            [kind]: e instanceof ApiError ? (e.field("image") ?? e.message) : "The image didn't upload.",
+          }));
+        },
+      },
+    );
+  };
+
+  /** Remove clears both the preview and the stored URL; a pick only previews. */
+  const showMedia = (kind: MediaKind) => (dataUrl: string | null) => {
+    if (dataUrl !== null) return setPreview((p) => ({ ...p, [kind]: dataUrl }));
+    setPreview((p) => ({ ...p, [kind]: null }));
+    setMediaProblem((p) => ({ ...p, [kind]: undefined }));
+    setMediaUrl(kind, null);
+  };
+
+  const uploadBusy = logoUpload.isPending || coverUpload.isPending;
+  const mediaHint = (kind: MediaKind, rest: string) =>
+    mediaUpload(kind).isPending ? "Uploading image…" : rest;
+
   return (
     <form
       id={formId}
@@ -88,6 +142,11 @@ export function CommunityForm({
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
+        // Submitting mid-upload would save the club with the previous picture.
+        if (uploadBusy) {
+          setMediaProblem({ logo: "Wait for the image to finish uploading." });
+          return;
+        }
         onSubmit(v);
       }}
     >
@@ -132,17 +191,27 @@ export function CommunityForm({
           <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-start">
             <ImagePicker
               label="Logo"
-              value={v.logo_url}
-              onChange={(x) => set("logo_url", x)}
-              error={err("logo_url")}
+              hint={mediaHint("logo", "PNG, JPG or WebP up to 20 MB.")}
+              value={preview.logo ?? v.logo_url}
+              onChange={showMedia("logo")}
+              onFile={pickMedia("logo")}
+              maxBytes={MAX_IMAGE_BYTES}
+              disabled={logoUpload.isPending}
+              error={err("logo_url") ?? mediaProblem.logo}
             />
             <ImagePicker
               label="Cover image"
-              hint="Optional. Without one, your card shows a court drawing."
+              hint={mediaHint(
+                "cover",
+                "Optional. Without one, your card shows a court drawing. Up to 20 MB.",
+              )}
               shape="wide"
-              value={v.cover_url}
-              onChange={(x) => set("cover_url", x)}
-              error={err("cover_url")}
+              value={preview.cover ?? v.cover_url}
+              onChange={showMedia("cover")}
+              onFile={pickMedia("cover")}
+              maxBytes={MAX_IMAGE_BYTES}
+              disabled={coverUpload.isPending}
+              error={err("cover_url") ?? mediaProblem.cover}
             />
           </div>
           <Field label="About the club">
@@ -479,8 +548,10 @@ function WalletFields({
           </Field>
           <ImagePicker
             label="QR code (optional)"
+            hint="PNG, JPG or WebP up to 500 KB."
             value={value.qr_url}
             onChange={(x) => onChange({ ...value, qr_url: x })}
+            maxBytes={MAX_QR_BYTES}
             error={err("qr")}
           />
         </div>
