@@ -359,7 +359,7 @@ function OrganizerShell() {
             data-tour={tourId}
             className={({ isActive }) =>
               cn(
-                "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.63rem] font-semibold transition-colors",
+                "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-colors min-[360px]:text-[0.63rem]",
                 isActive ? "text-accent" : "text-line-dim",
               )
             }
@@ -374,7 +374,7 @@ function OrganizerShell() {
                 >
                   <Icon className="size-[1.15rem]" aria-hidden />
                 </span>
-                <span className="truncate">{label}</span>
+                <span className="max-w-full truncate">{label}</span>
               </>
             )}
           </NavLink>

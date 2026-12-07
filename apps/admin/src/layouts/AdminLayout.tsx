@@ -352,7 +352,7 @@ function PhoneNav({ waiting }: { waiting: number }) {
   const restActive = rest.some((i) => isNavActive(i, pathname, tab));
   const tabClass = (active: boolean) =>
     cn(
-      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.63rem] font-semibold transition-colors",
+      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-colors min-[360px]:text-[0.63rem]",
       active ? "text-accent" : "text-line-dim",
     );
 
