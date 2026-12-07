@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { useLogout, useMe } from "@courtflex/api";
 import { ArrowRight, Building2 } from "lucide-react";
-import { Button, EmptyState, PageHeader, Wordmark } from "@courtflex/ui";
+import { Button, EmptyState, PageHeader, ThemeToggle, Wordmark } from "@courtflex/ui";
 import { roleLabels } from "../../app/club-context";
 import { PortalEyebrow } from "../../shared/PageChrome";
 
@@ -14,13 +14,16 @@ export function ClubPickerPage() {
     <div className="app-shell page-enter mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-5 py-8 sm:px-8 sm:py-14">
       <header className="flex items-center justify-between">
         <Wordmark />
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => logout.mutate(undefined, { onSettled: () => location.assign("/login") })}
-        >
-          Sign out
-        </Button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle variant="icon" />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => logout.mutate(undefined, { onSettled: () => location.assign("/login") })}
+          >
+            Sign out
+          </Button>
+        </div>
       </header>
 
       <main className="mt-12 sm:mt-16">
