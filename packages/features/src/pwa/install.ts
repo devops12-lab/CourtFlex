@@ -43,15 +43,16 @@ if (typeof window !== "undefined") {
 
 /**
  * Registers the root `/sw.js` service worker when running on a secure origin
- * (HTTPS or localhost) and not already registered. Safe to call from any portal.
+ * (HTTPS or localhost) and not already registered. Safe to call from any portal,
+ * even after the window `load` event has already fired.
  */
 export function registerRootServiceWorker(): void {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   if (!window.isSecureContext) return;
-  const metaEnv = (import.meta as { env?: { DEV?: boolean } }).env;
-  if (metaEnv?.DEV) return;
+  const metaEnv = (import.meta as { env?: { DEV?: boolean; VITE_PWA_DEV?: string } }).env;
+  if (metaEnv?.DEV && metaEnv.VITE_PWA_DEV !== "true") return;
 
-  window.addEventListener("load", () => {
+  const register = () => {
     navigator.serviceWorker
       .getRegistration("/")
       .then((existing) => {
@@ -63,7 +64,27 @@ export function registerRootServiceWorker(): void {
       .catch(() => {
         // Ignore registration errors when sw.js isn't served in a given environment.
       });
-  });
+  };
+
+  if (document.readyState === "complete") {
+    register();
+  } else {
+    window.addEventListener("load", register, { once: true });
+  }
+}
+
+const alertHideListeners = new Set<() => void>();
+
+/** Hides the floating `<InstallAppAlert />` when install is triggered from another control. */
+export function hideInstallAlert(): void {
+  for (const listener of alertHideListeners) listener();
+}
+
+export function onHideInstallAlert(listener: () => void): () => void {
+  alertHideListeners.add(listener);
+  return () => {
+    alertHideListeners.delete(listener);
+  };
 }
 
 interface PlatformInfo {

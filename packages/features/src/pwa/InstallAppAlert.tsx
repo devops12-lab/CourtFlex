@@ -3,6 +3,7 @@ import { Download, Smartphone, X } from "lucide-react";
 import { Button, Sheet } from "@courtflex/ui";
 import {
   installGuide,
+  onHideInstallAlert,
   registerRootServiceWorker,
   useInstallApp,
   waitForInstallPrompt,
@@ -39,6 +40,7 @@ function snooze(): void {
 export function InstallAppAlert({ registerSw = false }: { registerSw?: boolean }) {
   const { canPrompt, installed, install } = useInstallApp();
   const [visible, setVisible] = useState(false);
+  const [suppressed, setSuppressed] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [installing, setInstalling] = useState(false);
 
@@ -46,8 +48,17 @@ export function InstallAppAlert({ registerSw = false }: { registerSw?: boolean }
     if (registerSw) registerRootServiceWorker();
   }, [registerSw]);
 
+  useEffect(
+    () =>
+      onHideInstallAlert(() => {
+        setSuppressed(true);
+        setVisible(false);
+      }),
+    [],
+  );
+
   useEffect(() => {
-    if (installed || isSnoozed()) {
+    if (installed || suppressed || isSnoozed()) {
       setVisible(false);
       return;
     }
@@ -55,7 +66,7 @@ export function InstallAppAlert({ registerSw = false }: { registerSw?: boolean }
       if (!isSnoozed()) setVisible(true);
     }, 2500);
     return () => window.clearTimeout(timer);
-  }, [installed]);
+  }, [installed, suppressed]);
 
   if (installed || (!visible && !guideOpen)) return null;
 
@@ -88,7 +99,6 @@ export function InstallAppAlert({ registerSw = false }: { registerSw?: boolean }
     <>
       {visible && (
         <aside
-          role="dialog"
           aria-label="Install CourtFlex app"
           className="fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-line/15 bg-court-raised/95 p-4 shadow-[0_20px_50px_rgba(5,11,20,0.65)] backdrop-blur-md lg:right-6 lg:bottom-6 lg:left-auto lg:mx-0"
         >

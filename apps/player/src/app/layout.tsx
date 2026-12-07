@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { ApiError, useLogout, useMe, useProfile, type Me } from "@courtflex/api";
 import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, useOnline, Wordmark } from "@courtflex/ui";
-import { RoleTourProvider, TourTriggerButton } from "@courtflex/features";
+import { InstallAppButton, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
 import { SiteFooter, SiteHeader } from "../pages/landing/LandingPage";
 import { OfflinePage } from "../pages/OfflinePage";
 import { NotificationBell, NotificationCenterProvider } from "../components/NotificationCenter";
@@ -248,6 +248,7 @@ export function PlayerLayout() {
           </nav>
 
           <div className="shrink-0 border-t border-line/10 p-3">
+            <InstallAppButton className="mb-2" />
             <TourTriggerButton className="mb-2" />
             <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
             <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
@@ -301,6 +302,7 @@ export function PlayerLayout() {
               </span>
             </Link>
             <div className="flex items-center gap-2">
+              <InstallAppButton compact />
               <TourTriggerButton compact />
               <ThemeToggle variant="icon" />
               <NotificationBell />

@@ -16,5 +16,6 @@ export * from "./NotificationInbox";
 export * from "./ScrollToTop";
 export * from "./pwa/install";
 export * from "./pwa/InstallAppAlert";
+export * from "./pwa/InstallAppButton";
 export * from "./tour/tours";
 export * from "./tour/RoleTourGuide";

@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { useLogout, useMe, useOrganizerQueue } from "@courtflex/api";
 import { cn, OfflineBanner, Sheet, ThemeToggle, Wordmark } from "@courtflex/ui";
-import { NotificationBell, NotificationInboxProvider, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
+import { InstallAppButton, NotificationBell, NotificationInboxProvider, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
 
 interface NavItem {
   to: string;
@@ -180,6 +180,7 @@ export function AdminLayout() {
             ))}
           </nav>
           <div className="shrink-0 border-t border-line/10 p-3">
+            <InstallAppButton className="mb-2" />
             <TourTriggerButton className="mb-2" />
             <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
             <UserBlock />
@@ -198,6 +199,7 @@ export function AdminLayout() {
             </p>
             {/* The sidebar carries the bell and the account on desktop; phones get them here. */}
             <div className="ml-auto flex items-center gap-2">
+              <InstallAppButton compact />
               <TourTriggerButton compact />
               <ThemeToggle variant="icon" />
               <NotificationBell />

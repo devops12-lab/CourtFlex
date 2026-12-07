@@ -25,6 +25,7 @@ import { SessionGrid } from "@courtflex/features";
 import { cn, OfflineBanner, PageLoader, Reveal, Sheet, ThemeToggle, Wordmark } from "@courtflex/ui";
 import {
   canOfferInstallDialog,
+  hideInstallAlert,
   installGuide,
   isStandalone,
   useInstallApp,
@@ -288,6 +289,7 @@ function Hero() {
   const guide = guideOpen ? installGuide() : null;
 
   const handleInstall = async () => {
+    hideInstallAlert();
     if (installing) return;
     setInstalling(true);
     try {

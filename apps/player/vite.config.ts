@@ -35,10 +35,16 @@ function revalidatedWorker(): Plugin {
       const root = join(appRoot, "dist");
       server.middlewares.use((req, res, next) => {
         const path = (req.url ?? "/").split("?")[0] ?? "/";
-        if (path !== "/sw.js" && !/^\/workbox-.*\.js$/.test(path)) return next();
+        const isWorker = path === "/sw.js" || /^\/workbox-.*\.js$/.test(path);
+        const isManifest = path === "/manifest.webmanifest";
+        if (!isWorker && !isManifest) return next();
         const file = join(root, path);
         if (!existsSync(file)) return next();
-        res.setHeader("Content-Type", "text/javascript; charset=utf-8");
+        res.setHeader(
+          "Content-Type",
+          isManifest ? "application/manifest+json; charset=utf-8" : "text/javascript; charset=utf-8",
+        );
+        if (isWorker) res.setHeader("Service-Worker-Allowed", "/");
         // `no-store` as well as `no-cache`: Cloudflare's zone cache otherwise
         // replaces this with a 4-hour browser TTL and updates stall for hours.
         res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
@@ -76,6 +82,7 @@ export default defineConfig({
         scope: "/",
         display: "standalone",
         display_override: ["window-controls-overlay", "standalone", "minimal-ui"],
+        launch_handler: { client_mode: ["navigate-existing", "auto"] },
         prefer_related_applications: false,
         // `any`: tablets and installed desktop windows must not be locked to portrait.
         orientation: "any",
@@ -184,7 +191,7 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 3_000_000,
       },
-      devOptions: { enabled: false },
+      devOptions: { enabled: process.env.VITE_PWA_DEV === "true" },
     }),
   ],
   preview: {

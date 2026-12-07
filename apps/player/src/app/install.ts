@@ -1,5 +1,6 @@
 export {
   canOfferInstallDialog,
+  hideInstallAlert,
   installGuide,
   isStandalone,
   registerRootServiceWorker,

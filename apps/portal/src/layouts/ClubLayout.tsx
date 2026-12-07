@@ -29,7 +29,7 @@ import {
   usePlatformSettings,
 } from "@courtflex/api";
 import { cn, ErrorState, OfflineBanner, Sheet, Skeleton, ThemeToggle, Wordmark } from "@courtflex/ui";
-import { NotificationBell, NotificationInboxProvider, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
+import { InstallAppButton, NotificationBell, NotificationInboxProvider, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
 import { ClubContext, membershipRoleLabel, useClubContext, type ClubContextValue } from "../app/club-context";
 import { FullPageLoading } from "../app/guards";
 import { isStaffPortal } from "../app/portal-base";
@@ -222,6 +222,7 @@ export function ClubLayout() {
               })}
             </nav>
             <div className="shrink-0 border-t border-line/10 p-3">
+              <InstallAppButton className="mb-2" />
               <TourTriggerButton className="mb-2" />
               <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
               <UserBlock />
@@ -238,6 +239,7 @@ export function ClubLayout() {
                 <ClubSwitcher />
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                <InstallAppButton compact />
                 <TourTriggerButton compact />
                 <ThemeToggle variant="icon" />
                 <NotificationBell />

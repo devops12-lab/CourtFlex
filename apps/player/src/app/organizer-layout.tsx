@@ -2,7 +2,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { Award, House, LayoutDashboard, LogOut, Trophy, UserRound, UsersRound, Wallet } from "lucide-react";
 import { useLogout, useMe } from "@courtflex/api";
 import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, Wordmark } from "@courtflex/ui";
-import { NotificationBell, NotificationInboxProvider, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
+import { InstallAppButton, NotificationBell, NotificationInboxProvider, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
 
 const navGroups = [
   {
@@ -184,6 +184,7 @@ function OrganizerShell() {
         </nav>
 
         <div className="shrink-0 border-t border-line/10 p-3">
+          <InstallAppButton className="mb-2" />
           <TourTriggerButton className="mb-2" />
           <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
           <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
@@ -232,6 +233,7 @@ function OrganizerShell() {
             </span>
           </Link>
           <div className="flex items-center gap-2">
+            <InstallAppButton compact />
             <TourTriggerButton compact />
             <ThemeToggle variant="icon" />
             <NotificationBell />

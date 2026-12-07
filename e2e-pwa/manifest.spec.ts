@@ -1,10 +1,12 @@
+import { readFile } from "node:fs/promises";
+import { join, normalize } from "node:path";
 import { expect, test } from "@playwright/test";
 
 const manifest = {
   name: "CourtFlex",
   short_name: "CourtFlex",
   id: "/",
-  start_url: "/home",
+  start_url: "/login",
   display: "standalone",
   orientation: "any",
   theme_color: "#001321",
@@ -19,6 +21,9 @@ test("the production manifest is installable and its assets resolve", async ({ r
   const data = await response.json();
   for (const [key, value] of Object.entries(manifest)) expect(data[key], key).toBe(value);
   expect(data.scope).toBe("/");
+  expect(data.prefer_related_applications).toBe(false);
+  expect(data.display_override).toEqual(expect.arrayContaining(["standalone"]));
+  expect(data.launch_handler?.client_mode).toEqual(expect.arrayContaining(["navigate-existing"]));
   expect(data.icons.length).toBeGreaterThanOrEqual(6);
   expect(data.icons.some((icon: { sizes: string }) => icon.sizes === "192x192")).toBe(true);
   expect(data.icons.some((icon: { sizes: string }) => icon.sizes === "512x512")).toBe(true);
@@ -83,4 +88,16 @@ test("the document links the manifest and iOS install metadata", async ({ page }
   expect(head.mobileCapable).toBe("yes");
   expect(head.applicationName).toBe("CourtFlex");
   expect(head.startupImages).toBeGreaterThanOrEqual(14);
+});
+
+test("owner, staff, and admin portal shells link the shared manifest and touch icon", async () => {
+  for (const [label, file] of [
+    ["portal (owner/staff)", normalize("apps/portal/index.html")],
+    ["admin", normalize("apps/admin/index.html")],
+  ] as const) {
+    const html = await readFile(join(file), "utf8");
+    expect(html, `${label} manifest`).toContain('rel="manifest" href="/manifest.webmanifest"');
+    expect(html, `${label} apple-touch-icon`).toContain('href="/icons/apple-touch-icon.png"');
+    expect(html, `${label} mobile-web-app-capable`).toContain('name="mobile-web-app-capable" content="yes"');
+  }
 });
