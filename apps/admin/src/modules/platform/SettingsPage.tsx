@@ -3,14 +3,9 @@ import { Link } from "react-router";
 import {
   ArrowRight,
   Building2,
-  CheckCircle2,
   LifeBuoy,
-  Mail,
-  MailCheck,
   RotateCcw,
   Save,
-  Send,
-  Server,
   ShieldCheck,
   SlidersHorizontal,
   Timer,
@@ -18,16 +13,9 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import type { EmailSettings, EmailSettingsInput, PlatformSettings } from "@courtflex/api";
-import {
-  ApiError,
-  useEmailSettings,
-  usePlatformSettings,
-  useSaveEmailSettings,
-  useSavePlatformSettings,
-  useSendTestEmail,
-} from "@courtflex/api";
-import { Button, cn, Field, Input, Segmented, Select, Skeleton, useToast } from "@courtflex/ui";
+import type { PlatformSettings } from "@courtflex/api";
+import { ApiError, usePlatformSettings, useSavePlatformSettings } from "@courtflex/api";
+import { Button, cn, Field, Input, Segmented, Skeleton, useToast } from "@courtflex/ui";
 import { HeroStat } from "../../shared/detail";
 
 const sectionLinks = [
@@ -35,22 +23,14 @@ const sectionLinks = [
   { href: "#players", label: "Players" },
   { href: "#bookings", label: "Court booking" },
   { href: "#support", label: "Support" },
-  { href: "#email", label: "Email delivery" },
 ];
 
 export function SettingsPage() {
   const q = usePlatformSettings();
-  const email = useEmailSettings();
 
   return (
     <div className="flex flex-col gap-6">
-      <SettingsHero
-        settings={q.settings}
-        pending={q.isPending}
-        email={email.data}
-        emailPending={email.isPending}
-        emailError={email.isError}
-      />
+      <SettingsHero settings={q.settings} pending={q.isPending} />
 
       <nav aria-label="Settings sections" className="-mt-1 flex gap-2 overflow-x-auto pb-1">
         {sectionLinks.map((link) => (
@@ -85,7 +65,6 @@ export function SettingsPage() {
           ) : (
             <SettingsForm key={JSON.stringify(q.settings)} initial={q.settings} />
           )}
-          <EmailSettingsSection query={email} />
         </div>
         <SettingsGuide />
       </div>
@@ -93,21 +72,7 @@ export function SettingsPage() {
   );
 }
 
-function SettingsHero({
-  settings,
-  pending,
-  email,
-  emailPending,
-  emailError,
-}: {
-  settings: PlatformSettings;
-  pending: boolean;
-  email: EmailSettings | undefined;
-  emailPending: boolean;
-  emailError: boolean;
-}) {
-  const emailState = emailPending ? "—" : emailError ? "Check" : email?.enabled ? "On" : "Off";
-
+function SettingsHero({ settings, pending }: { settings: PlatformSettings; pending: boolean }) {
   return (
     <section className="app-hero rise p-5 sm:p-7">
       <div className="relative z-10 flex flex-col gap-6">
@@ -141,14 +106,13 @@ function SettingsHero({
             <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </div>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
           <HeroStat label="Trial length" value={pending ? "—" : `${settings.trial_days} days`} />
           <HeroStat label="Clubs per player" value={pending ? "—" : settings.max_player_clubs} />
           <HeroStat
             label="Owner sign-ups"
             value={pending ? "—" : settings.venue_signups_open ? "Open" : "Paused"}
           />
-          <HeroStat label="Email delivery" value={emailState} />
         </dl>
       </div>
     </section>
@@ -442,327 +406,6 @@ function SettingsForm({ initial }: { initial: PlatformSettings }) {
         </div>
       </div>
     </form>
-  );
-}
-
-function EmailSettingsSection({ query }: { query: ReturnType<typeof useEmailSettings> }) {
-  return (
-    <section id="email" aria-labelledby="email-h" className="app-card scroll-mt-24 overflow-hidden">
-      <div className="flex items-start gap-3 border-b border-line/10 px-4 py-4 sm:px-5 sm:py-5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-accent">
-          <Mail className="size-4.5" aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[0.62rem] font-semibold tracking-[0.12em] text-line-dim uppercase">Delivery</p>
-          <h2 id="email-h" className="mt-0.5 text-lg font-extrabold tracking-[-0.02em] sm:text-xl">
-            Email delivery
-          </h2>
-          <p className="mt-1 text-sm leading-relaxed text-line-dim">
-            SMTP used for verification codes, password resets and guest booking codes. The password is stored
-            encrypted and never shown again.
-          </p>
-        </div>
-      </div>
-      <div className="p-4 sm:p-5">
-        {query.isPending ? (
-          <Skeleton className="h-96 rounded-2xl" />
-        ) : query.isError ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/10 bg-court-deep/30 px-4 py-3">
-            <p role="alert" className="text-sm text-signal-red">
-              Email settings could not be loaded.
-            </p>
-            <Button variant="secondary" size="sm" onClick={() => query.refetch()}>
-              Try again
-            </Button>
-          </div>
-        ) : (
-          <EmailSettingsForm key={JSON.stringify(query.data)} initial={query.data} />
-        )}
-      </div>
-    </section>
-  );
-}
-
-function EmailSettingsForm({ initial }: { initial: EmailSettings }) {
-  const save = useSaveEmailSettings();
-  const test = useSendTestEmail();
-  const toast = useToast();
-  const { password_set, ...saved } = initial;
-  const baseline = { ...saved, port: String(saved.port) };
-  const [v, setV] = useState(baseline);
-  const [password, setPassword] = useState("");
-  const [testEmail, setTestEmail] = useState(initial.from_address);
-  const err = save.error instanceof ApiError ? save.error : null;
-  const testErr = test.error instanceof ApiError ? test.error : null;
-  const dirty =
-    password !== "" ||
-    (Object.keys(baseline) as Array<keyof typeof baseline>).some((key) => v[key] !== baseline[key]);
-  const fieldKeys = [
-    "host",
-    "port",
-    "username",
-    "password",
-    "encryption",
-    "from_name",
-    "from_address",
-    "verification_required",
-  ];
-  const generalError = err && !fieldKeys.some((key) => err.field(key)) ? err : null;
-
-  const update = (patch: Partial<typeof v>) => {
-    setV((current) => ({ ...current, ...patch }));
-    if (save.error) save.reset();
-  };
-  const discard = () => {
-    setV(baseline);
-    setPassword("");
-    save.reset();
-  };
-
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold",
-            v.enabled
-              ? "border-field/30 bg-field/10 text-success"
-              : "border-signal-amber/30 bg-signal-amber/10 text-signal-amber",
-          )}
-        >
-          <span className={cn("size-1.5 rounded-full", v.enabled ? "bg-field" : "bg-signal-amber")} />
-          Delivery {v.enabled ? "on" : "off"}
-        </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-line/15 bg-court-raised/35 px-2.5 py-1 text-xs text-line-dim">
-          <Server className="size-3.5" aria-hidden />
-          {v.host ? `${v.host}:${v.port || "—"}` : "No SMTP host yet"}
-        </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-line/15 bg-court-raised/35 px-2.5 py-1 text-xs text-line-dim">
-          <CheckCircle2 className="size-3.5" aria-hidden />
-          {v.verification_required ? "Verification required" : "Verification skipped"}
-        </span>
-      </div>
-
-      <form
-        noValidate
-        className="flex flex-col gap-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!dirty) return;
-          const input: EmailSettingsInput = {
-            ...v,
-            port: Number(v.port),
-            ...(password === "" ? {} : { password }),
-          };
-          save.mutate(input, {
-            onSuccess: () => {
-              setPassword("");
-              toast({ tone: "success", message: "Email settings saved." });
-            },
-          });
-        }}
-      >
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="flex flex-col gap-2">
-            <Segmented<"on" | "off">
-              label="Email delivery"
-              value={v.enabled ? "on" : "off"}
-              onChange={(x) => update({ enabled: x === "on" })}
-              options={[
-                { value: "on", label: "On" },
-                { value: "off", label: "Off" },
-              ]}
-            />
-            <p className="text-xs leading-relaxed text-line-dim">
-              Turn off only when SMTP is unavailable. Verification and reset emails stop immediately.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Segmented<"on" | "off">
-              label="Verify new player emails"
-              value={v.verification_required ? "on" : "off"}
-              onChange={(x) => update({ verification_required: x === "on" })}
-              options={[
-                { value: "on", label: "Required" },
-                { value: "off", label: "Skip" },
-              ]}
-            />
-            <p className="text-xs leading-relaxed text-line-dim">
-              When skipped, a player account is ready immediately after sign-up. Venue owner sign-up still
-              confirms its email.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 border-t border-line/10 pt-5 sm:grid-cols-2">
-          <Field label="SMTP host" error={err?.field("host")}>
-            {(p) => (
-              <Input
-                {...p}
-                placeholder="smtp.example.com"
-                value={v.host}
-                onChange={(e) => update({ host: e.target.value })}
-              />
-            )}
-          </Field>
-          <Field label="Port" error={err?.field("port")}>
-            {(p) => (
-              <Input
-                {...p}
-                inputMode="numeric"
-                className="font-condensed"
-                value={v.port}
-                onChange={(e) => update({ port: e.target.value.replace(/\D/g, "") })}
-              />
-            )}
-          </Field>
-          <Field label="Username" error={err?.field("username")}>
-            {(p) => (
-              <Input
-                {...p}
-                autoComplete="off"
-                value={v.username}
-                onChange={(e) => update({ username: e.target.value })}
-              />
-            )}
-          </Field>
-          <Field
-            label="Password"
-            hint={password_set ? "A password is saved. Leave blank to keep it." : undefined}
-            error={err?.field("password")}
-          >
-            {(p) => (
-              <Input
-                {...p}
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (save.error) save.reset();
-                }}
-              />
-            )}
-          </Field>
-          <Field label="Encryption" error={err?.field("encryption")}>
-            {(p) => (
-              <Select
-                {...p}
-                value={v.encryption}
-                onChange={(e) => update({ encryption: e.target.value as EmailSettings["encryption"] })}
-              >
-                <option value="tls">TLS (usually port 587)</option>
-                <option value="ssl">SSL (usually port 465)</option>
-                <option value="none">None</option>
-              </Select>
-            )}
-          </Field>
-          <Field label="From name" error={err?.field("from_name")}>
-            {(p) => (
-              <Input {...p} value={v.from_name} onChange={(e) => update({ from_name: e.target.value })} />
-            )}
-          </Field>
-          <Field label="From address" className="sm:col-span-2" error={err?.field("from_address")}>
-            {(p) => (
-              <Input
-                {...p}
-                type="email"
-                value={v.from_address}
-                onChange={(e) => update({ from_address: e.target.value })}
-              />
-            )}
-          </Field>
-        </div>
-
-        {generalError && (
-          <p role="alert" className="text-sm text-signal-red">
-            {generalError.message}
-          </p>
-        )}
-
-        <div className="flex flex-col gap-3 border-t border-line/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p aria-live="polite" className="flex items-center gap-2 text-xs font-semibold">
-            <span
-              className={cn(
-                "size-1.5 rounded-full",
-                save.isPending ? "animate-pulse bg-ball" : dirty ? "bg-signal-amber" : "bg-field",
-              )}
-            />
-            <span className={dirty ? "text-signal-amber" : "text-line-dim"}>
-              {save.isPending ? "Saving changes…" : dirty ? "Unsaved changes" : "All changes saved"}
-            </span>
-          </p>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="flex-1 sm:flex-none"
-              onClick={discard}
-              disabled={!dirty || save.isPending}
-            >
-              <RotateCcw className="size-3.5" aria-hidden />
-              Discard
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              className="flex-1 sm:flex-none"
-              loading={save.isPending}
-              disabled={!dirty}
-            >
-              <Save className="size-3.5" aria-hidden />
-              Save email settings
-            </Button>
-          </div>
-        </div>
-      </form>
-
-      <div className="rounded-2xl border border-dashed border-line/15 bg-court-deep/25 p-4 sm:p-5">
-        <div className="flex items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-ball/20 bg-ball/8 text-accent">
-            <Send className="size-4" aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <h3 className="font-bold">Send a test email</h3>
-            <p className="mt-1 text-sm leading-relaxed text-line-dim">
-              Save the SMTP settings first. This uses the same delivery path as the real codes.
-            </p>
-          </div>
-        </div>
-        <form
-          noValidate
-          className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start"
-          onSubmit={(e) => {
-            e.preventDefault();
-            test.mutate(testEmail, {
-              onSuccess: () => toast({ tone: "success", message: `Test email sent to ${testEmail}.` }),
-            });
-          }}
-        >
-          <Field label="Send to" error={testErr?.field("email")} className="flex-1">
-            {(p) => (
-              <Input {...p} type="email" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} />
-            )}
-          </Field>
-          <Button
-            type="submit"
-            variant="secondary"
-            className="mt-7 w-full shrink-0 sm:w-auto"
-            loading={test.isPending}
-          >
-            <MailCheck className="size-4" aria-hidden />
-            Send test
-          </Button>
-        </form>
-        {testErr && !testErr.field("email") && (
-          <p role="alert" className="mt-3 text-sm text-signal-red">
-            {testErr.field("smtp") ?? testErr.message}
-          </p>
-        )}
-      </div>
-    </div>
   );
 }
 
