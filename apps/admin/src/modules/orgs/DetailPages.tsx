@@ -290,18 +290,43 @@ export function VenueDetailPage() {
 export function ClubDetailPage() {
   const { id } = useParams();
   const q = useAdminClub(id);
+  const navigate = useNavigate();
   if (q.isPending)
     return (
       <Shell back="/clubs" backLabel="All clubs">
         {loading}
       </Shell>
     );
-  if (q.error)
+  if (q.error) {
+    // Reading a club that was just deleted answers 404. That is a result, not a
+    // broken page, so say what happened instead of "endpoint not found".
+    if (q.error instanceof ApiError && q.error.status === 404) {
+      return (
+        <Shell back="/clubs" backLabel="All clubs">
+          <section className="app-card p-6 sm:p-8">
+            <p className="app-eyebrow">
+              <TriangleAlert className="size-3.5" aria-hidden /> No longer here
+            </p>
+            <h1 className="mt-2 text-2xl leading-tight font-extrabold tracking-[-0.03em]">
+              This club was deleted
+            </h1>
+            <p className="mt-2 max-w-prose text-sm leading-relaxed text-line-dim">
+              It is gone from CourtFlex, along with its members and the sessions and tournaments it hosted. The
+              audit log keeps who removed it and why.
+            </p>
+            <Button variant="primary" className="mt-5" onClick={() => navigate("/clubs")}>
+              Back to all clubs
+            </Button>
+          </section>
+        </Shell>
+      );
+    }
     return (
       <Shell back="/clubs" backLabel="All clubs">
         <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       </Shell>
     );
+  }
   const c = q.data;
   const pending = c.status === "pending_review";
   const open = c.join_policy === "open";
@@ -439,9 +464,15 @@ export function ClubDetailPage() {
 function DeleteClubPanel({ id, name }: { id: string; name: string }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const remove = useDeleteAdminClub(id);
-  const toast = useToast();
   const navigate = useNavigate();
+  const toast = useToast();
+  const remove = useDeleteAdminClub(id, () => {
+    toast({ tone: "success", message: `${name} was deleted.` });
+    setOpen(false);
+    setReason("");
+    // Replace, so Back doesn't land on the club that no longer exists.
+    navigate("/clubs", { replace: true });
+  });
   const reasonError = remove.error instanceof ApiError ? remove.error.field("reason") : undefined;
   const otherError = remove.error && !reasonError ? remove.error.message : null;
   const close = () => {
@@ -473,18 +504,7 @@ function DeleteClubPanel({ id, name }: { id: string; name: string }) {
               variant="danger"
               loading={remove.isPending}
               disabled={reason.trim().length < 10}
-              onClick={() =>
-                remove.mutate(
-                  { reason: reason.trim() },
-                  {
-                    onSuccess: () => {
-                      toast({ tone: "success", message: `${name} was deleted.` });
-                      close();
-                      navigate("/clubs");
-                    },
-                  },
-                )
-              }
+              onClick={() => remove.mutate({ reason: reason.trim() })}
             >
               Delete club
             </Button>

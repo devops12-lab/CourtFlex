@@ -116,8 +116,16 @@ export function useAdminClub(id: string | undefined) {
   });
 }
 
-/** Removes a community club, its members and the events it hosted. A reason is kept in the audit log. */
-export function useDeleteAdminClub(id: string) {
+/**
+ * Removes a community club, its members and the events it hosted. A reason is kept
+ * in the audit log.
+ *
+ * `onDeleted` runs as the mutation's own callback, before the refresh below. The
+ * club page unmounts once that refresh 404s, and a callback passed to `mutate()`
+ * would be dropped with it — leaving the person on a "not found" page after a
+ * successful delete.
+ */
+export function useDeleteAdminClub(id: string, onDeleted?: () => void) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { reason: string }) =>
@@ -125,7 +133,10 @@ export function useDeleteAdminClub(id: string) {
         method: "DELETE",
         body: input,
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.all }),
+    onSuccess: () => {
+      onDeleted?.();
+      void qc.invalidateQueries({ queryKey: adminKeys.all });
+    },
   });
 }
 
