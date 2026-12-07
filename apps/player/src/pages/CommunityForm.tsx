@@ -18,8 +18,9 @@ const emptyWallet: WalletAccount = { account_name: "", account_number: "", qr_ur
 /** Which picture a picker holds. Both upload as files and save only the URL. */
 type MediaKind = "logo" | "cover";
 
-/** The server accepts logos and covers up to 20 MB. */
-const MAX_IMAGE_BYTES = 20_000_000;
+/** The server takes logos up to 5 MB and covers up to 10 MB. */
+const MAX_LOGO_BYTES = 5_000_000;
+const MAX_COVER_BYTES = 10_000_000;
 
 /** A payment QR is small, and the server keeps it inline in the club row. */
 const MAX_QR_BYTES = 500_000;
@@ -191,11 +192,11 @@ export function CommunityForm({
           <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-start">
             <ImagePicker
               label="Logo"
-              hint={mediaHint("logo", "PNG, JPG or WebP up to 20 MB.")}
+              hint={mediaHint("logo", "PNG, JPG or WebP up to 5 MB.")}
               value={preview.logo ?? v.logo_url}
               onChange={showMedia("logo")}
               onFile={pickMedia("logo")}
-              maxBytes={MAX_IMAGE_BYTES}
+              maxBytes={MAX_LOGO_BYTES}
               disabled={logoUpload.isPending}
               error={err("logo_url") ?? mediaProblem.logo}
             />
@@ -203,13 +204,13 @@ export function CommunityForm({
               label="Cover image"
               hint={mediaHint(
                 "cover",
-                "Optional. Without one, your card shows a court drawing. Up to 20 MB.",
+                "Optional. Without one, your card shows a court drawing. Up to 10 MB.",
               )}
               shape="wide"
               value={preview.cover ?? v.cover_url}
               onChange={showMedia("cover")}
               onFile={pickMedia("cover")}
-              maxBytes={MAX_IMAGE_BYTES}
+              maxBytes={MAX_COVER_BYTES}
               disabled={coverUpload.isPending}
               error={err("cover_url") ?? mediaProblem.cover}
             />
