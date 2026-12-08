@@ -13,6 +13,7 @@ import {
   MapPin,
   Navigation,
   RefreshCw,
+  Search,
   ShieldCheck,
   Wallet,
   Zap,
@@ -574,7 +575,15 @@ function Schedule({
   const [activeCourtId, setActiveCourtId] = useState<string | null>(
     () => selection?.court.id ?? day.courts[0]?.id ?? null,
   );
+  const [courtQuery, setCourtQuery] = useState("");
   const activeCourt = day.courts.find((c) => c.id === activeCourtId) ?? day.courts[0] ?? null;
+  const visibleCourts = useMemo(() => {
+    const q = courtQuery.trim().toLowerCase();
+    if (!q) return day.courts;
+    return day.courts.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.indoor_outdoor.toLowerCase().includes(q),
+    );
+  }, [day.courts, courtQuery]);
   const activeCourtIndex = activeCourt ? day.courts.findIndex((c) => c.id === activeCourt.id) : -1;
 
   return (
@@ -712,8 +721,24 @@ function Schedule({
                 <p className="text-[0.65rem] font-bold tracking-[0.14em] text-line-dim uppercase">Court</p>
                 <p className="text-xs text-line-dim">Tap a court to switch</p>
               </div>
+              {day.courts.length > 5 && (
+                <div className="relative mt-2">
+                  <Search
+                    aria-hidden
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-line-dim"
+                  />
+                  <Input
+                    type="search"
+                    value={courtQuery}
+                    onChange={(e) => setCourtQuery(e.target.value)}
+                    placeholder={`Search ${day.courts.length} courts…`}
+                    aria-label="Search courts"
+                    className="pl-9"
+                  />
+                </div>
+              )}
               <div role="radiogroup" aria-label="Court" className="mt-2 grid grid-cols-2 gap-2">
-                {day.courts.map((c) => {
+                {visibleCourts.map((c) => {
                   const on = c.id === activeCourt?.id;
                   return (
                     <button

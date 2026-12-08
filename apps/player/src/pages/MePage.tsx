@@ -138,6 +138,9 @@ export function MePage() {
                   ? `${me.data.memberships.length} venue ${me.data.memberships.length === 1 ? "role" : "roles"}`
                   : "Community player"}
               </span>
+              <span className="rounded-full border border-line/15 bg-court-raised/60 px-2.5 py-1 font-semibold text-line">
+                {me.data?.auth_provider === "google" ? "Google Sign-In" : "Email & Password"}
+              </span>
             </p>
           </div>
           {profile.data && (

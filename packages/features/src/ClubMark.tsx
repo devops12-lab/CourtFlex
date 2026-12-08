@@ -34,8 +34,11 @@ export function ClubLogo({
     return (
       <img
         src={url}
-        alt=""
-        className={cn("shrink-0 rounded-md border border-line-faint object-cover", box, className)}
+        alt={`${name} logo`}
+        data-preview="true"
+        data-preview-label="Club logo"
+        data-preview-title={name}
+        className={cn("shrink-0 cursor-zoom-in rounded-md border border-line-faint object-cover", box, className)}
       />
     );
   }
@@ -66,7 +69,18 @@ export function ClubCover({
   url: string | null;
   className?: string;
 }) {
-  if (url) return <img src={url} alt="" className={cn("w-full object-cover", className)} />;
+  if (url) {
+    return (
+      <img
+        src={url}
+        alt={`${name} cover`}
+        data-preview="true"
+        data-preview-label="Cover photo"
+        data-preview-title={name}
+        className={cn("w-full cursor-zoom-in object-cover", className)}
+      />
+    );
+  }
   const h = hash(name);
   const tilt = (h % 24) - 12;
   const ballX = 60 + (h % 70);

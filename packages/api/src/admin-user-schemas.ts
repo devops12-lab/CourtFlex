@@ -11,6 +11,7 @@ const rowShape = {
   name: z.string(),
   email: z.string(),
   phone: z.string().nullable(),
+  auth_provider: z.enum(["password", "google"]).optional(),
   roles: z.array(z.enum(["admin", "sysadmin", "owner", "staff", "club_admin", "organizer", "player"])),
   status: z.enum(["active", "suspended", "unverified"]),
   venue_roles: z.array(z.object({ club_id: z.string(), club_name: z.string(), role_key: clubRole })),

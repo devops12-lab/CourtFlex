@@ -11,6 +11,7 @@ import {
   LogOut,
   Receipt,
   Settings,
+  Sparkles,
   Sun,
   Swords,
   UserRound,
@@ -28,8 +29,22 @@ import {
   useSubscription,
   usePlatformSettings,
 } from "@courtflex/api";
-import { cn, ErrorState, OfflineBanner, Sheet, Skeleton, ThemeToggle, Wordmark } from "@courtflex/ui";
-import { InstallAppButton, NotificationBell, NotificationInboxProvider, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
+import { cn, ErrorState, OfflineBanner, Skeleton, ThemeToggle, Wordmark } from "@courtflex/ui";
+import {
+  InstallAppButton,
+  MobileMoreSheet,
+  NotificationBell,
+  NotificationInboxProvider,
+  openWhatsNew,
+  QuickJumpProvider,
+  QuickJumpTrigger,
+  RouteBreadcrumbs,
+  RouteMemory,
+  WhatsNewButton,
+  type BreadcrumbCrumb,
+  type MobileNavGroup,
+  type QuickJumpItem,
+} from "@courtflex/features";
 import { ClubContext, membershipRoleLabel, useClubContext, type ClubContextValue } from "../app/club-context";
 import { FullPageLoading } from "../app/guards";
 import { isStaffPortal } from "../app/portal-base";
@@ -133,21 +148,67 @@ export function ClubLayout() {
   }
 
   const items = nav.filter((n) => n.anyOf.some((p) => value.can(p)));
+  const slug = clubSlug ?? value.club.slug;
+  const venueBase = `/v/${slug}`;
+  const memoryShell = isStaffPortal() ? "staff" : "owner";
+  const rootPaths = useMemo(() => [venueBase, `${venueBase}/`], [venueBase]);
 
-  const tourRole = membership.role_key === "owner" ? "owner" : "staff";
+  const quickItems = useMemo<QuickJumpItem[]>(() => {
+    const navEntries: QuickJumpItem[] = navGroups.flatMap((group) =>
+      group.items
+        .filter((n) => items.includes(n))
+        .map((n) => ({
+          id: `portal-${n.to || "today"}`,
+          label: n.label,
+          group: group.label,
+          icon: n.icon,
+          to: n.to ? `${venueBase}/${n.to}` : venueBase,
+        })),
+    );
+    return [
+      ...navEntries,
+      {
+        id: "whats-new",
+        label: "What's new",
+        description: "See patch notes and latest updates",
+        group: "App",
+        icon: Sparkles,
+        onSelect: openWhatsNew,
+        keywords: ["changelog", "updates", "patch"],
+      },
+    ];
+  }, [items, venueBase]);
+
+  const crumbs = useMemo<BreadcrumbCrumb[]>(() => {
+    const rel = pathname.startsWith(venueBase) ? pathname.slice(venueBase.length).replace(/^\/+/, "") : "";
+    if (!rel) return [];
+    const parts = rel.split("/");
+    if (parts.length < 2) return [];
+    const first = parts[0]!;
+    const parent = items.find((item) => item.to === first);
+    if (!parent) return [];
+    const childLabel =
+      parts[1] === "new"
+        ? `New ${parent.label.toLowerCase().replace(/s$/, "")}`
+        : parts[2] === "edit"
+          ? "Edit"
+          : "Details";
+    return [{ label: parent.label, to: `${venueBase}/${parent.to}` }, { label: childLabel }];
+  }, [pathname, venueBase, items]);
 
   return (
     <ClubContext.Provider value={value}>
-      <RoleTourProvider
-        role={tourRole}
-        userId={me.data?.id}
-        staffRole={membership.staff_role}
-        clubSlug={clubSlug ?? value.club.slug}
-        onNavigate={(route) => navigate(route)}
-      >
+      <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
+        <RouteMemory shell={memoryShell} userId={me.data?.id} rootPaths={rootPaths} allowedPrefix={venueBase} />
         <NotificationInboxProvider
-          config={{ scope: "venue", pathPrefix: `/v/${clubSlug ?? value.club.slug}`, audience: "owners" }}
+          config={{ scope: "venue", pathPrefix: venueBase, audience: "owners" }}
         >
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ball focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ball-ink"
+        >
+          Skip to main content
+        </a>
         <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
           {/* Sidebar, desktop and up */}
           <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
@@ -168,6 +229,7 @@ export function ClubLayout() {
               <div className="mt-3 rounded-2xl border border-line/10 bg-court-deep/30 p-2">
                 <ClubSwitcher />
               </div>
+              <QuickJumpTrigger className="mt-3" />
             </div>
             <nav aria-label="Venue" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-5">
               {navGroups.map((group) => {
@@ -223,7 +285,7 @@ export function ClubLayout() {
             </nav>
             <div className="shrink-0 border-t border-line/10 p-3">
               <InstallAppButton className="mb-2" />
-              <TourTriggerButton className="mb-2" />
+              <WhatsNewButton className="mb-2" />
               <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
               <UserBlock />
             </div>
@@ -239,15 +301,14 @@ export function ClubLayout() {
                 <ClubSwitcher />
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
-                <InstallAppButton compact />
-                <TourTriggerButton compact />
-                <ThemeToggle variant="icon" />
+                <QuickJumpTrigger compact />
                 <NotificationBell />
                 <UserBlock compact />
               </div>
             </header>
             <TrialBanner />
-            <main className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
+            <main id="main-content" className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
+              <RouteBreadcrumbs crumbs={crumbs} />
               <div key={pathname} className="page-enter">
                 <Outlet />
               </div>
@@ -258,7 +319,7 @@ export function ClubLayout() {
           <PhoneNav items={items} />
         </div>
         </NotificationInboxProvider>
-      </RoleTourProvider>
+      </QuickJumpProvider>
     </ClubContext.Provider>
   );
 }
@@ -503,14 +564,23 @@ function PhoneNav({ items }: { items: NavItem[] }) {
       active ? "text-accent" : "text-line-dim",
     );
 
+  const moreGroups: MobileNavGroup[] = navGroups
+    .map((group) => ({
+      label: group.label,
+      items: group.items
+        .filter((i) => rest.includes(i))
+        .map((i) => ({ to: i.to, label: i.label, icon: i.icon, end: i.end })),
+    }))
+    .filter((group) => group.items.length > 0);
+
   return (
     <>
       <nav
         aria-label="Venue"
         className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 lg:hidden"
       >
-        {tabs.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={label} to={to} end={end} className={({ isActive }) => tabClass(isActive)}>
+        {tabs.map(({ to, label, icon: Icon, end, tourId }) => (
+          <NavLink key={label} to={to} end={end} data-tour={tourId} className={({ isActive }) => tabClass(isActive)}>
             {({ isActive }) => (
               <>
                 <span
@@ -526,41 +596,30 @@ function PhoneNav({ items }: { items: NavItem[] }) {
             )}
           </NavLink>
         ))}
-        {overflow && (
-          <button type="button" className={tabClass(restActive)} onClick={() => setMoreOpen(true)}>
-            <span
-              className={cn(
-                "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
-                restActive ? "bg-ball/14" : "",
-              )}
-            >
-              <Ellipsis className="size-[1.15rem]" aria-hidden />
-            </span>
-            <span>More</span>
-          </button>
-        )}
+        <button
+          type="button"
+          data-tour="mobile-more"
+          className={tabClass(restActive)}
+          onClick={() => setMoreOpen(true)}
+        >
+          <span
+            className={cn(
+              "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
+              restActive ? "bg-ball/14" : "",
+            )}
+          >
+            <Ellipsis className="size-[1.15rem]" aria-hidden />
+          </span>
+          <span>More</span>
+        </button>
       </nav>
-      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
-        <ul className="-mx-2 flex flex-col">
-          {rest.map(({ to, label, icon: Icon }) => (
-            <li key={label}>
-              <NavLink
-                to={to}
-                onClick={() => setMoreOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    "flex h-14 items-center gap-3 rounded-sm px-2 font-semibold",
-                    isActive ? "text-line" : "text-line-dim hover:text-line",
-                  )
-                }
-              >
-                <Icon className="size-5" aria-hidden />
-                {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </Sheet>
+      <MobileMoreSheet
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        title="Venue menu"
+        description="Tools, settings, and app preferences."
+        groups={moreGroups}
+      />
     </>
   );
 }

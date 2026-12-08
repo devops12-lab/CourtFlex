@@ -1,13 +1,15 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import {
   Award,
   CalendarCheck,
+  Ellipsis,
   House,
   LogOut,
   MapPinned,
   Medal,
   Megaphone,
+  Sparkles,
   Swords,
   Trophy,
   UserRound,
@@ -15,7 +17,18 @@ import {
 } from "lucide-react";
 import { ApiError, useLogout, useMe, useProfile, type Me } from "@courtflex/api";
 import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, useOnline, Wordmark } from "@courtflex/ui";
-import { InstallAppButton, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
+import {
+  InstallAppButton,
+  MobileMoreSheet,
+  openWhatsNew,
+  QuickJumpProvider,
+  QuickJumpTrigger,
+  RouteBreadcrumbs,
+  RouteMemory,
+  WhatsNewButton,
+  type BreadcrumbCrumb,
+  type QuickJumpItem,
+} from "@courtflex/features";
 import { SiteFooter, SiteHeader } from "../pages/landing/LandingPage";
 import { OfflinePage } from "../pages/OfflinePage";
 import { NotificationBell, NotificationCenterProvider } from "../components/NotificationCenter";
@@ -164,12 +177,64 @@ const navGroups = [
 ];
 const nav = navGroups.flatMap((group) => group.items);
 
-// Phones get five tabs; "Me" moves to the top bar.
-// Phones fit five tabs: Matches, Rankings and Tournaments are linked from Me there.
+// Phones fit four primary tabs + a grouped "More" sheet that exposes Compete, Clubs, Profile & app settings.
 const phoneNav = nav
-  .filter((n) => !["/me", "/matches", "/rankings", "/tournaments"].includes(n.to))
-  // Five tabs leave little room on small phones; "Bookings" keeps the labels apart.
-  .map((n) => ({ ...n, label: n.to === "/bookings" ? "Bookings" : n.label }));
+  .filter((n) => ["/home", "/courts", "/bookings", "/sessions"].includes(n.to))
+  .map((n) => ({
+    ...n,
+    label: n.to === "/bookings" ? "Bookings" : n.to === "/courts" ? "Courts" : n.label,
+  }));
+
+const PLAYER_ROOTS = ["/home"] as const;
+
+function playerSectionTitle(pathname: string): string {
+  if (pathname.startsWith("/courts") || pathname.startsWith("/venues")) return "Find courts";
+  if (pathname.startsWith("/bookings")) return "My bookings";
+  if (pathname.startsWith("/sessions")) return "Open play";
+  if (pathname.startsWith("/matches")) return "Matches";
+  if (pathname.startsWith("/rankings")) return "Rankings";
+  if (pathname.startsWith("/tournaments")) return "Tournaments";
+  if (pathname.startsWith("/clubs")) return "Clubs";
+  if (pathname.startsWith("/me/profile")) return "Edit profile";
+  if (pathname.startsWith("/me") || pathname.startsWith("/players")) return "Profile & stats";
+  return "CourtFlex";
+}
+
+function formatSlug(slug: string): string {
+  return decodeURIComponent(slug)
+    .replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function playerBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
+  if (/^\/bookings\/[^/]+/.test(pathname)) return [{ label: "My bookings", to: "/bookings" }, { label: "Booking details" }];
+  if (/^\/courts\/[^/]+/.test(pathname)) return [{ label: "Find courts", to: "/courts" }, { label: "Court details" }];
+  const venueBook = /^\/venues\/([^/]+)\/book/.exec(pathname);
+  if (venueBook) {
+    return [
+      { label: "Find courts", to: "/courts" },
+      { label: formatSlug(venueBook[1]!), to: `/venues/${venueBook[1]}` },
+      { label: "Book court" },
+    ];
+  }
+  if (/^\/venues\/[^/]+/.test(pathname)) return [{ label: "Find courts", to: "/courts" }, { label: "Venue" }];
+  if (/^\/sessions\/[^/]+/.test(pathname)) return [{ label: "Open play", to: "/sessions" }, { label: "Session" }];
+  if (pathname === "/matches/new") return [{ label: "Matches", to: "/matches" }, { label: "Log match" }];
+  if (/^\/matches\/[^/]+/.test(pathname)) return [{ label: "Matches", to: "/matches" }, { label: "Match" }];
+  if (/^\/tournaments\/[^/]+/.test(pathname)) return [{ label: "Tournaments", to: "/tournaments" }, { label: "Tournament" }];
+  const clubSub = /^\/clubs\/(community|venue)\/([^/]+)\/(join|membership)/.exec(pathname);
+  if (clubSub) {
+    return [
+      { label: "Clubs", to: "/clubs" },
+      { label: formatSlug(clubSub[2]!), to: `/clubs/${clubSub[1]}/${clubSub[2]}` },
+      { label: clubSub[3] === "join" ? "Join club" : "Membership" },
+    ];
+  }
+  if (/^\/clubs\/[^/]+/.test(pathname)) return [{ label: "Clubs", to: "/clubs" }, { label: "Club" }];
+  if (pathname === "/me/profile") return [{ label: "Profile & games", to: "/me" }, { label: "Edit profile" }];
+  if (/^\/players\/[^/]+/.test(pathname)) return [{ label: "Rankings", to: "/rankings" }, { label: "Player stats" }];
+  return [];
+}
 
 /**
  * Mobile first: a bottom tab bar below desktop, a sidebar from large
@@ -183,6 +248,7 @@ export function PlayerLayout() {
   const me = useMe();
   const profile = useProfile();
   const logout = useLogout();
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const signOut = () => logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
   // The same avatar as the profile page: the uploaded photo, or the chosen illustration.
@@ -193,9 +259,40 @@ export function PlayerLayout() {
     frame: profile.data?.avatar_frame,
   };
 
+  const moreActive = ["/matches", "/rankings", "/tournaments", "/clubs", "/me", "/players"].some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+
+  const quickItems = useMemo<QuickJumpItem[]>(
+    () => [
+      { id: "home", label: "Home", description: "Next game and nearby activity", group: "Play", icon: House, to: "/home", keywords: ["dashboard"] },
+      { id: "courts", label: "Find courts", description: "Search venues and book time slots", group: "Play", icon: MapPinned, to: "/courts", keywords: ["book", "venues", "reserve"] },
+      { id: "bookings", label: "My bookings", description: "Booking codes and payment receipts", group: "Play", icon: CalendarCheck, to: "/bookings", keywords: ["receipts", "gcash", "maya"] },
+      { id: "sessions", label: "Open play", description: "Join pickup games and queues", group: "Play", icon: Trophy, to: "/sessions", keywords: ["pickup", "queue"] },
+      { id: "matches", label: "Matches", description: "Live and recent match history", group: "Compete", icon: Swords, to: "/matches", keywords: ["scores", "games"] },
+      { id: "new-match", label: "Record a match", description: "Log a new singles or doubles match", group: "Compete", icon: Swords, to: "/matches/new", keywords: ["log", "score"] },
+      { id: "rankings", label: "Rankings", description: "Doubles and singles leaderboards", group: "Compete", icon: Medal, to: "/rankings", keywords: ["leaderboard", "rating", "podium"] },
+      { id: "tournaments", label: "Tournaments", description: "Browse and join tournaments", group: "Compete", icon: Award, to: "/tournaments", keywords: ["bracket", "events"] },
+      { id: "clubs", label: "Clubs", description: "Community clubs and memberships", group: "Community", icon: Users, to: "/clubs", keywords: ["groups"] },
+      { id: "me", label: "Profile & games", description: "Stats, shortcuts, and avatar frames", group: "Account", icon: UserRound, to: "/me", keywords: ["avatar", "frame"] },
+      { id: "edit-profile", label: "Edit profile & avatar frame", description: "Photo, 5 avatar frames, skill level, and home area", group: "Account", icon: Sparkles, to: "/me/profile", keywords: ["avatar", "frame", "settings"] },
+      { id: "whats-new", label: "What's new", description: "See patch notes and latest features", group: "App", icon: Sparkles, onSelect: openWhatsNew, keywords: ["changelog", "updates", "patch"] },
+    ],
+    [],
+  );
+
+  const crumbs = playerBreadcrumbs(pathname);
+
   return (
-    <RoleTourProvider role="player" userId={me.data?.id} onNavigate={(route) => navigate(route)}>
+    <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
+      <RouteMemory shell="player" userId={me.data?.id} rootPaths={PLAYER_ROOTS} />
       <NotificationCenterProvider>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ball focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ball-ink"
+        >
+          Skip to main content
+        </a>
         <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
         <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
           <div className="shrink-0 border-b border-line/10 px-5 pt-5 pb-4">
@@ -212,6 +309,7 @@ export function PlayerLayout() {
               </span>
               <span className="text-xs text-line-dim">Play more. Book less.</span>
             </div>
+            <QuickJumpTrigger className="mt-3" />
           </div>
 
           <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-5">
@@ -264,7 +362,7 @@ export function PlayerLayout() {
 
           <div className="shrink-0 border-t border-line/10 p-3">
             <InstallAppButton className="mb-2" />
-            <TourTriggerButton className="mb-2" />
+            <WhatsNewButton className="mb-2" />
             <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
             <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
               <div className="flex items-center gap-2.5">
@@ -306,20 +404,20 @@ export function PlayerLayout() {
 
         <div className="flex min-w-0 flex-1 flex-col lg:pl-72">
           <OfflineBanner />
-          <header className="app-topbar sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between border-b px-4 pt-[env(safe-area-inset-top)] lg:hidden">
-            <Link to="/home" aria-label="CourtFlex home" className="flex min-h-11 items-center gap-2.5">
-              <Wordmark compact className="size-8" />
-              <span>
+          <header className="app-topbar sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b px-4 pt-[env(safe-area-inset-top)] lg:hidden">
+            <Link to="/home" aria-label="CourtFlex home" className="flex min-h-11 min-w-0 items-center gap-2.5">
+              <Wordmark compact className="size-8 shrink-0" />
+              <span className="min-w-0">
                 <span className="block text-[0.6rem] font-bold tracking-[0.16em] text-accent uppercase">
                   Player
                 </span>
-                <span className="block text-sm leading-tight font-semibold">CourtFlex</span>
+                <span className="block truncate text-sm leading-tight font-semibold">
+                  {playerSectionTitle(pathname)}
+                </span>
               </span>
             </Link>
-            <div className="flex items-center gap-2">
-              <InstallAppButton compact />
-              <TourTriggerButton compact />
-              <ThemeToggle variant="icon" />
+            <div className="flex shrink-0 items-center gap-2">
+              <QuickJumpTrigger compact />
               <NotificationBell />
               <NavLink
                 to="/me"
@@ -337,12 +435,13 @@ export function PlayerLayout() {
                   style={avatar.style}
                   frame={avatar.frame}
                   size="sm"
-                  className="size-11"
+                  className="size-10"
                 />
               </NavLink>
             </div>
           </header>
-          <main className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
+          <main id="main-content" className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
+            <RouteBreadcrumbs crumbs={crumbs} />
             {/* Keyed by page, so each new page settles in. */}
             <div key={pathname} className={keepFixed ? undefined : "page-enter"}>
               <Outlet />
@@ -354,13 +453,14 @@ export function PlayerLayout() {
           aria-label="Main"
           className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 lg:hidden"
         >
-          {phoneNav.map(({ to, label, icon: Icon }) => (
+          {phoneNav.map(({ to, label, icon: Icon, tourId }) => (
             <NavLink
               key={to}
               to={to}
+              data-tour={tourId}
               className={({ isActive }) =>
                 cn(
-                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.56rem] font-semibold transition-colors min-[360px]:text-[0.6rem]",
+                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.58rem] font-semibold transition-colors min-[360px]:text-[0.62rem]",
                   isActive ? "text-accent" : "text-line-dim",
                 )
               }
@@ -380,9 +480,53 @@ export function PlayerLayout() {
               )}
             </NavLink>
           ))}
+          <button
+            type="button"
+            data-tour="mobile-more"
+            onClick={() => setMoreOpen(true)}
+            className={cn(
+              "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.58rem] font-semibold transition-colors min-[360px]:text-[0.62rem]",
+              moreActive ? "text-accent" : "text-line-dim",
+            )}
+          >
+            <span
+              className={cn(
+                "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
+                moreActive ? "bg-ball/14" : "",
+              )}
+            >
+              <Ellipsis className="size-[1.15rem]" aria-hidden />
+            </span>
+            <span className="block w-full truncate text-center">More</span>
+          </button>
         </nav>
+
+        <MobileMoreSheet
+          open={moreOpen}
+          onClose={() => setMoreOpen(false)}
+          title="Explore & settings"
+          description="Matches, rankings, tournaments, clubs, and app preferences."
+          groups={[
+            {
+              label: "Compete",
+              items: [
+                { to: "/matches", label: "Matches", description: "Live and recent scores", icon: Swords },
+                { to: "/rankings", label: "Rankings", description: "Doubles & singles leaderboards", icon: Medal },
+                { to: "/tournaments", label: "Tournaments", description: "Compete in club & venue draws", icon: Award },
+              ],
+            },
+            {
+              label: "Community & profile",
+              items: [
+                { to: "/clubs", label: "Clubs", description: "Join and manage community clubs", icon: Users },
+                { to: "/me", label: "Profile & games", description: "Avatar frames, stats & shortcuts", icon: UserRound },
+                { to: "/me/profile", label: "Edit profile", description: "Update photo, frame & skill level", icon: Sparkles },
+              ],
+            },
+          ]}
+        />
       </div>
       </NotificationCenterProvider>
-    </RoleTourProvider>
+    </QuickJumpProvider>
   );
 }

@@ -141,6 +141,28 @@ export function useChangePassword() {
   });
 }
 
+/** Uploads or replaces the signed-in user's profile photo (owner, staff, organizer, admin, player). */
+export function useUploadAccountAvatar() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.append("avatar", file);
+      return api<Me>("/account/avatar", { method: "POST", body: form, schema: meSchema });
+    },
+    onSuccess: (me) => qc.setQueryData(queryKeys.me, me),
+  });
+}
+
+/** Removes the signed-in user's profile photo, falling back to initials. */
+export function useDeleteAccountAvatar() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<Me>("/account/avatar", { method: "DELETE", schema: meSchema }),
+    onSuccess: (me) => qc.setQueryData(queryKeys.me, me),
+  });
+}
+
 // ── Club ──────────────────────────────────────────────────
 
 export function useClub(clubId: UUID | undefined) {

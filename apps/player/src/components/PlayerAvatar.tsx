@@ -105,7 +105,17 @@ export function PlayerAvatar({
     >
       <span className="relative grid size-full place-items-center overflow-hidden rounded-full bg-court-raised ring-[1.5px] ring-court-deep/90">
         {src ? (
-          <img src={src} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+          <img
+            src={src}
+            alt={`${name}'s avatar`}
+            data-preview="true"
+            data-preview-shape="circle"
+            data-preview-label="Player avatar"
+            data-preview-title={name}
+            loading="lazy"
+            decoding="async"
+            className="size-full cursor-zoom-in object-cover"
+          />
         ) : (
           <AvatarArt style={style ?? "male"} />
         )}

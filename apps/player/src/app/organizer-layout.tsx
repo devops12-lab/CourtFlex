@@ -1,8 +1,34 @@
+import { useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { Award, House, LayoutDashboard, LogOut, Trophy, UserRound, UsersRound, Wallet } from "lucide-react";
+import {
+  Award,
+  Ellipsis,
+  House,
+  LayoutDashboard,
+  LogOut,
+  Plus,
+  Sparkles,
+  Trophy,
+  UserRound,
+  UsersRound,
+  Wallet,
+} from "lucide-react";
 import { useLogout, useMe } from "@courtflex/api";
 import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, Wordmark } from "@courtflex/ui";
-import { InstallAppButton, NotificationBell, NotificationInboxProvider, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
+import {
+  InstallAppButton,
+  MobileMoreSheet,
+  NotificationBell,
+  NotificationInboxProvider,
+  openWhatsNew,
+  QuickJumpProvider,
+  QuickJumpTrigger,
+  RouteBreadcrumbs,
+  RouteMemory,
+  WhatsNewButton,
+  type BreadcrumbCrumb,
+  type QuickJumpItem,
+} from "@courtflex/features";
 
 const navGroups = [
   {
@@ -27,8 +53,32 @@ const navGroups = [
 ];
 const nav = navGroups.flatMap((group) => group.items);
 
-// Phones fit four tabs; Payments and Profile open from the dashboard/profile.
-const phoneNav = nav.filter((n) => n.to !== "/organizer/profile" && n.to !== "/organizer/payments");
+// Phones fit three primary tabs + a grouped "More" sheet that exposes Tournaments, Payments, Profile & utilities.
+const phoneNav = nav.filter((n) =>
+  ["/organizer", "/organizer/clubs", "/organizer/sessions"].includes(n.to),
+);
+
+const ORGANIZER_ROOTS = ["/organizer"] as const;
+
+function organizerSectionTitle(pathname: string): string {
+  if (pathname.startsWith("/organizer/clubs")) return "Clubs";
+  if (pathname.startsWith("/organizer/sessions")) return "Open Play";
+  if (pathname.startsWith("/organizer/tournaments")) return "Tournaments";
+  if (pathname.startsWith("/organizer/payments")) return "Payments";
+  if (pathname.startsWith("/organizer/profile")) return "Profile";
+  return "Organizer";
+}
+
+function organizerBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
+  if (pathname === "/organizer/sessions/new") return [{ label: "Open Play", to: "/organizer/sessions" }, { label: "Host session" }];
+  if (/^\/organizer\/sessions\/[^/]+\/run/.test(pathname)) return [{ label: "Open Play", to: "/organizer/sessions" }, { label: "Run console" }];
+  if (/^\/organizer\/sessions\/[^/]+\/edit/.test(pathname)) return [{ label: "Open Play", to: "/organizer/sessions" }, { label: "Edit session" }];
+  if (pathname === "/organizer/tournaments/new") return [{ label: "Tournaments", to: "/organizer/tournaments" }, { label: "New tournament" }];
+  if (/^\/organizer\/tournaments\/[^/]+/.test(pathname)) return [{ label: "Tournaments", to: "/organizer/tournaments" }, { label: "Tournament" }];
+  if (pathname === "/organizer/clubs/new") return [{ label: "Clubs", to: "/organizer/clubs" }, { label: "Start a club" }];
+  if (/^\/organizer\/clubs\/[^/]+/.test(pathname)) return [{ label: "Clubs", to: "/organizer/clubs" }, { label: "Manage club" }];
+  return [];
+}
 
 const initials = (name: string | undefined) =>
   (name ?? "Organizer")
@@ -66,7 +116,29 @@ function OrganizerShell() {
   const navigate = useNavigate();
   const me = useMe();
   const logout = useLogout();
+  const [moreOpen, setMoreOpen] = useState(false);
   const signOut = () => logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
+
+  const quickItems = useMemo<QuickJumpItem[]>(
+    () => [
+      { id: "org-dash", label: "Dashboard", description: "Club, session, and payment overview", group: "Overview", icon: LayoutDashboard, to: "/organizer" },
+      { id: "org-clubs", label: "Clubs", description: "Manage community clubs and members", group: "Run", icon: UsersRound, to: "/organizer/clubs" },
+      { id: "org-new-club", label: "Start a club", description: "Create a new community club", group: "Quick actions", icon: Plus, to: "/organizer/clubs/new" },
+      { id: "org-sessions", label: "Open Play", description: "Scheduled sessions and live run console", group: "Run", icon: Trophy, to: "/organizer/sessions" },
+      { id: "org-new-session", label: "Host open play", description: "Schedule a new open play session", group: "Quick actions", icon: Plus, to: "/organizer/sessions/new" },
+      { id: "org-tournaments", label: "Tournaments", description: "Divisions, draws, and live scoring", group: "Run", icon: Award, to: "/organizer/tournaments" },
+      { id: "org-new-tourney", label: "New tournament", description: "Create a tournament", group: "Quick actions", icon: Plus, to: "/organizer/tournaments/new" },
+      { id: "org-payments", label: "Payments", description: "QR channels and player receipt checks", group: "Account", icon: Wallet, to: "/organizer/payments" },
+      { id: "org-profile", label: "Profile", description: "Organizer account details", group: "Account", icon: UserRound, to: "/organizer/profile" },
+      { id: "whats-new", label: "What's new", description: "See patch notes and latest features", group: "App", icon: Sparkles, onSelect: openWhatsNew, keywords: ["changelog", "updates"] },
+    ],
+    [],
+  );
+
+  const moreActive = ["/organizer/tournaments", "/organizer/payments", "/organizer/profile"].some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+  const crumbs = organizerBreadcrumbs(pathname);
 
   if (me.isPending) return <PageLoader />;
   if (me.error) {
@@ -102,7 +174,14 @@ function OrganizerShell() {
   }
 
   return (
-    <RoleTourProvider role="organizer" userId={me.data.id} onNavigate={(route) => navigate(route)}>
+    <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
+      <RouteMemory shell="organizer" userId={me.data.id} rootPaths={ORGANIZER_ROOTS} allowedPrefix="/organizer" />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ball focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ball-ink"
+      >
+        Skip to main content
+      </a>
       <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
       <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
         <div className="shrink-0 border-b border-line/10 px-5 pt-5 pb-4">
@@ -119,6 +198,7 @@ function OrganizerShell() {
             </span>
             <span className="truncate text-xs text-line-dim">Clubs, games, tournaments.</span>
           </div>
+          <QuickJumpTrigger className="mt-3" />
         </div>
 
         <nav aria-label="Organizer" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-5">
@@ -185,7 +265,7 @@ function OrganizerShell() {
 
         <div className="shrink-0 border-t border-line/10 p-3">
           <InstallAppButton className="mb-2" />
-          <TourTriggerButton className="mb-2" />
+          <WhatsNewButton className="mb-2" />
           <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
           <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
             <div className="flex items-center gap-2">
@@ -222,36 +302,27 @@ function OrganizerShell() {
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-72">
         <OfflineBanner />
-        <header className="app-topbar sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between border-b px-4 pt-[env(safe-area-inset-top)] lg:hidden">
-          <Link to="/organizer" className="flex min-h-11 items-center gap-2.5">
-            <Wordmark compact className="size-8" />
-            <span>
+        <header className="app-topbar sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b px-4 pt-[env(safe-area-inset-top)] lg:hidden">
+          <Link to="/organizer" className="flex min-h-11 min-w-0 items-center gap-2.5">
+            <Wordmark compact className="size-8 shrink-0" />
+            <span className="min-w-0">
               <span className="block text-[0.6rem] font-bold tracking-[0.16em] text-accent uppercase">
                 Organizer
               </span>
-              <span className="block text-sm leading-tight font-semibold">CourtFlex</span>
+              <span className="block truncate text-sm leading-tight font-semibold">
+                {organizerSectionTitle(pathname)}
+              </span>
             </span>
           </Link>
-          <div className="flex items-center gap-2">
-            <InstallAppButton compact />
-            <TourTriggerButton compact />
-            <ThemeToggle variant="icon" />
+          <div className="flex shrink-0 items-center gap-2">
+            <QuickJumpTrigger compact />
             <NotificationBell />
-            {!me.data.is_organizer && (
-              <Link
-                to="/home"
-                className="flex h-10 items-center gap-1.5 rounded-full border border-line/15 px-3 text-xs font-semibold text-line-dim"
-              >
-                <House className="size-4" aria-hidden />
-                Player app
-              </Link>
-            )}
             <NavLink
               to="/organizer/profile"
               aria-label="Profile"
               className={({ isActive }) =>
                 cn(
-                  "grid size-11 place-items-center overflow-hidden rounded-full border text-xs font-bold transition-colors",
+                  "grid size-10 place-items-center overflow-hidden rounded-full border text-xs font-bold transition-colors",
                   isActive
                     ? "border-ball/40 bg-ball/10 text-accent"
                     : "border-line/15 bg-court-raised/50 text-line-dim hover:text-line",
@@ -267,7 +338,8 @@ function OrganizerShell() {
           </div>
         </header>
 
-        <main className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
+        <main id="main-content" className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
+          <RouteBreadcrumbs crumbs={crumbs} />
           {/* Keyed by page, so each new page settles in. */}
           <div key={pathname} className="page-enter">
             <Outlet />
@@ -279,11 +351,12 @@ function OrganizerShell() {
         aria-label="Organizer"
         className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 lg:hidden"
       >
-        {phoneNav.map(({ to, label, icon: Icon, end }) => (
+        {phoneNav.map(({ to, label, icon: Icon, end, tourId }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
+            data-tour={tourId}
             className={({ isActive }) =>
               cn(
                 "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.63rem] font-semibold transition-colors",
@@ -306,8 +379,52 @@ function OrganizerShell() {
             )}
           </NavLink>
         ))}
+        <button
+          type="button"
+          data-tour="mobile-more"
+          onClick={() => setMoreOpen(true)}
+          className={cn(
+            "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.63rem] font-semibold transition-colors",
+            moreActive ? "text-accent" : "text-line-dim",
+          )}
+        >
+          <span
+            className={cn(
+              "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
+              moreActive ? "bg-ball/14" : "",
+            )}
+          >
+            <Ellipsis className="size-[1.15rem]" aria-hidden />
+          </span>
+          <span className="truncate">More</span>
+        </button>
       </nav>
+
+      <MobileMoreSheet
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        title="Organizer menu"
+        description="Tournaments, payments, profile, and app preferences."
+        groups={[
+          {
+            label: "Run & manage",
+            items: [
+              { to: "/organizer/tournaments", label: "Tournaments", description: "Draws, divisions, and results", icon: Award },
+              { to: "/organizer/payments", label: "Payments", description: "QR channels and receipt queue", icon: Wallet },
+              { to: "/organizer/profile", label: "Profile", description: "Your organizer account", icon: UserRound },
+            ],
+          },
+          ...(!me.data.is_organizer
+            ? [
+                {
+                  label: "Switch view",
+                  items: [{ to: "/home", label: "Player app", description: "Return to booking courts & games", icon: House }],
+                },
+              ]
+            : []),
+        ]}
+      />
     </div>
-    </RoleTourProvider>
+    </QuickJumpProvider>
   );
 }

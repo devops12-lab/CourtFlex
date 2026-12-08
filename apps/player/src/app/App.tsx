@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useParams } from "react-router";
 import { ApiError } from "@courtflex/api";
 import { InstallAppAlert, ScrollToTop } from "@courtflex/features";
-import { PageLoader, ToastProvider } from "@courtflex/ui";
+import { ImageLightboxProvider, PageLoader, ToastProvider } from "@courtflex/ui";
 import { PlayerLayout, PublicOrPlayer, RequireOrganizer, RequirePlayerReady, RequireSession } from "./layout";
 import { OrganizerLayout } from "./organizer-layout";
 import { LoginPage } from "../pages/LoginPage";
@@ -273,11 +273,13 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <Suspense fallback={<PageLoader />}>
-          <RouterProvider router={router} />
-        </Suspense>
-        <UpdatePrompt />
-        <InstallAppAlert />
+        <ImageLightboxProvider>
+          <Suspense fallback={<PageLoader />}>
+            <RouterProvider router={router} />
+          </Suspense>
+          <UpdatePrompt />
+          <InstallAppAlert />
+        </ImageLightboxProvider>
       </ToastProvider>
     </QueryClientProvider>
   );

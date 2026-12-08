@@ -7,6 +7,7 @@ import {
   MapPin,
   Minus,
   Plus,
+  Search,
   Sparkles,
   Users,
   Wallet,
@@ -66,8 +67,8 @@ const makeSlot = (minutes: number): TimeSlot => {
   return { value, label: clockLabel(value), minutes };
 };
 
-/** 5 AM to 10:30 PM, shown until the venue's own hours arrive. */
-const fallbackSlots = Array.from({ length: 36 }, (_, i) => makeSlot(5 * 60 + i * 30));
+/** Full 24-hour day in 30-minute steps (12:00 AM through 12:00 AM next day). */
+const allDaySlots: TimeSlot[] = Array.from({ length: 49 }, (_, i) => makeSlot(i * 30));
 
 /**
  * The half-hours between the venue opening and closing, with a close after
@@ -167,6 +168,7 @@ export function SessionForm({
   const [from, setFrom] = useState(existing ? localTime(existing.starts_at) : "18:00");
   const [to, setTo] = useState(existing ? localTime(existing.ends_at) : "21:00");
   const [courtIds, setCourtIds] = useState<string[]>(existing?.courts.map((c) => c.id) ?? []);
+  const [courtQuery, setCourtQuery] = useState("");
   const [title, setTitle] = useState(existing?.title ?? "");
   const [description, setDescription] = useState(existing?.description ?? "");
   const [type, setType] = useState<SessionType>(existing?.session_type ?? "open_play");
@@ -185,35 +187,35 @@ export function SessionForm({
   const [membersOnly, setMembersOnly] = useState(existing?.members_only ?? false);
 
   const venue = hostType === "venue" ? hostId : venueId;
-  // The pickers follow the venue's own hours for that day: a court open
-  // 06:00-03:00 offers 6 AM through 3 AM the next morning and nothing else.
   const venueHours = useVenueHours(venue || undefined, date);
-  const slots = useMemo(() => {
-    const own = windowSlots(venueHours.data?.opens_at ?? null, venueHours.data?.closes_at ?? null, date);
-    return own.length >= 3 ? own : fallbackSlots;
-  }, [venueHours.data, date]);
+  const venueWindow = useMemo(
+    () => windowSlots(venueHours.data?.opens_at ?? null, venueHours.data?.closes_at ?? null, date),
+    [venueHours.data, date],
+  );
+  // List all 24-hour times in 30-minute increments so every start and end time is selectable.
+  const slots = allDaySlots;
 
   const slotAt = (index: number): TimeSlot =>
     slots[Math.min(Math.max(index, 0), slots.length - 1)] ?? makeSlot(0);
-  /** The first start that is still two slots before closing. */
-  const startSlots = slots.slice(0, -2);
+  const startSlots = slots.slice(0, -1);
   const fromIndex = Math.max(
     startSlots.findIndex((t) => t.value === from),
     0,
   );
   const fromValue = slotAt(fromIndex).value;
-  // At least an hour and at most six, and never past closing.
-  const endSlots = slots.slice(fromIndex + 2, fromIndex + 13);
+  const endSlots = slots.slice(fromIndex + 1);
   const endIndex =
     fromIndex +
-    2 +
+    1 +
     Math.max(
       endSlots.findIndex((t) => t.value === to),
       0,
     );
   const toValue = slotAt(endIndex).value;
-  const venueWindow = venueHours.data?.opens_at && venueHours.data?.closes_at ? slots : null;
-  const windowLabel = venueWindow ? `${slotAt(0).label} – ${slotAt(slots.length - 1).label}` : null;
+  const windowLabel =
+    venueWindow.length >= 2
+      ? `${venueWindow[0]!.label} – ${venueWindow[venueWindow.length - 1]!.label}`
+      : null;
 
   const atMinutes = (minutes: number) =>
     new Date(new Date(`${date}T00:00:00+08:00`).getTime() + minutes * 60_000).toISOString();
@@ -502,8 +504,34 @@ export function SessionForm({
                     {options.error.message}
                   </p>
                 ) : options.data?.length ? (
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {options.data.map((c) => {
+                  <div className="flex flex-col gap-2.5">
+                    {options.data.length > 5 && (
+                      <div className="relative">
+                        <Search
+                          aria-hidden
+                          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-line-dim"
+                        />
+                        <Input
+                          type="search"
+                          value={courtQuery}
+                          onChange={(e) => setCourtQuery(e.target.value)}
+                          placeholder={`Search ${options.data.length} courts…`}
+                          aria-label="Search courts"
+                          className="pl-9"
+                        />
+                      </div>
+                    )}
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {options.data
+                        .filter((c) => {
+                          const q = courtQuery.trim().toLowerCase();
+                          if (!q) return true;
+                          return (
+                            c.name.toLowerCase().includes(q) ||
+                            c.indoor_outdoor.toLowerCase().includes(q)
+                          );
+                        })
+                        .map((c) => {
                       const on = courtIds.includes(c.id);
                       return (
                         <label
@@ -555,6 +583,7 @@ export function SessionForm({
                         </label>
                       );
                     })}
+                    </div>
                   </div>
                 ) : (
                   <p className="rounded-xl border border-dashed border-line/15 bg-court-deep/15 p-3 text-sm text-line-dim">

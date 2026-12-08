@@ -9,6 +9,7 @@ export * from "./States";
 export * from "./Segmented";
 export * from "./Wordmark";
 export * from "./AvatarPreview";
+export * from "./ImageLightbox";
 export * from "./Tabs";
 export * from "./DataTable";
 export * from "./Motion";

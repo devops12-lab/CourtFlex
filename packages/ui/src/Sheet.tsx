@@ -43,38 +43,49 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
       }}
       aria-labelledby={titleId}
       className={cn(
-        "m-0 max-w-none bg-court-surface p-0 text-line backdrop:bg-scrim/75 backdrop:backdrop-blur-sm",
-        "fixed inset-x-0 top-auto bottom-0 max-h-[92dvh] w-full rounded-t-[1.75rem] border-t border-line/30 shadow-[0_-30px_80px_-30px_rgb(0_0_0/0.9)]",
+        "m-0 max-w-none overflow-hidden bg-court-surface p-0 text-line backdrop:bg-scrim/75 backdrop:backdrop-blur-sm open:flex open:flex-col",
+        "fixed inset-x-0 top-auto bottom-0 max-h-[88dvh] w-full rounded-t-[1.75rem] border-t border-line/25 shadow-[0_-24px_70px_-20px_rgb(0_0_0/0.92)]",
         "[background:var(--panel-bg)]",
         "sm:inset-y-0 sm:right-0 sm:left-auto sm:h-dvh sm:max-h-dvh sm:rounded-none sm:border-t-0 sm:border-l sm:border-line/25",
-        wide ? "sm:w-[min(56rem,100vw)]" : "sm:w-[32rem]",
+        wide ? "sm:w-[min(56rem,100vw)]" : "sm:w-[30rem]",
       )}
     >
       {open && (
-        <div className="flex h-full max-h-[inherit] flex-col">
-          <header className="flex items-start gap-4 border-b court-line px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
+        <>
+          {/* Mobile grab handle */}
+          <div className="flex shrink-0 justify-center pt-2.5 pb-1 sm:hidden" aria-hidden>
+            <span className="h-1 w-10 rounded-full bg-line/20" />
+          </div>
+          <header className="flex shrink-0 items-start gap-3 border-b court-line px-5 pt-2.5 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4">
             <div className="min-w-0 flex-1">
-              <h2 id={titleId} className="text-xl leading-tight font-expanded font-bold">
+              <h2 id={titleId} className="text-lg leading-tight font-expanded font-bold sm:text-xl">
                 {title}
               </h2>
-              {description && <div className="mt-1 text-sm text-line-dim">{description}</div>}
+              {description && <div className="mt-1 text-xs leading-relaxed text-line-dim sm:text-sm">{description}</div>}
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="-mr-2 grid size-10 shrink-0 place-items-center rounded-sm text-line-dim hover:bg-court-raised hover:text-line"
+              className="-mr-1.5 grid size-9 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-raised hover:text-line"
               aria-label="Close"
             >
-              <X className="size-5" />
+              <X className="size-5" aria-hidden />
             </button>
           </header>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">{children}</div>
+          <div
+            className={cn(
+              "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5",
+              !footer && "pb-[max(1.25rem,env(safe-area-inset-bottom))]",
+            )}
+          >
+            {children}
+          </div>
           {footer && (
-            <footer className="border-t court-line bg-court-deep/40 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-6">
+            <footer className="shrink-0 border-t court-line bg-court-deep/45 px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-6">
               {footer}
             </footer>
           )}
-        </div>
+        </>
       )}
     </dialog>
   );

@@ -571,6 +571,9 @@ export function UserDetailPage() {
                 </span>
               )}
               <StatusBadge status={u.status} />
+              <span className="app-kicker">
+                {u.auth_provider === "google" ? "Google Sign-In" : "Email & Password"}
+              </span>
               {u.phone && (
                 <span className="app-kicker">
                   <Phone className="size-3.5" aria-hidden />

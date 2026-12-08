@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import {
   Building2,
@@ -15,14 +15,29 @@ import {
   Settings,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Swords,
   UserRound,
   Users,
   Wallet,
 } from "lucide-react";
 import { useLogout, useMe, useOrganizerQueue } from "@courtflex/api";
-import { cn, OfflineBanner, Sheet, ThemeToggle, Wordmark } from "@courtflex/ui";
-import { InstallAppButton, NotificationBell, NotificationInboxProvider, RoleTourProvider, TourTriggerButton } from "@courtflex/features";
+import { cn, OfflineBanner, ThemeToggle, Wordmark } from "@courtflex/ui";
+import {
+  InstallAppButton,
+  MobileMoreSheet,
+  NotificationBell,
+  NotificationInboxProvider,
+  openWhatsNew,
+  QuickJumpProvider,
+  QuickJumpTrigger,
+  RouteBreadcrumbs,
+  RouteMemory,
+  WhatsNewButton,
+  type BreadcrumbCrumb,
+  type MobileNavGroup,
+  type QuickJumpItem,
+} from "@courtflex/features";
 
 interface NavItem {
   to: string;
@@ -95,6 +110,19 @@ const initials = (name: string | undefined) =>
 
 /** Phones fit four tabs; anything more goes under "More". */
 const PHONE_TABS = 4;
+const ADMIN_ROOTS = ["/"] as const;
+
+function adminSectionTitle(pathname: string, tab: string | null): string {
+  const match = nav.find((item) => isNavActive(item, pathname, tab));
+  return match?.label ?? "Admin";
+}
+
+function adminBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
+  if (/^\/venues\/[^/]+/.test(pathname)) return [{ label: "Venues", to: "/venues" }, { label: "Venue details" }];
+  if (/^\/clubs\/[^/]+/.test(pathname)) return [{ label: "Clubs", to: "/clubs" }, { label: "Club details" }];
+  if (/^\/users\/[^/]+/.test(pathname)) return [{ label: "Users", to: "/users" }, { label: "User details" }];
+  return [];
+}
 
 export function AdminLayout() {
   const { pathname, search } = useLocation();
@@ -104,9 +132,43 @@ export function AdminLayout() {
   // A quiet badge on the menu: organizers waiting for a decision.
   const organizerQueue = useOrganizerQueue({ status: "pending" });
   const waiting = organizerQueue.data?.counts.pending ?? 0;
+
+  const quickItems = useMemo<QuickJumpItem[]>(
+    () => [
+      ...navGroups.flatMap((group) =>
+        group.items.map((item) => ({
+          id: `admin-${item.to}`,
+          label: item.label,
+          group: group.label,
+          icon: item.icon,
+          to: item.to,
+        })),
+      ),
+      {
+        id: "whats-new",
+        label: "What's new",
+        description: "See patch notes and latest platform updates",
+        group: "App",
+        icon: Sparkles,
+        onSelect: openWhatsNew,
+        keywords: ["changelog", "updates", "patch"],
+      },
+    ],
+    [],
+  );
+
+  const crumbs = adminBreadcrumbs(pathname);
+
   return (
-    <RoleTourProvider role="admin" userId={me.data?.id} onNavigate={(route) => navigate(route)}>
+    <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
+      <RouteMemory shell="admin" userId={me.data?.id} rootPaths={ADMIN_ROOTS} />
       <NotificationInboxProvider config={{ scope: "platform" }}>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ball focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ball-ink"
+      >
+        Skip to main content
+      </a>
       <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
         <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
           <div className="shrink-0 border-b border-line/10 px-5 pt-5 pb-4">
@@ -119,10 +181,11 @@ export function AdminLayout() {
             <div className="mt-4 flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-success uppercase">
                 <ShieldCheck className="size-3" aria-hidden />
-                Super Admin
+                Admin
               </span>
               <span className="truncate text-xs text-line-dim">Control room</span>
             </div>
+            <QuickJumpTrigger className="mt-3" />
           </div>
           <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-5">
             {navGroups.map((group) => (
@@ -181,7 +244,7 @@ export function AdminLayout() {
           </nav>
           <div className="shrink-0 border-t border-line/10 p-3">
             <InstallAppButton className="mb-2" />
-            <TourTriggerButton className="mb-2" />
+            <WhatsNewButton className="mb-2" />
             <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
             <UserBlock />
           </div>
@@ -191,32 +254,36 @@ export function AdminLayout() {
           <OfflineBanner />
           {/* Phones only: the sidebar already says who you are on larger screens. */}
           <header className="app-topbar sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b px-4 pt-[env(safe-area-inset-top)] sm:px-6 lg:hidden">
-            <Link to="/" aria-label="CourtFlex admin home">
-              <Wordmark compact />
+            <Link to="/" aria-label="CourtFlex admin home" className="flex min-w-0 items-center gap-2.5">
+              <Wordmark compact className="size-8 shrink-0" />
+              <span className="min-w-0">
+                <span className="block text-[0.6rem] font-bold tracking-[0.14em] text-success uppercase">
+                  Admin
+                </span>
+                <span className="block truncate text-sm leading-tight font-semibold">
+                  {adminSectionTitle(pathname, tab)}
+                </span>
+              </span>
             </Link>
-            <p className="rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.12em] text-success uppercase">
-              Admin
-            </p>
             {/* The sidebar carries the bell and the account on desktop; phones get them here. */}
-            <div className="ml-auto flex items-center gap-2">
-              <InstallAppButton compact />
-              <TourTriggerButton compact />
-              <ThemeToggle variant="icon" />
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <QuickJumpTrigger compact />
               <NotificationBell />
               <UserBlock compact />
             </div>
           </header>
-          <main className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
+          <main id="main-content" className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
+            <RouteBreadcrumbs crumbs={crumbs} />
             <div key={pathname} className="page-enter mx-auto max-w-6xl">
               <Outlet />
             </div>
           </main>
         </div>
 
-        {nav.length > 1 && <PhoneNav />}
+        {nav.length > 1 && <PhoneNav waiting={waiting} />}
       </div>
       </NotificationInboxProvider>
-    </RoleTourProvider>
+    </QuickJumpProvider>
   );
 }
 
@@ -275,7 +342,7 @@ function UserBlock({ compact }: { compact?: boolean }) {
   );
 }
 
-function PhoneNav() {
+function PhoneNav({ waiting }: { waiting: number }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname, search } = useLocation();
   const tab = new URLSearchParams(search).get("tab");
@@ -288,6 +355,23 @@ function PhoneNav() {
       "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.63rem] font-semibold transition-colors",
       active ? "text-accent" : "text-line-dim",
     );
+
+  const moreGroups: MobileNavGroup[] = navGroups
+    .map((group) => ({
+      label: group.label,
+      items: group.items
+        .filter((item) => rest.includes(item))
+        .map((item) => ({
+          to: item.to,
+          label: item.label,
+          icon: item.icon,
+          end: item.end,
+          active: isNavActive(item, pathname, tab),
+          badge: item.to === "/organizer-requests" ? waiting : undefined,
+        })),
+    }))
+    .filter((group) => group.items.length > 0);
+
   return (
     <>
       <nav
@@ -295,13 +379,14 @@ function PhoneNav() {
         className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 lg:hidden"
       >
         {tabs.map((item) => {
-          const { to, label, icon: Icon, end } = item;
+          const { to, label, icon: Icon, end, tourId } = item;
           const active = isNavActive(item, pathname, tab);
           return (
             <NavLink
               key={label}
               to={to}
               end={end}
+              data-tour={tourId}
               aria-current={active ? "page" : undefined}
               className={tabClass(active)}
             >
@@ -317,44 +402,30 @@ function PhoneNav() {
             </NavLink>
           );
         })}
-        {overflow && (
-          <button type="button" className={tabClass(restActive)} onClick={() => setMoreOpen(true)}>
-            <span
-              className={cn(
-                "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
-                restActive ? "bg-ball/14" : "",
-              )}
-            >
-              <Ellipsis className="size-[1.15rem]" aria-hidden />
-            </span>
-            <span>More</span>
-          </button>
-        )}
+        <button
+          type="button"
+          data-tour="mobile-more"
+          className={tabClass(restActive)}
+          onClick={() => setMoreOpen(true)}
+        >
+          <span
+            className={cn(
+              "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
+              restActive ? "bg-ball/14" : "",
+            )}
+          >
+            <Ellipsis className="size-[1.15rem]" aria-hidden />
+          </span>
+          <span>More</span>
+        </button>
       </nav>
-      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
-        <ul className="-mx-2 flex flex-col">
-          {rest.map((item) => {
-            const { to, label, icon: Icon } = item;
-            const active = isNavActive(item, pathname, tab);
-            return (
-              <li key={label}>
-                <NavLink
-                  to={to}
-                  onClick={() => setMoreOpen(false)}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex h-14 items-center gap-3 rounded-sm px-2 font-semibold",
-                    active ? "text-line" : "text-line-dim hover:text-line",
-                  )}
-                >
-                  <Icon className="size-5" aria-hidden />
-                  {label}
-                </NavLink>
-              </li>
-            );
-          })}
-        </ul>
-      </Sheet>
+      <MobileMoreSheet
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        title="Admin menu"
+        description="Users, finance, platform modules, and app preferences."
+        groups={moreGroups}
+      />
     </>
   );
 }

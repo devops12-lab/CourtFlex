@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "react-router";
-import { ToastProvider } from "@courtflex/ui";
+import { ImageLightboxProvider, ToastProvider } from "@courtflex/ui";
 import { InstallAppAlert } from "@courtflex/features";
 import { ApiError } from "@courtflex/api";
 import { router } from "./router";
@@ -18,8 +18,10 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <RouterProvider router={router} />
-        <InstallAppAlert registerSw />
+        <ImageLightboxProvider>
+          <RouterProvider router={router} />
+          <InstallAppAlert registerSw />
+        </ImageLightboxProvider>
       </ToastProvider>
     </QueryClientProvider>
   );

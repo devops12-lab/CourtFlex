@@ -1,20 +1,31 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   ArrowRight,
   Award,
   BadgeCheck,
   CalendarPlus,
+  Camera,
   House,
+  KeyRound,
   LogOut,
   Mail,
+  Trash2,
   Trophy,
   UserRound,
   UsersRound,
   Wallet,
 } from "lucide-react";
-import { useHostedTournaments, useLogout, useMe, useOrganizerClubs, useSessions } from "@courtflex/api";
-import { AvatarPreview, Button } from "@courtflex/ui";
+import {
+  useDeleteAccountAvatar,
+  useHostedTournaments,
+  useLogout,
+  useMe,
+  useOrganizerClubs,
+  useSessions,
+  useUploadAccountAvatar,
+} from "@courtflex/api";
+import { AvatarPreview, Button, useToast } from "@courtflex/ui";
 
 const initials = (name: string | undefined) =>
   (name ?? "Organizer")
@@ -28,12 +39,26 @@ const initials = (name: string | undefined) =>
 export function OrganizerProfilePage() {
   const me = useMe();
   const logout = useLogout();
+  const uploadAvatar = useUploadAccountAvatar();
+  const deleteAvatar = useDeleteAccountAvatar();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const toast = useToast();
   const clubs = useOrganizerClubs();
   const sessions = useSessions({ scope: "hosted" });
   const tournaments = useHostedTournaments();
   const running = (clubs.data ?? []).filter((c) => c.can_manage);
   const isOrganizer = !!me.data?.is_organizer;
+  const isGoogle = me.data?.auth_provider === "google";
+  const providerLabel = isGoogle ? "Google Sign-In" : "Email & Password";
   const [avatarOpen, setAvatarOpen] = useState(false);
+
+  const handleAvatarFile = (file: File | undefined) => {
+    if (!file) return;
+    uploadAvatar.mutate(file, {
+      onSuccess: () => toast({ tone: "success", message: "Profile photo updated." }),
+      onError: (err) => toast({ tone: "error", message: err.message }),
+    });
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col">
@@ -67,20 +92,61 @@ export function OrganizerProfilePage() {
             </div>
           </div>
 
-          <div className="mt-5 flex items-center gap-4 sm:gap-5">
-            <button
-              type="button"
-              onClick={() => setAvatarOpen(true)}
-              aria-label={`View ${me.data?.name ?? "your"} avatar`}
-              title="View avatar"
-              className="grid size-20 shrink-0 cursor-zoom-in place-items-center overflow-hidden rounded-2xl border border-ball/25 bg-linear-to-br from-court-raised to-court-outer text-2xl font-extrabold text-accent focus-visible:ring-2 focus-visible:ring-ball/60 focus-visible:ring-offset-2 focus-visible:ring-offset-court-deep focus-visible:outline-none sm:size-24"
-            >
-              {me.data?.avatar_url ? (
-                <img src={me.data.avatar_url} alt="" className="size-full object-cover" />
-              ) : (
-                initials(me.data?.name)
-              )}
-            </button>
+          <div className="mt-5 flex flex-wrap items-center gap-4 sm:gap-5">
+            <div className="flex flex-col items-start gap-2 sm:items-center">
+              <button
+                type="button"
+                onClick={() => setAvatarOpen(true)}
+                aria-label={`View ${me.data?.name ?? "your"} avatar`}
+                title="View avatar"
+                className="grid size-20 shrink-0 cursor-zoom-in place-items-center overflow-hidden rounded-2xl border border-ball/25 bg-linear-to-br from-court-raised to-court-outer text-2xl font-extrabold text-accent focus-visible:ring-2 focus-visible:ring-ball/60 focus-visible:ring-offset-2 focus-visible:ring-offset-court-deep focus-visible:outline-none sm:size-24"
+              >
+                {me.data?.avatar_url ? (
+                  <img src={me.data.avatar_url} alt="" className="size-full object-cover" />
+                ) : (
+                  initials(me.data?.name)
+                )}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  handleAvatarFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  loading={uploadAvatar.isPending}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Camera className="size-3.5" aria-hidden />
+                  {me.data?.avatar_url ? "Change photo" : "Add photo"}
+                </Button>
+                {me.data?.avatar_url && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    loading={deleteAvatar.isPending}
+                    aria-label="Remove profile photo"
+                    onClick={() =>
+                      deleteAvatar.mutate(undefined, {
+                        onSuccess: () => toast({ tone: "success", message: "Profile photo removed." }),
+                        onError: (err) => toast({ tone: "error", message: err.message }),
+                      })
+                    }
+                  >
+                    <Trash2 className="size-3.5" aria-hidden />
+                  </Button>
+                )}
+              </div>
+            </div>
             <div className="min-w-0">
               <p className="text-[0.62rem] font-bold tracking-[0.14em] text-accent uppercase">
                 {isOrganizer ? "Organizer account" : "Club owner access"}
@@ -109,6 +175,10 @@ export function OrganizerProfilePage() {
                 Email verified
               </span>
             )}
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-surface/35 px-2.5 py-1 font-semibold text-line">
+              <KeyRound className="size-3.5 text-accent" aria-hidden />
+              {providerLabel}
+            </span>
             {isOrganizer ? (
               <span className="rounded-full border border-line/12 bg-court-surface/35 px-2.5 py-1 text-line-dim">
                 No player app

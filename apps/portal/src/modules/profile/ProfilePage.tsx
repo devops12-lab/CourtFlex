@@ -1,18 +1,27 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   ArrowUpRight,
   BadgeCheck,
   Building2,
+  Camera,
   Check,
   KeyRound,
   LogOut,
   Mail,
   ShieldCheck,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import type { Permission } from "@courtflex/api";
-import { useChangePassword, useLogout, useMe, useUpdateAccount } from "@courtflex/api";
+import {
+  useChangePassword,
+  useDeleteAccountAvatar,
+  useLogout,
+  useMe,
+  useUpdateAccount,
+  useUploadAccountAvatar,
+} from "@courtflex/api";
 import {
   AvatarPreview,
   Button,
@@ -62,6 +71,9 @@ export function ProfilePage() {
   const me = useMe();
   const { club, membership } = useClubContext();
   const logout = useLogout();
+  const uploadAvatar = useUploadAccountAvatar();
+  const deleteAvatar = useDeleteAccountAvatar();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -79,8 +91,18 @@ export function ProfilePage() {
   }
 
   const person = me.data;
+  const isGoogle = person.auth_provider === "google";
+  const providerLabel = isGoogle ? "Google Sign-In" : "Email & Password";
   const role = membershipRoleLabel(membership);
   const signOut = () => logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
+
+  const handleAvatarFile = (file: File | undefined) => {
+    if (!file) return;
+    uploadAvatar.mutate(file, {
+      onSuccess: () => toast({ tone: "success", message: "Profile photo updated." }),
+      onError: (err) => toast({ tone: "error", message: err.message }),
+    });
+  };
 
   return (
     <PortalPage>
@@ -101,7 +123,48 @@ export function ProfilePage() {
 
       <section className="app-hero p-5 sm:p-7" aria-labelledby="profile-name">
         <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
-          <ProfileAvatar name={person.name} src={person.avatar_url} onOpen={() => setAvatarOpen(true)} />
+          <div className="flex flex-col items-start gap-2.5 sm:items-center">
+            <ProfileAvatar name={person.name} src={person.avatar_url} onOpen={() => setAvatarOpen(true)} />
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                handleAvatarFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={uploadAvatar.isPending}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Camera className="size-3.5" aria-hidden />
+                {person.avatar_url ? "Change photo" : "Add photo"}
+              </Button>
+              {person.avatar_url && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  loading={deleteAvatar.isPending}
+                  aria-label="Remove profile photo"
+                  onClick={() =>
+                    deleteAvatar.mutate(undefined, {
+                      onSuccess: () => toast({ tone: "success", message: "Profile photo removed." }),
+                      onError: (err) => toast({ tone: "error", message: err.message }),
+                    })
+                  }
+                >
+                  <Trash2 className="size-3.5" aria-hidden />
+                </Button>
+              )}
+            </div>
+          </div>
           <div className="min-w-0 flex-1">
             <p className="app-eyebrow flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="inline-flex items-center gap-1.5">
@@ -126,6 +189,7 @@ export function ProfilePage() {
                 tone={person.email_verified ? "field" : "amber"}
                 label={person.email_verified ? "Email verified" : "Email not verified"}
               />
+              <HeroChip icon={KeyRound} tone={isGoogle ? "field" : "neutral"} label={providerLabel} />
               <HeroChip icon={Building2} label={club.city} />
               <HeroChip icon={ShieldCheck} label={`${membership.permissions.length} access rules`} />
             </div>
@@ -187,13 +251,25 @@ export function ProfilePage() {
               </div>
               <div>
                 <dt className="text-[0.68rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+                  Sign-in method
+                </dt>
+                <dd className="mt-1 text-sm font-medium text-line">{providerLabel}</dd>
+              </div>
+              <div>
+                <dt className="text-[0.68rem] font-bold tracking-[0.14em] text-line-dim uppercase">
                   Password
                 </dt>
                 <dd className="mt-1.5">
-                  <Button variant="secondary" size="sm" onClick={() => setPasswordOpen(true)}>
-                    <KeyRound className="size-4" aria-hidden />
-                    Change password
-                  </Button>
+                  {isGoogle ? (
+                    <span className="text-sm text-line-dim">
+                      Managed by Google. Sign in with Google whenever you return.
+                    </span>
+                  ) : (
+                    <Button variant="secondary" size="sm" onClick={() => setPasswordOpen(true)}>
+                      <KeyRound className="size-4" aria-hidden />
+                      Change password
+                    </Button>
+                  )}
                 </dd>
               </div>
             </dl>

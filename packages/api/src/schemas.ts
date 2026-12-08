@@ -58,6 +58,7 @@ const weekday = z.union([
 const globalRole = z.enum(["admin", "sysadmin"]);
 const clubRole = z.enum(["owner", "organizer", "staff"]);
 const staffRole = z.enum(["manager", "frontdesk", "scorer"]);
+const authProvider = z.enum(["password", "google"]);
 
 const bookingStatus = z.enum(["pending", "confirmed", "cancelled", "expired", "completed", "no_show"]);
 const paymentStatus = z.enum(["unpaid", "partially_paid", "paid", "refunded", "voided"]);
@@ -96,6 +97,7 @@ export const meSchema: z.ZodType<Me> = z.object({
   email: z.string(),
   phone: z.string().nullable(),
   avatar_url: z.string().nullable(),
+  auth_provider: authProvider.optional(),
   global_roles: z.array(globalRole),
   is_organizer: z.boolean(),
   can_start_club: z.boolean(),

@@ -1,17 +1,27 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
   ArrowUpRight,
   BadgeCheck,
+  Camera,
   Check,
   KeyRound,
   LogOut,
   Mail,
   ShieldCheck,
+  Trash2,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { ApiError, useChangePassword, useLogout, useMe, useUpdateAccount } from "@courtflex/api";
+import {
+  ApiError,
+  useChangePassword,
+  useDeleteAccountAvatar,
+  useLogout,
+  useMe,
+  useUpdateAccount,
+  useUploadAccountAvatar,
+} from "@courtflex/api";
 import {
   AvatarPreview,
   Button,
@@ -44,6 +54,9 @@ const initials = (name: string | undefined) =>
 export function ProfilePage() {
   const me = useMe();
   const logout = useLogout();
+  const uploadAvatar = useUploadAccountAvatar();
+  const deleteAvatar = useDeleteAccountAvatar();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -61,7 +74,16 @@ export function ProfilePage() {
   }
 
   const person = me.data;
+  const providerLabel = person.auth_provider === "google" ? "Google Sign-In" : "Email & Password";
   const signOut = () => logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
+
+  const handleAvatarFile = (file: File | undefined) => {
+    if (!file) return;
+    uploadAvatar.mutate(file, {
+      onSuccess: () => toast({ tone: "success", message: "Profile photo updated." }),
+      onError: (err) => toast({ tone: "error", message: err.message }),
+    });
+  };
 
   return (
     <div className="mx-auto w-full max-w-6xl">
@@ -81,7 +103,48 @@ export function ProfilePage() {
 
       <section className="app-hero p-5 sm:p-7" aria-labelledby="profile-name">
         <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
-          <ProfileAvatar name={person.name} src={person.avatar_url} onOpen={() => setAvatarOpen(true)} />
+          <div className="flex flex-col items-start gap-2.5 sm:items-center">
+            <ProfileAvatar name={person.name} src={person.avatar_url} onOpen={() => setAvatarOpen(true)} />
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                handleAvatarFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={uploadAvatar.isPending}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Camera className="size-3.5" aria-hidden />
+                {person.avatar_url ? "Change photo" : "Add photo"}
+              </Button>
+              {person.avatar_url && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  loading={deleteAvatar.isPending}
+                  aria-label="Remove profile photo"
+                  onClick={() =>
+                    deleteAvatar.mutate(undefined, {
+                      onSuccess: () => toast({ tone: "success", message: "Profile photo removed." }),
+                      onError: (err) => toast({ tone: "error", message: err.message }),
+                    })
+                  }
+                >
+                  <Trash2 className="size-3.5" aria-hidden />
+                </Button>
+              )}
+            </div>
+          </div>
           <div className="min-w-0 flex-1">
             <p className="app-eyebrow flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="inline-flex items-center gap-1.5">
@@ -106,6 +169,7 @@ export function ProfilePage() {
                 tone={person.email_verified ? "field" : "amber"}
                 label={person.email_verified ? "Email verified" : "Email not verified"}
               />
+              <HeroChip icon={KeyRound} label={providerLabel} />
               <HeroChip icon={ShieldCheck} label="Platform-wide access" />
             </div>
           </div>
@@ -170,6 +234,12 @@ export function ProfilePage() {
                     <BadgeCheck className="size-4 shrink-0 text-success" aria-label="Verified" />
                   )}
                 </dd>
+              </div>
+              <div>
+                <dt className="text-[0.68rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+                  Sign-in method
+                </dt>
+                <dd className="mt-1 text-sm font-medium text-line">{providerLabel}</dd>
               </div>
               <div>
                 <dt className="text-[0.68rem] font-bold tracking-[0.14em] text-line-dim uppercase">

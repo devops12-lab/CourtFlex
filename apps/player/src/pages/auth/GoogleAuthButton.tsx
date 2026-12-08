@@ -32,6 +32,12 @@ const GOOGLE_AUTH_ERRORS: Record<string, GoogleErrorCopy> = {
     actionTo: "/login",
     actionLabel: "Sign in",
   },
+  google_provider_mismatch: {
+    message: "This account was registered with email and password. Please sign in with your email and password instead.",
+  },
+  auth_provider_google_only: {
+    message: "This account was registered with Google. Please sign in with Google.",
+  },
   google_admin_blocked: {
     message: "Admin and System Admin accounts must sign in with email and password.",
   },

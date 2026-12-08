@@ -26,7 +26,7 @@ import {
   useOnline,
   useToast,
 } from "@courtflex/ui";
-import { Check } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import { useClubContext } from "../../app/club-context";
 
 export interface WalkInPreset {
@@ -93,7 +93,15 @@ function WalkInForm({ preset, onCreated }: { preset: WalkInPreset; onCreated: (b
 
   const activeCourts = useMemo(() => (courts.data ?? []).filter((c) => c.status === "active"), [courts.data]);
   const [chosenCourtId, setCourtId] = useState(preset.courtId);
+  const [courtQuery, setCourtQuery] = useState("");
   const courtId = chosenCourtId ?? activeCourts[0]?.id;
+  const visibleCourts = useMemo(() => {
+    const q = courtQuery.trim().toLowerCase();
+    if (!q) return activeCourts;
+    return activeCourts.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.indoor_outdoor.toLowerCase().includes(q),
+    );
+  }, [activeCourts, courtQuery]);
   const [date, setDate] = useState(preset.date);
   const [minutes, setMinutes] = useState<"60" | "90" | "120">("60");
   const [chosenStart, setStartsAt] = useState<string | undefined>(preset.startsAt);
@@ -213,8 +221,24 @@ function WalkInForm({ preset, onCreated }: { preset: WalkInPreset; onCreated: (b
       <Step n={2} title="Court">
         <fieldset>
           <legend className="sr-only">Court</legend>
+          {activeCourts.length > 5 && (
+            <div className="relative mb-2.5">
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-line-dim"
+              />
+              <Input
+                type="search"
+                value={courtQuery}
+                onChange={(e) => setCourtQuery(e.target.value)}
+                placeholder={`Search ${activeCourts.length} courts…`}
+                aria-label="Search courts"
+                className="pl-9"
+              />
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {activeCourts.map((c) => {
+            {visibleCourts.map((c) => {
               const active = c.id === courtId;
               return (
                 <label

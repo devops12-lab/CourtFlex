@@ -17,20 +17,72 @@ interface TabsProps<T extends string> {
   /** Renders the panel for the selected tab. */
   children: (value: T) => ReactNode;
   className?: string;
+  /** Remember the selected tab per page across visits (defaults to true). */
+  remember?: boolean;
+}
+
+function tabStorageKey(label: string): string | null {
+  if (typeof window === "undefined") return null;
+  return `cf-tab:${window.location.pathname}:${label}`;
 }
 
 /**
  * Tabs drawn on a baseline, like a court's back line. Arrow keys, Home and
  * End move between tabs (WAI-ARIA tabs pattern, automatic activation).
+ * Automatically remembers the last selected tab per page in localStorage.
  */
-export function Tabs<T extends string>({ label, value, onChange, items, children, className }: TabsProps<T>) {
+export function Tabs<T extends string>({
+  label,
+  value,
+  onChange,
+  items,
+  children,
+  className,
+  remember = true,
+}: TabsProps<T>) {
   const base = useId();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const listRef = useRef<HTMLDivElement>(null);
+  const restoredRef = useRef(false);
   // Phones can't always fit every tab. The strip scrolls instead of clipping a
   // pill in half, and its edges fade so the cut looks deliberate.
   const [edges, setEdges] = useState({ left: false, right: false });
   const enabled = items.filter((i) => !i.disabled);
+
+  // Restore last selected tab for this page+label on mount (unless URL already specifies ?tab=).
+  useEffect(() => {
+    if (!remember || restoredRef.current) return;
+    restoredRef.current = true;
+    const key = tabStorageKey(label);
+    if (!key) return;
+    try {
+      const hasUrlTab = new URLSearchParams(window.location.search).has("tab");
+      if (hasUrlTab) return;
+      const saved = window.localStorage.getItem(key) as T | null;
+      if (saved && saved !== value && enabled.some((item) => item.value === saved)) {
+        onChange(saved);
+      }
+    } catch {
+      // Ignore storage restrictions.
+    }
+  }, [remember, label, value, enabled, onChange]);
+
+  const selectTab = useCallback(
+    (nextValue: T) => {
+      if (remember) {
+        const key = tabStorageKey(label);
+        if (key) {
+          try {
+            window.localStorage.setItem(key, nextValue);
+          } catch {
+            // Ignore storage restrictions.
+          }
+        }
+      }
+      onChange(nextValue);
+    },
+    [remember, label, onChange],
+  );
 
   const measure = useCallback(() => {
     const el = listRef.current;
@@ -93,7 +145,7 @@ export function Tabs<T extends string>({ label, value, onChange, items, children
     if (next === null) return;
     e.preventDefault();
     const target = enabled[next]!;
-    onChange(target.value);
+    selectTab(target.value);
     refs.current[items.indexOf(target)]?.focus();
   };
 
@@ -123,7 +175,7 @@ export function Tabs<T extends string>({ label, value, onChange, items, children
                 aria-controls={`${base}-panel-${item.value}`}
                 tabIndex={selected ? 0 : -1}
                 disabled={item.disabled}
-                onClick={() => onChange(item.value)}
+                onClick={() => selectTab(item.value)}
                 onKeyDown={(e) => move(e, item.value)}
                 className={cn(
                   "flex h-11 shrink-0 snap-start items-center gap-2 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200",

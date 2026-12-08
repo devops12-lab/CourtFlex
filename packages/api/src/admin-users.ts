@@ -6,7 +6,7 @@ import { api } from "./client";
 import { adminUserDetailSchema, adminUserRowSchema } from "./admin-user-schemas";
 import { adminKeys } from "./admin-hooks";
 import type { AuditEntry } from "./admin-types";
-import type { ClubRole, ISODateTime, PersonRef, UUID } from "./types";
+import type { AuthProvider, ClubRole, ISODateTime, PersonRef, UUID } from "./types";
 
 /** What someone is on CourtFlex. One account can be several. */
 export type UserRole = "admin" | "sysadmin" | "owner" | "staff" | "club_admin" | "organizer" | "player";
@@ -31,6 +31,7 @@ export interface AdminUserRow {
   name: string;
   email: string;
   phone: string | null;
+  auth_provider?: AuthProvider;
   roles: UserRole[];
   status: UserStatus;
   /** Venues they own or work at, e.g. "Owner at Mauban Pickleball Courts". */

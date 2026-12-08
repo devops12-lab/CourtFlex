@@ -1,22 +1,23 @@
-import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ImagePlus, ShieldAlert, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ImagePlus, ShieldAlert, Star, Trash2, X } from "lucide-react";
 import type { CourtDetail, CourtImage } from "@courtflex/api";
 import { useAddCourtImages, useDeleteCourtImage, useReorderCourtImages } from "@courtflex/api";
-import { Button, cn, useOnline, useToast } from "@courtflex/ui";
+import { Button, useOnline, useToast } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
 import { FormError } from "../../shared/FormFeedback";
 
-/** The server keeps a court between 1 and 5 photos. */
+/** The server keeps up to 5 photos per court. */
 const MAX_PHOTOS = 5;
-/** Matches the server's rule, checked here so a big phone photo fails up front. */
-const MAX_BYTES = 5 * 1024 * 1024;
+/** Matches the server's 10 MB limit, checked up front so huge uploads fail cleanly. */
+const MAX_BYTES = 10 * 1024 * 1024;
 const RECOMMENDED = "1600 × 1200 px (4:3)";
 
 const megabytes = (bytes: number) => Math.round((bytes / (1024 * 1024)) * 10) / 10;
 
 /**
- * Gallery photos for one court. The first photo is the cover: the order here is
- * what players see in search and on the booking page.
+ * Full gallery manager for a court: upload new photos (with instant previews),
+ * inspect full-screen in the CourtFlex frame, set any photo as cover in 1 click,
+ * reorder photos, or remove any photo.
  */
 export function CourtPhotosTab({ court }: { court: CourtDetail }) {
   const { club, can } = useClubContext();
@@ -34,6 +35,17 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
   const busy = add.isPending || remove.isPending || reorder.isPending;
   const error = add.error ?? remove.error ?? reorder.error;
 
+  const previews = useMemo(
+    () => pending.map((file) => ({ file, url: URL.createObjectURL(file) })),
+    [pending],
+  );
+
+  useEffect(() => {
+    return () => {
+      for (const item of previews) URL.revokeObjectURL(item.url);
+    };
+  }, [previews]);
+
   const pick = (files: FileList | null) => {
     if (!files) return;
     const all = Array.from(files);
@@ -42,7 +54,7 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
     if (tooBig.length > 0) {
       toast({
         tone: "error",
-        message: `${tooBig.map((file) => `${file.name} (${megabytes(file.size)} MB)`).join(", ")} skipped: each photo must be 5 MB or less. Resize to about ${RECOMMENDED} and try again.`,
+        message: `${tooBig.map((file) => `${file.name} (${megabytes(file.size)} MB)`).join(", ")} skipped: each photo must be 10 MB or less.`,
       });
     }
     const room = MAX_PHOTOS - photos.length - pending.length;
@@ -50,7 +62,7 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
     if (chosen.length < fits.length) {
       toast({
         tone: "error",
-        message: `A court holds ${MAX_PHOTOS} photos, so only ${Math.max(room, 0)} of those were kept.`,
+        message: `A court holds up to ${MAX_PHOTOS} photos, so only ${Math.max(room, 0)} of those were kept.`,
       });
     }
     setPending((list) => [...list, ...chosen]);
@@ -80,6 +92,17 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
     });
   };
 
+  const makeCover = (index: number) => {
+    if (index <= 0 || index >= photos.length) return;
+    const next = [...photos];
+    const [picked] = next.splice(index, 1);
+    if (!picked) return;
+    next.unshift(picked);
+    reorder.mutate(next, {
+      onSuccess: () => toast({ tone: "success", message: "Cover photo updated." }),
+    });
+  };
+
   const drop = (image: CourtImage) =>
     remove.mutate(image.id, {
       onSuccess: () => toast({ tone: "success", message: "Photo removed." }),
@@ -87,45 +110,51 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
 
   return (
     <section className="app-card flex flex-col gap-5 p-5 sm:p-6">
-      <div>
-        <h2 className="text-lg font-bold tracking-[-0.02em]">Court photos</h2>
-        <p className="mt-1 max-w-prose text-line-dim">
-          Up to {MAX_PHOTOS} photos. The first one is the cover players see in search, so use a wide shot of
-          the court itself.
-        </p>
-        <p className="mt-2 max-w-prose text-sm text-line-dim">
-          Best quality: {RECOMMENDED}, up to 5 MB each. Phone photos are fine if they are that size or
-          smaller; the gallery crops them to 4:3, so keep the court centred.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold tracking-[-0.02em]">Court photos</h2>
+          <p className="mt-1 max-w-prose text-sm text-line-dim">
+            Up to {MAX_PHOTOS} photos. The first photo is the cover players see in search and booking. Tap any
+            photo to preview full-screen.
+          </p>
+        </div>
+        <span className="rounded-full border border-line/15 bg-court-deep/40 px-3 py-1 text-xs font-semibold text-line-dim tabular-nums">
+          {photos.length} / {MAX_PHOTOS} uploaded
+        </span>
       </div>
 
       {photos.length === 0 ? (
         <div className="flex items-center gap-3 rounded-xl border border-dashed border-line/25 bg-court-deep/30 p-4 text-line-dim">
           <ShieldAlert className="size-5 shrink-0 text-signal-amber" aria-hidden />
-          <p className="text-sm">This court has no photos yet, so players see the plain court drawing.</p>
+          <p className="text-sm">This court has no photos yet, so players see the default court drawing.</p>
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
           {photos.map((image, index) => (
-            <li key={image.id} className="overflow-hidden rounded-xl border border-line/15 bg-court-deep/40">
+            <li key={image.id} className="overflow-hidden rounded-2xl border border-line/15 bg-court-deep/40">
               <div className="relative aspect-4/3">
                 <img
                   src={image.url}
-                  alt={`${court.name}, angle ${index + 1}`}
-                  className="size-full object-cover"
+                  alt={`${court.name}, photo ${index + 1}`}
+                  data-preview="true"
+                  data-preview-label="Court photo"
+                  data-preview-title={`${court.name} · Photo ${index + 1}`}
+                  className="size-full cursor-zoom-in object-cover"
                 />
                 {index === 0 && (
-                  <span className="absolute top-2 left-2 rounded-full bg-ball px-2 py-0.5 text-[0.65rem] font-bold tracking-wide text-ball-ink uppercase">
+                  <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-ball px-2.5 py-0.5 text-[0.65rem] font-bold tracking-wide text-ball-ink uppercase shadow-sm">
+                    <Star className="size-3" fill="currentColor" aria-hidden />
                     Cover
                   </span>
                 )}
               </div>
-              <div className="flex items-center justify-between gap-1 border-t border-line/10 p-1.5">
-                <div className="flex gap-1">
+              <div className="flex items-center justify-between gap-1 border-t border-line/10 p-2">
+                <div className="flex items-center gap-1">
                   <Button
                     size="sm"
                     variant="ghost"
-                    aria-label={`Move photo ${index + 1} earlier`}
+                    aria-label={`Move photo ${index + 1} left`}
+                    title="Move earlier"
                     disabled={disabled || busy || index === 0}
                     onClick={() => move(index, -1)}
                   >
@@ -134,24 +163,37 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
                   <Button
                     size="sm"
                     variant="ghost"
-                    aria-label={`Move photo ${index + 1} later`}
+                    aria-label={`Move photo ${index + 1} right`}
+                    title="Move later"
                     disabled={disabled || busy || index === photos.length - 1}
                     onClick={() => move(index, 1)}
                   >
                     <ArrowRight className="size-4" aria-hidden />
                   </Button>
+                  {index > 0 && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Set photo ${index + 1} as cover`}
+                      title="Set as cover"
+                      disabled={disabled || busy}
+                      onClick={() => makeCover(index)}
+                      className="text-xs text-accent"
+                    >
+                      <Star className="size-3.5" aria-hidden />
+                      Cover
+                    </Button>
+                  )}
                 </div>
                 <Button
                   size="sm"
                   variant="ghost"
                   aria-label={`Remove photo ${index + 1}`}
-                  disabled={disabled || busy || photos.length <= 1}
+                  title="Remove photo"
+                  disabled={disabled || busy}
                   onClick={() => drop(image)}
                 >
-                  <Trash2
-                    className={cn("size-4", photos.length > 1 ? "text-signal-red/80" : "")}
-                    aria-hidden
-                  />
+                  <Trash2 className="size-4 text-signal-red/85" aria-hidden />
                 </Button>
               </div>
             </li>
@@ -161,7 +203,7 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
 
       {!disabled && photos.length < MAX_PHOTOS && (
         <div className="flex flex-col gap-3 border-t border-line/10 pt-5">
-          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line/25 bg-court-deep/25 px-4 py-6 text-center hover:border-ball/50">
+          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed border-line/25 bg-court-deep/25 px-4 py-6 text-center transition-colors hover:border-ball/50">
             <input
               ref={fileInput}
               type="file"
@@ -171,43 +213,58 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
               onChange={(e) => pick(e.target.files)}
             />
             <ImagePlus className="size-5 text-accent" aria-hidden />
-            <span className="font-semibold">Choose photos</span>
-            <span className="text-sm text-line-dim">
-              JPG, PNG or WebP · {RECOMMENDED} recommended · up to 5 MB each ·{" "}
-              {MAX_PHOTOS - photos.length - pending.length} more fit
+            <span className="font-semibold">Choose court photos</span>
+            <span className="text-xs text-line-dim sm:text-sm">
+              JPG, PNG or WebP · {RECOMMENDED} recommended · up to 10 MB each ·{" "}
+              {Math.max(0, MAX_PHOTOS - photos.length - pending.length)} more fit
             </span>
           </label>
 
-          {pending.length > 0 && (
-            <ul className="flex flex-wrap gap-2">
-              {pending.map((file, index) => (
+          {previews.length > 0 && (
+            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {previews.map(({ file, url }, index) => (
                 <li
                   key={`${file.name}-${index}`}
-                  className="flex items-center gap-2 rounded-full border border-line/20 bg-court-raised/40 py-1 pr-1 pl-3 text-sm"
+                  className="relative overflow-hidden rounded-xl border border-ball/35 bg-court-raised/40"
                 >
-                  <span className="max-w-40 truncate">{file.name}</span>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={`Drop ${file.name}`}
-                    onClick={() => setPending((list) => list.filter((_, i) => i !== index))}
-                  >
-                    ×
-                  </Button>
+                  <div className="aspect-4/3">
+                    <img
+                      src={url}
+                      alt={file.name}
+                      data-no-preview="true"
+                      className="size-full object-cover"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs">
+                    <span className="truncate font-medium text-line">{file.name}</span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${file.name} from upload queue`}
+                      onClick={() => setPending((list) => list.filter((_, i) => i !== index))}
+                      className="grid size-6 shrink-0 place-items-center rounded-full text-line-dim hover:bg-court-deep hover:text-line"
+                    >
+                      <X className="size-3.5" aria-hidden />
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
 
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="primary"
               loading={add.isPending}
               disabled={!online || pending.length === 0}
               onClick={upload}
             >
-              Add {pending.length === 1 ? "photo" : `${pending.length} photos`}
+              Upload {pending.length === 1 ? "1 photo" : `${pending.length} photos`}
             </Button>
+            {pending.length > 0 && (
+              <Button variant="ghost" disabled={add.isPending} onClick={() => setPending([])}>
+                Clear selection
+              </Button>
+            )}
           </div>
         </div>
       )}

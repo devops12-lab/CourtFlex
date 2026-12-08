@@ -72,6 +72,8 @@ export type ClubRole = "owner" | "organizer" | "staff";
 
 export type StaffRole = "manager" | "frontdesk" | "scorer";
 
+export type AuthProvider = "password" | "google";
+
 /**
  * Permission keys from blueprint §8.3, plus adjustOnsitePayment (refunds and
  * corrections), which the blueprint implies but doesn't name.
@@ -138,6 +140,8 @@ export interface Me {
   phone: string | null;
   /** A profile photo URL; null shows initials. */
   avatar_url: string | null;
+  /** Which sign-in identity owns this account ("password" or "google"). */
+  auth_provider?: AuthProvider;
   global_roles: GlobalRole[];
   /**
    * An organizer account: it works in the organizer app at /organizer and is not a player
