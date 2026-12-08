@@ -159,7 +159,12 @@ export function useLeaveClub(type: OrganizerType, id: UUID) {
   return useOpMutation(() => api<void>(`${org(type, id)}/leave`, { method: "POST" }));
 }
 
-export function useMembers(type: OrganizerType, id: UUID, filters: { status?: string; search?: string }) {
+export function useMembers(
+  type: OrganizerType,
+  id: UUID,
+  filters: { status?: string; search?: string },
+  enabled = true,
+) {
   return useQuery({
     queryKey: [...OP, "members", type, id, filters],
     queryFn: () =>
@@ -167,6 +172,7 @@ export function useMembers(type: OrganizerType, id: UUID, filters: { status?: st
         query: { status: filters.status || undefined, search: filters.search || undefined },
         schema: z.array(clubMemberSchema),
       }),
+    enabled,
   });
 }
 

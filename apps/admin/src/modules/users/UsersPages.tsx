@@ -48,6 +48,7 @@ import {
   Textarea,
   useToast,
 } from "@courtflex/ui";
+import { PlayerAvatar } from "@courtflex/features";
 import { HeroStat, InfoRow } from "../../shared/detail";
 import { History } from "../../shared/org";
 import { Pager, paginate, usePageParam } from "../../shared/pagination";
@@ -141,6 +142,15 @@ function UserRow({ user }: { user: AdminUserRow }) {
       to={`/users/${user.id}`}
       name={user.name}
       tone={userTone[user.status]}
+      leading={
+        <PlayerAvatar
+          name={user.name}
+          src={user.avatar_url}
+          style={user.avatar_style}
+          frame={user.avatar_frame}
+          size="sm"
+        />
+      }
       badge={<StatusBadge status={user.status} />}
       meta={describe(user)}
       sub={user.email}
@@ -555,13 +565,22 @@ export function UserDetailPage() {
       <section className="app-hero rise p-5 sm:p-7">
         <div className="relative z-10 flex flex-col gap-5">
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-            <div className="min-w-0">
-              <p className="app-eyebrow">
-                <Users className="size-3.5" aria-hidden />
-                Account
-              </p>
-              <h1 className="app-page-title mt-2 break-words">{u.name}</h1>
-              <p className="mt-1.5 text-sm break-all text-line-dim">{u.email}</p>
+            <div className="flex min-w-0 items-center gap-4">
+              <PlayerAvatar
+                name={u.name}
+                src={u.avatar_url}
+                style={u.avatar_style}
+                frame={u.avatar_frame}
+                size="lg"
+              />
+              <div className="min-w-0">
+                <p className="app-eyebrow">
+                  <Users className="size-3.5" aria-hidden />
+                  Account
+                </p>
+                <h1 className="app-page-title mt-2 break-words">{u.name}</h1>
+                <p className="mt-1.5 text-sm break-all text-line-dim">{u.email}</p>
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {protectedAccount && (

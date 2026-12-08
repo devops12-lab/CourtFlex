@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Check, Plus, Search } from "lucide-react";
+import { PlayerAvatar } from "./avatar/PlayerAvatar";
 import type { SessionDetail, SessionParticipant } from "@courtflex/api";
 import {
   ApiError,
@@ -132,8 +133,15 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
               {visible.map((p) => (
                 <li
                   key={p.id}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b court-line py-3"
+                  className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b court-line py-3"
                 >
+                  <PlayerAvatar
+                    name={p.player.name}
+                    src={p.player.avatar_url}
+                    style={p.player.avatar_style}
+                    frame={p.player.avatar_frame}
+                    size="sm"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">
                       {p.waitlist_position ? (

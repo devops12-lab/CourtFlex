@@ -26,6 +26,7 @@ export function ListRow({
   actionLabel,
   name,
   tone,
+  leading,
   badge,
   meta,
   sub,
@@ -40,6 +41,8 @@ export function ListRow({
   name: string;
   /** Tailwind border/background/text classes for the monogram. */
   tone: string;
+  /** Optional custom leading element (e.g. a user avatar) replacing the monogram. */
+  leading?: ReactNode;
   badge?: ReactNode;
   meta: ReactNode;
   sub: ReactNode;
@@ -51,12 +54,14 @@ export function ListRow({
     "group flex w-full items-center gap-3.5 px-4 py-4 text-left transition-colors hover:bg-court-raised/25 sm:px-5";
   const body = (
     <>
-      <span
-        aria-hidden
-        className={cn("grid size-11 shrink-0 place-items-center rounded-2xl border text-sm font-bold", tone)}
-      >
-        {initials(name)}
-      </span>
+      {leading ?? (
+        <span
+          aria-hidden
+          className={cn("grid size-11 shrink-0 place-items-center rounded-2xl border text-sm font-bold", tone)}
+        >
+          {initials(name)}
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="truncate font-semibold transition-colors group-hover:text-accent">{name}</span>

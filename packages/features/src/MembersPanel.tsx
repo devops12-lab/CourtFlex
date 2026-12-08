@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus, Search, X } from "lucide-react";
+import { PlayerAvatar } from "./avatar/PlayerAvatar";
 import type {
   ClubMember,
   JoinApplication,
@@ -154,16 +155,25 @@ export function MembersPanel({
                   key: "name",
                   header: "Member",
                   cell: (m) => (
-                    <span>
-                      <span className="block">
-                        {m.player.name}
-                        {m.role !== "member" && (
-                          <span className="ml-2 text-xs font-normal text-line-dim capitalize">{m.role}</span>
-                        )}
-                      </span>
-                      <span className="block text-xs font-normal text-line-dim">
-                        {skillLabels[m.player.skill_level]}
-                        {m.player.home_city ? `, ${m.player.home_city}` : ""}
+                    <span className="flex items-center gap-3">
+                      <PlayerAvatar
+                        name={m.player.name}
+                        src={m.player.avatar_url}
+                        style={m.player.avatar_style}
+                        frame={m.player.avatar_frame}
+                        size="sm"
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate">
+                          {m.player.name}
+                          {m.role !== "member" && (
+                            <span className="ml-2 text-xs font-normal text-line-dim capitalize">{m.role}</span>
+                          )}
+                        </span>
+                        <span className="block truncate text-xs font-normal text-line-dim">
+                          {skillLabels[m.player.skill_level]}
+                          {m.player.home_city ? `, ${m.player.home_city}` : ""}
+                        </span>
                       </span>
                     </span>
                   ),

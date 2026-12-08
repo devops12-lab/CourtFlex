@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowRight, MapPin, Settings } from "lucide-react";
+import { ArrowRight, MapPin, Search, Settings } from "lucide-react";
 import type { ClubProfile, OrganizerType } from "@courtflex/api";
 import {
   ApiError,
@@ -8,12 +8,13 @@ import {
   useClubProfile,
   useLeaveClub,
   useMe,
+  useMembers,
   useMyClubs,
   useOrganizerSessions,
   usePlatformSettings,
   usesClubSlot,
 } from "@courtflex/api";
-import { Button, cn, ErrorState, Skeleton, Tabs, useToast } from "@courtflex/ui";
+import { Button, cn, EmptyState, ErrorState, Input, Skeleton, Tabs, useToast } from "@courtflex/ui";
 import {
   ClubCover,
   ClubLogo,
@@ -21,11 +22,13 @@ import {
   durationLabel,
   memberStatusLabels,
   pesos,
+  skillLabels,
 } from "@courtflex/features";
 import { PageBack } from "../components/PageBack";
+import { PlayerAvatar } from "../components/PlayerAvatar";
 import { NotFound } from "./NotFound";
 
-type Tab = "sessions" | "about" | "stats";
+type Tab = "sessions" | "members" | "about" | "stats";
 
 /** A club (player community) at /clubs/community/:slug, or a venue's page at /venues/:slug. */
 export function ClubPage({ venue }: { venue?: boolean }) {
@@ -53,6 +56,14 @@ function ClubView({ club }: { club: ClubProfile }) {
   const sessions = useOrganizerSessions(club.type, club.id, when);
   // Venues have courts and sessions, but no members: only clubs do.
   const isVenue = club.type === "venue";
+  const canSeeMembers =
+    !isVenue && (club.me.can_manage || club.me.membership?.status === "active");
+  const tabItems: Array<{ value: Tab; label: string; count?: number }> = [
+    { value: "sessions", label: "Sessions", count: club.upcoming_session_count },
+    ...(canSeeMembers ? [{ value: "members" as const, label: "Members", count: club.member_count }] : []),
+    { value: "about", label: "About" },
+    { value: "stats", label: "Statistics" },
+  ];
 
   return (
     <div className="mx-auto w-full max-w-6xl">
@@ -159,11 +170,7 @@ function ClubView({ club }: { club: ClubProfile }) {
         label={club.name}
         value={tab}
         onChange={setTab}
-        items={[
-          { value: "sessions", label: "Sessions", count: club.upcoming_session_count },
-          { value: "about", label: "About" },
-          { value: "stats", label: "Statistics" },
-        ]}
+        items={tabItems}
       >
         {(t) =>
           t === "sessions" ? (
@@ -195,6 +202,8 @@ function ClubView({ club }: { club: ClubProfile }) {
                 empty={{ title: when === "upcoming" ? "Nothing scheduled yet" : "No past sessions" }}
               />
             </div>
+          ) : t === "members" && canSeeMembers ? (
+            <ClubMembersTab club={club} />
           ) : t === "about" ? (
             <About club={club} />
           ) : (
@@ -207,6 +216,119 @@ function ClubView({ club }: { club: ClubProfile }) {
           )
         }
       </Tabs>
+    </div>
+  );
+}
+
+function ClubMembersTab({ club }: { club: ClubProfile }) {
+  const [search, setSearch] = useState("");
+  const me = useMe();
+  const members = useMembers("community", club.id, { status: "active", search: search.trim() || undefined }, true);
+
+  const roleBadge = (role: "owner" | "admin" | "member") => {
+    if (role === "owner")
+      return "border-ball/35 bg-ball/15 text-accent";
+    if (role === "admin")
+      return "border-field/35 bg-field/12 text-success";
+    return "border-line/15 bg-court-raised/50 text-line-dim";
+  };
+
+  const roleLabel = (role: "owner" | "admin" | "member") =>
+    role === "owner" ? "Owner" : role === "admin" ? "Admin" : "Member";
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative max-w-sm flex-1">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
+          />
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search club members…"
+            aria-label="Search club members"
+            className="pl-10"
+          />
+        </div>
+        {members.data && (
+          <p className="text-xs font-semibold text-line-dim">
+            {members.data.length} active {members.data.length === 1 ? "member" : "members"}
+          </p>
+        )}
+      </div>
+
+      {members.isPending ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-20 rounded-2xl" />
+          ))}
+        </div>
+      ) : members.error ? (
+        <ErrorState message={members.error.message} onRetry={() => members.refetch()} />
+      ) : members.data.length === 0 ? (
+        <EmptyState
+          title={search.trim() ? "No matching members" : "No active members yet"}
+          body={
+            search.trim()
+              ? `No active club member matches “${search.trim()}”.`
+              : "Active members of this club will appear here."
+          }
+        />
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {members.data.map((m) => {
+            const isMe = me.data?.id === m.player.id;
+            return (
+              <li key={m.id}>
+                <Link
+                  to={`/players/${m.player.id}`}
+                  className={cn(
+                    "group flex items-center gap-3.5 rounded-2xl border p-3.5 transition-all duration-150",
+                    isMe
+                      ? "border-ball/40 bg-ball/8 hover:border-ball/60"
+                      : "border-line/12 bg-court-deep/30 hover:border-line/25 hover:bg-court-raised/50",
+                  )}
+                >
+                  <PlayerAvatar
+                    name={m.player.name}
+                    src={m.player.avatar_url}
+                    style={m.player.avatar_style}
+                    frame={m.player.avatar_frame}
+                    size="md"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate font-semibold text-line transition-colors group-hover:text-accent">
+                        {m.player.name}
+                      </span>
+                      {isMe && (
+                        <span className="shrink-0 rounded-full bg-ball/20 px-2 py-0.5 text-[0.6rem] font-bold text-accent uppercase">
+                          You
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-line-dim">
+                      {skillLabels[m.player.skill_level] ?? m.player.skill_level}
+                      {m.player.home_city ? ` · ${m.player.home_city.replace(/^City of /, "")}` : ""}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full border px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide",
+                      roleBadge(m.role),
+                    )}
+                  >
+                    {roleLabel(m.role)}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

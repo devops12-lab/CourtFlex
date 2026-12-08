@@ -30,6 +30,7 @@ import {
   CancelSessionButton,
   ClubLogo,
   DeleteSessionButton,
+  PlayerAvatar,
   participantStatusLabels,
   pesos,
   sessionTypeLabels,
@@ -486,17 +487,13 @@ function RosterRow({ row: r, isViewer }: { row: RosterEntry; isViewer: boolean }
 
   return (
     <li className="flex min-w-0 items-center gap-3 rounded-2xl border border-line/8 bg-court-surface/55 px-3 py-2.5">
-      <span
-        aria-hidden
-        className={cn(
-          "grid size-10 shrink-0 place-items-center rounded-full border text-xs font-extrabold",
-          checkedIn
-            ? "border-field/35 bg-field/10 text-success"
-            : "border-line/20 bg-linear-to-br from-court-raised to-court-outer text-line",
-        )}
-      >
-        {initials(r.player.name)}
-      </span>
+      <PlayerAvatar
+        name={r.player.name}
+        src={r.player.avatar_url}
+        style={r.player.avatar_style}
+        frame={r.player.avatar_frame}
+        size="sm"
+      />
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
           <span className="truncate">{r.player.name}</span>
@@ -971,15 +968,6 @@ function rosterStatus(r: RosterEntry): string {
   if (r.status === "checked_in") return "Checked in and ready";
   if (r.status === "registered") return "Ready to play";
   return participantStatusLabels[r.status];
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
 }
 
 function dateParts(iso: string) {

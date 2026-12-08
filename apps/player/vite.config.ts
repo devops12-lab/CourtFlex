@@ -22,6 +22,17 @@ function screenshotUrl(file: string): string {
 }
 
 /**
+ * `/icons/` is served with a one-year immutable cache in nginx, so append a
+ * content hash to every manifest icon URL; updating `logo/icon/app_icon.png`
+ * immediately busts stale OS/browser icon caches.
+ */
+function iconUrl(file: string): string {
+  const bytes = readFileSync(join(appRoot, "public", "icons", `${file}.png`));
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 10);
+  return `/icons/${file}.png?v=${hash}`;
+}
+
+/**
  * `vite preview` serves everything with a 4-hour `max-age`, which stalls service
  * worker updates: the browser keeps the old worker (and so the old app shell) for
  * hours and never offers "Update now". Production rules in PWA.md ask for
@@ -92,19 +103,19 @@ export default defineConfig({
         dir: "ltr",
         categories: ["sports", "lifestyle"],
         icons: [
-          { src: "/icons/icon-96.png", sizes: "96x96", type: "image/png", purpose: "any" },
-          { src: "/icons/icon-144.png", sizes: "144x144", type: "image/png", purpose: "any" },
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-          { src: "/icons/icon-384.png", sizes: "384x384", type: "image/png", purpose: "any" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: iconUrl("icon-96"), sizes: "96x96", type: "image/png", purpose: "any" },
+          { src: iconUrl("icon-144"), sizes: "144x144", type: "image/png", purpose: "any" },
+          { src: iconUrl("icon-192"), sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: iconUrl("icon-384"), sizes: "384x384", type: "image/png", purpose: "any" },
+          { src: iconUrl("icon-512"), sizes: "512x512", type: "image/png", purpose: "any" },
           // Maskable at every size, not just 512: Android picks the maskable icon nearest
           // the splash/launcher size it needs, and a size it considers too far away makes
           // it fall back to a non-maskable icon, which Android then pads with a white plate.
-          { src: "/icons/icon-maskable-96.png", sizes: "96x96", type: "image/png", purpose: "maskable" },
-          { src: "/icons/icon-maskable-144.png", sizes: "144x144", type: "image/png", purpose: "maskable" },
-          { src: "/icons/icon-maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
-          { src: "/icons/icon-maskable-384.png", sizes: "384x384", type: "image/png", purpose: "maskable" },
-          { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: iconUrl("icon-maskable-96"), sizes: "96x96", type: "image/png", purpose: "maskable" },
+          { src: iconUrl("icon-maskable-144"), sizes: "144x144", type: "image/png", purpose: "maskable" },
+          { src: iconUrl("icon-maskable-192"), sizes: "192x192", type: "image/png", purpose: "maskable" },
+          { src: iconUrl("icon-maskable-384"), sizes: "384x384", type: "image/png", purpose: "maskable" },
+          { src: iconUrl("icon-maskable-512"), sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
         // Long-press shortcuts on the installed app icon.
         shortcuts: [
@@ -112,19 +123,19 @@ export default defineConfig({
             name: "Home",
             short_name: "Home",
             url: "/home",
-            icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+            icons: [{ src: iconUrl("icon-192"), sizes: "192x192", type: "image/png" }],
           },
           {
             name: "Find courts",
             short_name: "Courts",
             url: "/courts",
-            icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+            icons: [{ src: iconUrl("icon-192"), sizes: "192x192", type: "image/png" }],
           },
           {
             name: "My bookings",
             short_name: "Bookings",
             url: "/bookings",
-            icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+            icons: [{ src: iconUrl("icon-192"), sizes: "192x192", type: "image/png" }],
           },
         ],
         // Shown in the richer install dialog on Android and desktop Chrome.

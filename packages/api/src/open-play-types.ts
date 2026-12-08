@@ -3,12 +3,15 @@
 // or a community club (a player group that plays at venues).
 
 import type {
+  AvatarFrame,
+  AvatarStyle,
   ClubPaymentMethod,
   Currency,
   ISODateTime,
   Money,
   PaymentMethod,
   PersonRef,
+  PersonWithAvatar,
   UUID,
   WalletAccount,
 } from "./types";
@@ -209,7 +212,15 @@ export interface MemberSummary {
 export interface ClubMember extends MemberSummary {
   organizer_type: OrganizerType;
   organizer_id: UUID;
-  player: { id: UUID; name: string; home_city: string | null; skill_level: SkillLevel };
+  player: {
+    id: UUID;
+    name: string;
+    home_city: string | null;
+    skill_level: SkillLevel;
+    avatar_url?: string | null;
+    avatar_style?: AvatarStyle | null;
+    avatar_frame?: AvatarFrame | null;
+  };
   requested_at: ISODateTime;
   dues: { amount_due: Money; amount_paid: Money; status: "not_required" | "unpaid" | "paid" };
   sessions_attended: number;
@@ -295,7 +306,7 @@ export type FeeStatus = "free" | "unpaid" | "pending" | "paid" | "refunded";
 
 export interface SessionParticipant {
   id: UUID;
-  player: { id: UUID; name: string; skill_level: SkillLevel };
+  player: { id: UUID; name: string; skill_level: SkillLevel } & Omit<PersonWithAvatar, "id" | "name">;
   status: ParticipantStatus;
   /** In the live queue: waiting, on a court, or sitting out. */
   queue_state: "waiting" | "playing" | "resting" | null;
@@ -331,12 +342,12 @@ export interface QueueState {
   courts: Array<{ court_id: UUID; court_name: string; game: QueueGame | null }>;
   waiting: Array<{
     participant_id: UUID;
-    player: PersonRef;
+    player: PersonWithAvatar;
     position: number;
     games_played: number;
     waiting_since: ISODateTime;
   }>;
-  resting: Array<{ participant_id: UUID; player: PersonRef; games_played: number }>;
+  resting: Array<{ participant_id: UUID; player: PersonWithAvatar; games_played: number }>;
   recent_games: Array<QueueGame & { ended_at: ISODateTime; winner: "a" | "b" | null }>;
 }
 
@@ -347,7 +358,7 @@ export interface SessionDetail extends OpenPlaySession {
   participants: SessionParticipant[];
   /** Who's coming, as players see it: names and status only. */
   roster: Array<{
-    player: PersonRef;
+    player: PersonWithAvatar;
     status: "registered" | "checked_in" | "waitlisted";
     waitlist_position: number | null;
   }>;

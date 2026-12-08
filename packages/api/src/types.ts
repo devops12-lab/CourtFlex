@@ -123,6 +123,16 @@ export interface PersonRef {
   name: string;
 }
 
+/** A person's photo, illustrated fallback and decorative frame, wherever they are listed. */
+export interface AvatarFields {
+  avatar_url?: string | null;
+  avatar_style?: AvatarStyle | null;
+  avatar_frame?: AvatarFrame | null;
+}
+
+/** A person shown with their avatar (rosters, queues, member and staff lists). */
+export type PersonWithAvatar = PersonRef & AvatarFields;
+
 export interface ClubMembershipSummary {
   club_id: UUID;
   club_slug: string;
@@ -317,7 +327,7 @@ export interface CourtDetail extends Court {
 
 export interface StaffMember {
   membership_id: UUID;
-  user: { id: UUID; name: string; email: string };
+  user: { id: UUID; name: string; email: string } & AvatarFields;
   role_key: ClubRole;
   staff_role: StaffRole;
   status: "active" | "invited";

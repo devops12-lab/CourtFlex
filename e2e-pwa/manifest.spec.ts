@@ -97,7 +97,7 @@ test("owner, staff, and admin portal shells link the shared manifest and touch i
   ] as const) {
     const html = await readFile(join(file), "utf8");
     expect(html, `${label} manifest`).toContain('rel="manifest" href="/manifest.webmanifest"');
-    expect(html, `${label} apple-touch-icon`).toContain('href="/icons/apple-touch-icon.png"');
+    expect(html, `${label} apple-touch-icon`).toMatch(/href="\/icons\/apple-touch-icon\.png(\?v=[^"]+)?"/);
     expect(html, `${label} mobile-web-app-capable`).toContain('name="mobile-web-app-capable" content="yes"');
   }
 });

@@ -6,7 +6,7 @@ import { api } from "./client";
 import { adminUserDetailSchema, adminUserRowSchema } from "./admin-user-schemas";
 import { adminKeys } from "./admin-hooks";
 import type { AuditEntry } from "./admin-types";
-import type { AuthProvider, ClubRole, ISODateTime, PersonRef, UUID } from "./types";
+import type { AuthProvider, AvatarFields, ClubRole, ISODateTime, PersonRef, UUID } from "./types";
 
 /** What someone is on CourtFlex. One account can be several. */
 export type UserRole = "admin" | "sysadmin" | "owner" | "staff" | "club_admin" | "organizer" | "player";
@@ -26,7 +26,7 @@ export interface CreateAdminUserInput {
 
 export type UserStatus = "active" | "suspended" | "unverified";
 
-export interface AdminUserRow {
+export interface AdminUserRow extends AvatarFields {
   id: UUID;
   name: string;
   email: string;

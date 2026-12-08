@@ -12,7 +12,7 @@ import type {
   RevenueReport,
   SessionDetail,
 } from "./open-play-types";
-import { clubPaymentMethodSchema } from "./schemas";
+import { avatarShape, clubPaymentMethodSchema, personWithAvatarSchema } from "./schemas";
 
 const money = z.string().regex(/^-?\d+\.\d{2}$/);
 const iso = z.iso.datetime({ offset: true });
@@ -162,6 +162,9 @@ const memberShape = {
     name: z.string(),
     home_city: z.string().nullable(),
     skill_level: skill,
+    avatar_url: z.string().nullable().optional(),
+    avatar_style: z.enum(["male", "female"]).nullable().optional(),
+    avatar_frame: z.enum(["classic", "champion", "emerald", "cobalt", "prism"]).nullable().optional(),
   }),
   requested_at: iso,
   dues: z.object({
@@ -261,7 +264,7 @@ export const sessionDetailSchema: z.ZodType<SessionDetail> = z.object({
   cancellation_hours: z.number().int().nonnegative(),
   roster: z.array(
     z.object({
-      player: person,
+      player: personWithAvatarSchema,
       status: z.enum(["registered", "checked_in", "waitlisted"]),
       waitlist_position: z.number().int().positive().nullable(),
     }),
@@ -269,7 +272,7 @@ export const sessionDetailSchema: z.ZodType<SessionDetail> = z.object({
   participants: z.array(
     z.object({
       id: z.string(),
-      player: z.object({ id: z.string(), name: z.string(), skill_level: skill }),
+      player: z.object({ id: z.string(), name: z.string(), skill_level: skill, ...avatarShape }),
       status: participantStatus,
       queue_state: z.enum(["waiting", "playing", "resting"]).nullable(),
       waitlist_position: z.number().int().positive().nullable(),
@@ -303,13 +306,15 @@ export const queueSchema: z.ZodType<QueueState> = z.object({
   waiting: z.array(
     z.object({
       participant_id: z.string(),
-      player: person,
+      player: personWithAvatarSchema,
       position: z.number().int().positive(),
       games_played: z.number().int().nonnegative(),
       waiting_since: iso,
     }),
   ),
-  resting: z.array(z.object({ participant_id: z.string(), player: person, games_played: z.number().int() })),
+  resting: z.array(
+    z.object({ participant_id: z.string(), player: personWithAvatarSchema, games_played: z.number().int() }),
+  ),
   recent_games: z.array(game.extend({ ended_at: iso, winner: z.enum(["a", "b"]).nullable() })),
 });
 

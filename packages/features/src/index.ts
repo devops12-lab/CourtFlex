@@ -23,3 +23,4 @@ export * from "./nav/RouteBreadcrumbs";
 export * from "./nav/RouteMemory";
 export * from "./changelog/releases";
 export * from "./changelog/WhatsNewModal";
+export * from "./avatar/PlayerAvatar";

@@ -31,6 +31,16 @@ const isoDate = z.iso.date();
 const currency = z.literal("PHP");
 const person = z.object({ id: z.string(), name: z.string() });
 
+/** Optional avatar photo, illustrated style and frame on any listed person. */
+export const avatarShape = {
+  avatar_url: z.string().nullable().optional(),
+  avatar_style: z.enum(["male", "female"]).nullable().optional(),
+  avatar_frame: z.enum(["classic", "champion", "emerald", "cobalt", "prism"]).nullable().optional(),
+};
+
+/** A person with their avatar, for rosters, queues, member and staff lists. */
+export const personWithAvatarSchema = z.object({ id: z.string(), name: z.string(), ...avatarShape });
+
 const wallet = z.object({
   account_name: z.string(),
   account_number: z.string(),
@@ -222,7 +232,7 @@ export const scheduleExceptionSchema: z.ZodType<ScheduleException> = z.object({
 
 export const staffMemberSchema: z.ZodType<StaffMember> = z.object({
   membership_id: z.string(),
-  user: z.object({ id: z.string(), name: z.string(), email: z.string() }),
+  user: z.object({ id: z.string(), name: z.string(), email: z.string(), ...avatarShape }),
   role_key: clubRole,
   staff_role: staffRole,
   status: z.enum(["active", "invited"]),

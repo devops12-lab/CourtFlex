@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AdminUserDetail, AdminUserRow } from "./admin-users";
 import { auditEntrySchema } from "./admin-schemas";
+import { avatarShape } from "./schemas";
 
 const iso = z.iso.datetime({ offset: true });
 const person = z.object({ id: z.string(), name: z.string() });
@@ -11,6 +12,7 @@ const rowShape = {
   name: z.string(),
   email: z.string(),
   phone: z.string().nullable(),
+  ...avatarShape,
   auth_provider: z.enum(["password", "google"]).optional(),
   roles: z.array(z.enum(["admin", "sysadmin", "owner", "staff", "club_admin", "organizer", "player"])),
   status: z.enum(["active", "suspended", "unverified"]),

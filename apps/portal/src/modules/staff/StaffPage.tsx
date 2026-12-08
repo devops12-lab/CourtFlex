@@ -21,6 +21,7 @@ import {
   useOnline,
   useToast,
 } from "@courtflex/ui";
+import { PlayerAvatar } from "@courtflex/features";
 import { staffRoleLabels, useClubContext } from "../../app/club-context";
 import { NotFoundPage } from "../clubs/NotFoundPage";
 import { FormError, ReadOnlyNote, fieldError } from "../../shared/FormFeedback";
@@ -93,12 +94,21 @@ export function StaffPage() {
                 key: "name",
                 header: "Name",
                 cell: (m) => (
-                  <span>
-                    <span className="block">
-                      {m.user.name}
-                      {m.is_you && <span className="font-normal text-line-dim"> (you)</span>}
+                  <span className="flex items-center gap-3">
+                    <PlayerAvatar
+                      name={m.user.name}
+                      src={m.user.avatar_url}
+                      style={m.user.avatar_style}
+                      frame={m.user.avatar_frame}
+                      size="sm"
+                    />
+                    <span className="min-w-0">
+                      <span className="block truncate">
+                        {m.user.name}
+                        {m.is_you && <span className="font-normal text-line-dim"> (you)</span>}
+                      </span>
+                      <span className="block truncate text-xs font-normal text-line-dim">{m.user.email}</span>
                     </span>
-                    <span className="block text-xs font-normal text-line-dim">{m.user.email}</span>
                   </span>
                 ),
               },

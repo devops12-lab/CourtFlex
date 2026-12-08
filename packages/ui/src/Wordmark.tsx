@@ -19,7 +19,7 @@ export function CourtMark({ className }: { className?: string }) {
   );
 }
 
-/** Just the ball from the logo: for tight spots like phone headers. */
+/** Official CourtFlex app icon: for tight spots like mobile headers. */
 export function LogoBall({ className, label = "CourtFlex" }: { className?: string; label?: string }) {
   return (
     <img
@@ -27,7 +27,7 @@ export function LogoBall({ className, label = "CourtFlex" }: { className?: strin
       alt={label}
       width={32}
       height={32}
-      className={cn("size-8 select-none", className)}
+      className={cn("size-8 rounded-lg object-cover select-none", className)}
       draggable={false}
     />
   );
