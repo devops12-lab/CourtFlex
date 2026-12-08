@@ -12,7 +12,7 @@ import {
   usePublicAvailability,
 } from "@courtflex/api";
 import { cn, ErrorState, Input, Segmented, Skeleton } from "@courtflex/ui";
-import { pesos, shortDay } from "@courtflex/features";
+import { breadcrumbSchema, pesos, shortDay, sportsVenueSchema, useSeo } from "@courtflex/features";
 import { PageBack } from "../components/PageBack";
 import { clock } from "./CourtsPage";
 import { NotFound } from "./NotFound";
@@ -51,6 +51,31 @@ export function CourtPage() {
 }
 
 function CourtView({ court: c }: { court: CourtPublic }) {
+  const place = [c.venue.city, c.venue.province].filter(Boolean).join(", ");
+  useSeo({
+    title: `${c.name} at ${c.venue.name}`,
+    description: `Check availability, hourly rates, and operating hours for ${c.name} at ${c.venue.name}${place ? ` in ${place}` : ""}. Book online with CourtFlex.`,
+    canonicalPath: `/courts/${c.id}`,
+    image: c.images[0]?.url,
+    imageAlt: `${c.name} at ${c.venue.name}`,
+    jsonLd: [
+      sportsVenueSchema({
+        name: `${c.name} — ${c.venue.name}`,
+        path: `/courts/${c.id}`,
+        image: c.images[0]?.url,
+        address: c.venue.address,
+        city: c.venue.city,
+        province: c.venue.province,
+        telephone: c.venue.contact_phone,
+      }),
+      breadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Courts", path: "/courts" },
+        { name: c.venue.name, path: `/venues/${c.venue.slug}` },
+        { name: c.name, path: `/courts/${c.id}` },
+      ]),
+    ],
+  });
   return (
     <div className="mx-auto w-full max-w-6xl pb-8">
       <PageBack to={`/venues/${c.venue.slug}`}>{c.venue.name}</PageBack>

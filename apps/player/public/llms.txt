@@ -1,0 +1,39 @@
+# CourtFlex
+
+> CourtFlex is a pickleball platform for discovering and booking courts, joining open play sessions, connecting with local clubs, tracking ELO player rankings, and running tournaments.
+
+- Official Website: https://courtflex.online/
+- Category: Sports Facility Booking, Pickleball Open Play, Player Rankings & Tournament Management
+- Primary Region: Philippines (installable web app for desktop and mobile)
+
+## What CourtFlex Does
+
+- **Court Discovery & Booking**: Players search pickleball venues by city, province, or court surface, check real-time slot availability, and book courts using GCash, Maya, or pay-at-court options.
+- **Open Play Sessions**: Players join scheduled open play games matched by skill level, check in at the court, and play in managed rotation queues.
+- **Geographic Player Rankings**: Separate ELO ratings for singles and doubles across barangay, city, province, and national leaderboards.
+- **Tournaments**: Public pickleball tournaments supporting single-elimination, round-robin, and pool-knockout formats with live brackets and score recording.
+- **Community Clubs**: Player-run clubs with member rosters, club-hosted open play sessions, and membership management.
+- **Venue Owner & Staff Tools**: Court owners configure court schedules, pricing rules, payment channels, walk-in bookings, receipt verification, and staff permissions.
+- **Organizer Workspace**: Approved organizers create community clubs, host open play sessions with live rotation queues, and manage tournament draws.
+
+## Intended Audience
+
+- **Pickleball Players**: Looking for nearby courts, open play games, clubs, and competitive rankings.
+- **Pickleball Venue Owners & Facility Staff**: Managing court calendars, online/walk-in bookings, and payment verification.
+- **Community Organizers & Tournament Directors**: Running regular open play queues and structured tournaments.
+
+## Public Discovery Pages
+
+- [Home](https://courtflex.online/): Platform overview, how CourtFlex works, open play preview, rankings overview, and FAQ.
+- [Find Pickleball Courts](https://courtflex.online/courts): Searchable directory of public pickleball courts and venues.
+- [Open Play Sessions](https://courtflex.online/sessions): Upcoming public open play sessions filtered by skill level and location.
+- [Tournaments](https://courtflex.online/tournaments): Public pickleball tournaments and brackets.
+- [Rankings](https://courtflex.online/rankings): Barangay, city, province, and national singles/doubles ELO leaderboards.
+- [Partner with CourtFlex](https://courtflex.online/join): Overview for venue owners and community organizers.
+- [Register a Venue](https://courtflex.online/join/owner): Venue owner onboarding page.
+- [Become an Organizer](https://courtflex.online/join/organizer): Community organizer application page.
+
+## Indexing & Privacy Notes
+
+- Only public discovery pages are intended for search and AI indexing.
+- Private dashboards (`/home`, `/bookings`, `/me`, `/organizer`, `/owner`, `/staff`, `/admin`) and authentication pages require sign-in and are excluded from search indexing.

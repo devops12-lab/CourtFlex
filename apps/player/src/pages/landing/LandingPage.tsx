@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { useMe, usePlatformSettings, useSessions } from "@courtflex/api";
-import { SessionGrid } from "@courtflex/features";
+import { LANDING_FAQS, SessionGrid } from "@courtflex/features";
 import { cn, OfflineBanner, PageLoader, Reveal, Sheet, ThemeToggle, Wordmark } from "@courtflex/ui";
 import {
   canOfferInstallDialog,
@@ -105,6 +105,9 @@ export function LandingPage() {
         </Reveal>
         <Reveal>
           <Owners />
+        </Reveal>
+        <Reveal>
+          <FaqSection />
         </Reveal>
         <Reveal>
           <Closing />
@@ -912,6 +915,26 @@ function OwnerConsole() {
         Full access after approval
       </div>
     </div>
+  );
+}
+
+function FaqSection() {
+  return (
+    <section id="faq" aria-labelledby="faq-h" className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+      <SectionIntro
+        eyebrow="Questions & answers"
+        title={<span id="faq-h">Everything you need to know.</span>}
+        body="Straightforward answers on booking courts, joining open play, tracking rankings, and running venues or tournaments on CourtFlex."
+      />
+      <dl className="mt-10 grid gap-4 md:grid-cols-2">
+        {LANDING_FAQS.map((item) => (
+          <div key={item.question} className="app-card flex flex-col gap-2 p-5 sm:p-6">
+            <dt className="text-base font-bold tracking-[-0.015em] text-line">{item.question}</dt>
+            <dd className="text-sm leading-6 text-line-dim">{item.answer}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 

@@ -1,3 +1,4 @@
+import { breadcrumbSchema, sportsEventSchema, useSeo } from "@courtflex/features";
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -301,6 +302,31 @@ function Tournament({ t }: { t: TournamentDetail }) {
   const [view, setView] = useState<View>(t.status === "registration" ? "entries" : "draw");
   // The same page serves the public list (/tournaments/:slug) and the organizer area.
   const inOrganizer = useLocation().pathname.startsWith("/organizer");
+  useSeo({
+    title: `${t.name} — Pickleball Tournament`,
+    description:
+      t.description?.trim() ||
+      `Follow ${t.name} pickleball tournament at ${t.venue.name}${t.venue.city ? ` in ${t.venue.city}` : ""}. View draws, schedules, and live results on CourtFlex.`,
+    canonicalPath: `/tournaments/${t.slug}`,
+    noIndex: inOrganizer,
+    jsonLd: inOrganizer
+      ? undefined
+      : [
+          sportsEventSchema({
+            name: t.name,
+            description: t.description,
+            path: `/tournaments/${t.slug}`,
+            startDate: t.starts_at,
+            locationName: t.venue.name,
+            city: t.venue.city,
+          }),
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Tournaments", path: "/tournaments" },
+            { name: t.name, path: `/tournaments/${t.slug}` },
+          ]),
+        ],
+  });
   const knockout = t.matches.filter((m) => m.stage === "knockout");
   const noun = t.match_type === "doubles" ? "teams" : "players";
   const spots = Math.max(t.capacity - t.entries_count, 0);

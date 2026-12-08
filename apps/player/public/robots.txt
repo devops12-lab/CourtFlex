@@ -1,0 +1,151 @@
+# CourtFlex robots.txt (https://courtflex.online/robots.txt)
+#
+# Public discovery pages (/, /courts, /venues/*, /sessions, /tournaments, /rankings, /join*)
+# are open to search engines and AI search/discovery crawlers.
+# Private dashboards, auth pages, and API endpoints are disallowed here AND protected
+# by authentication + noindex directives.
+
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /sanctum/
+Disallow: /admin/
+Disallow: /owner/
+Disallow: /staff/
+Disallow: /organizer/
+Disallow: /home
+Disallow: /bookings
+Disallow: /me
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify
+Disallow: /onboarding
+Disallow: /find-booking
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /sanctum/
+Disallow: /admin/
+Disallow: /owner/
+Disallow: /staff/
+Disallow: /organizer/
+Disallow: /home
+Disallow: /bookings
+Disallow: /me
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify
+Disallow: /onboarding
+Disallow: /find-booking
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /sanctum/
+Disallow: /admin/
+Disallow: /owner/
+Disallow: /staff/
+Disallow: /organizer/
+Disallow: /home
+Disallow: /bookings
+Disallow: /me
+Disallow: /login
+Disallow: /register
+Disallow: /verify
+Disallow: /onboarding
+Disallow: /find-booking
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /sanctum/
+Disallow: /admin/
+Disallow: /owner/
+Disallow: /staff/
+Disallow: /organizer/
+Disallow: /home
+Disallow: /bookings
+Disallow: /me
+Disallow: /login
+Disallow: /register
+Disallow: /verify
+Disallow: /onboarding
+Disallow: /find-booking
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /sanctum/
+Disallow: /admin/
+Disallow: /owner/
+Disallow: /staff/
+Disallow: /organizer/
+Disallow: /home
+Disallow: /bookings
+Disallow: /me
+Disallow: /login
+Disallow: /register
+Disallow: /verify
+Disallow: /onboarding
+Disallow: /find-booking
+
+# Model-training crawlers (distinct from search/indexing bots above)
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /sanctum/
+Disallow: /admin/
+Disallow: /owner/
+Disallow: /staff/
+Disallow: /organizer/
+Disallow: /home
+Disallow: /bookings
+Disallow: /me
+Disallow: /login
+Disallow: /register
+Disallow: /verify
+Disallow: /onboarding
+Disallow: /find-booking
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /sanctum/
+Disallow: /api/
+Disallow: /admin/
+Disallow: /owner/
+Disallow: /staff/
+Disallow: /organizer/
+Disallow: /home
+Disallow: /bookings
+Disallow: /me
+Disallow: /login
+Disallow: /register
+Disallow: /verify
+Disallow: /onboarding
+Disallow: /find-booking
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /sanctum/
+Disallow: /admin/
+Disallow: /owner/
+Disallow: /staff/
+Disallow: /organizer/
+Disallow: /home
+Disallow: /bookings
+Disallow: /me
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify
+Disallow: /onboarding
+Disallow: /find-booking
+
+Sitemap: https://courtflex.online/sitemap.xml

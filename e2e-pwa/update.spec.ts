@@ -26,7 +26,7 @@ test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
   const index = await readFile(join(next, "index.html"), "utf8");
   await writeFile(
     join(next, "index.html"),
-    index.replace("<title>CourtFlex</title>", "<title>CourtFlex B</title>"),
+    index.replace(/<title>[^<]*<\/title>/, "<title>CourtFlex B</title>"),
   );
 
   const sw = await readFile(join(next, "sw.js"), "utf8");

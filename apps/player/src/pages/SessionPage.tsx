@@ -31,11 +31,14 @@ import {
   ClubLogo,
   DeleteSessionButton,
   PlayerAvatar,
+  breadcrumbSchema,
   participantStatusLabels,
   pesos,
   sessionTypeLabels,
   shortDay,
   skillLabels,
+  sportsEventSchema,
+  useSeo,
 } from "@courtflex/features";
 import { PageBack } from "../components/PageBack";
 import { FeePaymentSheet } from "../components/FeePaymentSheet";
@@ -59,6 +62,30 @@ export function SessionPage() {
 
 function View({ session: s }: { session: SessionDetail }) {
   const me = useMe();
+  useSeo({
+    title: `${s.title} — Open Play`,
+    description:
+      s.description?.trim() ||
+      `Join ${s.title} pickleball open play at ${s.venue.name}${s.venue.city ? ` in ${s.venue.city}` : ""}. Hosted by ${s.organizer.name} on CourtFlex.`,
+    canonicalPath: `/sessions/${s.id}`,
+    jsonLd: [
+      sportsEventSchema({
+        name: s.title,
+        description: s.description,
+        path: `/sessions/${s.id}`,
+        startDate: s.starts_at,
+        endDate: s.ends_at,
+        locationName: s.venue.name,
+        city: s.venue.city,
+        organizerName: s.organizer.name,
+      }),
+      breadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Open Play", path: "/sessions" },
+        { name: s.title, path: `/sessions/${s.id}` },
+      ]),
+    ],
+  });
 
   return (
     <div className="flex flex-col gap-5 sm:gap-6">

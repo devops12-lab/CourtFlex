@@ -9,6 +9,7 @@ import { OrganizerLayout } from "./organizer-layout";
 import { LoginPage } from "../pages/LoginPage";
 import { NotFound } from "../pages/NotFound";
 import { LandingPage } from "../pages/landing/LandingPage";
+import { RouteSeo } from "./RouteSeo";
 import { UpdatePrompt } from "./pwa";
 
 // The landing page and sign-in stay in the entry chunk; every other screen loads
@@ -166,6 +167,7 @@ const router = createBrowserRouter([
     element: (
       <>
         <ScrollToTop />
+        <RouteSeo />
         <Outlet />
       </>
     ),
@@ -182,6 +184,7 @@ const router = createBrowserRouter([
           { path: "/courts", element: <CourtsPage /> },
           { path: "/courts/:courtId", element: <CourtPage /> },
           { path: "/venues/:slug", element: <ClubPage venue /> },
+          { path: "/clubs/:type/:slug", element: <ClubPage /> },
           { path: "/venues/:slug/book", element: <VenueBookingPage /> },
           { path: "/find-booking", element: <FindBookingPage /> },
           { path: "/join", element: <JoinPage /> },
@@ -255,7 +258,6 @@ const router = createBrowserRouter([
                   { path: "/clubs/venue/:slug", element: <VenueRedirect /> },
                   { path: "/clubs/community/:slug/join", element: <JoinClubPage /> },
                   { path: "/clubs/community/:slug/membership", element: <MembershipPage /> },
-                  { path: "/clubs/:type/:slug", element: <ClubPage /> },
                   { path: "/clubs/:type/:slug/manage", element: <OrganizerRedirect to="manage" /> },
                   { path: "/me", element: <MePage /> },
                   { path: "*", element: <NotFound /> },

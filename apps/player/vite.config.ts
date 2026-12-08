@@ -192,6 +192,9 @@ export default defineConfig({
           /^\/owner(\/|$)/,
           /^\/staff(\/|$)/,
           /^\/admin(\/|$)/,
+          /^\/robots\.txt$/,
+          /^\/sitemap\.xml$/,
+          /^\/llms\.txt$/,
         ],
         // No runtimeCaching: API responses are never cached (a cached slot is not a reservation).
         runtimeCaching: [],

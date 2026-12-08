@@ -19,10 +19,13 @@ import {
   ClubCover,
   ClubLogo,
   SessionGrid,
+  breadcrumbSchema,
   durationLabel,
   memberStatusLabels,
   pesos,
   skillLabels,
+  sportsVenueSchema,
+  useSeo,
 } from "@courtflex/features";
 import { PageBack } from "../components/PageBack";
 import { PlayerAvatar } from "../components/PlayerAvatar";
@@ -51,11 +54,51 @@ export function ClubPage({ venue }: { venue?: boolean }) {
 }
 
 function ClubView({ club }: { club: ClubProfile }) {
+  const me = useMe();
   const [tab, setTab] = useState<Tab>("sessions");
   const [when, setWhen] = useState<"upcoming" | "past">("upcoming");
   const sessions = useOrganizerSessions(club.type, club.id, when);
   // Venues have courts and sessions, but no members: only clubs do.
   const isVenue = club.type === "venue";
+  const isPlayerAccount =
+    !!me.data &&
+    !me.data.is_organizer &&
+    me.data.memberships.length === 0 &&
+    !me.data.global_roles.includes("admin") &&
+    !me.data.global_roles.includes("sysadmin");
+  const place = [club.city, club.province].filter(Boolean).join(", ");
+  useSeo({
+    title: place ? `${club.name} — ${place}` : club.name,
+    description:
+      club.description?.trim() ||
+      club.tagline?.trim() ||
+      (isVenue
+        ? `Book pickleball courts and view upcoming open play sessions at ${club.name}${place ? ` in ${place}` : ""} on CourtFlex.`
+        : `Pickleball club ${club.name}${place ? ` in ${place}` : ""} on CourtFlex.`),
+    canonicalPath: isVenue ? `/venues/${club.slug}` : `/clubs/${club.type}/${club.slug}`,
+    noIndex: !isVenue,
+    image: club.cover_url || club.logo_url,
+    imageAlt: `${club.name} pickleball ${isVenue ? "venue" : "club"}`,
+    jsonLd: isVenue
+      ? [
+          sportsVenueSchema({
+            name: club.name,
+            description: club.description || club.tagline,
+            path: `/venues/${club.slug}`,
+            image: club.cover_url || club.logo_url,
+            city: club.city,
+            province: club.province,
+            telephone: club.contact_phone,
+            email: club.contact_email,
+          }),
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Courts", path: "/courts" },
+            { name: club.name, path: `/venues/${club.slug}` },
+          ]),
+        ]
+      : undefined,
+  });
   const canSeeMembers =
     !isVenue && (club.me.can_manage || club.me.membership?.status === "active");
   const tabItems: Array<{ value: Tab; label: string; count?: number }> = [
@@ -141,7 +184,7 @@ function ClubView({ club }: { club: ClubProfile }) {
                 Manage club
               </Link>
             )}
-            {!isVenue && <MembershipAction club={club} />}
+            {!isVenue && (!me.data || isPlayerAccount) && <MembershipAction club={club} />}
           </div>
 
           <dl
@@ -203,7 +246,7 @@ function ClubView({ club }: { club: ClubProfile }) {
               />
             </div>
           ) : t === "members" && canSeeMembers ? (
-            <ClubMembersTab club={club} />
+            <ClubMembersTab club={club} linkProfiles={isPlayerAccount} />
           ) : t === "about" ? (
             <About club={club} />
           ) : (
@@ -220,7 +263,7 @@ function ClubView({ club }: { club: ClubProfile }) {
   );
 }
 
-function ClubMembersTab({ club }: { club: ClubProfile }) {
+function ClubMembersTab({ club, linkProfiles }: { club: ClubProfile; linkProfiles: boolean }) {
   const [search, setSearch] = useState("");
   const me = useMe();
   const members = useMembers("community", club.id, { status: "active", search: search.trim() || undefined }, true);
@@ -281,49 +324,56 @@ function ClubMembersTab({ club }: { club: ClubProfile }) {
         <ul className="grid gap-3 sm:grid-cols-2">
           {members.data.map((m) => {
             const isMe = me.data?.id === m.player.id;
-            return (
-              <li key={m.id}>
-                <Link
-                  to={`/players/${m.player.id}`}
+            const cardClass = cn(
+              "group flex items-center gap-3.5 rounded-2xl border p-3.5 transition-all duration-150",
+              isMe
+                ? "border-ball/40 bg-ball/8 hover:border-ball/60"
+                : "border-line/12 bg-court-deep/30 hover:border-line/25 hover:bg-court-raised/50",
+            );
+            const content = (
+              <>
+                <PlayerAvatar
+                  name={m.player.name}
+                  src={m.player.avatar_url}
+                  style={m.player.avatar_style}
+                  frame={m.player.avatar_frame}
+                  size="md"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate font-semibold text-line transition-colors group-hover:text-accent">
+                      {m.player.name}
+                    </span>
+                    {isMe && (
+                      <span className="shrink-0 rounded-full bg-ball/20 px-2 py-0.5 text-[0.6rem] font-bold text-accent uppercase">
+                        You
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-line-dim">
+                    {skillLabels[m.player.skill_level] ?? m.player.skill_level}
+                    {m.player.home_city ? ` · ${m.player.home_city.replace(/^City of /, "")}` : ""}
+                  </p>
+                </div>
+                <span
                   className={cn(
-                    "group flex items-center gap-3.5 rounded-2xl border p-3.5 transition-all duration-150",
-                    isMe
-                      ? "border-ball/40 bg-ball/8 hover:border-ball/60"
-                      : "border-line/12 bg-court-deep/30 hover:border-line/25 hover:bg-court-raised/50",
+                    "shrink-0 rounded-full border px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide",
+                    roleBadge(m.role),
                   )}
                 >
-                  <PlayerAvatar
-                    name={m.player.name}
-                    src={m.player.avatar_url}
-                    style={m.player.avatar_style}
-                    frame={m.player.avatar_frame}
-                    size="md"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate font-semibold text-line transition-colors group-hover:text-accent">
-                        {m.player.name}
-                      </span>
-                      {isMe && (
-                        <span className="shrink-0 rounded-full bg-ball/20 px-2 py-0.5 text-[0.6rem] font-bold text-accent uppercase">
-                          You
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 truncate text-xs text-line-dim">
-                      {skillLabels[m.player.skill_level] ?? m.player.skill_level}
-                      {m.player.home_city ? ` · ${m.player.home_city.replace(/^City of /, "")}` : ""}
-                    </p>
-                  </div>
-                  <span
-                    className={cn(
-                      "shrink-0 rounded-full border px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide",
-                      roleBadge(m.role),
-                    )}
-                  >
-                    {roleLabel(m.role)}
-                  </span>
-                </Link>
+                  {roleLabel(m.role)}
+                </span>
+              </>
+            );
+            return (
+              <li key={m.id}>
+                {linkProfiles ? (
+                  <Link to={`/players/${m.player.id}`} className={cardClass}>
+                    {content}
+                  </Link>
+                ) : (
+                  <div className={cardClass}>{content}</div>
+                )}
               </li>
             );
           })}
