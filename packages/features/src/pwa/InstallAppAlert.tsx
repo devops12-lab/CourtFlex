@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download, Smartphone, X } from "lucide-react";
-import { Button, Sheet } from "@courtflex/ui";
+import { Button, cn, Sheet } from "@courtflex/ui";
 import {
   installGuide,
   onHideInstallAlert,
@@ -10,6 +10,9 @@ import {
 } from "./install";
 
 const DISMISS_KEY = "cf-install-alert-dismissed-at";
+const SHOWN_KEY = "cf-install-alert-shown";
+// One brief nudge per launch: it fades out on its own, so it never sits over the app.
+const SHOW_MS = 10_000;
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 function isSnoozed(): boolean {
@@ -40,6 +43,9 @@ function snooze(): void {
 export function InstallAppAlert({ registerSw = false }: { registerSw?: boolean }) {
   const { canPrompt, installed, install } = useInstallApp();
   const [visible, setVisible] = useState(false);
+  // Inside the app shells the bottom dock needs the space, so the pill sits above
+  // it; on sign-in and marketing pages it hugs the bottom edge instead.
+  const [hasDock, setHasDock] = useState(false);
   const [suppressed, setSuppressed] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [installing, setInstalling] = useState(false);
@@ -58,17 +64,28 @@ export function InstallAppAlert({ registerSw = false }: { registerSw?: boolean }
   );
 
   useEffect(() => {
-    if (installed || suppressed || isSnoozed()) {
-      setVisible(false);
-      return;
-    }
+    if (installed || suppressed || isSnoozed()) return;
+    let hideTimer = 0;
     const timer = window.setTimeout(() => {
-      if (!isSnoozed()) setVisible(true);
+      // The landing page already shows its own Install button in the hero.
+      if (isSnoozed() || window.location.pathname === "/") return;
+      try {
+        if (window.sessionStorage.getItem(SHOWN_KEY)) return;
+        window.sessionStorage.setItem(SHOWN_KEY, "1");
+      } catch {
+        // Storage blocked: show it anyway.
+      }
+      setHasDock(!!document.querySelector(".app-dock"));
+      setVisible(true);
+      hideTimer = window.setTimeout(() => setVisible(false), SHOW_MS);
     }, 2500);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(hideTimer);
+    };
   }, [installed, suppressed]);
 
-  if (installed || (!visible && !guideOpen)) return null;
+  if (installed || suppressed || (!visible && !guideOpen)) return null;
 
   const dismiss = () => {
     snooze();
@@ -100,31 +117,34 @@ export function InstallAppAlert({ registerSw = false }: { registerSw?: boolean }
       {visible && (
         <aside
           aria-label="Install CourtFlex app"
-          className="fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-line/15 bg-court-raised/95 p-4 shadow-[0_20px_50px_rgba(5,11,20,0.65)] backdrop-blur-md lg:right-6 lg:bottom-6 lg:left-auto lg:mx-0"
+          // A single slim row that clears the bottom dock and the home indicator, so it
+          // never sits on top of a page's primary button the way a full card did.
+          className={cn(
+            "fixed inset-x-3 z-40 mx-auto flex max-w-md items-center gap-2 rounded-full border border-line/15 bg-court-raised/95 py-1.5 pr-1.5 pl-2 shadow-[0_18px_40px_rgba(5,11,20,0.55)] backdrop-blur-md lg:right-6 lg:bottom-6 lg:left-auto lg:mx-0",
+            hasDock
+              ? "bottom-[calc(env(safe-area-inset-bottom)+5.75rem)]"
+              : "bottom-[calc(env(safe-area-inset-bottom)+0.75rem)]",
+          )}
         >
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/12 text-accent">
-            <Smartphone className="size-5" aria-hidden />
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ball/12 text-accent">
+            <Smartphone className="size-3.5" aria-hidden />
           </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-line">Install CourtFlex</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-line-dim">
-              Add CourtFlex to your home screen or desktop for faster access and a full-screen app feel.
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button size="sm" variant="primary" loading={installing} onClick={handleInstall}>
-                <Download className="size-3.5" aria-hidden />
-                {canPrompt ? "Install app" : "How to install"}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={dismiss}>
-                Not now
-              </Button>
-            </div>
-          </div>
+          <p className="min-w-0 flex-1 truncate text-xs font-semibold text-line">Get the app</p>
+          <Button
+            size="sm"
+            variant="primary"
+            loading={installing}
+            onClick={handleInstall}
+            className="shrink-0"
+          >
+            <Download className="size-3.5" aria-hidden />
+            Install
+          </Button>
           <button
             type="button"
             onClick={dismiss}
             aria-label="Dismiss install alert"
-            className="grid size-7 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-surface hover:text-line"
+            className="grid size-8 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-surface hover:text-line"
           >
             <X className="size-4" aria-hidden />
           </button>

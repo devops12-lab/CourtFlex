@@ -130,22 +130,14 @@ export function ClubLayout() {
     };
   }, [membership, club.data]);
 
-  if (!membership)
-    return <NotFoundPage message="You aren't on the staff of this venue, or it doesn't exist." />;
-  if (club.isPending) return <FullPageLoading />;
-  if (club.error || !value) {
-    return (
-      <div className="mx-auto max-w-lg p-6 pt-24">
-        <ErrorState
-          message={club.error?.message ?? "Couldn't load this venue."}
-          onRetry={() => club.refetch()}
-        />
-      </div>
-    );
-  }
-
-  const items = nav.filter((n) => n.anyOf.some((p) => value.can(p)));
-  const slug = clubSlug ?? value.club.slug;
+  // Everything below the hooks is derived here, not after the loading returns:
+  // a venue page that starts without data would otherwise render one hook more
+  // on the next pass and React would unmount the shell.
+  const items = useMemo(
+    () => (value ? nav.filter((n) => n.anyOf.some((p) => value.can(p))) : []),
+    [value],
+  );
+  const slug = clubSlug ?? value?.club.slug ?? "";
   const venueBase = `/v/${slug}`;
   const memoryShell = isStaffPortal() ? "staff" : "owner";
   const rootPaths = useMemo(() => [venueBase, `${venueBase}/`], [venueBase]);
@@ -181,6 +173,20 @@ export function ClubLayout() {
           : "Details";
     return [{ label: parent.label, to: `${venueBase}/${parent.to}` }, { label: childLabel }];
   }, [pathname, venueBase, items]);
+
+  if (!membership)
+    return <NotFoundPage message="You aren't on the staff of this venue, or it doesn't exist." />;
+  if (club.isPending) return <FullPageLoading />;
+  if (club.error || !value) {
+    return (
+      <div className="mx-auto max-w-lg p-6 pt-24">
+        <ErrorState
+          message={club.error?.message ?? "Couldn't load this venue."}
+          onRetry={() => club.refetch()}
+        />
+      </div>
+    );
+  }
 
   return (
     <ClubContext.Provider value={value}>
@@ -279,7 +285,12 @@ export function ClubLayout() {
           <div className="flex min-w-0 flex-1 flex-col lg:pl-72">
             <OfflineBanner />
             <header className="app-topbar sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b px-4 pt-[env(safe-area-inset-top)] sm:px-6 lg:hidden">
-              <Link to="/" className="grid size-10 shrink-0 place-items-center" aria-label="CourtFlex home">
+              {/* On the narrowest phones the venue name is worth more than the logo. */}
+              <Link
+                to="/"
+                className="hidden size-10 shrink-0 place-items-center min-[360px]:grid"
+                aria-label="CourtFlex home"
+              >
                 <Wordmark compact className="size-8" />
               </Link>
               <div className="min-w-0 flex-1">
@@ -333,8 +344,8 @@ function ClubSwitcher() {
 
   const label = (
     <span className="flex min-w-0 items-center gap-2.5 text-left">
-      {/* On 320px phones the venue name needs this room more than the initials do. */}
-      <span className="hidden size-9 shrink-0 place-items-center rounded-xl border border-line/15 bg-linear-to-br from-court-raised to-court-outer text-[0.65rem] font-extrabold tracking-wide text-line min-[360px]:grid">
+      {/* On phones the venue name needs this room more than the initials do. */}
+      <span className="hidden size-9 shrink-0 place-items-center rounded-xl border border-line/15 bg-linear-to-br from-court-raised to-court-outer text-[0.65rem] font-extrabold tracking-wide text-line lg:grid">
         {initials(club.name)}
       </span>
       <span className="min-w-0">
