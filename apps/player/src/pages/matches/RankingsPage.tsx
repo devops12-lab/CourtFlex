@@ -307,7 +307,7 @@ export function RankingsPage() {
       <PageHeader
         eyebrow="The ladder"
         title="Rankings"
-        description={`One rating per player for singles and one for doubles, ranked where they live. Players are ranked after ${q.data?.minimum_matches ?? 5} confirmed competitive matches.`}
+        description={`One rating per player for singles and one for doubles, ranked where they live. Players with fewer than ${q.data?.minimum_matches ?? 5} confirmed competitive matches carry a provisional badge.`}
         actions={
           me.data ? (
             <Link
@@ -397,8 +397,7 @@ function Board({ b }: { b: Leaderboard }) {
       <Podium entries={b.ranked.slice(0, 3)} />
       {b.ranked.length === 0 && (
         <p className="rounded-2xl border border-line-faint p-6 text-line-dim">
-          No one here has {b.minimum_matches} confirmed {label} matches yet. Play competitive matches to start
-          the board.
+          No players are listed in this area yet. Play competitive matches or pick another location above.
         </p>
       )}
       {b.ranked.length > 3 && (
@@ -577,11 +576,15 @@ function PodiumPlayer({
             <span>
               {entry.wins}–{entry.losses}
             </span>
-            {wr !== null && (
+            {wr !== null ? (
               <span className="rounded-full bg-field/12 px-1.5 py-0.5 text-[0.6rem] font-bold text-success">
                 {wr}% WR
               </span>
-            )}
+            ) : entry.provisional ? (
+              <span className="rounded-full border border-line/15 bg-court-raised/60 px-1.5 py-0.5 text-[0.58rem] font-semibold text-line-dim">
+                Provisional
+              </span>
+            ) : null}
           </>
         ) : (
           "Unclaimed"
@@ -654,13 +657,33 @@ function MyPosition({ me, min, area }: { me: RankingEntry; min: number; area: st
           />
           <div className="min-w-0">
             {me.rank !== null ? (
-              <p className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-xs font-bold tracking-[0.12em] text-accent uppercase">Your rank</span>
-                <span className="text-3xl font-extrabold font-condensed text-line tabular-nums">
-                  #{me.rank}
-                </span>
-                <span className="truncate text-sm text-line-dim">in {area}</span>
-              </p>
+              <div>
+                <p className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-xs font-bold tracking-[0.12em] text-accent uppercase">Your rank</span>
+                  <span className="text-3xl font-extrabold font-condensed text-line tabular-nums">
+                    #{me.rank}
+                  </span>
+                  <span className="truncate text-sm text-line-dim">in {area}</span>
+                  {me.provisional && (
+                    <span className="rounded-full border border-line/15 bg-court-raised/60 px-2 py-0.5 text-[0.62rem] font-semibold text-line-dim">
+                      Provisional
+                    </span>
+                  )}
+                </p>
+                {me.provisional && (
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <div className="h-1.5 w-28 overflow-hidden rounded-full bg-court-deep/70">
+                      <div
+                        className="h-full rounded-full bg-linear-to-r from-field to-ball transition-all"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                    <span className="text-xs font-semibold text-line-dim tabular-nums">
+                      {me.games}/{min} confirmed
+                    </span>
+                  </div>
+                )}
+              </div>
             ) : (
               <div>
                 <p className="text-sm font-bold text-line">
@@ -736,6 +759,11 @@ function Row({ e, mine }: { e: RankingEntry; mine: boolean }) {
             {mine && (
               <span className="shrink-0 rounded-full bg-ball/20 px-2 py-0.5 text-[0.62rem] font-bold text-accent uppercase">
                 You
+              </span>
+            )}
+            {e.provisional && (
+              <span className="shrink-0 rounded-full border border-line/15 bg-court-raised/55 px-1.5 py-0.5 text-[0.58rem] font-semibold text-line-dim">
+                Provisional
               </span>
             )}
           </span>
