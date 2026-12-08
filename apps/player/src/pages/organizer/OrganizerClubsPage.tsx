@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { ArrowRight, CalendarPlus, Plus, UserRound, UsersRound } from "lucide-react";
-import { useMe, useMyClubs } from "@courtflex/api";
+import { useMe, useOrganizerClubs } from "@courtflex/api";
 import { ClubLogo } from "@courtflex/features";
 import { ErrorState, Skeleton } from "@courtflex/ui";
 import { PageBack } from "../../components/PageBack";
@@ -8,7 +8,7 @@ import { PageBack } from "../../components/PageBack";
 /** Clubs the organizer runs: only the ones their account owns or administers. */
 export function OrganizerClubsPage() {
   const me = useMe();
-  const myClubs = useMyClubs();
+  const myClubs = useOrganizerClubs();
   const canStart = !!me.data?.can_start_club;
   // Pending clubs stay here for their owner and admins: only hosting waits for approval.
   const running = (myClubs.data ?? []).filter((c) => c.can_manage);

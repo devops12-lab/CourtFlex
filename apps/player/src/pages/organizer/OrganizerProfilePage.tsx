@@ -13,7 +13,7 @@ import {
   UsersRound,
   Wallet,
 } from "lucide-react";
-import { useHostedTournaments, useLogout, useMe, useMyClubs, useSessions } from "@courtflex/api";
+import { useHostedTournaments, useLogout, useMe, useOrganizerClubs, useSessions } from "@courtflex/api";
 import { AvatarPreview, Button } from "@courtflex/ui";
 
 const initials = (name: string | undefined) =>
@@ -28,7 +28,7 @@ const initials = (name: string | undefined) =>
 export function OrganizerProfilePage() {
   const me = useMe();
   const logout = useLogout();
-  const clubs = useMyClubs();
+  const clubs = useOrganizerClubs();
   const sessions = useSessions({ scope: "hosted" });
   const tournaments = useHostedTournaments();
   const running = (clubs.data ?? []).filter((c) => c.can_manage);

@@ -17,7 +17,7 @@ import {
   formatTime,
   useHostedTournaments,
   useMe,
-  useMyClubs,
+  useOrganizerClubs,
   usePaymentReviews,
   useSessions,
 } from "@courtflex/api";
@@ -29,7 +29,7 @@ const TZ = "Asia/Manila";
 /** The organizer's dashboard at /organizer: their clubs, sessions and tournaments only. */
 export function OrganizerPage() {
   const me = useMe();
-  const myClubs = useMyClubs();
+  const myClubs = useOrganizerClubs();
   const sessions = useSessions({ scope: "hosted" });
   const tournaments = useHostedTournaments();
   const reviews = usePaymentReviews();

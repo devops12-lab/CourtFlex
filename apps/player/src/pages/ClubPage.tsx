@@ -314,7 +314,13 @@ function MembershipAction({ club }: { club: ClubProfile }) {
   const toast = useToast();
   const [confirmLeave, setConfirmLeave] = useState(false);
   const me = useMe();
-  const myClubs = useMyClubs(!!me.data);
+  const isPlayerAccount =
+    !!me.data &&
+    !me.data.is_organizer &&
+    !me.data.global_roles.includes("admin") &&
+    !me.data.global_roles.includes("sysadmin") &&
+    me.data.memberships.length === 0;
+  const myClubs = useMyClubs(isPlayerAccount);
   const { settings } = usePlatformSettings();
   const maxClubs = settings.max_player_clubs;
   const clubsUsed = (myClubs.data ?? []).filter((c) => usesClubSlot(c.membership.status)).length;

@@ -536,20 +536,32 @@ export function usePlayerDirectory(search: string) {
 export const usesClubSlot = (status: MemberStatus): boolean =>
   status === "active" || status === "pending" || status === "suspended";
 
+const myClubSchema = z.object({
+  club: clubListingSchema,
+  membership: memberSummarySchema,
+  can_manage: z.boolean(),
+  can_host: z.boolean(),
+});
+
 /** Clubs the signed-in player belongs to, with their membership and whether they can host. */
 export function useMyClubs(enabled = true) {
   return useQuery({
     queryKey: [...OP, "my-clubs"],
     queryFn: () =>
       api<MyClub[]>("/player/clubs", {
-        schema: z.array(
-          z.object({
-            club: clubListingSchema,
-            membership: memberSummarySchema,
-            can_manage: z.boolean(),
-            can_host: z.boolean(),
-          }),
-        ) as z.ZodType<MyClub[]>,
+        schema: z.array(myClubSchema) as z.ZodType<MyClub[]>,
+      }),
+    enabled,
+  });
+}
+
+/** Clubs the signed-in organizer owns or administers (`GET /organizer/clubs`). */
+export function useOrganizerClubs(enabled = true) {
+  return useQuery({
+    queryKey: [...OP, "organizer-clubs"],
+    queryFn: () =>
+      api<MyClub[]>("/organizer/clubs", {
+        schema: z.array(myClubSchema) as z.ZodType<MyClub[]>,
       }),
     enabled,
   });

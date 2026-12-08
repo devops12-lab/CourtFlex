@@ -14,10 +14,17 @@ export function SessionsPage() {
   const [search, setSearch] = useState("");
   const me = useMe();
   const signedIn = !!me.data;
+  const isPlayerAccount =
+    signedIn &&
+    !me.data!.is_organizer &&
+    !me.data!.global_roles.includes("admin") &&
+    !me.data!.global_roles.includes("sysadmin") &&
+    me.data!.memberships.length === 0;
   const sessions = useSessions({ scope: signedIn ? scope : "upcoming", level, search });
-  const myClubs = useMyClubs(signedIn);
+  const myClubs = useMyClubs(isPlayerAccount);
   // Organizers can host under their own name even before they run a club.
-  const canHost = myClubs.data?.some((c) => c.can_host) || !!me.data?.can_start_club;
+  const canHost =
+    myClubs.data?.some((c) => c.can_host) || !!me.data?.can_start_club || !!me.data?.can_organize;
   const count = sessions.data?.length;
   const live = sessions.data?.filter((s) => s.status === "live").length ?? 0;
   const filtered = !!search || !!level;

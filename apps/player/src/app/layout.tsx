@@ -33,6 +33,7 @@ function LeaveForPortal({ to }: { to: string }) {
 
 const venuePortal = (me: Me | undefined) => {
   if (!me) return null;
+  if (me.global_roles.includes("sysadmin")) return "/sysadmin/panel";
   if (me.global_roles.includes("admin")) return "/admin/";
   if (!me.is_organizer && me.memberships.length > 0) return portalEntry(me.memberships).href;
   return null;

@@ -4,7 +4,7 @@ import {
   useClubDirectory,
   useCreateSession,
   useMe,
-  useMyClubs,
+  useOrganizerClubs,
   useSession,
   useUpdateSession,
 } from "@courtflex/api";
@@ -18,7 +18,7 @@ export function HostSessionPage() {
   const editing = !!sessionId;
   const existing = useSession(sessionId);
   const me = useMe();
-  const myClubs = useMyClubs();
+  const myClubs = useOrganizerClubs();
   const venues = useClubDirectory({ type: "venue" });
   const create = useCreateSession();
   const update = useUpdateSession(sessionId ?? "");

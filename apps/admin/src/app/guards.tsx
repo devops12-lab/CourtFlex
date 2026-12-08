@@ -35,21 +35,26 @@ export function RequireAdmin() {
     );
   }
   if (!me.data.global_roles.includes("admin")) {
+    const isSysadmin = me.data.global_roles.includes("sysadmin");
     const isOwner = me.data.memberships.some((m) => m.role_key === "owner");
-    const homeHref = me.data.is_organizer
-      ? "/organizer"
-      : me.data.memberships.length > 0
-        ? isOwner
-          ? "/owner/"
-          : "/staff/"
-        : "/home";
-    const homeLabel = me.data.is_organizer
-      ? "Go to organizer dashboard"
-      : me.data.memberships.length > 0
-        ? isOwner
-          ? "Go to owner portal"
-          : "Go to staff portal"
-        : "Go to your home";
+    const homeHref = isSysadmin
+      ? "/sysadmin/panel"
+      : me.data.is_organizer
+        ? "/organizer"
+        : me.data.memberships.length > 0
+          ? isOwner
+            ? "/owner/"
+            : "/staff/"
+          : "/home";
+    const homeLabel = isSysadmin
+      ? "Go to SysAdmin panel"
+      : me.data.is_organizer
+        ? "Go to organizer dashboard"
+        : me.data.memberships.length > 0
+          ? isOwner
+            ? "Go to owner portal"
+            : "Go to staff portal"
+          : "Go to your home";
 
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6">

@@ -47,6 +47,7 @@ export function RequireSession() {
 
   // Accounts without venue memberships do not belong in /owner or /staff.
   if (me.data.memberships.length === 0) {
+    if (me.data.global_roles.includes("sysadmin")) return <CrossBaseRedirect to="/sysadmin/panel" />;
     if (me.data.global_roles.includes("admin")) return <CrossBaseRedirect to="/admin/" />;
     if (me.data.is_organizer) return <CrossBaseRedirect to="/organizer" />;
     return <CrossBaseRedirect to="/home" />;
