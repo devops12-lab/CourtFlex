@@ -50,9 +50,6 @@ const venuePortal = (me: Me | undefined) => {
   return null;
 };
 
-/** Organizer accounts work at /organizer, not in the player app. */
-const organizerPath = (pathname: string) => /^\/organizer(\/|$)/.test(pathname);
-
 /** Restores the cookie session; sends signed-out people to /login. */
 export function RequireSession() {
   const me = useMe();
@@ -92,11 +89,9 @@ export function PublicOrPlayer() {
   // answer, which arrives before anything is on screen, may show the loader.
   if (me.isPending && !me.isFetched) return <PageLoader />;
   // Venue accounts keep these pages public: they see the site as a visitor, without the player app.
-  // These pages are public, so organizer and venue accounts keep them too — as visitors would, not
-  // inside the player app the organizer doesn't have.
+  // Organizers play too, so they browse these pages inside the player app like any other player.
   const venueAccount = me.data ? !!venuePortal(me.data) : false;
-  const organizerAccount = !!me.data?.is_organizer;
-  if (me.data && !venueAccount && !organizerAccount) {
+  if (me.data && !venueAccount) {
     if (!me.data.email_verified) return <Navigate to="/verify" replace />;
     if (me.data.needs_onboarding) {
       return <Navigate to={`/onboarding?next=${encodeURIComponent(pathname + search)}`} replace />;
@@ -124,8 +119,6 @@ export function RequirePlayerReady() {
   if (!me.data) return null;
   const portal = venuePortal(me.data);
   if (portal) return <LeaveForPortal to={portal} />;
-  // An organizer's home is the organizer dashboard: player pages send them there.
-  if (me.data.is_organizer && !organizerPath(pathname)) return <Navigate to="/organizer" replace />;
   if (!me.data.email_verified) return <Navigate to="/verify" replace />;
   if (me.data.needs_onboarding) {
     return <Navigate to={`/onboarding?next=${encodeURIComponent(pathname + search)}`} replace />;

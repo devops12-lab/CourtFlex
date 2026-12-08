@@ -336,7 +336,8 @@ describe("registration", () => {
     const id = created.id;
 
     const regs: string[] = [];
-    for (const email of [SAM, "andrea@example.test", "marco@example.test", "trisha@example.test"]) {
+    // Not the host or a club admin: they register players from the club side.
+    for (const email of [SAM, "ramon@example.test", "marco@example.test", "trisha@example.test"]) {
       await login(email);
       await api(`/open-play/${id}/join`, { method: "POST" });
       regs.push(email);
@@ -367,12 +368,12 @@ describe("registration", () => {
   });
 
   test("members pay the member fee; lapsed members pay the full fee", async () => {
-    await login("andrea@example.test"); // her 30-day Supporter plan ran out
+    await login("mika@example.test"); // her 30-day Supporter plan ran out
     const lapsed = await findSession("Beginner Clinic and Play");
     expect(
       (await api<SessionDetail>(`/open-play/${lapsed.id}/join`, { method: "POST" })).my_registration?.fee_due,
     ).toBe("100.00");
-    await login(JAMIE); // free plan that never expires
+    await login("rico@example.test"); // free plan that never expires
     const s = await findSession("Beginner Clinic and Play");
     const d = await api<SessionDetail>(`/open-play/${s.id}/join`, { method: "POST" });
     expect(d.my_registration?.fee_due).toBe("50.00");

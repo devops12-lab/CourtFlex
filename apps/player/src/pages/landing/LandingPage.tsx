@@ -224,7 +224,7 @@ export function SiteHeader() {
                   press,
                 )}
               >
-                Join <span className="hidden min-[360px]:inline">CourtFlex</span>
+                Join <span className="hidden sm:inline">CourtFlex</span>
               </Link>
             </>
           )}

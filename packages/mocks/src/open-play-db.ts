@@ -1115,7 +1115,8 @@ function seedMembers() {
   ].forEach((id, i) =>
     addMember("community", "com-1", id, {
       plan: i % 4 === 0 ? "pl-5" : "pl-4",
-      daysAgo: 10 + i,
+      // Mika's Supporter month has run out, so she pays full price until she renews.
+      daysAgo: id === "u-029" ? 40 : 10 + i,
       paid: i % 3 !== 0,
     }),
   );
