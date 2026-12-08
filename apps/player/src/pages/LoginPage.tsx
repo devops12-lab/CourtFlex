@@ -16,17 +16,19 @@ const isPortal = (path: string) => /^\/(owner|staff|admin|sysadmin)(\/|$)/.test(
 
 /**
  * Where someone goes when no page asked for sign-in. System Admin goes to the
- * sysadmin panel; Admin goes to the admin portal; owners and staff go to their
- * venue portal. Everyone else, organizers included, lands on the player home.
+ * sysadmin panel; Admin goes to the admin portal; an organizer account goes
+ * straight to its organizer dashboard; owners and staff go to their venue portal.
  */
 const homeFor = (me: Me) =>
   me.global_roles.includes("sysadmin")
     ? "/sysadmin/panel"
     : me.global_roles.includes("admin")
       ? "/admin/"
-      : !me.is_organizer && me.memberships.length > 0
-        ? portalEntry(me.memberships).href
-        : "/home";
+      : me.is_organizer
+        ? "/organizer"
+        : me.memberships.length > 0
+          ? portalEntry(me.memberships).href
+          : "/home";
 
 /**
  * Where to go after signing in. Each role only honors `?next=` paths inside its
@@ -41,13 +43,17 @@ const destinationFor = (me: Me, asked: string | null) => {
   if (me.global_roles.includes("admin")) {
     return matchesPrefix(asked, "/admin") ? asked : home;
   }
-  if (!me.is_organizer && me.memberships.length > 0) {
+  if (me.is_organizer) {
+    // An organizer plays too, so a link into the player app is honored; other portals are not.
+    return isPortal(asked) ? home : asked;
+  }
+  if (me.memberships.length > 0) {
     const allowedPrefix = portalEntry(me.memberships).href.replace(/\/$/, "");
     return matchesPrefix(asked, allowedPrefix) ? asked : home;
   }
-  // Organizers and plain players move around the player app; other portals are off limits.
+  // Plain players move around the player app; other portals are off limits.
   if (isPortal(asked)) return home;
-  if (matchesPrefix(asked, "/organizer") && !me.can_organize && !me.is_organizer) return home;
+  if (matchesPrefix(asked, "/organizer") && !me.can_organize) return home;
   return asked;
 };
 

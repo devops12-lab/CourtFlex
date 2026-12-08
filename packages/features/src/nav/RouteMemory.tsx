@@ -9,6 +9,13 @@ const searchKey = (shell: MemoryShell, userId: string, pathname: string) =>
 const sessionFlagKey = (shell: MemoryShell, userId: string) => `cf-route-restored:${shell}:${userId}`;
 
 /**
+ * Form and editing screens are where someone was, not where they meant to go: reopening
+ * the app must not drop them back into "Edit profile" or a half-filled create form.
+ */
+const isEditingScreen = (path: string) =>
+  /(^|\/)(new|edit|run|profile|onboarding|verify)(\/|$)/.test(path.replace(/\?.*$/, ""));
+
+/**
  * Remembers both:
  * 1. The last visited page + query params (`?tab=...`, filters) per shell & user,
  *    restoring it automatically when reopening the app in a fresh session/PWA launch.
@@ -44,6 +51,7 @@ export function RouteMemory({
       const saved = window.localStorage.getItem(routeKey(shell, userId));
       if (!saved || saved === pathname) return;
       if (allowedPrefix && !saved.startsWith(allowedPrefix)) return;
+      if (isEditingScreen(saved)) return;
       navigate(saved, { replace: true });
     } catch {
       // Ignore storage errors in restricted browsing modes.
