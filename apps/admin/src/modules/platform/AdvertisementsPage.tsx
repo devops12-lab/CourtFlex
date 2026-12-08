@@ -58,7 +58,7 @@ const statusTone: Record<AdvertisementStatus, string> = {
 const when = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: TZ });
 
 /** The player carousel frame is 16:9, so a banner photo should be too. */
-const PHOTO = { width: 1280, height: 720, maxMb: 4 };
+const PHOTO = { width: 1280, height: 720, maxMb: 10 };
 
 /** Ready-made 16:9 banner photos, for a slot that has to go live today. */
 const SAMPLE_BANNERS = [
@@ -349,7 +349,8 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
   const remove = useDeleteAdvertisement();
   const toast = useToast();
   const [confirming, setConfirming] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const imageFailed = !!a.image_url && failedUrl === a.image_url;
 
   const toggle = () =>
     save.mutate(
@@ -383,7 +384,7 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
               alt=""
               loading="lazy"
               className="absolute inset-0 size-full object-cover"
-              onError={() => setImageFailed(true)}
+              onError={() => setFailedUrl(a.image_url)}
             />
           ) : (
             <div className="absolute inset-0 grid place-items-center gap-1 px-4 text-center text-line-dim">
