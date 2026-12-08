@@ -460,11 +460,7 @@ export function PlayerLayout() {
               data-tour={tourId}
               className={({ isActive }) =>
                 cn(
-<<<<<<< HEAD
-                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.58rem] font-semibold transition-colors min-[360px]:text-[0.62rem]",
-=======
                   "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-colors min-[360px]:text-[0.63rem]",
->>>>>>> 8214034 (style: unify the mobile dock tab type scale and label truncation across all four shells)
                   isActive ? "text-accent" : "text-line-dim",
                 )
               }
