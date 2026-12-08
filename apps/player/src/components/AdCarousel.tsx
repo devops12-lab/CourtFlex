@@ -212,11 +212,11 @@ function CarouselButton({
   );
 }
 
-function Slide({ ad, first }: { ad: AdvertisementBanner; first: boolean }) {
+function Slide({ ad }: { ad: AdvertisementBanner; first: boolean }) {
   const external = ad.link_url !== null && /^https?:\/\//i.test(ad.link_url);
   const internal = ad.link_url !== null && /^\/(?!\/)/.test(ad.link_url);
-  // The photo fades over the frame's own glow instead of snapping in once decoded.
-  const [loaded, setLoaded] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = !!ad.image_url && failedSrc !== ad.image_url;
 
   const body = (
     <>
@@ -224,20 +224,17 @@ function Slide({ ad, first }: { ad: AdvertisementBanner; first: boolean }) {
         aria-hidden
         className="absolute inset-0 bg-[radial-gradient(24rem_16rem_at_80%_0%,rgb(252_191_14/0.18),transparent_60%)]"
       />
-      {ad.image_url && (
+      {showImage && (
         <img
-          src={ad.image_url}
-          alt=""
-          loading={first ? "eager" : "lazy"}
+          src={ad.image_url!}
+          alt={ad.title}
+          loading="eager"
           decoding="async"
-          ref={(node) => {
-            if (node?.complete) setLoaded(true);
-          }}
-          onLoad={() => setLoaded(true)}
-          className={cn(
-            "absolute inset-0 size-full object-cover transition-[opacity,transform] duration-700 ease-out group-hover/ad-slide:scale-[1.03]",
-            loaded ? "opacity-100" : "opacity-0",
-          )}
+          data-preview="true"
+          data-preview-label="Advertisement"
+          data-preview-title={ad.title}
+          onError={() => setFailedSrc(ad.image_url)}
+          className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover/ad-slide:scale-[1.03]"
         />
       )}
       <div
