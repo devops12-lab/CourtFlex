@@ -368,7 +368,16 @@ function ClubMembersTab({ club, linkProfiles }: { club: ClubProfile; linkProfile
             return (
               <li key={m.id}>
                 {linkProfiles ? (
-                  <Link to={`/players/${m.player.id}`} className={cardClass}>
+                  <Link
+                    to={`/players/${m.player.id}`}
+                    state={{
+                      fromClub: {
+                        name: club.name,
+                        to: `/clubs/${club.type}/${club.slug}`,
+                      },
+                    }}
+                    className={cardClass}
+                  >
                     {content}
                   </Link>
                 ) : (

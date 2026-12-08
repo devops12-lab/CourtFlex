@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { ArrowRight, Swords, UsersRound } from "lucide-react";
 import type { MatchType, PlayerStats, RatingSummary } from "@courtflex/api";
 import { usePlayerStats } from "@courtflex/api";
@@ -27,14 +27,18 @@ export function PlayerStatsPage() {
 }
 
 function Stats({ s, mine }: { s: PlayerStats; mine: boolean }) {
+  const location = useLocation();
+  const fromClub = (location.state as { fromClub?: { name: string; to: string } } | null)?.fromClub;
   const [type, setType] = useState<MatchType>(
     s.ratings.doubles.games >= s.ratings.singles.games ? "doubles" : "singles",
   );
   const winRate = s.totals.played ? Math.round((s.totals.wins / s.totals.played) * 100) : null;
+  const backTo = fromClub?.to ?? (mine ? "/me" : "/rankings");
+  const backLabel = fromClub?.name ?? (mine ? "Profile & games" : "Rankings");
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-7">
       <div>
-        <PageBack to={mine ? "/me" : "/rankings"}>{mine ? "Profile & games" : "Rankings"}</PageBack>
+        <PageBack to={backTo}>{backLabel}</PageBack>
         <PageHeader
           eyebrow={
             <>

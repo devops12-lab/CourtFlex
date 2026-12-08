@@ -206,7 +206,11 @@ function formatSlug(slug: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function playerBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
+interface ClubOriginState {
+  fromClub?: { name: string; to: string };
+}
+
+function playerBreadcrumbs(pathname: string, state?: unknown): BreadcrumbCrumb[] {
   if (/^\/bookings\/[^/]+/.test(pathname)) return [{ label: "My bookings", to: "/bookings" }, { label: "Booking details" }];
   if (/^\/courts\/[^/]+/.test(pathname)) return [{ label: "Find courts", to: "/courts" }, { label: "Court details" }];
   const venueBook = /^\/venues\/([^/]+)\/book/.exec(pathname);
@@ -232,7 +236,20 @@ function playerBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
   }
   if (/^\/clubs\/[^/]+/.test(pathname)) return [{ label: "Clubs", to: "/clubs" }, { label: "Club" }];
   if (pathname === "/me/profile") return [{ label: "Profile & games", to: "/me" }, { label: "Edit profile" }];
-  if (/^\/players\/[^/]+/.test(pathname)) return [{ label: "Rankings", to: "/rankings" }, { label: "Player stats" }];
+  if (/^\/players\/[^/]+/.test(pathname)) {
+    const fromClub = (state as ClubOriginState | null)?.fromClub;
+    if (fromClub?.name && fromClub?.to) {
+      return [
+        { label: "Clubs", to: "/clubs" },
+        { label: fromClub.name, to: fromClub.to },
+        { label: "Player stats" },
+      ];
+    }
+    if (pathname === "/players/me") {
+      return [{ label: "Profile & games", to: "/me" }, { label: "My stats" }];
+    }
+    return [{ label: "Rankings", to: "/rankings" }, { label: "Player stats" }];
+  }
   return [];
 }
 
@@ -241,7 +258,7 @@ function playerBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
  * screens up so tablets keep a full-width working area.
  */
 export function PlayerLayout() {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const navigate = useNavigate();
   // Keep the booking action bar and mobile filter sheet fixed, and in the tab order.
   const keepFixed = pathname === "/courts" || /^\/venues\/[^/]+\/book\/?$/.test(pathname);
@@ -281,7 +298,7 @@ export function PlayerLayout() {
     [],
   );
 
-  const crumbs = playerBreadcrumbs(pathname);
+  const crumbs = playerBreadcrumbs(pathname, state);
 
   return (
     <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
