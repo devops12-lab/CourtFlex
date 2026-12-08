@@ -154,6 +154,18 @@ export const playerStatsSchema: z.ZodType<PlayerStats> = z.object({
       of: z.number().int(),
     }),
   ),
+  organizer_clubs: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        slug: z.string(),
+        city: z.string().nullable(),
+        contact_email: z.string().nullable(),
+        contact_phone: z.string().nullable(),
+      }),
+    )
+    .optional(),
 });
 
 export const scoreEventViewSchema: z.ZodType<ScoreEventView> = z.object({

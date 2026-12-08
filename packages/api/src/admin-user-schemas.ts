@@ -12,6 +12,7 @@ const rowShape = {
   name: z.string(),
   email: z.string(),
   phone: z.string().nullable(),
+  gender: z.enum(["male", "female"]).nullable().optional(),
   ...avatarShape,
   auth_provider: z.enum(["password", "google"]).optional(),
   roles: z.array(z.enum(["admin", "sysadmin", "owner", "staff", "club_admin", "organizer", "player"])),

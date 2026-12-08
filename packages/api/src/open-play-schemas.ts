@@ -172,6 +172,7 @@ const memberShape = {
     avatar_url: z.string().nullable().optional(),
     avatar_style: z.enum(["male", "female"]).nullable().optional(),
     avatar_frame: z.enum(["classic", "champion", "emerald", "cobalt", "prism"]).nullable().optional(),
+    is_organizer: z.boolean().optional(),
   }),
   requested_at: iso,
   dues: z.object({

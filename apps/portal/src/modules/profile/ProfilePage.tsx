@@ -13,7 +13,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
-import type { Permission } from "@courtflex/api";
+import type { Permission, UserGender } from "@courtflex/api";
 import {
   useChangePassword,
   useDeleteAccountAvatar,
@@ -29,11 +29,13 @@ import {
   ErrorState,
   Field,
   Input,
+  Select,
   Skeleton,
   Sheet,
   useOnline,
   useToast,
 } from "@courtflex/ui";
+import { DEFAULT_AVATARS } from "@courtflex/features";
 import { membershipRoleLabel, useClubContext } from "../../app/club-context";
 import { FormError, fieldError } from "../../shared/FormFeedback";
 import { PortalPage, PortalSection } from "../../shared/PageChrome";
@@ -124,7 +126,11 @@ export function ProfilePage() {
       <section className="app-hero p-5 sm:p-7" aria-labelledby="profile-name">
         <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
           <div className="flex flex-col items-start gap-2.5 sm:items-center">
-            <ProfileAvatar name={person.name} src={person.avatar_url} onOpen={() => setAvatarOpen(true)} />
+            <ProfileAvatar
+              name={person.name}
+              src={person.avatar_url ?? (person.gender ? DEFAULT_AVATARS[person.gender] : null)}
+              onOpen={() => setAvatarOpen(true)}
+            />
             <input
               ref={fileInputRef}
               type="file"
@@ -201,7 +207,7 @@ export function ProfilePage() {
         open={avatarOpen}
         onClose={() => setAvatarOpen(false)}
         name={person.name}
-        src={person.avatar_url}
+        src={person.avatar_url ?? (person.gender ? DEFAULT_AVATARS[person.gender] : null)}
         label={role}
         fallback={
           <span className="grid size-full place-items-center rounded-full bg-linear-to-br from-court-raised to-court-outer text-5xl font-extrabold tracking-tight text-line">
@@ -215,6 +221,10 @@ export function ProfilePage() {
           <PersonalDetails
             name={person.name}
             phone={person.phone}
+            gender={person.gender ?? null}
+            showGender={
+              !person.global_roles.includes("admin") && !person.global_roles.includes("sysadmin")
+            }
             email={person.email}
             emailVerified={person.email_verified}
           />
@@ -398,11 +408,15 @@ function ProfileAvatar({ name, src, onOpen }: { name: string; src: string | null
 function PersonalDetails({
   name: savedName,
   phone: savedPhone,
+  gender: savedGender,
+  showGender,
   email,
   emailVerified,
 }: {
   name: string;
   phone: string | null;
+  gender: UserGender | null;
+  showGender: boolean;
   email: string;
   emailVerified: boolean;
 }) {
@@ -411,14 +425,20 @@ function PersonalDetails({
   const online = useOnline();
   const [name, setName] = useState<string | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
+  const [gender, setGender] = useState<UserGender | "" | null>(null);
 
   const nameValue = name ?? savedName;
   const phoneValue = phone ?? savedPhone ?? "";
-  const dirty = nameValue !== savedName || phoneValue.trim() !== (savedPhone ?? "");
+  const genderValue = gender ?? savedGender ?? "";
+  const dirty =
+    nameValue !== savedName ||
+    phoneValue.trim() !== (savedPhone ?? "") ||
+    (showGender && genderValue !== (savedGender ?? ""));
 
   const reset = () => {
     setName(null);
     setPhone(null);
+    setGender(null);
   };
 
   return (
@@ -433,7 +453,11 @@ function PersonalDetails({
         onSubmit={(e) => {
           e.preventDefault();
           update.mutate(
-            { name: nameValue.trim(), phone: phoneValue.trim() || null },
+            {
+              name: nameValue.trim(),
+              phone: phoneValue.trim() || null,
+              ...(showGender ? { gender: genderValue || null } : {}),
+            },
             {
               onSuccess: () => {
                 reset();
@@ -465,6 +489,21 @@ function PersonalDetails({
             />
           )}
         </Field>
+        {showGender && (
+          <Field label="Gender" hint="Optional." error={fieldError(update.error, "gender")}>
+            {(p) => (
+              <Select
+                {...p}
+                value={genderValue}
+                onChange={(e) => setGender(e.target.value as UserGender | "")}
+              >
+                <option value="">Not specified</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </Select>
+            )}
+          </Field>
+        )}
         <Field
           label="Email"
           hint={

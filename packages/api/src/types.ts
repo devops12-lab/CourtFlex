@@ -5,6 +5,8 @@ export type UUID = string;
 export type Money = string;
 export type Currency = "PHP";
 
+/** Optional gender / sex identification for non-admin users. */
+export type UserGender = "male" | "female";
 /** The illustrated fallback a player picks when they have no photo. */
 export type AvatarStyle = "male" | "female";
 /** Decorative ring design wrapped around a player's avatar. */
@@ -148,6 +150,8 @@ export interface Me {
   email: string;
   /** Null until the person adds one. */
   phone: string | null;
+  /** Optional gender / sex identification (omitted for admin and sysadmin). */
+  gender?: UserGender | null;
   /** A profile photo URL; null shows initials. */
   avatar_url: string | null;
   /** Which sign-in identity owns this account ("password" or "google"). */
@@ -174,6 +178,7 @@ export interface Me {
 export interface AccountInput {
   name: string;
   phone: string | null;
+  gender?: UserGender | null;
 }
 
 /** The password form: the current one proves it's the person, not a borrowed session. */

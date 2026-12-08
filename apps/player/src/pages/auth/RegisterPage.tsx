@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import {
   ApiError,
+  type UserGender,
   useCheckRegistrationEmail,
   useCompleteRegistration,
   useMe,
@@ -56,6 +57,7 @@ export function RegisterPage() {
   const [step, setStep] = useState<Step>("details");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [gender, setGender] = useState<UserGender | "">("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [code, setCode] = useState("");
@@ -129,6 +131,7 @@ export function RegisterPage() {
         name: cleanName,
         email: cleanEmail,
         phone: "",
+        gender: gender || null,
         password,
         password_confirmation: confirmation,
       });
@@ -425,6 +428,24 @@ export function RegisterPage() {
                   />
                 )}
               </AuthField>
+
+              <div className="sm:col-span-2">
+                <AuthField label="Gender" icon={UserRound} hint="Optional.">
+                  {(p) => (
+                    <select
+                      {...p}
+                      value={gender}
+                      disabled={busy}
+                      onChange={(event) => setGender(event.target.value as UserGender | "")}
+                      className="h-12 w-full rounded-xl border border-line/16 bg-court-deep/75 px-3.5 text-sm text-line transition focus:border-ball/60 focus:ring-2 focus:ring-ball/20 focus:outline-none disabled:opacity-50"
+                    >
+                      <option value="">Not specified</option>
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                    </select>
+                  )}
+                </AuthField>
+              </div>
 
               <AuthField
                 label="Password"

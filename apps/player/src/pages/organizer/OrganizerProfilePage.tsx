@@ -17,15 +17,19 @@ import {
   Wallet,
 } from "lucide-react";
 import {
+  ApiError,
+  type UserGender,
   useDeleteAccountAvatar,
   useHostedTournaments,
   useLogout,
   useMe,
   useOrganizerClubs,
   useSessions,
+  useUpdateAccount,
   useUploadAccountAvatar,
 } from "@courtflex/api";
-import { AvatarPreview, Button, useToast } from "@courtflex/ui";
+import { AvatarPreview, Button, Field, Input, Select, useOnline, useToast } from "@courtflex/ui";
+import { DEFAULT_AVATARS } from "@courtflex/features";
 
 const initials = (name: string | undefined) =>
   (name ?? "Organizer")
@@ -103,6 +107,8 @@ export function OrganizerProfilePage() {
               >
                 {me.data?.avatar_url ? (
                   <img src={me.data.avatar_url} alt="" className="size-full object-cover" />
+                ) : me.data?.gender ? (
+                  <img src={DEFAULT_AVATARS[me.data.gender]} alt="" className="size-full object-cover" />
                 ) : (
                   initials(me.data?.name)
                 )}
@@ -216,6 +222,16 @@ export function OrganizerProfilePage() {
         </div>
       </section>
 
+      {me.data &&
+        !me.data.global_roles.includes("admin") &&
+        !me.data.global_roles.includes("sysadmin") && (
+          <OrganizerPersonalDetails
+            name={me.data.name}
+            phone={me.data.phone}
+            gender={me.data.gender ?? null}
+          />
+        )}
+
       <section className="mt-5 sm:mt-6" aria-labelledby="work-h">
         <div className="flex items-end justify-between gap-3">
           <h2 id="work-h" className="app-eyebrow">
@@ -255,7 +271,7 @@ export function OrganizerProfilePage() {
         open={avatarOpen}
         onClose={() => setAvatarOpen(false)}
         name={me.data?.name ?? "Your account"}
-        src={me.data?.avatar_url}
+        src={me.data?.avatar_url ?? (me.data?.gender ? DEFAULT_AVATARS[me.data.gender] : null)}
         label={isOrganizer ? "Organizer account" : "Club owner access"}
         fallback={
           <span className="grid size-full place-items-center rounded-full bg-linear-to-br from-court-raised to-court-outer text-5xl font-extrabold text-accent">
@@ -264,6 +280,119 @@ export function OrganizerProfilePage() {
         }
       />
     </div>
+  );
+}
+
+function OrganizerPersonalDetails({
+  name: savedName,
+  phone: savedPhone,
+  gender: savedGender,
+}: {
+  name: string;
+  phone: string | null;
+  gender: UserGender | null;
+}) {
+  const update = useUpdateAccount();
+  const toast = useToast();
+  const online = useOnline();
+  const [name, setName] = useState<string | null>(null);
+  const [phone, setPhone] = useState<string | null>(null);
+  const [gender, setGender] = useState<UserGender | "" | null>(null);
+
+  const nameValue = name ?? savedName;
+  const phoneValue = phone ?? savedPhone ?? "";
+  const genderValue = gender ?? savedGender ?? "";
+  const dirty =
+    nameValue !== savedName ||
+    phoneValue.trim() !== (savedPhone ?? "") ||
+    genderValue !== (savedGender ?? "");
+  const err = (field: string) => (update.error instanceof ApiError ? update.error.field(field) : undefined);
+
+  return (
+    <section className="mt-5 sm:mt-6" aria-labelledby="org-details-h">
+      <div className="app-card p-5 sm:p-6">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 id="org-details-h" className="app-eyebrow">
+              <UserRound className="size-3.5" aria-hidden /> Personal details
+            </h2>
+            <p className="mt-1 text-sm text-line-dim">
+              Update your name, optional contact number, and optional gender identification.
+            </p>
+          </div>
+        </div>
+        <form
+          noValidate
+          className="mt-4 grid gap-4 sm:grid-cols-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            update.mutate(
+              {
+                name: nameValue.trim(),
+                phone: phoneValue.trim() || null,
+                gender: genderValue || null,
+              },
+              {
+                onSuccess: () => {
+                  setName(null);
+                  setPhone(null);
+                  setGender(null);
+                  toast({ tone: "success", message: "Profile updated." });
+                },
+              },
+            );
+          }}
+        >
+          <Field label="Full name" error={err("name")}>
+            {(p) => <Input {...p} value={nameValue} onChange={(e) => setName(e.target.value)} />}
+          </Field>
+          <Field label="Phone number" hint="Optional." error={err("phone")}>
+            {(p) => (
+              <Input
+                {...p}
+                type="tel"
+                inputMode="tel"
+                placeholder="0917 123 4567"
+                value={phoneValue}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Gender" hint="Optional." error={err("gender")}>
+            {(p) => (
+              <Select
+                {...p}
+                value={genderValue}
+                onChange={(e) => setGender(e.target.value as UserGender | "")}
+              >
+                <option value="">Not specified</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </Select>
+            )}
+          </Field>
+          <div className="flex items-center justify-end gap-2 sm:col-span-3">
+            {dirty && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setName(null);
+                  setPhone(null);
+                  setGender(null);
+                  update.reset();
+                }}
+              >
+                Reset
+              </Button>
+            )}
+            <Button type="submit" variant="primary" disabled={!dirty || !online} loading={update.isPending}>
+              Save details
+            </Button>
+          </div>
+        </form>
+      </div>
+    </section>
   );
 }
 

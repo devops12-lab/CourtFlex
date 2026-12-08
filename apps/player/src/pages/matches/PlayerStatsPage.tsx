@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import { ArrowRight, Swords, UsersRound } from "lucide-react";
+import { ArrowRight, Mail, MapPin, Phone, ShieldCheck, Swords, UsersRound } from "lucide-react";
 import type { MatchType, PlayerStats, RatingSummary } from "@courtflex/api";
 import { usePlayerStats } from "@courtflex/api";
 import { cn, ErrorState, PageHeader, Segmented, Skeleton } from "@courtflex/ui";
@@ -10,7 +10,7 @@ import { MatchCard } from "./MatchesPages";
 
 const TZ = "Asia/Manila";
 const day = new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", timeZone: TZ });
-const skillLabel = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+const skillLabel = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : "");
 
 /** A player's ratings, record, form, rating over time and recent matches. /players/me for your own. */
 export function PlayerStatsPage() {
@@ -32,6 +32,13 @@ function Stats({ s, mine }: { s: PlayerStats; mine: boolean }) {
   const [type, setType] = useState<MatchType>(
     s.ratings.doubles.games >= s.ratings.singles.games ? "doubles" : "singles",
   );
+
+  // If the viewed user is a club organizer, show only read-only organizer info
+  // and omit all player-only metrics (skill level, ratings, match history, rankings).
+  if (!mine && s.player.is_organizer) {
+    return <OrganizerProfile s={s} fromClub={fromClub} />;
+  }
+
   const winRate = s.totals.played ? Math.round((s.totals.wins / s.totals.played) * 100) : null;
   const backTo = fromClub?.to ?? (mine ? "/me" : "/rankings");
   const backLabel = fromClub?.name ?? (mine ? "Profile & games" : "Rankings");
@@ -177,6 +184,119 @@ function Stats({ s, mine }: { s: PlayerStats; mine: boolean }) {
           >
             All my matches
           </Link>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function OrganizerProfile({
+  s,
+  fromClub,
+}: {
+  s: PlayerStats;
+  fromClub?: { name: string; to: string };
+}) {
+  const backTo = fromClub?.to ?? "/clubs";
+  const backLabel = fromClub?.name ?? "Clubs";
+  const clubs = s.organizer_clubs ?? [];
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-7">
+      <div>
+        <PageBack to={backTo}>{backLabel}</PageBack>
+        <PageHeader
+          eyebrow={
+            <>
+              Club Organizer
+              {s.player.home_city ? ` · ${s.player.home_city}` : ""}
+            </>
+          }
+          title={
+            <span className="flex items-center gap-3">
+              <PlayerAvatar
+                name={s.player.name}
+                src={s.player.avatar_url}
+                style={s.player.avatar_style}
+                frame={s.player.avatar_frame}
+                size="md"
+              />
+              <span>{s.player.name}</span>
+            </span>
+          }
+          description={
+            fromClub
+              ? `Organizer of ${fromClub.name}. Read-only club organizer information.`
+              : "Read-only club organizer information."
+          }
+          actions={
+            fromClub ? (
+              <Link
+                to={fromClub.to}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line/25 bg-court-raised/45 px-5 text-sm font-semibold transition hover:border-line/40 hover:bg-court-raised"
+              >
+                Back to club
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            ) : undefined
+          }
+        />
+      </div>
+
+      <section aria-label="Organizer information" className="app-card flex flex-col gap-5 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/35 bg-ball/15 px-3 py-1 text-xs font-bold tracking-wide text-accent uppercase">
+            <ShieldCheck className="size-3.5" aria-hidden />
+            Club Organizer
+          </span>
+          {s.player.home_city && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/15 bg-court-deep/40 px-3 py-1 text-xs text-line-dim">
+              <MapPin className="size-3.5" aria-hidden />
+              {s.player.home_city}
+            </span>
+          )}
+        </div>
+
+        {clubs.length > 0 && (
+          <div className="flex flex-col gap-3">
+            <h2 className="text-sm font-semibold tracking-[0.08em] text-line-dim uppercase">
+              {clubs.length === 1 ? "Club organized" : "Clubs organized"}
+            </h2>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {clubs.map((c) => (
+                <li
+                  key={c.id}
+                  className="flex flex-col gap-2 rounded-2xl border border-line/12 bg-court-deep/30 p-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <Link
+                      to={`/clubs/community/${c.slug}`}
+                      className="font-semibold text-line transition-colors hover:text-accent"
+                    >
+                      {c.name}
+                    </Link>
+                    {c.city && <span className="shrink-0 text-xs text-line-dim">{c.city}</span>}
+                  </div>
+                  {(c.contact_phone || c.contact_email) && (
+                    <div className="flex flex-col gap-1 text-xs text-line-dim">
+                      {c.contact_phone && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Phone className="size-3.5 shrink-0" aria-hidden />
+                          <span>{c.contact_phone}</span>
+                        </span>
+                      )}
+                      {c.contact_email && (
+                        <span className="inline-flex items-center gap-1.5 break-all">
+                          <Mail className="size-3.5 shrink-0" aria-hidden />
+                          <span>{c.contact_email}</span>
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </section>
     </div>

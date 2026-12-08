@@ -8,6 +8,7 @@ import type {
   Currency,
   ISODateTime,
   Money,
+  UserGender,
   OperatingHours,
   OrganizerCommunityType,
   OrganizerStatus,
@@ -37,6 +38,7 @@ export type PlayTime = "morning" | "afternoon" | "evening";
 export interface PlayerProfile {
   user_id: UUID;
   display_name: string;
+  gender?: UserGender | null;
   avatar_url: string | null;
   avatar_style: AvatarStyle | null;
   avatar_frame?: AvatarFrame | null;
@@ -53,6 +55,7 @@ export interface PlayerProfile {
 
 export interface ProfileInput {
   display_name: string;
+  gender?: UserGender | null;
   avatar_style?: AvatarStyle | null;
   avatar_frame?: AvatarFrame | null;
   skill_level: SkillLevel;
@@ -66,6 +69,7 @@ export interface RegisterInput {
   name: string;
   email: string;
   phone: string;
+  gender?: UserGender | null;
   password: string;
   password_confirmation: string;
   accept_terms: boolean;
@@ -76,6 +80,7 @@ export interface RegisterStartInput {
   name: string;
   email: string;
   phone: string;
+  gender?: UserGender | null;
   password: string;
   password_confirmation: string;
 }

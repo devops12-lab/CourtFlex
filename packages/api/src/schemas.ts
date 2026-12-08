@@ -106,6 +106,7 @@ export const meSchema: z.ZodType<Me> = z.object({
   name: z.string(),
   email: z.string(),
   phone: z.string().nullable(),
+  gender: z.enum(["male", "female"]).nullable().optional(),
   avatar_url: z.string().nullable(),
   auth_provider: authProvider.optional(),
   global_roles: z.array(globalRole),

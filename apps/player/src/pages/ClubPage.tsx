@@ -324,6 +324,9 @@ function ClubMembersTab({ club, linkProfiles }: { club: ClubProfile; linkProfile
         <ul className="grid gap-3 sm:grid-cols-2">
           {members.data.map((m) => {
             const isMe = me.data?.id === m.player.id;
+            const isClubOrganizer = Boolean(
+              m.player.is_organizer || (club.organizer && club.organizer.id === m.player.id),
+            );
             const cardClass = cn(
               "group flex items-center gap-3.5 rounded-2xl border p-3.5 transition-all duration-150",
               isMe
@@ -351,7 +354,9 @@ function ClubMembersTab({ club, linkProfiles }: { club: ClubProfile; linkProfile
                     )}
                   </div>
                   <p className="mt-0.5 truncate text-xs text-line-dim">
-                    {skillLabels[m.player.skill_level] ?? m.player.skill_level}
+                    {isClubOrganizer
+                      ? "Club organizer"
+                      : (skillLabels[m.player.skill_level] ?? m.player.skill_level)}
                     {m.player.home_city ? ` · ${m.player.home_city.replace(/^City of /, "")}` : ""}
                   </p>
                 </div>

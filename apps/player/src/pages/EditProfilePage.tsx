@@ -18,7 +18,15 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import type { AvatarFrame, AvatarStyle, PlayFormat, PlayTime, PlayerProfile, SkillLevel } from "@courtflex/api";
+import type {
+  AvatarFrame,
+  AvatarStyle,
+  PlayFormat,
+  PlayTime,
+  PlayerProfile,
+  SkillLevel,
+  UserGender,
+} from "@courtflex/api";
 import {
   ApiError,
   useProfile,
@@ -136,6 +144,7 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
   const toast = useToast();
   const online = useOnline();
   const [name, setName] = useState(profile.display_name);
+  const [gender, setGender] = useState<UserGender | "">(profile.gender ?? "");
   const [avatar, setAvatar] = useState(profile.avatar_url);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarStyle, setAvatarStyle] = useState<AvatarStyle>(profile.avatar_style ?? "male");
@@ -187,6 +196,7 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
           save.mutate(
             {
               display_name: name,
+              gender: gender || null,
               avatar_style: avatarStyle,
               avatar_frame: avatarFrame,
               skill_level: skill,
@@ -307,9 +317,20 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
             {err("avatar_frame") && <p className="mt-2 text-sm text-signal-red">{err("avatar_frame")}</p>}
           </div>
 
-          <Field label="Name other players see" error={err("display_name")} className="mt-5">
-            {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} />}
-          </Field>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <Field label="Name other players see" error={err("display_name")}>
+              {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} />}
+            </Field>
+            <Field label="Gender" hint="Optional." error={err("gender")}>
+              {(p) => (
+                <Select {...p} value={gender} onChange={(e) => setGender(e.target.value as UserGender | "")}>
+                  <option value="">Not specified</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </Select>
+              )}
+            </Field>
+          </div>
         </FormSection>
 
         <FormSection

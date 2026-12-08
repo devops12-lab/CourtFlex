@@ -14,13 +14,52 @@ export interface PatchRelease {
   items: PatchItem[];
 }
 
-export const CURRENT_PATCH_VERSION = "2.4.0";
+export const CURRENT_PATCH_VERSION = "2.5.0";
 
 /**
  * User-facing changelog shown in the "What's new" modal across Player, Organizer,
  * Owner/Staff, and Admin portals. Newest patch sits first.
  */
 export const PATCH_RELEASES: readonly PatchRelease[] = [
+  {
+    version: "2.5.0",
+    date: "December 2026",
+    headline: "Club member directory, read-only organizer profiles, avatars everywhere & session isolation",
+    summary:
+      "Active club members can now browse their club roster and read-only organizer info, avatars appear across every user screen, and rankings and security got a major upgrade.",
+    items: [
+      {
+        category: "new",
+        title: "Club Members Directory & Read-Only Organizer Profiles",
+        description:
+          "Active members of any role can view fellow active members, club admins, and read-only club organizer info (without player-only stats) directly from the club page, with Clubs → Club → Member breadcrumbs.",
+      },
+      {
+        category: "improved",
+        title: "User Avatars Across Every Portal",
+        description:
+          "Profile photos and avatar frames now display consistently across Admin Users, Club Members, Open-Play sessions and queues, Staff rosters, and Rankings, with clean fallback initials.",
+      },
+      {
+        category: "improved",
+        title: "All Active Players in Rankings",
+        description:
+          "Existing active players are now included in regional and national leaderboards with Provisional badges until they complete their qualifying matches.",
+      },
+      {
+        category: "improved",
+        title: "Official CourtFlex App Icon & Advertisement Media",
+        description:
+          "Updated favicon, mobile header icon, and installable PWA icons across all portals, plus reliable public storage delivery for uploaded advertisement banners.",
+      },
+      {
+        category: "security",
+        title: "Isolated Admin & Sysadmin Browser Sessions",
+        description:
+          "Admin and Sysadmin logins now use separate scoped session cookies so signing in to one portal in the same browser never signs out the other.",
+      },
+    ],
+  },
   {
     version: "2.4.0",
     date: "December 2026",

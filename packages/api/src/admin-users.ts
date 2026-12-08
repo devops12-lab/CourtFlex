@@ -6,7 +6,7 @@ import { api } from "./client";
 import { adminUserDetailSchema, adminUserRowSchema } from "./admin-user-schemas";
 import { adminKeys } from "./admin-hooks";
 import type { AuditEntry } from "./admin-types";
-import type { AuthProvider, AvatarFields, ClubRole, ISODateTime, PersonRef, UUID } from "./types";
+import type { AuthProvider, AvatarFields, ClubRole, ISODateTime, PersonRef, UserGender, UUID } from "./types";
 
 /** What someone is on CourtFlex. One account can be several. */
 export type UserRole = "admin" | "sysadmin" | "owner" | "staff" | "club_admin" | "organizer" | "player";
@@ -18,6 +18,7 @@ export interface CreateAdminUserInput {
   name: string;
   email: string;
   phone?: string;
+  gender?: UserGender | null;
   password: string;
   role: CreatableRole;
   /** Required for owner, staff and organizer accounts. */
@@ -31,6 +32,7 @@ export interface AdminUserRow extends AvatarFields {
   name: string;
   email: string;
   phone: string | null;
+  gender?: UserGender | null;
   auth_provider?: AuthProvider;
   roles: UserRole[];
   status: UserStatus;
@@ -109,6 +111,7 @@ export interface UpdateAdminUserInput {
   name: string;
   email: string;
   phone?: string | null;
+  gender?: UserGender | null;
   role?: CreatableRole;
   /** Required when changing role to owner, staff, or organizer. */
   venue_id?: string;

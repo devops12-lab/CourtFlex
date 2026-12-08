@@ -225,6 +225,7 @@ export interface ClubMember extends MemberSummary {
     avatar_url?: string | null;
     avatar_style?: AvatarStyle | null;
     avatar_frame?: AvatarFrame | null;
+    is_organizer?: boolean;
   };
   requested_at: ISODateTime;
   dues: { amount_due: Money; amount_paid: Money; status: "not_required" | "unpaid" | "paid" };

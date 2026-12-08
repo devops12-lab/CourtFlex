@@ -15,11 +15,12 @@ import {
   Trash2,
   TriangleAlert,
   UserCheck,
+  UserRound,
   UserX,
   Users,
   X,
 } from "lucide-react";
-import type { AdminUserRow, ClubRole, CreatableRole, UserRole, UserStatus } from "@courtflex/api";
+import type { AdminUserRow, ClubRole, CreatableRole, UserGender, UserRole, UserStatus } from "@courtflex/api";
 import {
   ApiError,
   useAdminUser,
@@ -368,6 +369,7 @@ function NewUserForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [gender, setGender] = useState<UserGender | "">("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<CreatableRole>("player");
   const [venueId, setVenueId] = useState("");
@@ -394,6 +396,7 @@ function NewUserForm({ onDone }: { onDone: () => void }) {
             name: name.trim(),
             email: email.trim(),
             phone: phone.trim() || undefined,
+            gender: role !== "admin" ? gender || null : undefined,
             password,
             role,
             venue_id: venueRequired ? venueId : undefined,
@@ -448,6 +451,17 @@ function NewUserForm({ onDone }: { onDone: () => void }) {
           </Select>
         )}
       </Field>
+      {role !== "admin" && (
+        <Field label="Gender" hint="Optional." error={fieldError("gender")}>
+          {(p) => (
+            <Select {...p} value={gender} onChange={(e) => setGender(e.target.value as UserGender | "")}>
+              <option value="">Not specified</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </Select>
+          )}
+        </Field>
+      )}
       {venueRequired && (
         <Field label="Venue" hint="Where they work." error={fieldError("venue_id")}>
           {(p) => (
@@ -641,6 +655,15 @@ export function UserDetailPage() {
               <InfoRow icon={Phone} label="Mobile">
                 {u.phone ?? <span className="text-line-dim">No mobile given</span>}
               </InfoRow>
+              {!u.roles.includes("admin") && !u.roles.includes("sysadmin") && (
+                <InfoRow icon={UserRound} label="Gender">
+                  {u.gender ? (
+                    <span className="capitalize">{u.gender}</span>
+                  ) : (
+                    <span className="text-line-dim">Not specified</span>
+                  )}
+                </InfoRow>
+              )}
               <InfoRow icon={MapPin} label="Home city">
                 {u.home_city ?? <span className="text-line-dim">Not set</span>}
               </InfoRow>
@@ -740,6 +763,7 @@ export function UserDetailPage() {
             name={u.name}
             email={u.email}
             phone={u.phone}
+            gender={u.gender ?? null}
             roles={u.roles}
             venueRoles={u.venue_roles}
             canChangeRole={!isSelf && !u.roles.includes("sysadmin")}
@@ -892,6 +916,7 @@ function EditUserPanel({
   name,
   email,
   phone,
+  gender,
   roles,
   venueRoles,
   canChangeRole,
@@ -900,6 +925,7 @@ function EditUserPanel({
   name: string;
   email: string;
   phone: string | null;
+  gender: UserGender | null;
   roles: UserRole[];
   venueRoles: AdminUserRow["venue_roles"];
   canChangeRole: boolean;
@@ -911,6 +937,7 @@ function EditUserPanel({
     name,
     email,
     phone: phone ?? "",
+    gender: (gender ?? "") as UserGender | "",
     role: initialRole,
     venueId: initialVenueId,
   });
@@ -919,9 +946,17 @@ function EditUserPanel({
   const toast = useToast();
   const chosen = creatableRoles.find((r) => r.value === form.role) ?? creatableRoles[0]!;
   const venueRequired = canChangeRole && needsVenue(form.role);
+  const showGender =
+    !roles.includes("sysadmin") && !(roles.includes("admin") && !canChangeRole) && form.role !== "admin";
   const error = (field: string) => (update.error instanceof ApiError ? update.error.field(field) : undefined);
   const otherError =
-    update.error && !error("name") && !error("email") && !error("phone") && !error("role") && !error("venue_id")
+    update.error &&
+    !error("name") &&
+    !error("email") &&
+    !error("phone") &&
+    !error("gender") &&
+    !error("role") &&
+    !error("venue_id")
       ? update.error.message
       : null;
   const close = () => {
@@ -943,6 +978,7 @@ function EditUserPanel({
             name,
             email,
             phone: phone ?? "",
+            gender: (gender ?? "") as UserGender | "",
             role: initialRole,
             venueId: initialVenueId,
           });
@@ -970,6 +1006,7 @@ function EditUserPanel({
                     name: form.name.trim(),
                     email: form.email.trim(),
                     phone: form.phone.trim() || null,
+                    ...(showGender ? { gender: form.gender || null } : {}),
                     ...(roleOrVenueChanged
                       ? {
                           role: form.role,
@@ -1023,6 +1060,21 @@ function EditUserPanel({
               />
             )}
           </Field>
+          {showGender && (
+            <Field label="Gender" hint="Optional." error={error("gender")}>
+              {(p) => (
+                <Select
+                  {...p}
+                  value={form.gender}
+                  onChange={(e) => setForm((f) => ({ ...f, gender: e.target.value as UserGender | "" }))}
+                >
+                  <option value="">Not specified</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </Select>
+              )}
+            </Field>
+          )}
           <Field
             label="Role"
             hint={canChangeRole ? chosen.hint : "This account's role can't be changed here."}

@@ -128,6 +128,15 @@ export interface PlayerStats {
   recent: MatchSummary[];
   /** Where the player is ranked in their home areas (ranked formats only). */
   ranks: PlayerRank[];
+  /** Read-only clubs organized by this user that the viewer is an active member/manager of. */
+  organizer_clubs?: Array<{
+    id: UUID;
+    name: string;
+    slug: string;
+    city: string | null;
+    contact_email: string | null;
+    contact_phone: string | null;
+  }>;
 }
 
 export interface ScoreEventView {
