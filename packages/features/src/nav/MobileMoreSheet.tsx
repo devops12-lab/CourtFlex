@@ -3,7 +3,6 @@ import { NavLink } from "react-router";
 import { ChevronRight } from "lucide-react";
 import { cn, Sheet, ThemeToggle } from "@courtflex/ui";
 import { InstallAppButton } from "../pwa/InstallAppButton";
-import { WhatsNewButton } from "../changelog/WhatsNewModal";
 
 export interface MobileNavItem {
   to: string;
@@ -22,8 +21,8 @@ export interface MobileNavGroup {
 
 /**
  * Polished grouped mobile "More" navigation sheet shared across all 4 shells.
- * Gives every role 1-tap access to overflow screens plus app utilities (Install, Tour,
- * What's New, Theme) without crowding the mobile topbar.
+ * Gives every role 1-tap access to overflow screens plus app utilities (Install,
+ * Theme) without crowding the mobile topbar.
  */
 export function MobileMoreSheet({
   open,
@@ -116,7 +115,6 @@ export function MobileMoreSheet({
           </p>
           <div className="flex flex-col gap-2">
             <InstallAppButton />
-            <WhatsNewButton />
             <ThemeToggle labels={false} className="w-full justify-between" />
             {extraFooter}
           </div>

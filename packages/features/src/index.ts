@@ -21,8 +21,6 @@ export * from "./nav/QuickJump";
 export * from "./nav/MobileMoreSheet";
 export * from "./nav/RouteBreadcrumbs";
 export * from "./nav/RouteMemory";
-export * from "./changelog/releases";
-export * from "./changelog/WhatsNewModal";
 export * from "./avatar/PlayerAvatar";
 export * from "./seo/seo";
 export * from "./seo/useSeo";

@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   LogOut,
   Plus,
-  Sparkles,
   Trophy,
   UserRound,
   UsersRound,
@@ -20,12 +19,10 @@ import {
   MobileMoreSheet,
   NotificationBell,
   NotificationInboxProvider,
-  openWhatsNew,
   QuickJumpProvider,
   QuickJumpTrigger,
   RouteBreadcrumbs,
   RouteMemory,
-  WhatsNewButton,
   type BreadcrumbCrumb,
   type QuickJumpItem,
 } from "@courtflex/features";
@@ -130,7 +127,6 @@ function OrganizerShell() {
       { id: "org-new-tourney", label: "New tournament", description: "Create a tournament", group: "Quick actions", icon: Plus, to: "/organizer/tournaments/new" },
       { id: "org-payments", label: "Payments", description: "QR channels and player receipt checks", group: "Account", icon: Wallet, to: "/organizer/payments" },
       { id: "org-profile", label: "Profile", description: "Organizer account details", group: "Account", icon: UserRound, to: "/organizer/profile" },
-      { id: "whats-new", label: "What's new", description: "See patch notes and latest features", group: "App", icon: Sparkles, onSelect: openWhatsNew, keywords: ["changelog", "updates"] },
     ],
     [],
   );
@@ -265,7 +261,6 @@ function OrganizerShell() {
 
         <div className="shrink-0 border-t border-line/10 p-3">
           <InstallAppButton className="mb-2" />
-          <WhatsNewButton className="mb-2" />
           <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
           <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
             <div className="flex items-center gap-2">

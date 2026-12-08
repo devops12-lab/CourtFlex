@@ -15,7 +15,6 @@ import {
   Settings,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Swords,
   UserRound,
   Users,
@@ -28,12 +27,10 @@ import {
   MobileMoreSheet,
   NotificationBell,
   NotificationInboxProvider,
-  openWhatsNew,
   QuickJumpProvider,
   QuickJumpTrigger,
   RouteBreadcrumbs,
   RouteMemory,
-  WhatsNewButton,
   type BreadcrumbCrumb,
   type MobileNavGroup,
   type QuickJumpItem,
@@ -144,15 +141,6 @@ export function AdminLayout() {
           to: item.to,
         })),
       ),
-      {
-        id: "whats-new",
-        label: "What's new",
-        description: "See patch notes and latest platform updates",
-        group: "App",
-        icon: Sparkles,
-        onSelect: openWhatsNew,
-        keywords: ["changelog", "updates", "patch"],
-      },
     ],
     [],
   );
@@ -244,7 +232,6 @@ export function AdminLayout() {
           </nav>
           <div className="shrink-0 border-t border-line/10 p-3">
             <InstallAppButton className="mb-2" />
-            <WhatsNewButton className="mb-2" />
             <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
             <UserBlock />
           </div>

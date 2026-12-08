@@ -20,12 +20,10 @@ import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, useOnline, Word
 import {
   InstallAppButton,
   MobileMoreSheet,
-  openWhatsNew,
   QuickJumpProvider,
   QuickJumpTrigger,
   RouteBreadcrumbs,
   RouteMemory,
-  WhatsNewButton,
   type BreadcrumbCrumb,
   type QuickJumpItem,
 } from "@courtflex/features";
@@ -293,7 +291,6 @@ export function PlayerLayout() {
       { id: "clubs", label: "Clubs", description: "Community clubs and memberships", group: "Community", icon: Users, to: "/clubs", keywords: ["groups"] },
       { id: "me", label: "Profile & games", description: "Stats, shortcuts, and avatar frames", group: "Account", icon: UserRound, to: "/me", keywords: ["avatar", "frame"] },
       { id: "edit-profile", label: "Edit profile & avatar frame", description: "Photo, 5 avatar frames, skill level, and home area", group: "Account", icon: Sparkles, to: "/me/profile", keywords: ["avatar", "frame", "settings"] },
-      { id: "whats-new", label: "What's new", description: "See patch notes and latest features", group: "App", icon: Sparkles, onSelect: openWhatsNew, keywords: ["changelog", "updates", "patch"] },
     ],
     [],
   );
@@ -379,7 +376,6 @@ export function PlayerLayout() {
 
           <div className="shrink-0 border-t border-line/10 p-3">
             <InstallAppButton className="mb-2" />
-            <WhatsNewButton className="mb-2" />
             <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
             <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
               <div className="flex items-center gap-2.5">

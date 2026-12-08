@@ -11,7 +11,6 @@ import {
   LogOut,
   Receipt,
   Settings,
-  Sparkles,
   Sun,
   Swords,
   UserRound,
@@ -35,12 +34,10 @@ import {
   MobileMoreSheet,
   NotificationBell,
   NotificationInboxProvider,
-  openWhatsNew,
   QuickJumpProvider,
   QuickJumpTrigger,
   RouteBreadcrumbs,
   RouteMemory,
-  WhatsNewButton,
   type BreadcrumbCrumb,
   type MobileNavGroup,
   type QuickJumpItem,
@@ -165,18 +162,7 @@ export function ClubLayout() {
           to: n.to ? `${venueBase}/${n.to}` : venueBase,
         })),
     );
-    return [
-      ...navEntries,
-      {
-        id: "whats-new",
-        label: "What's new",
-        description: "See patch notes and latest updates",
-        group: "App",
-        icon: Sparkles,
-        onSelect: openWhatsNew,
-        keywords: ["changelog", "updates", "patch"],
-      },
-    ];
+    return navEntries;
   }, [items, venueBase]);
 
   const crumbs = useMemo<BreadcrumbCrumb[]>(() => {
@@ -285,7 +271,6 @@ export function ClubLayout() {
             </nav>
             <div className="shrink-0 border-t border-line/10 p-3">
               <InstallAppButton className="mb-2" />
-              <WhatsNewButton className="mb-2" />
               <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
               <UserBlock />
             </div>
