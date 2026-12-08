@@ -42,7 +42,7 @@ function Stats({ s, mine }: { s: PlayerStats; mine: boolean }) {
         <PageHeader
           eyebrow={
             <>
-              {skillLabel(s.player.skill)}
+              {s.player.is_organizer ? "Club Organizer" : skillLabel(s.player.skill)}
               {s.player.home_city ? ` · ${s.player.home_city}` : ""}
             </>
           }

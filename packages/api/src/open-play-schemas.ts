@@ -132,6 +132,13 @@ export const clubProfileSchema: z.ZodType<ClubProfile> = z.object({
     maya: wallet.nullable(),
     instructions: z.string(),
   }),
+  organizer: personWithAvatarSchema
+    .extend({
+      contact_email: z.string(),
+      contact_phone: z.string(),
+    })
+    .nullable()
+    .optional(),
   me: z.object({
     membership: memberSummarySchema.nullable(),
     role: z.union([communityRole, z.literal("staff")]).nullable(),

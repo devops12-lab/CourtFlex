@@ -82,6 +82,11 @@ export interface ClubProfile extends ClubListing {
   waiver: string;
   /** Clubs only: how members can pay for a paid plan. */
   payment_options: ClubPaymentOptions;
+  /** Clubs only: read-only organizer summary visible to active club members and club admins. */
+  organizer?: (PersonWithAvatar & {
+    contact_email: string;
+    contact_phone: string;
+  }) | null;
   me: MyClubStanding;
   stats: { sessions_held: number; players_hosted: number; games_played: number };
   /** Venues: the courts players can see, with their first photo when uploaded. */

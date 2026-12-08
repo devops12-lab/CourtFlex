@@ -113,6 +113,7 @@ export interface PlayerStats {
     avatar_url?: string | null;
     avatar_style?: AvatarStyle | null;
     avatar_frame?: AvatarFrame | null;
+    is_organizer?: boolean;
   };
   ratings: { singles: RatingSummary; doubles: RatingSummary };
   /** Finished matches that weren't voided, rated or not. */

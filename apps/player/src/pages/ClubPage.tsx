@@ -248,7 +248,7 @@ function ClubView({ club }: { club: ClubProfile }) {
           ) : t === "members" && canSeeMembers ? (
             <ClubMembersTab club={club} linkProfiles={isPlayerAccount} />
           ) : t === "about" ? (
-            <About club={club} />
+            <About club={club} linkProfiles={isPlayerAccount} />
           ) : (
             <dl className="grid gap-3 sm:grid-cols-4">
               {!isVenue && <Stat label="Members" value={club.member_count} />}
@@ -410,11 +410,66 @@ function HeroStat({ label, value }: { label: string; value: number }) {
   );
 }
 
-function About({ club }: { club: ClubProfile }) {
+function About({ club, linkProfiles }: { club: ClubProfile; linkProfiles: boolean }) {
+  const organizer = club.type === "community" ? club.organizer : null;
+  const organizerContact = organizer
+    ? [organizer.contact_phone, organizer.contact_email].filter(Boolean).join(" · ")
+    : "";
+  const organizerCardClass =
+    "group mt-3 flex items-center gap-3.5 rounded-2xl border border-line/12 bg-court-deep/30 p-3.5 transition-all duration-150 hover:border-line/25 hover:bg-court-raised/50";
+  const organizerCardBody = organizer ? (
+    <>
+      <PlayerAvatar
+        name={organizer.name}
+        src={organizer.avatar_url}
+        style={organizer.avatar_style}
+        frame={organizer.avatar_frame}
+        size="md"
+      />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="truncate font-semibold text-line transition-colors group-hover:text-accent">
+            {organizer.name}
+          </span>
+          <span className="shrink-0 rounded-full border border-ball/35 bg-ball/15 px-2 py-0.5 text-[0.6rem] font-bold tracking-wide text-accent uppercase">
+            Organizer
+          </span>
+        </div>
+        {organizerContact && <p className="mt-0.5 truncate text-xs text-line-dim">{organizerContact}</p>}
+      </div>
+      {linkProfiles && (
+        <ArrowRight className="size-4 shrink-0 text-line-dim transition-transform group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden />
+      )}
+    </>
+  ) : null;
+
   return (
     <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
       <div className="flex flex-col gap-6">
         {club.description && <p className="max-w-prose text-lg">{club.description}</p>}
+        {organizer && (
+          <section aria-labelledby="club-organizer-h">
+            <h3 id="club-organizer-h" className="font-semibold">
+              Club organizer
+            </h3>
+            {linkProfiles ? (
+              <Link
+                to={`/players/${organizer.id}`}
+                state={{
+                  fromClub: {
+                    name: club.name,
+                    to: `/clubs/${club.type}/${club.slug}`,
+                  },
+                }}
+                className={organizerCardClass}
+              >
+                {organizerCardBody}
+              </Link>
+            ) : (
+              <div className={organizerCardClass}>{organizerCardBody}</div>
+            )}
+          </section>
+        )}
         {club.rules && (
           <section>
             <h3 className="font-semibold">Club rules</h3>
