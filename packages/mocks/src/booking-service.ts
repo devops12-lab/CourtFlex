@@ -337,6 +337,10 @@ export function playerBookingView(b: Booking, viewerId: string): PlayerBooking {
     balance_due: b.balance_due,
     currency: "PHP",
     notes: b.notes,
+    player: b.player ? { id: b.player.id, name: b.player.name } : null,
+    guest_name: b.guest_name,
+    guest_phone: b.guest_phone,
+    guest_email: b.guest_email,
     court: {
       id: court.id,
       name: court.name,
