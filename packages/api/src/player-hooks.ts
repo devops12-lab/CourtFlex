@@ -7,6 +7,7 @@ import type {
   CourtPublic,
   CourtSearch,
   GeoOption,
+  HomeLocation,
   OrganizerApplicationStatus,
   OrganizerSignupInput,
   OrganizerSignupResult,
@@ -29,10 +30,24 @@ import { availabilitySchema } from "./schemas";
 
 const money = z.string().regex(/^-?\d+\.\d{2}$/);
 const iso = z.iso.datetime({ offset: true });
-const geoOption = z.object({ id: z.string(), code: z.string(), name: z.string() });
+const geoOption = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
+});
 const skill = z.enum(["all", "beginner", "novice", "intermediate", "advanced", "pro"]);
 const clock = z.string().regex(/^\d{2}:\d{2}$/);
 const weekday = z.number().int().min(0).max(6) as unknown as z.ZodType<0 | 1 | 2 | 3 | 4 | 5 | 6>;
+
+const homeLocationSchema = z.object({
+  country: geoOption,
+  region: geoOption,
+  province: geoOption,
+  city: geoOption,
+  barangay: geoOption,
+});
 
 export const profileSchema = z.object({
   user_id: z.string(),
@@ -46,15 +61,7 @@ export const profileSchema = z.object({
   play_formats: z.array(z.enum(["singles", "doubles"])),
   preferred_times: z.array(z.enum(["morning", "afternoon", "evening"])),
   visibility: z.enum(["public", "members", "private"]),
-  home: z
-    .object({
-      country: geoOption,
-      region: geoOption,
-      province: geoOption,
-      city: geoOption,
-      barangay: geoOption,
-    })
-    .nullable(),
+  home: homeLocationSchema.nullable(),
   location_verified: z.boolean(),
 }) as z.ZodType<PlayerProfile>;
 
@@ -351,6 +358,21 @@ export function useGeo(level: GeoLevel, parentId: string | null) {
   });
 }
 
+/** Reverse-geocode coordinates to the nearest Philippine barangay chain. */
+export function useReverseGeo(lat: number | null | undefined, lng: number | null | undefined) {
+  return useQuery({
+    queryKey: ["geo", "reverse", lat, lng],
+    queryFn: () =>
+      api<HomeLocation>(`/geo/reverse`, {
+        query: { lat: String(lat), lng: String(lng) },
+        schema: homeLocationSchema,
+      }),
+    enabled: lat != null && lng != null,
+    retry: false,
+    staleTime: Infinity,
+  });
+}
+
 // ── Home and discovery ────────────────────────────────────
 
 export function usePlayerHome() {
@@ -432,8 +454,24 @@ export function useVerifyOwnerCode() {
   });
 }
 
+/** Sends a 6-digit code to an authenticated Google owner's email. */
+export function useGoogleOwnerCode() {
+  return useMutation({
+    mutationFn: () =>
+      api<GuestCodeSent>("/owner-signup/google/code", { method: "POST", schema: codeSentSchema }),
+  });
+}
+
+/** Checks the 6-digit code for an authenticated Google owner and marks their email as verified. */
+export function useVerifyGoogleOwnerCode() {
+  return useMutation({
+    mutationFn: (input: { verification_id: string; code: string }) =>
+      api<{ verified: true }>("/owner-signup/google/verify", { method: "POST", body: input }),
+  });
+}
+
 /**
- * Creates the venue (waiting for approval), its courts and, if needed, the owner's account.
+ * Creates the venue, its courts and, if needed, the owner's account.
  * It doesn't refresh "me" itself: signing in swaps the site's layout, which would
  * remount the sign-up page and lose its confirmation. The page refreshes it on leaving.
  */

@@ -81,6 +81,7 @@ export const queryKeys = {
   subscriptionPaymentChannels: (clubId: UUID) =>
     ["clubs", clubId, "subscription", "payment-channels"] as const,
   playerSearch: (clubId: UUID, q: string) => ["clubs", clubId, "players", q] as const,
+  bookingLookup: (clubId: UUID, code: string) => ["clubs", clubId, "bookings", "lookup", code] as const,
   tenantPaymentMethods: (tenantId: UUID) => ["tenants", tenantId, "payment-methods"] as const,
 };
 
@@ -286,6 +287,20 @@ export function useBooking(clubId: UUID, bookingId: UUID | null) {
       api<BookingDetail>(`/clubs/${clubId}/bookings/${bookingId}`, { schema: bookingDetailSchema }),
     enabled: !!bookingId,
     ...LIVE,
+  });
+}
+
+export function useBookingLookup(clubId: UUID, code: string) {
+  return useQuery({
+    queryKey: queryKeys.bookingLookup(clubId, code),
+    queryFn: () =>
+      api<BookingDetail>(`/clubs/${clubId}/bookings/lookup`, {
+        query: { code },
+        schema: bookingDetailSchema,
+      }),
+    enabled: code.trim().length >= 5,
+    retry: false,
+    staleTime: 10_000,
   });
 }
 

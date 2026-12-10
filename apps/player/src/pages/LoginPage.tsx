@@ -20,15 +20,17 @@ const isPortal = (path: string) => /^\/(owner|staff|admin|sysadmin)(\/|$)/.test(
  * straight to its organizer dashboard; owners and staff go to their venue portal.
  */
 const homeFor = (me: Me) =>
-  me.global_roles.includes("sysadmin")
-    ? "/sysadmin/panel"
-    : me.global_roles.includes("admin")
-      ? "/admin/"
-      : me.is_organizer
-        ? "/organizer"
-        : me.memberships.length > 0
-          ? portalEntry(me.memberships).href
-          : "/home";
+  me.pending_owner
+    ? "/join/owner?google=1"
+    : me.global_roles.includes("sysadmin")
+      ? "/sysadmin/panel"
+      : me.global_roles.includes("admin")
+        ? "/admin/"
+        : me.is_organizer
+          ? "/organizer"
+          : me.memberships.length > 0
+            ? portalEntry(me.memberships).href
+            : "/home";
 
 /**
  * Where to go after signing in. Each role only honors `?next=` paths inside its
@@ -39,6 +41,8 @@ const matchesPrefix = (path: string, prefix: string) =>
 
 const destinationFor = (me: Me, asked: string | null) => {
   const home = homeFor(me);
+  // A pending venue owner finishes the venue step, whatever page asked for sign-in.
+  if (me.pending_owner) return home;
   if (!asked) return home;
   if (me.global_roles.includes("admin")) {
     return matchesPrefix(asked, "/admin") ? asked : home;

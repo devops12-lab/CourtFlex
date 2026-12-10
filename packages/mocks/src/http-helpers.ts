@@ -10,7 +10,7 @@ import {
   viaSuperAdmin,
 } from "./db";
 import { audit, supportLine, suspendedUsers } from "./admin-db";
-import { needsOnboarding, unverified } from "./player-db";
+import { needsOnboarding, pendingOwners, unverified } from "./player-db";
 import { members } from "./open-play-db";
 import { isApprovedOrganizer } from "./organizer-db";
 
@@ -56,6 +56,7 @@ export function meFor(userId: string): Me {
     email: u.email,
     phone: u.phone,
     avatar_url: u.avatar ?? null,
+    auth_provider: u.auth_provider,
     global_roles: u.super_admin ? ["admin"] : [],
     // Approved organizer sign-ups open the organizer app; a club owner still reaches the
     // organizer area through can_organize, as before.
@@ -79,6 +80,7 @@ export function meFor(userId: string): Me {
       isApprovedOrganizer(u.email) || isStaffOnly(u.id, u.has_player_profile)
         ? false
         : needsOnboarding(u.id),
+    pending_owner: pendingOwners.has(u.id),
     memberships: memberships
       .filter((m) => m.user_id === u.id && m.status === "active")
       .map((m) => {

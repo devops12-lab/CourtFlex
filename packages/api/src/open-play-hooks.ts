@@ -324,6 +324,7 @@ export function useSessionAction(id: UUID) {
       payment_method?: string;
       reference?: string;
       receipt?: string;
+      receipt_text?: string;
     }) =>
       api<SessionDetail>(`/open-play/${id}/${action}`, { method: "POST", body, schema: sessionDetailSchema }),
   );

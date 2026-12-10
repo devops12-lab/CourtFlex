@@ -1,20 +1,19 @@
-import { useId, useRef, useState, type DragEvent } from "react";
+import { useState } from "react";
 import {
   Check,
   CircleAlert,
-  CircleCheck,
   Copy,
   FileCheck2,
-  ImageUp,
   ReceiptText,
   ShieldCheck,
   Smartphone,
-  X,
 } from "lucide-react";
 import type { GuestAccess, PlayerBooking } from "@courtflex/api";
 import { ApiError, formatTime, useGuestReceipt, useSendBookingReceipt } from "@courtflex/api";
 import { Button, cn, Field, Input, useOnline, useToast } from "@courtflex/ui";
 import { pesos } from "@courtflex/features";
+import { ReceiptUploader } from "../../components/ReceiptUploader";
+import { useReceiptUpload } from "../../lib/use-receipt-upload";
 import { TZ } from "./booking-labels";
 
 const label = (m: PlayerBooking["payment_method"]) => (m === "maya" ? "Maya" : "GCash");
@@ -191,8 +190,7 @@ function ReceiptForm({ booking: b, guest }: { booking: PlayerBooking; guest?: Gu
   const send = guest ? asGuest : asPlayer;
   const toast = useToast();
   const online = useOnline();
-  const [image, setImage] = useState<string | null>(null);
-  const [reference, setReference] = useState("");
+  const upload = useReceiptUpload();
   const [missing, setMissing] = useState<{ image?: boolean; reference?: boolean }>({});
   const err = (f: string) => (send.error instanceof ApiError ? send.error.field(f) : undefined);
   const method = label(b.payment_method);
@@ -204,11 +202,15 @@ function ReceiptForm({ booking: b, guest }: { booking: PlayerBooking; guest?: Gu
       className="app-card mt-4 overflow-hidden"
       onSubmit={(e) => {
         e.preventDefault();
-        const next = { image: !image, reference: !reference.trim() };
+        const next = { image: !upload.image, reference: !upload.reference.trim() };
         setMissing(next);
         if (next.image || next.reference) return;
         send.mutate(
-          { receipt: image!, reference_number: reference.trim() },
+          {
+            receipt: upload.image!,
+            reference_number: upload.reference.trim(),
+            receipt_text: upload.text,
+          },
           { onSuccess: () => toast({ tone: "success", message: "Receipt sent. The venue will check it." }) },
         );
       }}
@@ -237,29 +239,26 @@ function ReceiptForm({ booking: b, guest }: { booking: PlayerBooking; guest?: Gu
 
       <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,0.62fr)] lg:items-start">
         <ReceiptUploader
-          value={image}
-          onChange={(value) => {
-            setImage(value);
-            setMissing((m) => ({ ...m, image: false }));
-          }}
-          error={missing.image ? "Add the screenshot of your receipt." : err("receipt")}
+          upload={upload}
+          error={
+            !upload.image && missing.image ? "Add the screenshot of your receipt." : err("receipt")
+          }
         />
 
         <div className="flex flex-col gap-4">
           <Field
             label="Reference number"
-            hint="From the receipt. The venue uses it to find your payment."
+            hint="From the receipt. We fill it in when the screenshot is clear."
             error={missing.reference ? "Enter the reference number." : err("reference_number")}
           >
             {(f) => (
               <Input
                 {...f}
-                inputMode="numeric"
                 autoComplete="off"
                 className="font-condensed"
-                value={reference}
+                value={upload.reference}
                 onChange={(e) => {
-                  setReference(e.target.value);
+                  upload.setReference(e.target.value);
                   setMissing((m) => ({ ...m, reference: false }));
                 }}
               />
@@ -303,164 +302,12 @@ function ReceiptForm({ booking: b, guest }: { booking: PlayerBooking; guest?: Gu
           size="lg"
           className="w-full shrink-0 sm:w-auto"
           loading={send.isPending}
-          disabled={!online}
+          disabled={!online || upload.busy}
         >
           Send receipt
         </Button>
       </div>
     </form>
-  );
-}
-
-const RECEIPT_TYPES = ["image/png", "image/jpeg", "image/webp"];
-const MAX_RECEIPT_BYTES = 5_000_000;
-
-function ReceiptUploader({
-  value,
-  onChange,
-  error,
-}: {
-  value: string | null;
-  onChange: (value: string | null) => void;
-  error?: string;
-}) {
-  const inputId = useId();
-  const hintId = useId();
-  const errorId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const message = problem ?? error;
-
-  const read = (file: File | undefined) => {
-    if (!file) return;
-    if (!RECEIPT_TYPES.includes(file.type)) {
-      setProblem("Use a PNG, JPG or WebP image.");
-      return;
-    }
-    if (file.size > MAX_RECEIPT_BYTES) {
-      setProblem("That image is over 5 MB. Use a smaller one.");
-      return;
-    }
-    setProblem(null);
-    const reader = new FileReader();
-    reader.onload = () => onChange(String(reader.result));
-    reader.onerror = () => setProblem("That image could not be read. Try another one.");
-    reader.readAsDataURL(file);
-  };
-
-  const drop = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setDragging(false);
-    read(event.dataTransfer.files[0]);
-  };
-
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor={inputId} className="text-sm font-semibold text-line">
-          Receipt screenshot
-        </label>
-        {value && (
-          <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-success">
-            <CircleCheck className="size-3.5" aria-hidden />
-            Ready to send
-          </span>
-        )}
-      </div>
-
-      <div
-        onDragOver={(event) => {
-          event.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={drop}
-        className={cn(
-          "relative overflow-hidden rounded-2xl border transition-colors",
-          dragging
-            ? "border-ball/65 bg-ball/[0.07]"
-            : value
-              ? "border-field/25 bg-court-deep/25"
-              : "border-dashed border-line/20 bg-court-deep/25 hover:border-line/35 hover:bg-court-raised/20",
-        )}
-      >
-        {value ? (
-          <>
-            <div className="bg-white/95 p-2">
-              <img
-                src={value}
-                alt="Receipt preview"
-                className="mx-auto max-h-64 w-full rounded-xl object-contain"
-              />
-            </div>
-            <div className="flex items-center justify-between gap-3 border-t border-line/10 p-2.5">
-              <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-success">
-                <Check className="size-3.5 shrink-0" aria-hidden />
-                Receipt attached
-              </span>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => inputRef.current?.click()}
-                  className="inline-flex h-11 items-center rounded-full px-3 text-xs font-semibold text-line-dim hover:bg-court-raised hover:text-line"
-                >
-                  Replace
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onChange(null);
-                    setProblem(null);
-                  }}
-                  className="inline-flex size-11 items-center justify-center rounded-full text-line-dim hover:bg-court-raised hover:text-line"
-                  aria-label="Remove receipt"
-                >
-                  <X className="size-4" aria-hidden />
-                </button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="flex w-full flex-col items-center justify-center gap-1 px-5 py-8 text-center"
-          >
-            <span className="grid size-12 place-items-center rounded-2xl border border-line/12 bg-court-raised/40 text-accent">
-              <ImageUp className="size-5" aria-hidden />
-            </span>
-            <span className="mt-1 text-sm font-semibold">Upload payment screenshot</span>
-            <span className="text-xs text-line-dim">Tap to choose, or drop an image here</span>
-          </button>
-        )}
-
-        <input
-          ref={inputRef}
-          id={inputId}
-          type="file"
-          accept={RECEIPT_TYPES.join(",")}
-          className="sr-only"
-          aria-label="Receipt screenshot"
-          aria-invalid={message ? true : undefined}
-          aria-describedby={message ? errorId : hintId}
-          onChange={(event) => {
-            read(event.target.files?.[0]);
-            event.target.value = "";
-          }}
-        />
-      </div>
-
-      {message ? (
-        <p id={errorId} className="text-sm text-signal-red">
-          {message}
-        </p>
-      ) : (
-        <p id={hintId} className="text-xs text-line-dim">
-          PNG, JPG or WebP, up to 5 MB.
-        </p>
-      )}
-    </div>
   );
 }
 

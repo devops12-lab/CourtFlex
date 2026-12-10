@@ -1,14 +1,17 @@
-import { useId, useRef, useState } from "react";
-import { CircleCheck, ImageUp, X } from "lucide-react";
+import { useState } from "react";
 import type { ClubPaymentMethod } from "@courtflex/api";
 import { ApiError } from "@courtflex/api";
-import { Button, Field, Input, Segmented, Sheet, cn } from "@courtflex/ui";
+import { Button, Field, Input, Segmented, Sheet } from "@courtflex/ui";
 import { pesos } from "@courtflex/features";
+import { useReceiptUpload } from "../lib/use-receipt-upload";
+import { ReceiptUploader } from "./ReceiptUploader";
 
 export interface FeePaymentValues {
   payment_method: string;
   reference?: string;
   receipt?: string;
+  /** The text the player's phone read off the screenshot; the server validates it. */
+  receipt_text?: string;
 }
 
 /**
@@ -40,9 +43,8 @@ export function FeePaymentSheet({
   onSubmit: (values: FeePaymentValues) => void;
 }) {
   const [method, setMethod] = useState<string>("");
-  const [reference, setReference] = useState("");
   const [referenceMissing, setReferenceMissing] = useState(false);
-  const [receipt, setReceipt] = useState<string | null>(null);
+  const upload = useReceiptUpload();
   const [receiptMissing, setReceiptMissing] = useState(false);
 
   const online = channels.filter(
@@ -59,9 +61,8 @@ export function FeePaymentSheet({
   const busy = pending;
 
   const close = () => {
-    setReference("");
+    upload.reset();
     setReferenceMissing(false);
-    setReceipt(null);
     setReceiptMissing(false);
     setMethod("");
     onClose();
@@ -74,18 +75,23 @@ export function FeePaymentSheet({
         className="flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault();
-          if (activeMethod !== "cash" && reference.trim().length < 4) {
+          const reference = upload.reference.trim();
+          if (activeMethod !== "cash" && reference.length < 4) {
             setReferenceMissing(true);
             return;
           }
-          if (activeMethod !== "cash" && !receipt) {
+          if (activeMethod !== "cash" && !upload.image) {
             setReceiptMissing(true);
+            return;
+          }
+          if (activeMethod !== "cash" && upload.busy) {
             return;
           }
           onSubmit({
             payment_method: activeMethod,
-            reference: activeMethod === "cash" ? undefined : reference.trim(),
-            receipt: activeMethod === "cash" ? undefined : (receipt ?? undefined),
+            reference: activeMethod === "cash" ? undefined : reference,
+            receipt: activeMethod === "cash" ? undefined : (upload.image ?? undefined),
+            receipt_text: activeMethod === "cash" ? undefined : upload.text,
           });
         }}
       >
@@ -161,7 +167,7 @@ export function FeePaymentSheet({
             ) : null}
             <Field
               label="Reference number"
-              hint="It is on your payment receipt."
+              hint="We fill it in from your screenshot."
               error={
                 referenceMissing
                   ? "Enter the reference number from your receipt."
@@ -171,23 +177,24 @@ export function FeePaymentSheet({
               {(props) => (
                 <Input
                   {...props}
-                  value={reference}
-                  inputMode="numeric"
+                  value={upload.reference}
+                  autoComplete="off"
                   onChange={(event) => {
-                    setReference(event.target.value);
+                    upload.setReference(event.target.value);
                     setReferenceMissing(false);
                   }}
                 />
               )}
             </Field>
-            <ReceiptField
-              value={receipt}
-              onChange={(next) => {
-                setReceipt(next);
-                setReceiptMissing(false);
-              }}
+            <ReceiptUploader
+              upload={upload}
+              label="Payment receipt"
+              hint="The host checks the screenshot against the booking before confirming your spot."
+              compact
               error={
-                receiptMissing ? "Add a screenshot of your payment receipt." : apiError?.field("receipt")
+                receiptMissing && !upload.image
+                  ? "Add a screenshot of your payment receipt."
+                  : apiError?.field("receipt")
               }
             />
           </>
@@ -202,143 +209,16 @@ export function FeePaymentSheet({
             </p>
           )}
 
-        <Button type="submit" variant="primary" className="w-full" loading={busy}>
+        <Button
+          type="submit"
+          variant="primary"
+          className="w-full"
+          loading={busy}
+          disabled={activeMethod !== "cash" && upload.busy}
+        >
           {submitLabel}
         </Button>
       </form>
     </Sheet>
-  );
-}
-
-const RECEIPT_TYPES = ["image/png", "image/jpeg", "image/webp"];
-const MAX_RECEIPT_BYTES = 5_000_000;
-
-/** A screenshot of the GCash or Maya confirmation, sent with the fee. */
-function ReceiptField({
-  value,
-  onChange,
-  error,
-}: {
-  value: string | null;
-  onChange: (value: string | null) => void;
-  error?: string;
-}) {
-  const inputId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const message = problem ?? error;
-
-  const read = (file: File | undefined) => {
-    if (!file) return;
-    if (!RECEIPT_TYPES.includes(file.type)) {
-      setProblem("Use a PNG, JPG or WebP image.");
-      return;
-    }
-    if (file.size > MAX_RECEIPT_BYTES) {
-      setProblem("That image is over 5 MB. Use a smaller one.");
-      return;
-    }
-    setProblem(null);
-    const reader = new FileReader();
-    reader.onload = () => onChange(String(reader.result));
-    reader.onerror = () => setProblem("That image could not be read. Try another one.");
-    reader.readAsDataURL(file);
-  };
-
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor={inputId} className="text-sm font-semibold">
-          Payment receipt
-        </label>
-        {value && (
-          <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-success">
-            <CircleCheck className="size-3.5" aria-hidden />
-            Ready to send
-          </span>
-        )}
-      </div>
-
-      <div
-        className={cn(
-          "overflow-hidden rounded-2xl border transition-colors",
-          value
-            ? "border-field/25 bg-court-deep/25"
-            : "border-dashed border-line/20 bg-court-deep/25 hover:border-line/35",
-        )}
-      >
-        {value ? (
-          <>
-            <div className="bg-white/95 p-2">
-              <img
-                src={value}
-                alt="Receipt preview"
-                className="mx-auto max-h-52 w-full rounded-xl object-contain"
-              />
-            </div>
-            <div className="flex items-center justify-between gap-3 border-t border-line/10 p-2.5">
-              <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-success">
-                <CircleCheck className="size-3.5 shrink-0" aria-hidden />
-                Receipt attached
-              </span>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => inputRef.current?.click()}
-                  className="inline-flex h-11 items-center rounded-full px-3 text-xs font-semibold text-line-dim hover:bg-court-raised hover:text-line"
-                >
-                  Replace
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onChange(null);
-                    setProblem(null);
-                  }}
-                  className="inline-flex size-11 items-center justify-center rounded-full text-line-dim hover:bg-court-raised hover:text-line"
-                  aria-label="Remove receipt"
-                >
-                  <X className="size-4" aria-hidden />
-                </button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="flex w-full flex-col items-center justify-center gap-1 px-5 py-7 text-center"
-          >
-            <span className="grid size-11 place-items-center rounded-2xl border border-line/12 bg-court-raised/40 text-accent">
-              <ImageUp className="size-5" aria-hidden />
-            </span>
-            <span className="mt-1 text-sm font-semibold">Upload payment screenshot</span>
-            <span className="text-xs text-line-dim">PNG, JPG or WebP · up to 5 MB</span>
-          </button>
-        )}
-
-        <input
-          ref={inputRef}
-          id={inputId}
-          type="file"
-          accept={RECEIPT_TYPES.join(",")}
-          className="sr-only"
-          onChange={(event) => {
-            read(event.target.files?.[0]);
-            event.target.value = "";
-          }}
-        />
-      </div>
-
-      {message ? (
-        <p role="alert" className="text-sm text-signal-red">
-          {message}
-        </p>
-      ) : (
-        <p className="text-xs text-line-dim">
-          The host checks the screenshot against the reference before confirming your spot.
-        </p>
-      )}
-    </div>
   );
 }

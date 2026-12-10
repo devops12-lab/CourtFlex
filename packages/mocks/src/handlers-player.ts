@@ -40,6 +40,7 @@ import {
   AMENITIES,
   MOCK_VERIFICATION_CODE,
   passwords,
+  pendingOwners,
   places,
   profileView,
   profiles,
@@ -659,6 +660,26 @@ export const playerHandlers = [
     });
   }),
 
+  // ── Mock test helper: create a Google owner session ─────
+  http.post(`${API}/__mock/google-owner-session`, async () => {
+    const id = nextId("u");
+    users.push({
+      id,
+      name: "Google Owner",
+      email: "google-owner@example.test",
+      super_admin: false,
+      has_player_profile: false,
+      home_city: null,
+      phone: null,
+      auth_provider: "google",
+    });
+    passwords[id] = "google";
+    pendingOwners.add(id);
+    unverified.add(id);
+    sessionStorage.setItem(SESSION_KEY, id);
+    return ok({ id, email: "google-owner@example.test" });
+  }),
+
   // ── Owner sign-up (R6) ──────────────────────────────────
   http.post(`${API}/owner-signup/code`, async ({ request }) => {
     await latency();
@@ -712,10 +733,57 @@ export const playerHandlers = [
     return ok({ verified: true });
   }),
 
+  // ── Google owner email verification ──────────────────────
+  http.post(`${API}/owner-signup/google/code`, async () => {
+    await latency();
+    const user = sessionUser();
+    if (!user) return fail(401, "Sign in first.");
+    if (!pendingOwners.has(user.id)) return fail(403, "Not a pending owner.");
+    if (!unverified.has(user.id)) return fail(409, "Email is already verified.");
+    const vid = `gv-${user.id}`;
+    const now = Date.now();
+    ownerCodes[vid] = {
+      email: user.email,
+      code: MOCK_VERIFICATION_CODE,
+      sentAt: now,
+      expiresAt: now + 10 * 60_000,
+      attempts: 0,
+      verified: false,
+      used: false,
+    };
+    return ok({
+      verification_id: vid,
+      email: user.email,
+      expires_at: new Date(now + 10 * 60_000).toISOString(),
+      resend_after: new Date(now + 60_000).toISOString(),
+    });
+  }),
+
+  http.post(`${API}/owner-signup/google/verify`, async ({ request }) => {
+    await latency();
+    const user = sessionUser();
+    if (!user) return fail(401, "Sign in first.");
+    const body = (await request.json()) as { verification_id?: string; code?: string };
+    const c = ownerCodes[body.verification_id ?? ""];
+    if (!c || c.used) return invalid({ code: ["Ask for a new code."] });
+    if (Date.now() > c.expiresAt) return invalid({ code: ["That code has expired. Ask for a new one."] });
+    if (c.attempts >= 5) return invalid({ code: ["Too many wrong codes. Ask for a new one."] });
+    if ((body.code ?? "").trim() !== c.code) {
+      c.attempts++;
+      return invalid({ code: [`That code doesn't match. ${5 - c.attempts} tries left.`] });
+    }
+    c.verified = true;
+    unverified.delete(user.id);
+    return ok({ verified: true });
+  }),
+
   http.post(`${API}/owner-signup`, async ({ request }) => {
     await latency();
     if (!platformSettings.venue_signups_open)
       return fail(403, "CourtFlex isn't taking new venues right now. Please try again later.");
+    const signedIn = sessionUser();
+    if (signedIn && pendingOwners.has(signedIn.id) && unverified.has(signedIn.id))
+      return invalid({ "owner.email": ["Confirm your email with the code we sent."] });
     const body = (await request.json()) as Partial<OwnerSignupInput>;
     const v = body.venue;
     const ct = body.courts;
@@ -761,7 +829,7 @@ export const playerHandlers = [
       errors["courts.hourly_rate"] = ["Enter an hourly rate from ₱50 to ₱5,000."];
 
     // Step 2: the owner. Signed in: the venue joins that account. Otherwise a new account, email confirmed.
-    let ownerId = sessionUser()?.id ?? null;
+    let ownerId = signedIn?.id ?? null;
     const o = body.owner;
     if (!ownerId) {
       const email = o?.email?.trim().toLowerCase() ?? "";
@@ -819,7 +887,7 @@ export const playerHandlers = [
       address: v!.address.trim(),
       city: chain!.city.name,
       province: chain!.province.name,
-      status: "pending_review",
+      status: "active",
       subscription_status: "trialing",
       read_only: false,
       settings: {
@@ -864,11 +932,12 @@ export const playerHandlers = [
       joined_at: new Date().toISOString(),
     });
     reviews[reviewKey("venue", clubId)] = { submitted_at: new Date().toISOString() };
+    pendingOwners.delete(ownerId);
     const result: OwnerSignupResult = {
       club_id: clubId,
       club_slug: slug,
       club_name: name,
-      status: "pending_review",
+      status: "active",
     };
     return ok(result, 201);
   }),

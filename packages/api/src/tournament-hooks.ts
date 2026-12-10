@@ -138,6 +138,7 @@ export const useRegisterTournament = (id: string) =>
     payment_method?: string;
     reference?: string;
     receipt?: string;
+    receipt_text?: string;
   }>(id, "register");
 export function useDecideEntryPayment(id: string) {
   const qc = useQueryClient();

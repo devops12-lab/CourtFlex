@@ -171,6 +171,11 @@ export interface Me {
   email_verified: boolean;
   /** True until the player has a profile and a home barangay. */
   needs_onboarding: boolean;
+  /**
+   * A Google venue-owner sign-up that still has to submit its venue. The account
+   * already exists, but it is not a player account and has no venue yet.
+   */
+  pending_owner: boolean;
   memberships: ClubMembershipSummary[];
 }
 

@@ -50,6 +50,9 @@ const venuePortal = (me: Me | undefined) => {
   return null;
 };
 
+/** A Google venue-owner sign-up still has to submit its venue before the account is an owner. */
+const PENDING_OWNER_PATH = "/join/owner?google=1";
+
 /** Restores the cookie session; sends signed-out people to /login. */
 export function RequireSession() {
   const me = useMe();
@@ -71,6 +74,7 @@ export function RequireSession() {
   }
   const portal = venuePortal(me.data);
   if (portal) return <LeaveForPortal to={portal} />;
+  if (me.data.pending_owner) return <Navigate to={PENDING_OWNER_PATH} replace />;
   return <Outlet />;
 }
 
@@ -88,9 +92,14 @@ export function PublicOrPlayer() {
   // whatever the visitor is filling in (a guest booking, a booking lookup). Only the first
   // answer, which arrives before anything is on screen, may show the loader.
   if (me.isPending && !me.isFetched) return <PageLoader />;
+  // A Google venue-owner sign-up already has an account; the venue step finishes it.
+  // It isn't a player, so it never enters onboarding.
+  if (me.data?.pending_owner && pathname !== "/join/owner") {
+    return <Navigate to={PENDING_OWNER_PATH} replace />;
+  }
   // Venue accounts keep these pages public: they see the site as a visitor, without the player app.
   // Organizers play too, so they browse these pages inside the player app like any other player.
-  const venueAccount = me.data ? !!venuePortal(me.data) : false;
+  const venueAccount = me.data ? !!venuePortal(me.data) || me.data.pending_owner : false;
   if (me.data && !venueAccount) {
     if (!me.data.email_verified) return <Navigate to="/verify" replace />;
     if (me.data.needs_onboarding) {
@@ -117,6 +126,7 @@ export function RequirePlayerReady() {
   const me = useMe();
   const { pathname, search } = useLocation();
   if (!me.data) return null;
+  if (me.data.pending_owner) return <Navigate to={PENDING_OWNER_PATH} replace />;
   const portal = venuePortal(me.data);
   if (portal) return <LeaveForPortal to={portal} />;
   if (!me.data.email_verified) return <Navigate to="/verify" replace />;

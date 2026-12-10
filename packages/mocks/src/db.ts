@@ -59,6 +59,7 @@ export interface MockUser {
   home_city: string | null;
   phone: string | null;
   avatar?: string | null;
+  auth_provider?: "password" | "google";
 }
 
 const player = (id: string, name: string, email: string, city: string): MockUser => ({

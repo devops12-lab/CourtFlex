@@ -199,6 +199,8 @@ export interface JoinClubInput {
 export interface MembershipReceiptInput {
   receipt: string;
   reference_number?: string;
+  /** The text the player's phone read off the screenshot; the server validates it. */
+  receipt_text?: string;
 }
 
 export type MemberStatus = "pending" | "active" | "expired" | "suspended" | "rejected";

@@ -19,6 +19,7 @@ import {
   ErrorState,
   Field,
   Input,
+  SearchSelect,
   Segmented,
   Sheet,
   Skeleton,
@@ -26,7 +27,6 @@ import {
   useOnline,
   useToast,
 } from "@courtflex/ui";
-import { Check, Search } from "lucide-react";
 import { useClubContext } from "../../app/club-context";
 
 export interface WalkInPreset {
@@ -93,17 +93,11 @@ function WalkInForm({ preset, onCreated }: { preset: WalkInPreset; onCreated: (b
 
   const activeCourts = useMemo(() => (courts.data ?? []).filter((c) => c.status === "active"), [courts.data]);
   const [chosenCourtId, setCourtId] = useState(preset.courtId);
-  const [courtQuery, setCourtQuery] = useState("");
   const courtId = chosenCourtId ?? activeCourts[0]?.id;
-  const visibleCourts = useMemo(() => {
-    const q = courtQuery.trim().toLowerCase();
-    if (!q) return activeCourts;
-    return activeCourts.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.indoor_outdoor.toLowerCase().includes(q),
-    );
-  }, [activeCourts, courtQuery]);
   const [date, setDate] = useState(preset.date);
-  const [minutes, setMinutes] = useState<"60" | "90" | "120">("60");
+  const DURATION_OPTIONS = ["60", "90", "120", "150", "180", "210", "240", "270", "300"] as const;
+  type DurationValue = (typeof DURATION_OPTIONS)[number];
+  const [minutes, setMinutes] = useState<DurationValue>("60");
   const [chosenStart, setStartsAt] = useState<string | undefined>(preset.startsAt);
   const [who, setWho] = useState<Who>("player");
   const [query, setQuery] = useState("");
@@ -193,7 +187,7 @@ function WalkInForm({ preset, onCreated }: { preset: WalkInPreset; onCreated: (b
   return (
     <form onSubmit={submit} className="flex flex-col gap-5 pb-1" noValidate>
       <Step n={1} title="When">
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Date">
             {(p) => (
               <Input
@@ -205,87 +199,40 @@ function WalkInForm({ preset, onCreated }: { preset: WalkInPreset; onCreated: (b
               />
             )}
           </Field>
-          <Segmented
-            label="Length"
-            value={minutes}
-            onChange={setMinutes}
-            options={[
-              { value: "60", label: "1 h" },
-              { value: "90", label: "1.5 h" },
-              { value: "120", label: "2 h" },
-            ]}
-          />
+          <Field label="Length">
+            {(p) => (
+              <SearchSelect
+                id={p.id}
+                value={minutes}
+                onChange={(v) => setMinutes(v as DurationValue)}
+                placeholder="Choose length"
+                options={DURATION_OPTIONS.map((val) => {
+                  const h = Number(val) / 60;
+                  return { value: val, label: h % 1 === 0 ? `${h} hour${h > 1 ? "s" : ""}` : `${h} hours` };
+                })}
+              />
+            )}
+          </Field>
         </div>
       </Step>
 
       <Step n={2} title="Court">
-        <fieldset>
-          <legend className="sr-only">Court</legend>
-          {activeCourts.length > 5 && (
-            <div className="relative mb-2.5">
-              <Search
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-line-dim"
-              />
-              <Input
-                type="search"
-                value={courtQuery}
-                onChange={(e) => setCourtQuery(e.target.value)}
-                placeholder={`Search ${activeCourts.length} courts…`}
-                aria-label="Search courts"
-                className="pl-9"
-              />
-            </div>
+        <Field label="Court">
+          {(p) => (
+            <SearchSelect
+              id={p.id}
+              value={courtId ?? ""}
+              onChange={(v) => setCourtId(v)}
+              placeholder="Choose a court"
+              searchPlaceholder="Search courts…"
+              options={activeCourts.map((c) => ({
+                value: c.id,
+                label: c.name,
+                hint: `${c.indoor_outdoor === "indoor" ? "Indoor" : "Outdoor"} · ${formatMoney(c.base_price)}/hr`,
+              }))}
+            />
           )}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {visibleCourts.map((c) => {
-              const active = c.id === courtId;
-              return (
-                <label
-                  key={c.id}
-                  className={cn(
-                    "relative flex cursor-pointer items-center gap-2.5 rounded-xl border p-3 transition-[border-color,background-color,transform] duration-200 active:scale-[0.99] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
-                    active
-                      ? "border-ball/70 bg-[linear-gradient(150deg,rgb(252_191_14/0.15),rgb(252_191_14/0.04))]"
-                      : "border-line/12 bg-court-deep/40 hover:border-line/30",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="court"
-                    className="sr-only"
-                    checked={active}
-                    onChange={() => setCourtId(c.id)}
-                  />
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "grid size-8 shrink-0 place-items-center rounded-lg border text-[0.6rem] font-bold",
-                      active
-                        ? "border-ball/50 bg-ball/15 text-accent"
-                        : "border-line/15 bg-court-raised/50 text-line-dim",
-                    )}
-                  >
-                    {c.name.replace(/[^0-9]/g, "").slice(-2) || "•"}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">{c.name}</span>
-                    <span className="block truncate text-[0.68rem] text-line-dim capitalize">
-                      {c.indoor_outdoor}
-                    </span>
-                  </span>
-                  <Check
-                    aria-hidden
-                    className={cn(
-                      "size-4 shrink-0 text-accent transition-opacity",
-                      active ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
+        </Field>
       </Step>
 
       <Step n={3} title="Start time">

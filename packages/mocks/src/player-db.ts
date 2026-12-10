@@ -12,6 +12,8 @@ export const MOCK_VERIFICATION_CODE = "246810";
 
 export const passwords: Record<string, string> = {};
 export const unverified = new Set<string>();
+/** Google owners who have not yet verified their email via 6-digit code. */
+export const pendingOwners = new Set<string>();
 export const verifyAttempts: Record<string, { count: number; lastSent: number }> = {};
 export const resetTokens: Record<string, { userId: string; expires: number }> = {};
 

@@ -82,6 +82,8 @@ export interface GuestAccess {
 export interface BookingReceiptInput {
   receipt: string;
   reference_number: string;
+  /** The text the player's phone read off the screenshot; the server validates it. */
+  receipt_text?: string;
 }
 
 /** One hour on one court, for the booking grid. */
@@ -168,6 +170,10 @@ export interface PlayerBooking {
   balance_due: Money;
   currency: Currency;
   notes: string | null;
+  player: { id: UUID; name: string } | null;
+  guest_name: string | null;
+  guest_phone: string | null;
+  guest_email: string | null;
   court: { id: UUID; name: string; indoor_outdoor: "indoor" | "outdoor"; surface_type: string };
   venue: {
     id: UUID;

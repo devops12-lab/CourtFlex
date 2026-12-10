@@ -50,6 +50,10 @@ export const playerBookingSchema = z.object({
   balance_due: money,
   currency: z.literal("PHP"),
   notes: z.string().nullable(),
+  player: z.object({ id: z.string(), name: z.string() }).nullable(),
+  guest_name: z.string().nullable(),
+  guest_phone: z.string().nullable(),
+  guest_email: z.string().nullable(),
   court: z.object({
     id: z.string(),
     name: z.string(),

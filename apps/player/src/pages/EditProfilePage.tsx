@@ -8,6 +8,7 @@ import {
   Eye,
   Globe2,
   Info,
+  LocateFixed,
   LockKeyhole,
   MapPin,
   MapPinned,
@@ -31,6 +32,7 @@ import {
   ApiError,
   useProfile,
   useRemoveAvatar,
+  useReverseGeo,
   useSaveLocation,
   useSaveProfile,
   useUploadAvatar,
@@ -800,6 +802,10 @@ function LocationForm({ profile }: { profile: PlayerProfile }) {
   const online = useOnline();
   const [barangay, setBarangay] = useState<string | null>(profile.home?.barangay.id ?? null);
   const changed = barangay !== (profile.home?.barangay.id ?? null);
+  const [geoCoords, setGeoCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [geoLocating, setGeoLocating] = useState(false);
+  const [geoError, setGeoError] = useState<string | null>(null);
+  const reverseGeo = useReverseGeo(geoCoords?.lat ?? null, geoCoords?.lng ?? null);
   const status = profile.home ? (profile.location_verified ? "Verified" : "Needs review") : "Not set";
 
   return (
@@ -870,11 +876,47 @@ function LocationForm({ profile }: { profile: PlayerProfile }) {
         </p>
 
         <div className="mt-5 rounded-2xl border border-line/10 bg-court-deep/25 p-4">
+          <div className="mb-4 flex justify-end">
+            <Button
+              size="sm"
+              onClick={() => {
+                if (!("geolocation" in navigator)) return setGeoError("This browser can't share your location.");
+                setGeoLocating(true);
+                setGeoError(null);
+                navigator.geolocation.getCurrentPosition(
+                  (p) => {
+                    setGeoLocating(false);
+                    setGeoCoords({ lat: p.coords.latitude, lng: p.coords.longitude });
+                  },
+                  () => {
+                    setGeoLocating(false);
+                    setGeoError("Couldn't get your location. Choose manually below.");
+                  },
+                  { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
+                );
+              }}
+              loading={geoLocating || reverseGeo.isFetching}
+            >
+              {!geoLocating && !reverseGeo.isFetching && <LocateFixed className="size-4" aria-hidden />}
+              Use my location
+            </Button>
+          </div>
+          {reverseGeo.isSuccess && reverseGeo.data && (
+            <p className="mb-3 text-sm text-success">
+              Matched to {reverseGeo.data.barangay.name}, {reverseGeo.data.city.name}. Adjust if needed.
+            </p>
+          )}
+          {(geoError || reverseGeo.isError) && (
+            <p className="mb-3 text-sm text-signal-red">
+              {geoError ?? "Couldn't match a barangay. Choose manually."}
+            </p>
+          )}
           <LocationPicker
             initial={profile.home}
             value={barangay}
             onChange={setBarangay}
             error={save.error instanceof ApiError ? save.error.field("barangay_id") : undefined}
+            externalChain={reverseGeo.data ?? undefined}
           />
         </div>
       </div>

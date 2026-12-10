@@ -55,6 +55,7 @@ export const router = createBrowserRouter(
                   element: <RequirePermission anyOf={["viewBookings"]} />,
                   children: [
                     { path: "bookings", element: <BookingsPage /> },
+                    { path: "bookings/:bookingId", element: <BookingsPage /> },
                     { path: "matches", element: <MatchesPage /> },
                     { path: "matches/new", element: <NewMatchPage /> },
                     { path: "matches/:matchId", element: <MatchPage /> },

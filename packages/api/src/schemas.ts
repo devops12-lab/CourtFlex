@@ -116,6 +116,7 @@ export const meSchema: z.ZodType<Me> = z.object({
   has_player_profile: z.boolean(),
   email_verified: z.boolean(),
   needs_onboarding: z.boolean(),
+  pending_owner: z.boolean().optional().default(false),
   memberships: z.array(
     z.object({
       club_id: z.string(),

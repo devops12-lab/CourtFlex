@@ -12,14 +12,17 @@ import {
   MapPin,
   PartyPopper,
 } from "lucide-react";
-import type { OwnerSignupCourts, OwnerSignupResult } from "@courtflex/api";
+import type { GeoOption, OwnerSignupCourts, OwnerSignupResult } from "@courtflex/api";
 import {
   ApiError,
   useMe,
   useOwnerSignup,
   useOwnerSignupCode,
   useVerifyOwnerCode,
+  useGoogleOwnerCode,
+  useVerifyGoogleOwnerCode,
   usePlatformSettings,
+  useReverseGeo,
 } from "@courtflex/api";
 import { Button, cn, Field, Input, Segmented, Select, Skeleton, useOnline } from "@courtflex/ui";
 import { pesos } from "@courtflex/features";
@@ -186,6 +189,15 @@ export function OwnerSignupPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // A Google owner sign-up already has its account. If their email is verified,
+  // skip the account step and go to the venue step. If not, stay on step 0 for
+  // email verification.
+  const pendingOwner = !!signedIn?.pending_owner;
+  const googleNeedsVerify = pendingOwner && !signedIn?.email_verified;
+  useEffect(() => {
+    if (pendingOwner && !googleNeedsVerify) setD((x) => (x.step === 0 ? { ...x, step: 1 } : x));
+  }, [pendingOwner, googleNeedsVerify]);
+
   const verified = !!signedIn || verify.isSuccess;
   const ownerProblems = (): Errors => {
     if (signedIn) return {};
@@ -327,10 +339,20 @@ export function OwnerSignupPage() {
           List your venue on CourtFlex
         </h1>
         <p className="mt-3 max-w-[38rem] text-line-dim">
-          Three short steps. CourtFlex checks every new venue before players can find it, and your{" "}
-          {settings.trial_days}-day free trial starts when it's approved.
+          Three short steps. Verify your email, add your venue and set up your courts. Your{" "}
+          {settings.trial_days}-day free trial starts right away.
         </p>
       </header>
+
+      {pendingOwner && (
+        <p className="mt-6 flex max-w-3xl items-start gap-3 rounded-2xl border border-field/40 bg-field/10 p-4 text-sm">
+          <Check className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
+          <span>
+            You're signed in as <strong>{signedIn.name}</strong> ({signedIn.email}). Add your venue to
+            finish setting up your owner account.
+          </span>
+        </p>
+      )}
 
       <ol aria-label="Steps" className="mt-8 grid max-w-3xl grid-cols-3 gap-2">
         {STEPS.map((label, i) => (
@@ -350,7 +372,15 @@ export function OwnerSignupPage() {
 
       <section className="mt-6 max-w-3xl rounded-[28px] border border-line-faint bg-court-surface p-5 sm:p-8">
         {d.step === 0 &&
-          (signedIn ? (
+          (googleNeedsVerify ? (
+            <GoogleEmailVerifyStep
+              email={signedIn!.email}
+              onVerified={() => {
+                void qc.invalidateQueries({ queryKey: ["me"] });
+                go(1);
+              }}
+            />
+          ) : signedIn ? (
             <div>
               <h2 className="text-2xl font-extrabold tracking-[-0.02em]">Your account</h2>
               <p className="mt-3 flex items-start gap-3 rounded-2xl border border-field/40 bg-field/10 p-4">
@@ -409,7 +439,9 @@ export function OwnerSignupPage() {
           ) : (
             <span />
           )}
-          {d.step < 2 ? (
+          {googleNeedsVerify ? (
+            <span />
+          ) : d.step < 2 ? (
             <Button variant="primary" size="lg" onClick={next}>
               Next step
               <ArrowRight className="size-4" aria-hidden />
@@ -422,7 +454,7 @@ export function OwnerSignupPage() {
               loading={signup.isPending}
               disabled={!online}
             >
-              Send venue for approval
+              Create venue
             </Button>
           )}
         </div>
@@ -447,6 +479,8 @@ function VenueStep({
 }) {
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
+  const reverseGeo = useReverseGeo(v.pin?.lat, v.pin?.lng);
+
   const locate = () => {
     if (!("geolocation" in navigator))
       return setLocError("This browser can't share your location. Tap the map instead.");
@@ -463,6 +497,14 @@ function VenueStep({
       },
       { enableHighAccuracy: true, timeout: 10_000 },
     );
+  };
+
+  // Dropdowns → Map: when user picks a barangay manually and no pin exists yet,
+  // move the map pin to the barangay center coordinates.
+  const handleLocationSelect = (opt: GeoOption | null) => {
+    if (opt?.lat != null && opt?.lng != null && !v.pin) {
+      set("pin", { lat: opt.lat, lng: opt.lng });
+    }
   };
   return (
     <div className="flex flex-col gap-5">
@@ -514,11 +556,26 @@ function VenueStep({
         )}
       </div>
 
-      <LocationPicker
-        value={v.barangay_id}
-        onChange={(id) => set("barangay_id", id)}
-        error={errors["venue.barangay_id"]}
-      />
+      <div>
+        <LocationPicker
+          value={v.barangay_id}
+          onChange={(id) => set("barangay_id", id)}
+          error={errors["venue.barangay_id"]}
+          externalChain={reverseGeo.data ?? undefined}
+          onLocationSelect={handleLocationSelect}
+        />
+        {reverseGeo.isFetching && (
+          <p className="mt-2 text-sm text-line-dim">Finding your barangay…</p>
+        )}
+        {reverseGeo.isSuccess && reverseGeo.data && !reverseGeo.isFetching && (
+          <p className="mt-2 text-sm text-success">
+            Matched to {reverseGeo.data.barangay.name}, {reverseGeo.data.city.name}. Adjust if needed.
+          </p>
+        )}
+        {reverseGeo.isError && (
+          <p className="mt-2 text-sm text-line-dim">Couldn't match a barangay from the pin. Choose one below.</p>
+        )}
+      </div>
       <Field label="Street, building or landmark" error={errors["venue.address"]}>
         {(p) => (
           <Input
@@ -730,6 +787,86 @@ function AccountStep({
   );
 }
 
+function GoogleEmailVerifyStep({ email, onVerified }: { email: string; onVerified: () => void }) {
+  const sendCode = useGoogleOwnerCode();
+  const verify = useVerifyGoogleOwnerCode();
+  const [code, setCode] = useState("");
+
+  const sendErr =
+    sendCode.error instanceof ApiError ? sendCode.error.message : undefined;
+  const codeErr =
+    verify.error instanceof ApiError ? (verify.error.field("code") ?? verify.error.message) : undefined;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-[-0.02em]">Verify your email</h2>
+        <p className="mt-1 text-sm text-line-dim">
+          We need to confirm <strong className="text-line">{email}</strong> before you can add your venue.
+        </p>
+      </div>
+
+      <div className="rounded-2xl border border-line-faint bg-court-deep/40 p-4">
+        {verify.isSuccess ? (
+          <p className="flex items-center gap-2 font-semibold text-success">
+            <MailCheck className="size-5" aria-hidden />
+            Email confirmed: {email}
+          </p>
+        ) : sendCode.data ? (
+          <form
+            noValidate
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+            onSubmit={(e) => {
+              e.preventDefault();
+              verify.mutate(
+                { verification_id: sendCode.data!.verification_id, code: code.trim() },
+                { onSuccess: () => onVerified() },
+              );
+            }}
+          >
+            <Field
+              label={`Code sent to ${email}`}
+              error={codeErr}
+              className="flex-1"
+            >
+              {(p) => (
+                <Input
+                  {...p}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  className="font-condensed tracking-[0.4em]"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                />
+              )}
+            </Field>
+            <Button type="submit" variant="primary" loading={verify.isPending} disabled={code.length !== 6}>
+              Confirm email
+            </Button>
+          </form>
+        ) : (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm">
+              <span className="font-semibold">Confirm your email.</span>{" "}
+              <span className="text-line-dim">We'll send a 6-digit code to {email}.</span>
+            </p>
+            <Button
+              loading={sendCode.isPending}
+              onClick={() => sendCode.mutate()}
+            >
+              Send code
+            </Button>
+          </div>
+        )}
+        {sendErr && (
+          <p className="mt-2 text-sm text-signal-red">{sendErr}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function CourtsStep({
   c,
   count,
@@ -820,12 +957,12 @@ function Submitted({ result }: { result: OwnerSignupResult }) {
         <PartyPopper className="size-7" aria-hidden />
       </span>
       <h1 className="mt-6 text-3xl leading-tight font-expanded sm:text-4xl">
-        {result.club_name} is sent for approval
+        {result.club_name} is live!
       </h1>
       <p className="mt-3 text-line-dim">
-        CourtFlex checks every new venue, usually within a day. Players can find and book it once it's
-        approved, and your {settings.trial_days}-day free trial starts then. Meanwhile, set up your courts,
-        payments and staff.
+        Your venue is now on CourtFlex. Players can find and book it right away. Your{" "}
+        {settings.trial_days}-day free trial has started. Set up your courts, payments and staff from the
+        owner portal.
       </p>
       <a
         href={`/owner/v/${result.club_slug}`}

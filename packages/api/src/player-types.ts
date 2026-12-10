@@ -21,6 +21,8 @@ export interface GeoOption {
   id: string;
   code: string;
   name: string;
+  lat?: number | null;
+  lng?: number | null;
 }
 
 export interface HomeLocation {
@@ -260,8 +262,7 @@ export interface OwnerSignupResult {
   club_id: UUID;
   club_slug: string;
   club_name: string;
-  /** New venues wait for CourtFlex approval before players can find them. */
-  status: "pending_review";
+  status: "active";
 }
 
 /** Applying to organize: the account is created but locked until approved. */

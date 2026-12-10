@@ -13,7 +13,6 @@ import {
   MapPin,
   Navigation,
   RefreshCw,
-  Search,
   ShieldCheck,
   Wallet,
   Zap,
@@ -40,7 +39,7 @@ import {
   useSendGuestCode,
   useVenueBookingDay,
 } from "@courtflex/api";
-import { Button, cn, ErrorState, Field, Input, Skeleton, Textarea, useOnline } from "@courtflex/ui";
+import { Button, cn, ErrorState, Field, Input, SearchSelect, Skeleton, Textarea, useOnline } from "@courtflex/ui";
 import { ClubCover, pesos } from "@courtflex/features";
 import { NotFound } from "../NotFound";
 import { TZ } from "./booking-labels";
@@ -386,11 +385,10 @@ function Booker({
               {selection ? (
                 <>
                   <p className="truncate text-sm font-semibold">
-                    {formatDateLong(day.date, TZ)},{" "}
-                    {formatTimeRange(selection.startsAt, selection.endsAt, TZ)}
+                    {selection.court.name} · {formatTimeRange(selection.startsAt, selection.endsAt, TZ)}
                   </p>
-                  <p className="hidden truncate text-xs text-line-dim min-[380px]:block">
-                    {selection.court.name}, {hours} {hours === 1 ? "hour" : "hours"}
+                  <p className="truncate text-xs text-line-dim">
+                    {formatDateLong(day.date, TZ)} · {hours} {hours === 1 ? "hour" : "hours"} · {pesos(selection.court.base_price)}/hr
                   </p>
                 </>
               ) : (
@@ -575,15 +573,7 @@ function Schedule({
   const [activeCourtId, setActiveCourtId] = useState<string | null>(
     () => selection?.court.id ?? day.courts[0]?.id ?? null,
   );
-  const [courtQuery, setCourtQuery] = useState("");
   const activeCourt = day.courts.find((c) => c.id === activeCourtId) ?? day.courts[0] ?? null;
-  const visibleCourts = useMemo(() => {
-    const q = courtQuery.trim().toLowerCase();
-    if (!q) return day.courts;
-    return day.courts.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.indoor_outdoor.toLowerCase().includes(q),
-    );
-  }, [day.courts, courtQuery]);
   const activeCourtIndex = activeCourt ? day.courts.findIndex((c) => c.id === activeCourt.id) : -1;
 
   return (
@@ -717,64 +707,22 @@ function Schedule({
           <>
             {/* Phones: one court at a time, with tap-sized start times. */}
             <div className="mt-5 xl:hidden">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-[0.65rem] font-bold tracking-[0.14em] text-line-dim uppercase">Court</p>
-                <p className="text-xs text-line-dim">Tap a court to switch</p>
-              </div>
-              {day.courts.length > 5 && (
-                <div className="relative mt-2">
-                  <Search
-                    aria-hidden
-                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-line-dim"
+              <Field label="Court">
+                {(p) => (
+                  <SearchSelect
+                    id={p.id}
+                    value={activeCourt?.id ?? ""}
+                    onChange={(id) => setActiveCourtId(id)}
+                    placeholder="Choose a court"
+                    searchPlaceholder="Search courts…"
+                    options={day.courts.map((c) => ({
+                      value: c.id,
+                      label: c.name,
+                      hint: `${c.indoor_outdoor === "indoor" ? "Indoor" : "Outdoor"} · ${pesos(c.base_price)}/hr`,
+                    }))}
                   />
-                  <Input
-                    type="search"
-                    value={courtQuery}
-                    onChange={(e) => setCourtQuery(e.target.value)}
-                    placeholder={`Search ${day.courts.length} courts…`}
-                    aria-label="Search courts"
-                    className="pl-9"
-                  />
-                </div>
-              )}
-              <div role="radiogroup" aria-label="Court" className="mt-2 grid grid-cols-2 gap-2">
-                {visibleCourts.map((c) => {
-                  const on = c.id === activeCourt?.id;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      onClick={() => setActiveCourtId(c.id)}
-                      className={cn(
-                        "min-h-14 rounded-2xl border px-3 py-2.5 text-left transition-colors",
-                        on
-                          ? "border-ball/70 bg-ball/8 shadow-[inset_0_0_0_1px_rgb(252_191_14/0.12)]"
-                          : "border-line-faint bg-court-deep/20 hover:border-line-dim",
-                      )}
-                    >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <CourtPhoto url={c.image_url} name={c.name} className="size-11 shrink-0 rounded-xl" />
-                        <span className="min-w-0">
-                          <span
-                            title={c.name}
-                            className={cn(
-                              "line-clamp-2 block text-[0.8rem] leading-snug font-semibold",
-                              on ? "text-accent" : "text-line",
-                            )}
-                          >
-                            {c.name}
-                          </span>
-                          <span className="mt-0.5 block truncate text-[0.65rem] text-line-dim">
-                            {c.indoor_outdoor === "indoor" ? "Indoor" : "Outdoor"} · {pesos(c.base_price)}/hr
-                          </span>
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                )}
+              </Field>
 
               {activeCourt && (
                 <>
@@ -954,18 +902,41 @@ function Schedule({
         {selection && (
           <div
             role="status"
-            className="mt-4 flex items-center gap-3 rounded-2xl border border-field/25 bg-field/8 px-3.5 py-3"
+            className="mt-4 rounded-2xl border border-field/25 bg-field/8 px-3.5 py-3"
           >
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-field text-court-deep">
-              <Check className="size-4" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold">
-                {hours} {hours === 1 ? "hour" : "hours"} on {selection.court.name}
-              </p>
-              <p className="truncate text-xs text-line-dim">
-                {formatDateLong(day.date, TZ)}, {formatTimeRange(selection.startsAt, selection.endsAt, TZ)}
-              </p>
+            <div className="flex items-center gap-3">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-field text-court-deep">
+                <Check className="size-4" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{selection.court.name}</p>
+                <p className="text-xs text-line-dim">
+                  {selection.court.indoor_outdoor === "indoor" ? "Indoor" : "Outdoor"}
+                  {selection.court.surface_type ? ` · ${selection.court.surface_type}` : ""}
+                </p>
+              </div>
+            </div>
+            <div className="mt-2.5 grid grid-cols-2 gap-2 rounded-xl border border-line-faint/50 bg-court-deep/30 px-3 py-2.5 text-xs sm:grid-cols-4">
+              <div>
+                <span className="font-medium text-line-dim">Date</span>
+                <p className="mt-0.5 font-semibold">{formatDateLong(day.date, TZ)}</p>
+              </div>
+              <div>
+                <span className="font-medium text-line-dim">Time</span>
+                <p className="mt-0.5 font-semibold">{formatTimeRange(selection.startsAt, selection.endsAt, TZ)}</p>
+              </div>
+              <div>
+                <span className="font-medium text-line-dim">Duration</span>
+                <p className="mt-0.5 font-semibold">{hours} {hours === 1 ? "hour" : "hours"}</p>
+              </div>
+              <div>
+                <span className="font-medium text-line-dim">Rate</span>
+                <p className="mt-0.5 font-semibold">{pesos(selection.court.base_price)}/hr</p>
+              </div>
+            </div>
+            <div className="mt-2.5 flex items-center justify-between">
+              <span className="text-xs font-medium text-line-dim">Estimated total</span>
+              <span className="text-base font-extrabold font-condensed">{pesos(selection.total)}</span>
             </div>
           </div>
         )}
@@ -1239,6 +1210,30 @@ function Review({
       <p className="mt-1 text-sm text-line-dim">
         CourtFlex checks the time and price again when you confirm.
       </p>
+
+      <div className="mt-5 rounded-2xl border border-line-faint bg-court-deep/30 px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-semibold">{q.court_name}</p>
+            <p className="text-xs text-line-dim">{q.venue_name}</p>
+          </div>
+          <Clock className="size-4 shrink-0 text-line-dim" aria-hidden />
+        </div>
+        <div className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-3">
+          <div>
+            <span className="text-line-dim">Date</span>
+            <p className="font-semibold">{formatDateLong(todayIn(TZ, new Date(q.starts_at)), TZ)}</p>
+          </div>
+          <div>
+            <span className="text-line-dim">Time</span>
+            <p className="font-semibold">{formatTimeRange(q.starts_at, q.ends_at, TZ)}</p>
+          </div>
+          <div>
+            <span className="text-line-dim">Duration</span>
+            <p className="font-semibold">{q.duration_minutes / 60} {q.duration_minutes === 60 ? "hour" : "hours"}</p>
+          </div>
+        </div>
+      </div>
 
       <h3 className="mt-6 text-sm font-semibold">Price</h3>
       <ul className="mt-2 flex flex-col divide-y divide-line-faint rounded-2xl border border-line-faint">

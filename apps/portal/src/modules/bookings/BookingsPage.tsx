@@ -1,11 +1,13 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Plus } from "lucide-react";
-import { Link, useSearchParams } from "react-router";
-import { formatDateLong, formatTime, shiftDate, todayIn, useCalendar } from "@courtflex/api";
+import { useCallback, useEffect, useState } from "react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Loader2, Plus, ScanLine, Search } from "lucide-react";
+import { Link, useParams, useSearchParams } from "react-router";
+import { formatDateLong, formatTime, shiftDate, todayIn, useBookingLookup, useCalendar } from "@courtflex/api";
 import { Button, ErrorState, Input, PaymentDot, Skeleton, cn, useOnline } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
 import { PortalEyebrow, PortalPage, PortalSection } from "../../shared/PageChrome";
 import { CourtGrid } from "./CourtGrid";
 import { useBookingSheets } from "./BookingSheets";
+import { ScanSheet } from "./ScanSheet";
 import { useNow } from "./use-now";
 
 export function BookingsPage() {
@@ -16,9 +18,33 @@ export function BookingsPage() {
   const date = params.get("date") ?? today;
   const setDate = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true });
   const calendar = useCalendar(club.id, date);
+  const { bookingId } = useParams<{ bookingId?: string }>();
   const { openBooking, openWalkIn, sheets } = useBookingSheets();
   const online = useOnline();
   const now = useNow();
+
+  // Booking code search + scan
+  const [searchCode, setSearchCode] = useState("");
+  const [scanOpen, setScanOpen] = useState(false);
+  const lookup = useBookingLookup(club.id, searchCode);
+
+  const handleScanned = useCallback((code: string) => {
+    setScanOpen(false);
+    setSearchCode(code);
+  }, []);
+
+  // Auto-open booking modal when lookup succeeds or navigated via deep link
+  useEffect(() => {
+    if (bookingId) openBooking(bookingId);
+  }, [bookingId]);
+
+  useEffect(() => {
+    if (lookup.data) {
+      openBooking(lookup.data.id);
+      setSearchCode("");
+    }
+  }, [lookup.data]);
+
   const canWalkIn = can("createWalkInBooking") && !club.read_only && club.settings.allow_walk_ins && online;
 
   const dayNumber = Math.round(
@@ -73,6 +99,37 @@ export function BookingsPage() {
                 Back to today
               </Link>
             </div>
+          )}
+        </div>
+
+        {/* Booking code search + QR scan */}
+        <div className="relative z-10 mt-4 flex items-center gap-2">
+          <div className="relative min-w-0 flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-line-dim" aria-hidden />
+            <Input
+              type="search"
+              placeholder="Search booking code…"
+              value={searchCode}
+              onChange={(e) => setSearchCode(e.target.value.toUpperCase())}
+              className="h-10 pl-9 pr-3 text-sm"
+            />
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setScanOpen(true)}
+            aria-label="Scan QR code"
+            className="size-10 shrink-0 rounded-lg px-0"
+          >
+            <ScanLine className="size-4" aria-hidden />
+          </Button>
+          {lookup.isFetching && (
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-line-dim">
+              <Loader2 className="size-3.5 animate-spin" aria-hidden /> Searching…
+            </span>
+          )}
+          {lookup.isError && searchCode.trim().length >= 5 && (
+            <span className="shrink-0 text-xs text-signal-red">No booking found.</span>
           )}
         </div>
       </section>
@@ -151,6 +208,7 @@ export function BookingsPage() {
         )}
       </PortalSection>
       {sheets}
+      <ScanSheet open={scanOpen} onClose={() => setScanOpen(false)} onScanned={handleScanned} />
     </PortalPage>
   );
 }

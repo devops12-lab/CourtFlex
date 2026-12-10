@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { LocateFixed } from "lucide-react";
 import type { PlayFormat, PlayTime, PlayerProfile, SkillLevel } from "@courtflex/api";
-import { ApiError, useMe, useSaveLocation, useSaveProfile } from "@courtflex/api";
+import { ApiError, useMe, useReverseGeo, useSaveLocation, useSaveProfile } from "@courtflex/api";
 import { Button, cn, Field, Input, Segmented, Skeleton, useOnline } from "@courtflex/ui";
 import { skillLabels } from "@courtflex/features";
 import { joinAside, AuthShell } from "./auth/AuthShell";
@@ -33,6 +34,10 @@ export function OnboardingPage() {
   const [name, setName] = useState("");
   const [skill, setSkill] = useState<Exclude<SkillLevel, "all"> | null>(null);
   const [barangay, setBarangay] = useState<string | null>(null);
+  const [geoCoords, setGeoCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [geoLocating, setGeoLocating] = useState(false);
+  const [geoError, setGeoError] = useState<string | null>(null);
+  const reverseGeo = useReverseGeo(geoCoords?.lat ?? null, geoCoords?.lng ?? null);
   const [formats, setFormats] = useState<PlayFormat[]>(["doubles"]);
   const [times, setTimes] = useState<PlayTime[]>([]);
   const [visibility, setVisibility] = useState<PlayerProfile["visibility"]>("public");
@@ -147,7 +152,45 @@ export function OnboardingPage() {
             Used for courts near you and your barangay, city and province rankings. Other players see your
             city, not your barangay.
           </p>
-          <LocationPicker value={barangay} onChange={setBarangay} error={err("barangay_id")} />
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              onClick={() => {
+                if (!("geolocation" in navigator)) return setGeoError("This browser can't share your location.");
+                setGeoLocating(true);
+                setGeoError(null);
+                navigator.geolocation.getCurrentPosition(
+                  (p) => {
+                    setGeoLocating(false);
+                    setGeoCoords({ lat: p.coords.latitude, lng: p.coords.longitude });
+                  },
+                  () => {
+                    setGeoLocating(false);
+                    setGeoError("Couldn't get your location. Choose manually below.");
+                  },
+                  { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
+                );
+              }}
+              loading={geoLocating || reverseGeo.isFetching}
+            >
+              {!geoLocating && !reverseGeo.isFetching && <LocateFixed className="size-4" aria-hidden />}
+              Use my location
+            </Button>
+          </div>
+          {reverseGeo.isSuccess && reverseGeo.data && (
+            <p className="text-sm text-success">
+              Matched to {reverseGeo.data.barangay.name}, {reverseGeo.data.city.name}. Adjust if needed.
+            </p>
+          )}
+          {(geoError || reverseGeo.isError) && (
+            <p className="text-sm text-signal-red">{geoError ?? "Couldn't match a barangay. Choose manually."}</p>
+          )}
+          <LocationPicker
+            value={barangay}
+            onChange={setBarangay}
+            error={err("barangay_id")}
+            externalChain={reverseGeo.data ?? undefined}
+          />
           <div className="flex gap-3">
             <Button type="submit" variant="primary" size="lg" className="flex-1" disabled={!barangay}>
               Next

@@ -23,7 +23,6 @@ import { Button, cn, ErrorState, Field, Input, Skeleton, useOnline, useToast } f
 import {
   ClubCover,
   ClubLogo,
-  ImagePicker,
   memberPaymentLabels,
   memberStatusLabels,
   payMethodLabels,
@@ -31,6 +30,8 @@ import {
 } from "@courtflex/features";
 import { NotFound } from "../NotFound";
 import { PageBack } from "../../components/PageBack";
+import { ReceiptUploader } from "../../components/ReceiptUploader";
+import { useReceiptUpload } from "../../lib/use-receipt-upload";
 
 const TZ = "Asia/Manila";
 
@@ -582,9 +583,8 @@ function PayAndUpload({
   const send = useSendMembershipReceipt(club.id);
   const toast = useToast();
   const online = useOnline();
-  const [receipt, setReceipt] = useState<string | null>(null);
-  const [reference, setReference] = useState("");
   const [missing, setMissing] = useState(false);
+  const upload = useReceiptUpload();
   const account = p.method === "gcash" ? club.payment_options.gcash : club.payment_options.maya;
   const label = payMethodLabels[p.method];
   const err = (f: string) => (send.error instanceof ApiError ? send.error.field(f) : undefined);
@@ -659,10 +659,18 @@ function PayAndUpload({
         className="app-card p-5 sm:p-6"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!receipt) return setMissing(true);
+          if (!upload.image) return setMissing(true);
+          if (upload.busy) return;
           send.mutate(
-            { receipt, reference_number: reference.trim() || undefined },
-            { onSuccess: () => toast({ tone: "success", message: "Receipt sent. The club will check it." }) },
+            {
+              receipt: upload.image,
+              reference_number: upload.reference.trim() || undefined,
+              receipt_text: upload.text,
+            },
+            {
+              onSuccess: () =>
+                toast({ tone: "success", message: "Receipt sent. The club will check it." }),
+            },
           );
         }}
       >
@@ -681,14 +689,10 @@ function PayAndUpload({
         </div>
 
         <div className="mt-5 grid gap-5 sm:grid-cols-[auto_1fr] sm:items-start">
-          <ImagePicker
-            label="Receipt screenshot"
-            value={receipt}
-            onChange={(x) => {
-              setReceipt(x);
-              setMissing(false);
-            }}
-            error={missing ? "Add the screenshot of your receipt." : err("receipt")}
+          <ReceiptUploader
+            upload={upload}
+            hint="PNG, JPG or WebP, up to 5 MB. We read the reference for you."
+            error={!upload.image && missing ? "Add the screenshot of your receipt." : err("receipt")}
           />
           <Field
             label="Reference number (optional)"
@@ -698,10 +702,10 @@ function PayAndUpload({
             {(f) => (
               <Input
                 {...f}
-                inputMode="numeric"
+                autoComplete="off"
                 className="font-condensed"
-                value={reference}
-                onChange={(e) => setReference(e.target.value)}
+                value={upload.reference}
+                onChange={(e) => upload.setReference(e.target.value)}
               />
             )}
           </Field>
@@ -714,7 +718,13 @@ function PayAndUpload({
         )}
 
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line/10 pt-5">
-          <Button type="submit" variant="primary" size="lg" loading={send.isPending} disabled={!online}>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={send.isPending}
+            disabled={!online || upload.busy}
+          >
             Send receipt
           </Button>
           <span className="inline-flex items-center gap-1.5 text-xs text-line-dim">
