@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "./client";
+import { api, ApiError } from "./client";
+import { isOfflineSyncEnabled, withOfflineQueryCache } from "./offline";
 import { z } from "zod";
 import {
   tournamentDetailSchema,
@@ -33,10 +34,17 @@ export function useTournaments(status?: TournamentStatus) {
   return useQuery({
     queryKey: [...T, "list", status ?? "all"],
     queryFn: () =>
-      api<TournamentSummary[]>("/tournaments", {
-        query: { status },
-        schema: z.array(tournamentSummarySchema),
-      }),
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_tournaments",
+        `tournaments:list:${status ?? "all"}`,
+        () =>
+          api<TournamentSummary[]>("/tournaments", {
+            query: { status },
+            schema: z.array(tournamentSummarySchema),
+          }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
   });
 }
 
@@ -44,7 +52,14 @@ export function useTournaments(status?: TournamentStatus) {
 export function useTournament(idOrSlug: string | undefined) {
   return useQuery({
     queryKey: [...T, "one", idOrSlug],
-    queryFn: () => api<TournamentDetail>(`/tournaments/${idOrSlug}`, { schema: tournamentDetailSchema }),
+    queryFn: () =>
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_tournaments",
+        `tournaments:one:${idOrSlug}`,
+        () => api<TournamentDetail>(`/tournaments/${idOrSlug}`, { schema: tournamentDetailSchema }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
     enabled: !!idOrSlug,
     refetchInterval: (q) => (q.state.data?.status === "in_progress" ? 10_000 : false),
   });

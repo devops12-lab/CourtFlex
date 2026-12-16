@@ -1,6 +1,6 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { CircleAlert, Flag, WifiOff } from "lucide-react";
-import { isSimulatedOffline, subscribeSimulatedNetwork } from "@courtflex/api";
+import { isOfflineSyncEnabled, isSimulatedOffline, subscribeSimulatedNetwork } from "@courtflex/api";
 import { Button } from "./Button";
 import { cn } from "./cn";
 
@@ -70,8 +70,9 @@ export function OfflineBanner() {
       className="flex items-center gap-2 bg-signal-amber px-4 py-2 text-sm font-semibold text-on-warning"
     >
       <WifiOff className="size-4 shrink-0" aria-hidden />
-      You're offline. Bookings and payments are paused until you reconnect, and what you see may be out of
-      date.
+      {isOfflineSyncEnabled()
+        ? "Offline Mode — Showing saved data. Supported changes stay on this device and sync automatically when you reconnect."
+        : "You're offline. Bookings and payments are paused until you reconnect, and what you see may be out of date."}
     </div>
   );
 }

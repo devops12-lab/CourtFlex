@@ -236,3 +236,40 @@ export async function appendSyncLog(
     // Never let audit logging crash an offline workflow.
   }
 }
+
+/**
+ * Network-First with IndexedDB fallback wrapper for read queries.
+ * Completely transparent (pass-through) when `isOfflineSyncEnabled()` is false.
+ */
+export async function withOfflineQueryCache<T>(
+  enabled: boolean,
+  tableName: CachedTableName,
+  cacheKey: string,
+  fetcher: () => Promise<T>,
+  isNetworkError: (err: unknown) => boolean,
+): Promise<T> {
+  if (!enabled) {
+    return fetcher();
+  }
+
+  try {
+    const fresh = await fetcher();
+    void upsertCachedRecords(tableName, [
+      {
+        localId: cacheKey,
+        serverId: cacheKey,
+        syncStatus: "synced",
+        data: { value: fresh },
+      },
+    ]);
+    return fresh;
+  } catch (err) {
+    if (isNetworkError(err)) {
+      const cached = await getCachedRecord<{ value: T }>(tableName, cacheKey);
+      if (cached && "value" in cached.data) {
+        return cached.data.value;
+      }
+    }
+    throw err;
+  }
+}

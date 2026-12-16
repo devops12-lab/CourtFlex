@@ -15,7 +15,7 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { ApiError, useLogout, useMe, useProfile, type Me } from "@courtflex/api";
+import { ApiError, isOfflineSyncEnabled, useLogout, useMe, useProfile, type Me } from "@courtflex/api";
 import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, useOnline, Wordmark } from "@courtflex/ui";
 import {
   InstallAppButton,
@@ -60,9 +60,11 @@ export function RequireSession() {
   const me = useMe();
   const online = useOnline();
   const location = useLocation();
-  // A fresh offline launch has no session data yet. Keep the working app (with its
-  // banner) if the session is already loaded; only take over on a cold offline open.
-  if (!online && !me.data) return <OfflinePage onRetry={me.refetch} />;
+  // When offline sync is enabled, wait for useMe() to finish hydrating from IndexedDB
+  // before falling back to OfflinePage on a cold offline launch.
+  if (!online && !me.data && (!isOfflineSyncEnabled() || !me.isPending)) {
+    return <OfflinePage onRetry={me.refetch} />;
+  }
   if (me.isPending) return <PageLoader />;
   if (me.error) {
     if (me.error instanceof ApiError && me.error.isUnauthenticated) {

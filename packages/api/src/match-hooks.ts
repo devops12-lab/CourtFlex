@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "./client";
+import { api, ApiError } from "./client";
+import { isOfflineSyncEnabled, withOfflineQueryCache } from "./offline";
 import type { MatchDetail, MatchInput, MatchSummary, PlayerStats, ScoreEventView } from "./match-types";
 import type { Side } from "./scoring";
 import { z } from "zod";
@@ -22,7 +23,14 @@ export const matchKeys = {
 export function useMyMatches() {
   return useQuery({
     queryKey: matchKeys.mine,
-    queryFn: () => api<MatchSummary[]>("/player/matches", { schema: z.array(matchSummarySchema) }),
+    queryFn: () =>
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_matches",
+        "matches:mine",
+        () => api<MatchSummary[]>("/player/matches", { schema: z.array(matchSummarySchema) }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
   });
 }
 
@@ -42,7 +50,14 @@ export function useVenueMatches(clubId: string) {
 export function useMatch(id: string | undefined) {
   return useQuery({
     queryKey: matchKeys.one(id ?? ""),
-    queryFn: () => api<MatchDetail>(`/matches/${id}`, { schema: matchDetailSchema }),
+    queryFn: () =>
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_matches",
+        `match:${id}`,
+        () => api<MatchDetail>(`/matches/${id}`, { schema: matchDetailSchema }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
     enabled: !!id,
     refetchInterval: (q) => (q.state.data?.status === "in_progress" ? 1_000 : 10_000),
     refetchIntervalInBackground: false,

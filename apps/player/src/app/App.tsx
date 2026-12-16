@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useParams } from "react-router";
-import { ApiError } from "@courtflex/api";
+import { ApiError, isOfflineSyncEnabled } from "@courtflex/api";
 import { InstallAppAlert, ScrollToTop } from "@courtflex/features";
 import { ErrorBoundary, ImageLightboxProvider, PageLoader, ToastProvider } from "@courtflex/ui";
 import { PlayerLayout, PublicOrPlayer, RequireOrganizer, RequirePlayerReady, RequireSession } from "./layout";
@@ -166,6 +166,7 @@ function OrganizerRedirect({ to }: { to: "manage" | "edit" | "run" }) {
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      networkMode: isOfflineSyncEnabled() ? "offlineFirst" : "online",
       retry: (count, error) =>
         !(error instanceof ApiError && error.status > 0 && error.status < 500) && count < 2,
     },

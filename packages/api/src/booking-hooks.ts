@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { api } from "./client";
+import { api, ApiError } from "./client";
+import { isOfflineSyncEnabled, withOfflineQueryCache } from "./offline";
 import { bookingPayMethod, bookingPaymentsSchema } from "./schemas";
 import type {
   BookingMinutes,
@@ -213,14 +214,27 @@ export function usePlayerBookings(tab: PlayerBookingTab) {
   return useQuery({
     queryKey: ["player", "bookings", tab],
     queryFn: () =>
-      api<PlayerBooking[]>("/player/bookings", { query: { tab }, schema: z.array(playerBookingSchema) }),
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_bookings",
+        `player_bookings:${tab}`,
+        () => api<PlayerBooking[]>("/player/bookings", { query: { tab }, schema: z.array(playerBookingSchema) }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
   });
 }
 
 export function usePlayerBooking(id: string | undefined) {
   return useQuery({
     queryKey: ["player", "booking", id],
-    queryFn: () => api<PlayerBooking>(`/bookings/${id}`, { schema: playerBookingSchema }),
+    queryFn: () =>
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_bookings",
+        `player_booking:${id}`,
+        () => api<PlayerBooking>(`/bookings/${id}`, { schema: playerBookingSchema }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
     enabled: !!id,
   });
 }
