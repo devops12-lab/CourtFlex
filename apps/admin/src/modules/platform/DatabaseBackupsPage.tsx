@@ -17,12 +17,17 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import type { BackupSchedule, DatabaseBackup as DatabaseBackupRow } from "@courtflex/api";
+import type {
+  BackupSchedule,
+  DatabaseBackup as DatabaseBackupRow,
+  DatabaseRestore as DatabaseRestoreRow,
+} from "@courtflex/api";
 import {
   downloadDatabaseBackup,
   useBackupSchedules,
   useCreateDatabaseBackup,
   useDatabaseBackups,
+  useDatabaseRestores,
   useDeleteDatabaseBackup,
   useRestoreDatabaseBackup,
   useRunBackupSchedule,
@@ -193,22 +198,24 @@ function SectionHead({
   );
 }
 
-/** Database backups: take one before a risky change, download it, or restore. */
-type BackupTab = "history" | "schedules";
+/** Database backups: recent snapshots, restore operations, and schedules. */
+type BackupTab = "backups" | "restore" | "schedules";
 
 export function DatabaseBackupsPage() {
   const list = useDatabaseBackups();
   const schedules = useBackupSchedules();
+  const restores = useDatabaseRestores();
   const [taking, setTaking] = useState(false);
   const [restoring, setRestoring] = useState<DatabaseBackupRow | null>(null);
   const [params, setParams] = useSearchParams();
   const { page, setPage } = usePageParam();
-  // The tab lives in the address (?tab=schedules) so it survives a reload.
-  const tab: BackupTab = params.get("tab") === "schedules" ? "schedules" : "history";
+  // The tab lives in the address (?tab=restore / ?tab=schedules) so it survives a reload.
+  const rawTab = params.get("tab");
+  const tab: BackupTab = rawTab === "restore" ? "restore" : rawTab === "schedules" ? "schedules" : "backups";
   const setTab = (next: BackupTab) =>
     setParams(() => {
       const p = new URLSearchParams(window.location.search);
-      if (next === "history") p.delete("tab");
+      if (next === "backups") p.delete("tab");
       else p.set("tab", next);
       return p;
     });
@@ -331,12 +338,13 @@ export function DatabaseBackupsPage() {
         value={tab}
         onChange={setTab}
         items={[
-          { value: "history", label: "History", count: rows.length },
+          { value: "backups", label: "Backups", count: rows.length },
+          { value: "restore", label: "Restore", count: (restores.data ?? []).length },
           { value: "schedules", label: "Schedules", count: (schedules.data ?? []).length },
         ]}
       >
         {(t) =>
-          t === "history" ? (
+          t === "backups" ? (
             <section>
               <SectionHead
                 title="Snapshot history"
@@ -403,6 +411,8 @@ export function DatabaseBackupsPage() {
                 </>
               )}
             </section>
+          ) : t === "restore" ? (
+            <RestoreList restores={restores} onBackToBackups={() => setTab("backups")} />
           ) : (
             <section id="schedules" aria-labelledby="schedules-h" className="scroll-mt-24">
               <SectionHead
@@ -585,6 +595,151 @@ function BackupCard({ backup, onRestore }: { backup: DatabaseBackupRow; onRestor
           </div>
         )}
       </div>
+    </article>
+  );
+}
+
+const restoreStatusMeta: Record<string, { badge: string; icon: LucideIcon }> = {
+  completed: { badge: "border-field/30 bg-field/10 text-success", icon: CheckCircle2 },
+  success: { badge: "border-field/30 bg-field/10 text-success", icon: CheckCircle2 },
+  running: { badge: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber", icon: LoaderCircle },
+  pending: { badge: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber", icon: Clock3 },
+  processing: { badge: "border-signal-amber/30 bg-signal-amber/10 text-signal-amber", icon: LoaderCircle },
+  failed: { badge: "border-signal-red/35 bg-signal-red/10 text-signal-red", icon: ShieldAlert },
+};
+
+function restoreStatusMetaFor(status: string) {
+  return restoreStatusMeta[status] ?? { badge: "border-line/15 bg-court-raised/30 text-line-dim", icon: RotateCcw };
+}
+
+/** Recent restore operations, with the entry point pointing back at the snapshots. */
+function RestoreList({
+  restores,
+  onBackToBackups,
+}: {
+  restores: ReturnType<typeof useDatabaseRestores>;
+  onBackToBackups: () => void;
+}) {
+  const rows = restores.data ?? [];
+
+  return (
+    <section>
+      <SectionHead
+        title="Restore operations"
+        description="Every time the live database was replaced from a snapshot, newest first. Restores start from a snapshot on the Backups tab."
+        count={rows.length}
+        action={
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => restores.refetch()}
+            disabled={restores.isFetching}
+            aria-label="Refresh restore history"
+          >
+            <RefreshCw className={cn("size-4", restores.isFetching && !restores.isPending && "animate-spin")} aria-hidden />
+            Refresh
+          </Button>
+        }
+      />
+
+      {restores.isPending ? (
+        <div className="grid gap-3 xl:grid-cols-2">
+          <Skeleton className="h-40" />
+          <Skeleton className="h-40" />
+        </div>
+      ) : restores.error ? (
+        <ErrorState message={restores.error.message} onRetry={() => restores.refetch()} />
+      ) : rows.length === 0 ? (
+        <div className="app-card flex flex-col items-center px-5 py-12 text-center">
+          <span className="grid size-12 place-items-center rounded-2xl border border-line/15 bg-court-raised/40 text-line-dim">
+            <RotateCcw className="size-5" aria-hidden />
+          </span>
+          <p className="mt-4 text-base font-bold">No restore operations yet</p>
+          <p className="mt-1 max-w-sm text-sm text-line-dim">
+            The live database has never been replaced from a snapshot. When that happens, every attempt shows
+            up here with its status and duration.
+          </p>
+          <Button variant="primary" className="mt-4" onClick={onBackToBackups}>
+            <DatabaseBackup className="size-4" aria-hidden />
+            Pick a snapshot to restore
+          </Button>
+        </div>
+      ) : (
+        <ul className="grid min-w-0 gap-3 xl:grid-cols-2">
+          {rows.map((restore) => (
+            <li key={restore.id} className="min-w-0">
+              <RestoreCard restore={restore} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function RestoreCard({ restore }: { restore: DatabaseRestoreRow }) {
+  const meta = restoreStatusMetaFor(restore.restore_status);
+  const Icon = meta.icon;
+  const statusLabel = restore.restore_status.replace(/_/g, " ");
+  const source = restore.original_filename ?? restore.backup?.filename ?? `#${restore.database_backup_id ?? "—"}`;
+
+  return (
+    <article className="app-card flex h-full min-w-0 flex-col p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <span
+            className={cn(
+              "grid size-11 shrink-0 place-items-center rounded-xl border",
+              meta.badge,
+            )}
+          >
+            <Icon className={cn("size-5", ["running", "processing"].includes(restore.restore_status) && "animate-spin")} aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <h3 className="truncate text-sm font-bold" title={source}>
+              {source}
+            </h3>
+            <p className="mt-0.5 truncate text-xs text-line-dim">
+              {restore.database_driver ?? "—"} · {restore.database_name ?? "—"}
+            </p>
+          </div>
+        </div>
+        <span
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.65rem] font-bold tracking-wide uppercase",
+            meta.badge,
+          )}
+        >
+          {statusLabel}
+        </span>
+      </div>
+
+      <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
+        <div className="rounded-xl border border-line/10 bg-court-deep/35 p-2.5">
+          <dt className="text-line-dim">Started</dt>
+          <dd className="mt-0.5 font-semibold">{stamp(restore.started_at)}</dd>
+        </div>
+        <div className="rounded-xl border border-line/10 bg-court-deep/35 p-2.5">
+          <dt className="text-line-dim">Duration</dt>
+          <dd className="mt-0.5 font-semibold">{duration(restore.duration_seconds)}</dd>
+        </div>
+        <div className="rounded-xl border border-line/10 bg-court-deep/35 p-2.5">
+          <dt className="text-line-dim">Finished</dt>
+          <dd className="mt-0.5 font-semibold">{stamp(restore.completed_at)}</dd>
+        </div>
+        <div className="rounded-xl border border-line/10 bg-court-deep/35 p-2.5">
+          <dt className="text-line-dim">Triggered by</dt>
+          <dd className="mt-0.5 truncate font-semibold" title={restore.executor?.email ?? ""}>
+            {restore.executor?.email ?? "system"}
+          </dd>
+        </div>
+      </dl>
+
+      {restore.error_message && (
+        <p className="mt-3 rounded-xl border border-signal-red/25 bg-signal-red/10 p-3 text-xs break-words text-signal-red">
+          {restore.error_message}
+        </p>
+      )}
     </article>
   );
 }

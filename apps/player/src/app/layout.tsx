@@ -20,10 +20,12 @@ import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, useOnline, Word
 import {
   InstallAppButton,
   MobileMoreSheet,
+  OfflineSyncProvider,
   QuickJumpProvider,
   QuickJumpTrigger,
   RouteBreadcrumbs,
   RouteMemory,
+  SyncStatusIndicator,
   type BreadcrumbCrumb,
   type QuickJumpItem,
 } from "@courtflex/features";
@@ -301,7 +303,8 @@ export function PlayerLayout() {
   const crumbs = playerBreadcrumbs(pathname, state);
 
   return (
-    <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
+    <OfflineSyncProvider>
+      <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
       <RouteMemory shell="player" userId={me.data?.id} rootPaths={PLAYER_ROOTS} />
       <NotificationCenterProvider>
         <a
@@ -317,7 +320,10 @@ export function PlayerLayout() {
               <Link to="/home" aria-label="CourtFlex home" className="inline-flex">
                 <Wordmark />
               </Link>
-              <NotificationBell />
+              <div className="flex items-center gap-1.5">
+                <SyncStatusIndicator compact />
+                <NotificationBell />
+              </div>
             </div>
             <div className="mt-4 flex items-center justify-between gap-3">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-accent uppercase">
@@ -433,6 +439,7 @@ export function PlayerLayout() {
               </span>
             </Link>
             <div className="flex shrink-0 items-center gap-2">
+              <SyncStatusIndicator compact />
               <QuickJumpTrigger compact />
               <NotificationBell />
               <NavLink
@@ -544,5 +551,6 @@ export function PlayerLayout() {
       </div>
       </NotificationCenterProvider>
     </QuickJumpProvider>
+    </OfflineSyncProvider>
   );
 }

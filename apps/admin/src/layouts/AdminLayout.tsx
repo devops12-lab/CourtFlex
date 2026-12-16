@@ -5,6 +5,7 @@ import {
   CircleUserRound,
   ClipboardCheck,
   CreditCard,
+  Database,
   Images,
   Ellipsis,
   LayoutDashboard,
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
   Smartphone,
   Swords,
+  TriangleAlert,
   UserRound,
   Users,
   Wallet,
@@ -58,8 +60,9 @@ function isNavActive(item: NavItem, pathname: string, tab: string | null) {
   return path === "/billing" ? tab !== "plans" : true;
 }
 
-/** Sections are added here as they're built, so the menu never links to an empty page. */
-const navGroups: Array<{ label: string; items: NavItem[] }> = [
+/** Sections are added here as they're built, so the menu never links to an empty page.
+ *  A group with `roles` only shows to accounts holding one of those global roles. */
+const navGroups: Array<{ label: string; items: NavItem[]; roles?: Array<"admin" | "sysadmin"> }> = [
   {
     label: "Overview",
     items: [
@@ -87,6 +90,15 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
       { to: "/advertisements", label: "Advertisements", icon: Images },
       { to: "/audit-log", label: "Audit log", icon: ScrollText },
       { to: "/settings", label: "Settings", icon: Settings, tourId: "admin-settings" },
+    ],
+  },
+  {
+    // Infrastructure: database snapshots/restores and the unified error log.
+    label: "System",
+    roles: ["sysadmin"],
+    items: [
+      { to: "/database-backups", label: "Database backups", icon: Database, tourId: "admin-database-backups" },
+      { to: "/error-logs", label: "Error logs", icon: TriangleAlert, tourId: "admin-error-logs" },
     ],
   },
   {
@@ -130,9 +142,16 @@ export function AdminLayout() {
   const organizerQueue = useOrganizerQueue({ status: "pending" });
   const waiting = organizerQueue.data?.counts.pending ?? 0;
 
+  // The System group is infrastructure: it only shows to sysadmin accounts.
+  const isSysadmin = me.data?.global_roles.includes("sysadmin") ?? false;
+  const visibleNavGroups = useMemo(
+    () => navGroups.filter((group) => !group.roles || group.roles.some((role) => (role === "sysadmin" ? isSysadmin : true))),
+    [isSysadmin],
+  );
+
   const quickItems = useMemo<QuickJumpItem[]>(
     () => [
-      ...navGroups.flatMap((group) =>
+      ...visibleNavGroups.flatMap((group) =>
         group.items.map((item) => ({
           id: `admin-${item.to}`,
           label: item.label,
@@ -142,7 +161,7 @@ export function AdminLayout() {
         })),
       ),
     ],
-    [],
+    [visibleNavGroups],
   );
 
   const crumbs = adminBreadcrumbs(pathname);
@@ -176,7 +195,7 @@ export function AdminLayout() {
             <QuickJumpTrigger className="mt-3" />
           </div>
           <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-5">
-            {navGroups.map((group) => (
+            {visibleNavGroups.map((group) => (
               <div key={group.label}>
                 <p className="mb-1.5 px-3 text-[0.63rem] font-bold tracking-[0.16em] text-line-dim/70 uppercase">
                   {group.label}
@@ -333,9 +352,18 @@ function PhoneNav({ waiting }: { waiting: number }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname, search } = useLocation();
   const tab = new URLSearchParams(search).get("tab");
-  const overflow = nav.length > PHONE_TABS;
-  const tabs = overflow ? nav.slice(0, PHONE_TABS - 1) : nav;
-  const rest = overflow ? nav.slice(PHONE_TABS - 1) : [];
+  const me = useMe();
+  const isSysadmin = me.data?.global_roles.includes("sysadmin") ?? false;
+  const phoneNav = useMemo(
+    () =>
+      navGroups
+        .filter((group) => !group.roles || group.roles.some((role) => (role === "sysadmin" ? isSysadmin : true)))
+        .flatMap((group) => group.items),
+    [isSysadmin],
+  );
+  const overflow = phoneNav.length > PHONE_TABS;
+  const tabs = overflow ? phoneNav.slice(0, PHONE_TABS - 1) : phoneNav;
+  const rest = overflow ? phoneNav.slice(PHONE_TABS - 1) : [];
   const restActive = rest.some((i) => isNavActive(i, pathname, tab));
   const tabClass = (active: boolean) =>
     cn(
@@ -344,6 +372,7 @@ function PhoneNav({ waiting }: { waiting: number }) {
     );
 
   const moreGroups: MobileNavGroup[] = navGroups
+    .filter((group) => !group.roles || group.roles.some((role) => (role === "sysadmin" ? isSysadmin : true)))
     .map((group) => ({
       label: group.label,
       items: group.items

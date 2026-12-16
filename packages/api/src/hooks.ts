@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
+import { isOfflineSyncEnabled, offlineManager } from "./offline";
 import {
   availabilitySchema,
   courtDetailSchema,
@@ -93,7 +94,21 @@ const LIVE = { staleTime: 0, refetchOnWindowFocus: true } as const;
 export function useMe() {
   return useQuery({
     queryKey: queryKeys.me,
-    queryFn: () => api<Me>("/me", { schema: meSchema }),
+    queryFn: async () => {
+      try {
+        const me = await api<Me>("/me", { schema: meSchema });
+        if (isOfflineSyncEnabled()) {
+          void offlineManager.cacheAuthenticatedUser(me as unknown as Record<string, unknown> & { id: string });
+        }
+        return me;
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          const cached = await offlineManager.getCachedAuthenticatedUser<Me>();
+          if (cached) return cached;
+        }
+        throw err;
+      }
+    },
     retry: (count, error) => !(error instanceof ApiError && error.isUnauthenticated) && count < 2,
     staleTime: 5 * 60_000,
     // "Not signed in" is an answer, not a failure: don't ask again each time another part of the page
@@ -120,7 +135,12 @@ export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api<void>("/auth/logout", { method: "POST" }),
-    onSettled: () => qc.clear(),
+    onSettled: () => {
+      if (isOfflineSyncEnabled()) {
+        void offlineManager.handleLogout();
+      }
+      qc.clear();
+    },
   });
 }
 

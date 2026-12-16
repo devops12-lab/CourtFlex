@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useParams } from "react-router";
 import { ApiError } from "@courtflex/api";
 import { InstallAppAlert, ScrollToTop } from "@courtflex/features";
-import { ImageLightboxProvider, PageLoader, ToastProvider } from "@courtflex/ui";
+import { ErrorBoundary, ImageLightboxProvider, PageLoader, ToastProvider } from "@courtflex/ui";
 import { PlayerLayout, PublicOrPlayer, RequireOrganizer, RequirePlayerReady, RequireSession } from "./layout";
 import { OrganizerLayout } from "./organizer-layout";
 import { LoginPage } from "../pages/LoginPage";
@@ -114,6 +114,16 @@ const TournamentPage = lazy(() =>
 const NewTournamentPage = lazy(() =>
   import("../pages/tournaments/NewTournamentPage").then((m) => ({ default: m.NewTournamentPage })),
 );
+const PublicTournamentBracketPage = lazy(() =>
+  import("../pages/public/PublicTournamentBracketPage").then((m) => ({
+    default: m.PublicTournamentBracketPage,
+  })),
+);
+const PublicOpenPlayMatchesPage = lazy(() =>
+  import("../pages/public/PublicOpenPlayMatchesPage").then((m) => ({
+    default: m.PublicOpenPlayMatchesPage,
+  })),
+);
 const CourtBookRedirect = lazy(() =>
   import("../pages/bookings/CourtBookRedirect").then((m) => ({ default: m.CourtBookRedirect })),
 );
@@ -196,7 +206,9 @@ const router = createBrowserRouter([
           { path: "/sessions/:sessionId", element: <SessionPage /> },
           { path: "/rankings", element: <RankingsPage /> },
           { path: "/tournaments", element: <TournamentsPage /> },
+          { path: "/tournaments/:slug/bracket", element: <PublicTournamentBracketPage /> },
           { path: "/tournaments/:slug", element: <TournamentPage /> },
+          { path: "/open-play/:slug/matches", element: <PublicOpenPlayMatchesPage /> },
           // Old address for booking one court: opens the venue booking page with that court picked.
           { path: "/courts/:courtId/book", element: <CourtBookRedirect /> },
         ],
@@ -273,16 +285,18 @@ const router = createBrowserRouter([
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <ImageLightboxProvider>
-          <Suspense fallback={<PageLoader />}>
-            <RouterProvider router={router} />
-          </Suspense>
-          <UpdatePrompt />
-          <InstallAppAlert />
-        </ImageLightboxProvider>
-      </ToastProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <ImageLightboxProvider>
+            <Suspense fallback={<PageLoader />}>
+              <RouterProvider router={router} />
+            </Suspense>
+            <UpdatePrompt />
+            <InstallAppAlert />
+          </ImageLightboxProvider>
+        </ToastProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }

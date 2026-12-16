@@ -14,6 +14,11 @@ export function configureApi(options: { baseUrl: string; sanctum?: boolean }) {
   sanctum = options.sanctum ?? false;
 }
 
+/** The configured API root, e.g. "/api/v1" — used by the error reporter. */
+export function apiBaseUrl(): string {
+  return baseUrl;
+}
+
 // ── Simulated offline (for development and tests) ─────────
 // Lets us see offline states without unplugging. Real offline still comes
 // from the browser; see useOnline in @courtflex/ui.

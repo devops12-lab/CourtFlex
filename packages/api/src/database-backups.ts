@@ -44,6 +44,26 @@ export const backupScheduleSchema = z.object({
   next_run_at: z.string().nullable(),
 });
 
+/** One restore attempt against the live database. */
+export const databaseRestoreSchema = z.object({
+  id: z.number(),
+  uuid: z.string(),
+  database_backup_id: z.number().nullable(),
+  original_filename: z.string().nullable(),
+  database_driver: z.string().nullable(),
+  database_name: z.string().nullable(),
+  restore_status: z.string(),
+  started_at: z.string().nullable(),
+  completed_at: z.string().nullable(),
+  duration_seconds: z.number().nullable(),
+  executed_by: z.number().nullable(),
+  error_message: z.string().nullable(),
+  executor: z.object({ id: z.number(), name: z.string(), email: z.string() }).nullable().optional(),
+  backup: z.object({ id: z.number(), filename: z.string() }).nullable().optional(),
+});
+
+export type DatabaseRestore = z.infer<typeof databaseRestoreSchema>;
+
 export type DatabaseBackup = z.infer<typeof databaseBackupSchema>;
 export type BackupSchedule = z.infer<typeof backupScheduleSchema>;
 
@@ -124,6 +144,28 @@ export function useRunBackupSchedule() {
   return useMutation({
     mutationFn: (id: number) => api<unknown>(`/sysadmin/backup-schedules/${id}/run`, { method: "POST" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: backupKeys.all }),
+  });
+}
+
+const restoreListSchema = z.array(databaseRestoreSchema);
+
+/** Recent restore operations, newest first. */
+export function useDatabaseRestores() {
+  return useQuery({
+    queryKey: [...backupKeys.all, "restores"] as const,
+    queryFn: () =>
+      api<DatabaseRestore[]>("/sysadmin/database-backups/operations", {
+        query: { per_page: "50" },
+        schema: restoreListSchema,
+      }),
+    // A running restore flips to completed/error in the background.
+    refetchInterval: (query) => {
+      const rows = query.state.data;
+      if (!rows) return false;
+      return rows.some((row) => row.restore_status === "pending" || row.restore_status === "running")
+        ? 4000
+        : false;
+    },
   });
 }
 

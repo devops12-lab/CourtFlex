@@ -196,8 +196,22 @@ export default defineConfig({
           /^\/sitemap\.xml$/,
           /^\/llms\.txt$/,
         ],
-        // No runtimeCaching: API responses are never cached (a cached slot is not a reservation).
-        runtimeCaching: [],
+        // Never cache /api/* responses via HTTP SW cache (handled via Network First + IndexedDB in @courtflex/api).
+        // Static uploaded venue/court images use StaleWhileRevalidate with a strict entry cap.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, request }) =>
+              url.pathname.startsWith("/storage/") && request.destination === "image",
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "courtflex-static-media-v1",
+              expiration: {
+                maxEntries: 80,
+                maxAgeSeconds: 7 * 24 * 60 * 60,
+              },
+            },
+          },
+        ],
         // Take control on activation so "Update now" can reload into the new worker.
         // Waiting is still explicit: the worker only activates after the user accepts.
         clientsClaim: true,

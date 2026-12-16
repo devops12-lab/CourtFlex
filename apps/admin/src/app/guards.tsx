@@ -18,6 +18,69 @@ export function SignInRedirect({ to }: { to?: string }) {
  * Restores the session and lets only the Super Admin in. Everyone else is
  * told plainly, with a way back; the server refuses them too.
  */
+/**
+ * System pages (database backups, error logs) belong to the sysadmin
+ * portal, but Super Admins may inspect them too. Everyone else gets the
+ * same plain refusal as RequireAdmin.
+ */
+export function RequireSystemAccess() {
+  const me = useMe();
+  const location = useLocation();
+  const logout = useLogout();
+
+  if (me.isPending) return <PageLoader />;
+  if (me.error) {
+    if (me.error instanceof ApiError && me.error.isUnauthenticated) {
+      return <SignInRedirect to={location.pathname + location.search} />;
+    }
+    return (
+      <div className="mx-auto max-w-lg p-6 pt-24">
+        <ErrorState message={me.error.message} onRetry={() => me.refetch()} />
+      </div>
+    );
+  }
+  const roles = me.data.global_roles;
+  if (!roles.includes("admin") && !roles.includes("sysadmin")) {
+    const homeHref = me.data.memberships.length > 0
+      ? me.data.memberships.some((m) => m.role_key === "owner")
+        ? "/owner/"
+        : "/staff/"
+      : me.data.is_organizer
+        ? "/organizer"
+        : "/home";
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6">
+        <Wordmark />
+        <div className="app-card p-7">
+          <p className="app-eyebrow">System</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em]">
+            This area is for system operators
+          </h1>
+          <p className="mt-2 text-line-dim">
+            You're signed in as {me.data.email}, which doesn't have system access.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a
+              href={homeHref}
+              className="inline-flex h-11 items-center rounded-full bg-ball px-5 font-semibold text-ball-ink hover:bg-ball-bright"
+            >
+              Go back
+            </a>
+            <Button
+              onClick={() =>
+                logout.mutate(undefined, { onSettled: () => window.location.assign(signInUrl()) })
+              }
+            >
+              Sign in with another account
+            </Button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+  return <Outlet />;
+}
+
 export function RequireAdmin() {
   const me = useMe();
   const location = useLocation();

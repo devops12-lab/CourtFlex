@@ -1,6 +1,6 @@
 import { createBrowserRouter, Outlet } from "react-router";
 import { ScrollToTop } from "@courtflex/features";
-import { RequireAdmin, SignInRedirect } from "./guards";
+import { RequireAdmin, RequireSystemAccess, SignInRedirect } from "./guards";
 import { AdminLayout } from "../layouts/AdminLayout";
 import { DashboardPage } from "../modules/dashboard/DashboardPage";
 import { NotFoundPage } from "../modules/NotFoundPage";
@@ -14,6 +14,8 @@ import { CompetitionPage } from "../modules/competition/CompetitionPage";
 import { AuditLogPage } from "../modules/platform/AuditLogPage";
 import { AdvertisementsPage } from "../modules/platform/AdvertisementsPage";
 import { AnnouncementsPage } from "../modules/platform/AnnouncementsPage";
+import { DatabaseBackupsPage } from "../modules/platform/DatabaseBackupsPage";
+import { ErrorLogsPage } from "../modules/platform/ErrorLogsPage";
 import { SettingsPage } from "../modules/platform/SettingsPage";
 import { ProfilePage } from "../modules/profile/ProfilePage";
 import { OrganizerRequestsPage } from "../modules/organizers/OrganizerRequestsPage";
@@ -53,6 +55,13 @@ export const router = createBrowserRouter(
                 { path: "/announcements", element: <AnnouncementsPage /> },
                 { path: "/advertisements", element: <AdvertisementsPage /> },
                 { path: "/settings", element: <SettingsPage /> },
+                {
+                  element: <RequireSystemAccess />,
+                  children: [
+                    { path: "/database-backups", element: <DatabaseBackupsPage /> },
+                    { path: "/error-logs", element: <ErrorLogsPage /> },
+                  ],
+                },
                 { path: "*", element: <NotFoundPage /> },
               ],
             },

@@ -34,10 +34,12 @@ import {
   MobileMoreSheet,
   NotificationBell,
   NotificationInboxProvider,
+  OfflineSyncProvider,
   QuickJumpProvider,
   QuickJumpTrigger,
   RouteBreadcrumbs,
   RouteMemory,
+  SyncStatusIndicator,
   type BreadcrumbCrumb,
   type MobileNavGroup,
   type QuickJumpItem,
@@ -190,7 +192,8 @@ export function ClubLayout() {
 
   return (
     <ClubContext.Provider value={value}>
-      <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
+      <OfflineSyncProvider>
+        <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
         <RouteMemory shell={memoryShell} userId={me.data?.id} rootPaths={rootPaths} allowedPrefix={venueBase} />
         <NotificationInboxProvider
           config={{ scope: "venue", pathPrefix: venueBase, audience: "owners" }}
@@ -209,7 +212,10 @@ export function ClubLayout() {
                 <Link to="/" aria-label="CourtFlex home" className="inline-flex px-1">
                   <Wordmark />
                 </Link>
-                <NotificationBell />
+                <div className="flex items-center gap-1.5">
+                  <SyncStatusIndicator compact />
+                  <NotificationBell />
+                </div>
               </div>
               <div className="mt-4 flex items-center justify-between gap-3 px-1">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-success uppercase">
@@ -297,6 +303,7 @@ export function ClubLayout() {
                 <ClubSwitcher />
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                <SyncStatusIndicator compact />
                 <QuickJumpTrigger compact />
                 <NotificationBell />
                 <UserBlock compact />
@@ -316,6 +323,7 @@ export function ClubLayout() {
         </div>
         </NotificationInboxProvider>
       </QuickJumpProvider>
+      </OfflineSyncProvider>
     </ClubContext.Provider>
   );
 }
