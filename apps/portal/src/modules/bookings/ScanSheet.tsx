@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import QrScanner from "qr-scanner";
 import { Sheet, Button } from "@courtflex/ui";
 import { XCircle } from "lucide-react";
+import { parseScannedBookingCode } from "./scan-code";
 
 interface ScanSheetProps {
   open: boolean;
@@ -21,10 +22,10 @@ export function ScanSheet({ open, onClose, onScanned }: ScanSheetProps) {
     const scanner = new QrScanner(
       videoRef.current,
       (result) => {
-        const match = result.data.match(/BK-[A-Z0-9]{8}/i);
-        if (match) {
+        const code = parseScannedBookingCode(result.data);
+        if (code) {
           scanner.stop();
-          onScanned(match[0].toUpperCase());
+          onScanned(code);
         }
       },
       { preferredCamera: "environment", highlightScanRegion: true },
@@ -51,8 +52,10 @@ export function ScanSheet({ open, onClose, onScanned }: ScanSheetProps) {
         </div>
       ) : (
         <div className="flex flex-col items-center gap-4 px-4 py-4">
-          <p className="text-sm text-line-dim">Point your camera at the booking QR code.</p>
-          <video ref={videoRef} className="w-full max-w-sm rounded-xl" />
+          <p className="text-sm text-line-dim">
+            Point your camera at the QR code on the player&apos;s booking pass.
+          </p>
+          <video ref={videoRef} muted playsInline className="w-full max-w-sm rounded-xl" />
         </div>
       )}
     </Sheet>

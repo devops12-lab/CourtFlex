@@ -1,5 +1,6 @@
 import { CalendarDays, Clock3, MapPin, ScanLine } from "lucide-react";
 import { formatDateLong, formatTimeRange, todayIn, type PlayerBooking } from "@courtflex/api";
+import { QrCode } from "@courtflex/features";
 import { cn } from "@courtflex/ui";
 import { TZ } from "./booking-labels";
 
@@ -71,6 +72,25 @@ export function BookingTicket({ booking: b, className }: { booking: PlayerBookin
         >
           {b.booking_code}
         </p>
+
+        {!off && (
+          <div className="mt-4 flex items-center gap-4 rounded-2xl border border-line/10 bg-court-deep/25 p-3">
+            <QrCode
+              value={b.booking_code}
+              alt={`Scan QR code for booking ${b.booking_code}`}
+              data-testid="booking-qr"
+              className="size-[6.75rem]"
+            />
+            <div className="min-w-0">
+              <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line/60 uppercase">
+                Scan at the front desk
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-line-dim">
+                Staff can scan this QR with the camera instead of typing the code.
+              </p>
+            </div>
+          </div>
+        )}
 
         <dl className="mt-5 grid gap-x-4 gap-y-4 border-t border-dashed border-line/25 pt-4 sm:grid-cols-2">
           <Fact icon={CalendarDays} label="Date" value={formatDateLong(date, TZ)} />

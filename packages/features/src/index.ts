@@ -11,6 +11,7 @@ export * from "./FeeForm";
 export * from "./MembersPanel";
 export * from "./LedgerPanel";
 export * from "./ImagePicker";
+export * from "./QrCode";
 export * from "./AnnouncementBanner";
 export * from "./NotificationInbox";
 export * from "./ScrollToTop";
