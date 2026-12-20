@@ -6,10 +6,12 @@ import { ClubLogo } from "./ClubMark";
 import {
   participantStatusLabels,
   pesos,
+  playModeLabels,
   sessionStatusLabels,
   sessionTypeLabels,
   shortDay,
   skillLabels,
+  teamModeLabels,
 } from "./labels";
 
 /** One pip per spot: filled is taken, outlined is open. Big sessions fall back to a bar. */
@@ -97,6 +99,14 @@ export function SessionCard({ session: s, to }: { session: OpenPlaySession; to: 
         <ul className="mt-3 flex flex-wrap gap-1.5 text-xs">
           <li className="rounded-full bg-court-raised/80 px-2.5 py-1">{skillLabels[s.skill_level]}</li>
           <li className="rounded-full bg-court-raised/80 px-2.5 py-1">{sessionTypeLabels[s.session_type]}</li>
+          {s.play_mode && (
+            <li className="rounded-full bg-court-raised/80 px-2.5 py-1">{playModeLabels[s.play_mode]}</li>
+          )}
+          {s.team_mode === "fixed_partners" && (
+            <li className="rounded-full border border-ball/30 px-2.5 py-1 text-accent">
+              {teamModeLabels[s.team_mode]}
+            </li>
+          )}
           {s.members_only && (
             <li className="rounded-full border border-ball/30 px-2.5 py-1 text-accent">Members only</li>
           )}

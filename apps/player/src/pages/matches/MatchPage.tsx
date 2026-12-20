@@ -83,13 +83,27 @@ type Pending = { uuid: string; kind: "point"; winner: Side } | { uuid: string; k
 
 function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) {
   // Opened from the organizer area (a tournament resume or draw): stay in that shell.
-  const inOrganizer = useLocation().pathname.startsWith("/organizer");
+  const location = useLocation();
+  const { sessionId } = useParams();
+  const inOrganizer = location.pathname.startsWith("/organizer");
+  const openPlaySessionId =
+    sessionId ?? new URLSearchParams(location.search).get("session") ?? m.session?.id ?? null;
+  const isOpenPlay = openPlaySessionId !== null;
+  const backTo = isOpenPlay
+    ? inOrganizer
+      ? `/organizer/sessions/${openPlaySessionId}/run`
+      : `/sessions/${openPlaySessionId}`
+    : inOrganizer
+      ? "/organizer/tournaments"
+      : "/matches";
+  const backLabel = isOpenPlay ? "Open Play" : inOrganizer ? "Tournaments" : "Matches";
   const online = useOnline();
   const toast = useToast();
   const score = useScorePoint(m.id);
   const undo = useUndoPoint(m.id);
   const start = useStartMatch(m.id);
   const submit = useSubmitResult(m.id);
+  const [manualWinner, setManualWinner] = useState<Side | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [reconnecting, setReconnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +112,7 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
 
   const scoring = m.can_score && m.status === "in_progress";
   const over = m.state.winner !== null;
+  const chosenWinner = manualWinner ?? m.state.winner;
 
   /** Sends one tap. A dropped connection keeps it and resends the same id until it lands. */
   const send = useCallback(
@@ -150,8 +165,8 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
     <div className={cn("mx-auto flex flex-col gap-5", embedded ? "max-w-none" : "max-w-6xl pb-6")}>
       {!embedded && (
         <div className="flex items-center justify-between gap-3">
-          <PageBack to={inOrganizer ? "/organizer/tournaments" : "/matches"} className="mb-0">
-            {inOrganizer ? "Tournaments" : "Matches"}
+          <PageBack to={backTo} className="mb-0">
+            {backLabel}
           </PageBack>
           <button
             type="button"
@@ -261,14 +276,31 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
           </Button>
         </div>
       )}
-      {scoring && over && (
+      {scoring && over && chosenWinner !== null && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-ball/50 bg-ball/10 p-5 text-center">
           <Trophy className="size-7 text-accent" aria-hidden />
           <p className="text-lg">
-            <strong>{fullNames(m.teams[m.state.winner!])}</strong> win {m.score}.
+            <strong>{fullNames(m.teams[chosenWinner])}</strong> win {m.score}.
           </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="text-xs font-bold tracking-[0.1em] text-line-dim uppercase">
+              Winner
+            </span>
+            {([0, 1] as const).map((side) => (
+              <Button
+                key={side}
+                size="sm"
+                variant={chosenWinner === side ? "primary" : "ghost"}
+                onClick={() => setManualWinner(side)}
+              >
+                {names(m.teams[side])}
+              </Button>
+            ))}
+          </div>
           <p className="text-sm text-line-dim">
-            Check the score, then submit it.{" "}
+            {manualWinner !== null && manualWinner !== m.state.winner
+              ? "Winner picked by hand."
+              : "Decided by the score."}{" "}
             {m.category === "competitive"
               ? "The other side confirms it before it counts for ratings."
               : "Casual matches don't change ratings."}
@@ -279,7 +311,9 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
             loading={submit.isPending}
             onClick={() =>
               submit.mutate(
-                {},
+                manualWinner !== null && manualWinner !== m.state.winner
+                  ? { winner: manualWinner }
+                  : {},
                 {
                   onSuccess: () => toast({ tone: "success", message: "Result submitted." }),
                   onError: (e) => setError(e.message),
@@ -289,6 +323,34 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
           >
             Submit result
           </Button>
+        </div>
+      )}
+
+      {scoring && !over && isOpenPlay && (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-line-faint p-5 text-center">
+          <p className="text-base font-semibold">End this match early?</p>
+          <p className="text-sm text-line-dim">
+            Pick the winner by hand when time runs out or the score can't finish.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {([0, 1] as const).map((side) => (
+              <Button
+                key={side}
+                loading={submit.isPending}
+                onClick={() =>
+                  submit.mutate(
+                    { winner: side },
+                    {
+                      onSuccess: () => toast({ tone: "success", message: "Result submitted." }),
+                      onError: (e) => setError(e.message),
+                    },
+                  )
+                }
+              >
+                {names(m.teams[side])} won
+              </Button>
+            ))}
+          </div>
         </div>
       )}
 

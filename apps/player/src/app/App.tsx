@@ -124,6 +124,11 @@ const PublicOpenPlayMatchesPage = lazy(() =>
     default: m.PublicOpenPlayMatchesPage,
   })),
 );
+const PublicLiveBoardPage = lazy(() =>
+  import("../pages/public/PublicLiveBoardPage").then((m) => ({
+    default: m.PublicLiveBoardPage,
+  })),
+);
 const CourtBookRedirect = lazy(() =>
   import("../pages/bookings/CourtBookRedirect").then((m) => ({ default: m.CourtBookRedirect })),
 );
@@ -203,6 +208,8 @@ const router = createBrowserRouter([
           { path: "/join/organizer", element: <OrganizerSignupPage /> },
           // Anyone with the link can watch a match; its scorer scores here.
           { path: "/matches/:matchId", element: <MatchPage /> },
+          // Open Play matches keep the open-play prefix in the live scorer URL.
+          { path: "/open-play/:sessionId/matches/:matchId", element: <MatchPage /> },
           { path: "/sessions", element: <SessionsPage /> },
           { path: "/sessions/:sessionId", element: <SessionPage /> },
           { path: "/rankings", element: <RankingsPage /> },
@@ -210,6 +217,7 @@ const router = createBrowserRouter([
           { path: "/tournaments/:slug/bracket", element: <PublicTournamentBracketPage /> },
           { path: "/tournaments/:slug", element: <TournamentPage /> },
           { path: "/open-play/:slug/matches", element: <PublicOpenPlayMatchesPage /> },
+          { path: "/live/:slug", element: <PublicLiveBoardPage /> },
           // Old address for booking one court: opens the venue booking page with that court picked.
           { path: "/courts/:courtId/book", element: <CourtBookRedirect /> },
         ],
@@ -241,6 +249,8 @@ const router = createBrowserRouter([
                       { path: "/organizer/tournaments/:slug", element: <TournamentPage /> },
                       // A draw match opened from the organizer area: scored inside the same shell.
                       { path: "/organizer/matches/:matchId", element: <MatchPage /> },
+                      // Open Play matches keep the open-play prefix inside the organizer shell.
+                      { path: "/organizer/open-play/:sessionId/matches/:matchId", element: <MatchPage /> },
                       { path: "/organizer/clubs", element: <OrganizerClubsPage /> },
                       { path: "/organizer/clubs/new", element: <StartClubPage /> },
                       { path: "/organizer/clubs/:type/:slug/manage", element: <ManageClubPage /> },

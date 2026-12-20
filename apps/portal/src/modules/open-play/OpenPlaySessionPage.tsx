@@ -33,6 +33,7 @@ export function OpenPlaySessionPage() {
 
 function SessionView({ session }: { session: SessionDetail }) {
   const { club, can } = useClubContext();
+  const { clubSlug } = useParams();
   const navigate = useNavigate();
   const venueOwn = session.organizer.type === "venue";
   const actions = <VenueActions session={session} />;
@@ -46,6 +47,9 @@ function SessionView({ session }: { session: SessionDetail }) {
           session={session}
           canRefund={can("adjustOnsitePayment")}
           actions={actions}
+          openMatch={(matchId) =>
+            navigate(`/v/${clubSlug}/open-play/${session.id}/matches/${matchId}`)
+          }
           canEdit={venueOwn && can("manageOpenPlay") && !club.read_only}
           onDeleted={() => navigate("/open-play")}
           editLink={

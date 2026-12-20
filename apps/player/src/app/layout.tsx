@@ -192,7 +192,11 @@ const phoneNav = nav
 
 const PLAYER_ROOTS = ["/home"] as const;
 
-function playerSectionTitle(pathname: string): string {
+function playerSectionTitle(pathname: string, search = ""): string {
+  if (/^\/open-play\/[^/]+\/matches\/[^/]+/.test(pathname)) return "Open Play";
+  if (/^\/matches\/[^/]+/.test(pathname) && new URLSearchParams(search).get("session")) {
+    return "Open Play";
+  }
   if (pathname.startsWith("/courts") || pathname.startsWith("/venues")) return "Find courts";
   if (pathname.startsWith("/bookings")) return "My bookings";
   if (pathname.startsWith("/sessions")) return "Open play";
@@ -215,7 +219,25 @@ interface ClubOriginState {
   fromClub?: { name: string; to: string };
 }
 
-function playerBreadcrumbs(pathname: string, state?: unknown): BreadcrumbCrumb[] {
+function playerBreadcrumbs(
+  pathname: string,
+  state?: unknown,
+  search = "",
+): BreadcrumbCrumb[] {
+  const openPlaySession = new URLSearchParams(search).get("session");
+  const openPlayMatch = /^\/open-play\/([^/]+)\/matches\/[^/]+/.exec(pathname);
+  if (openPlayMatch) {
+    return [
+      { label: "Open Play", to: `/sessions/${openPlayMatch[1]}` },
+      { label: "Live scorer" },
+    ];
+  }
+  if (/^\/matches\/[^/]+/.test(pathname) && openPlaySession) {
+    return [
+      { label: "Open Play", to: `/sessions/${openPlaySession}` },
+      { label: "Live scorer" },
+    ];
+  }
   if (/^\/bookings\/[^/]+/.test(pathname)) return [{ label: "My bookings", to: "/bookings" }, { label: "Booking details" }];
   if (/^\/courts\/[^/]+/.test(pathname)) return [{ label: "Find courts", to: "/courts" }, { label: "Court details" }];
   const venueBook = /^\/venues\/([^/]+)\/book/.exec(pathname);
@@ -263,7 +285,7 @@ function playerBreadcrumbs(pathname: string, state?: unknown): BreadcrumbCrumb[]
  * screens up so tablets keep a full-width working area.
  */
 export function PlayerLayout() {
-  const { pathname, state } = useLocation();
+  const { pathname, state, search } = useLocation();
   const navigate = useNavigate();
   // Keep the booking action bar and mobile filter sheet fixed, and in the tab order.
   const keepFixed = pathname === "/courts" || /^\/venues\/[^/]+\/book\/?$/.test(pathname);
@@ -302,7 +324,7 @@ export function PlayerLayout() {
     [],
   );
 
-  const crumbs = playerBreadcrumbs(pathname, state);
+  const crumbs = playerBreadcrumbs(pathname, state, search);
 
   return (
     <OfflineSyncProvider>
@@ -436,7 +458,7 @@ export function PlayerLayout() {
                   Player
                 </span>
                 <span className="block truncate text-sm leading-tight font-semibold">
-                  {playerSectionTitle(pathname)}
+                  {playerSectionTitle(pathname, search)}
                 </span>
               </span>
             </Link>

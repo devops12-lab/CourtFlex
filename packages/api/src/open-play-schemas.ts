@@ -7,6 +7,7 @@ import type {
   LedgerEntry,
   MembershipPlan,
   OpenPlaySession,
+  OpenPlayTeam,
   PaymentReview,
   QueueState,
   RevenueReport,
@@ -33,6 +34,9 @@ const participantStatus = z.enum([
   "cancelled",
   "no_show",
 ]);
+const playMode = z.enum(["singles", "doubles"]);
+const teamMode = z.enum(["ad_hoc", "fixed_partners"]);
+const lifecycleStage = z.enum(["draft", "published", "registration_open", "check_in_open", "ready"]);
 
 export const planSchema: z.ZodType<MembershipPlan> = z.object({
   id: z.string(),
@@ -262,9 +266,28 @@ const sessionShape = {
     })
     .nullable(),
   can_manage: z.boolean(),
+  // v2 fields; older payloads and the mock API predate them.
+  play_mode: playMode.optional(),
+  team_mode: teamMode.optional(),
+  lifecycle_stage: lifecycleStage.nullish(),
+  rounds_planned: z.number().int().positive().nullish(),
 };
 
 export const sessionSchema: z.ZodType<OpenPlaySession> = z.object(sessionShape);
+
+export const teamSchema: z.ZodType<OpenPlayTeam> = z.object({
+  id: z.string(),
+  name: z.string(),
+  seed: z.number().int().positive().nullable(),
+  status: z.string(),
+  members: z.array(
+    z.object({
+      participant_id: z.string(),
+      player: person,
+      status: participantStatus,
+    }),
+  ),
+});
 
 export const sessionDetailSchema: z.ZodType<SessionDetail> = z.object({
   ...sessionShape,

@@ -72,6 +72,7 @@ export const router = createBrowserRouter(
                   children: [
                     { path: "open-play", element: <OpenPlayPage /> },
                     { path: "open-play/:sessionId", element: <OpenPlaySessionPage /> },
+                    { path: "open-play/:sessionId/matches/:matchId", element: <MatchPage /> },
                   ],
                 },
                 {

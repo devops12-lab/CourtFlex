@@ -265,6 +265,18 @@ export interface ClubMemberDetail extends ClubMember {
 export type SessionStatus =
   "pending_approval" | "published" | "live" | "completed" | "cancelled" | "rejected";
 
+/** v2 rotation setup: one-on-one courts, or the classic doubles game. */
+export type PlayMode = "singles" | "doubles";
+
+/** How partners are decided: re-picked every round, or fixed pairs signed up together. */
+export type TeamMode = "ad_hoc" | "fixed_partners";
+
+/**
+ * Where a v2 session sits between creation and the first serve. Sessions that
+ * predate v2 (or already moved past these stages) report null.
+ */
+export type LifecycleStage = "draft" | "published" | "registration_open" | "check_in_open" | "ready";
+
 export interface OpenPlaySession {
   id: UUID;
   organizer: OrganizerRef;
@@ -295,6 +307,27 @@ export interface OpenPlaySession {
   my_registration: MyRegistration | null;
   /** True when the signed-in person can run this session (check-in, queue). */
   can_manage: boolean;
+  /** Singles or doubles; older sessions leave this unset. */
+  play_mode?: PlayMode;
+  /** Ad-hoc partners each round, or fixed pairs registered up front. */
+  team_mode?: TeamMode;
+  /** Where the session sits in the v2 lifecycle; null for sessions outside it. */
+  lifecycle_stage?: LifecycleStage | null;
+  /** Target number of rounds when the session runs a planned progression. */
+  rounds_planned?: number | null;
+}
+
+/** A fixed partnership registered before the session starts. */
+export interface OpenPlayTeam {
+  id: UUID;
+  name: string;
+  seed: number | null;
+  status: string;
+  members: Array<{
+    participant_id: UUID;
+    player: PersonRef;
+    status: ParticipantStatus;
+  }>;
 }
 
 export type ParticipantStatus =
@@ -436,6 +469,10 @@ export interface SessionInput {
   fee: Money;
   member_fee: Money;
   members_only: boolean;
+  /** Singles or doubles; the backend defaults to doubles. */
+  play_mode?: PlayMode;
+  /** Ad-hoc partners or fixed pairs; the backend defaults to ad_hoc. */
+  team_mode?: TeamMode;
 }
 
 export interface CommunityInput {
@@ -476,4 +513,147 @@ export interface FeePaymentInput {
   amount: Money;
   method: PaymentMethod;
   reference_number?: string;
+}
+
+// ── Dashboard (v2 live console) ──────────────────────────
+
+/** GET /open-play/{session}/dashboard response */
+export interface DashboardState {
+  session: DashboardSession;
+  courts: DashboardCourt[];
+  up_next: UpNextMatch[];
+  queue: DashboardQueue;
+  standings: StandingsEntry[];
+  recent_matches: RecentMatch[];
+  timer: SessionTimer;
+}
+
+export interface DashboardSession {
+  id: string;
+  title: string;
+  status: string;
+  status_label: string;
+  play_mode: PlayMode;
+  players_per_match?: number;
+  match_format: string;
+  rotation_strategy_label?: string;
+  starts_at: ISODateTime;
+  ends_at: ISODateTime;
+  participant_count: number;
+  max_participants: number;
+  queue_version: number;
+}
+
+export interface DashboardCourt {
+  court_id: string;
+  court_name: string;
+  status: "available" | "reserved" | "assigned" | "in_play" | "transitioning" | "maintenance";
+  current_match: CourtMatch | null;
+}
+
+export interface CourtMatch {
+  id: string;
+  /** Scoring match (GameMatch) id; set once the match has started. */
+  game_match_id?: string | null;
+  team_a: PersonWithAvatar[];
+  team_b: PersonWithAvatar[];
+  score: string | null;
+  status: string;
+  started_at: ISODateTime | null;
+  duration_minutes: number | null;
+  live_state?: Record<string, unknown> | null;
+}
+
+export interface UpNextMatch {
+  id: string;
+  team_a: PersonWithAvatar[];
+  team_b: PersonWithAvatar[];
+  status: string;
+  court_id: string | null;
+  created_at: ISODateTime;
+}
+
+export interface DashboardQueue {
+  total_waiting: number;
+  avg_wait_minutes: number;
+  longest_wait_minutes?: number;
+  participants: QueueParticipant[];
+}
+
+export interface QueueParticipant {
+  participant_id: string;
+  player: PersonWithAvatar;
+  position: number;
+  state?: string;
+  state_label?: string;
+  games_played: number;
+  fairness_score: number;
+  waiting_since: ISODateTime;
+  waiting_minutes?: number;
+  last_played_at?: ISODateTime | null;
+  consecutive_sits?: number;
+  unique_partners_count?: number;
+  unique_opponents_count?: number;
+  match_id?: string | null;
+  match_status?: string | null;
+  court_id?: string | null;
+}
+
+export interface StandingsEntry {
+  participant_id: string;
+  player: PersonWithAvatar;
+  games: number;
+  wins: number;
+  losses: number;
+  win_pct: number;
+}
+
+export interface RecentMatch {
+  id: string;
+  team_a: PersonWithAvatar[];
+  team_b: PersonWithAvatar[];
+  score: string | null;
+  winner_side: number | null;
+  ended_at: ISODateTime;
+}
+
+export interface SessionTimer {
+  elapsed_minutes: number | null;
+  remaining_minutes: number | null;
+}
+
+/** GET /public/open-play/{slug}/live response */
+export interface PublicLiveBoard {
+  session: {
+    title: string;
+    status: string;
+    status_label: string;
+    play_mode: PlayMode;
+    starts_at: ISODateTime;
+    ends_at: ISODateTime;
+    participant_count: number;
+    is_live: boolean;
+  };
+  courts: Array<{
+    court_name: string;
+    status: string;
+    current_match: {
+      team_a: string[];
+      team_b: string[];
+      score: string | null;
+      status: string;
+      started_at: ISODateTime | null;
+      live_score?: unknown;
+      serving?: unknown;
+    } | null;
+  }>;
+  up_next: Array<{ team_a: string[]; team_b: string[]; status: string }>;
+  queue: { count: number; names: string[] } | null;
+  standings: Array<{ name: string; games: number; wins: number }>;
+  recent_results: Array<{
+    team_a: string[];
+    team_b: string[];
+    score: string | null;
+    winner_side: number | null;
+  }>;
 }

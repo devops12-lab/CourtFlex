@@ -16,6 +16,7 @@ export default defineConfig({
     // Laravel API (backend/), proxied so the browser sees one origin.
     proxy: {
       "/api": { target: "http://127.0.0.1:8000" },
+      "/api/v1": { target: "http://127.0.0.1:8000" },
       "/sanctum": { target: "http://127.0.0.1:8000" },
       "/storage": { target: "http://127.0.0.1:8000" },
     },

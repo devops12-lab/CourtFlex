@@ -57,6 +57,8 @@ export function FeePaymentSheet({
   ];
   const activeMethod = options.some((option) => option.value === method) ? method : options[0]!.value;
   const channel = online.find((item) => item.type === activeMethod) ?? null;
+  // Cash is not "sent", so the button must not promise a payment.
+  const submitText = activeMethod === "cash" ? "Register and pay at the venue" : submitLabel;
   const apiError = error instanceof ApiError ? error : null;
   const busy = pending;
 
@@ -99,8 +101,9 @@ export function FeePaymentSheet({
           <p className="text-xs font-semibold tracking-[0.12em] text-line-dim uppercase">Fee</p>
           <p className="mt-1 text-3xl font-extrabold font-condensed tabular-nums">{pesos(amount)}</p>
           <p className="mt-1 text-sm text-line-dim">
-            Your spot is held the moment you register. The host confirms the payment before the session
-            starts.
+            {activeMethod === "cash"
+              ? "Your spot is held the moment you register. Pay the host when you arrive."
+              : "Your spot is held the moment you register. The host confirms the payment before the session starts."}
           </p>
         </div>
 
@@ -216,7 +219,7 @@ export function FeePaymentSheet({
           loading={busy}
           disabled={activeMethod !== "cash" && upload.busy}
         >
-          {submitLabel}
+          {submitText}
         </Button>
       </form>
     </Sheet>

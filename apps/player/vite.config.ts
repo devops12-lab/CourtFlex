@@ -230,6 +230,7 @@ export default defineConfig({
     // needs the same proxy the dev server has; otherwise the served build has no backend.
     proxy: {
       "/api": { target: "http://127.0.0.1:8000" },
+      "/api/v1": { target: "http://127.0.0.1:8000" },
       "/sanctum": { target: "http://127.0.0.1:8000" },
       "/storage": { target: "http://127.0.0.1:8000" },
       "/sysadmin": { target: "http://127.0.0.1:8000" },
@@ -258,6 +259,7 @@ export default defineConfig({
       // Laravel API (backend/): proxied so the browser sees one origin, which
       // keeps Sanctum's session and CSRF cookies working without CORS.
       "/api": { target: "http://127.0.0.1:8000" },
+      "/api/v1": { target: "http://127.0.0.1:8000" },
       "/sanctum": { target: "http://127.0.0.1:8000" },
       "/storage": { target: "http://127.0.0.1:8000" },
       "/sysadmin": { target: "http://127.0.0.1:8000" },

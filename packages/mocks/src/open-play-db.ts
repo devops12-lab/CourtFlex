@@ -21,17 +21,20 @@ import type {
   MembershipPlan,
   MyRegistration,
   OpenPlaySession,
+  OpenPlayTeam,
   OrganizerRef,
   OrganizerType,
   ParticipantStatus,
   PaymentMethod,
   Permission,
+  PlayMode,
   PlanPerk,
   QueueState,
   SessionDetail,
   SessionStatus,
   SessionType,
   SkillLevel,
+  TeamMode,
 } from "@courtflex/api";
 import { shiftDate, todayIn } from "@courtflex/api";
 import {
@@ -621,7 +624,24 @@ export interface MockSession {
   status_reason: string | null;
   court_fee: number;
   created_at: string;
+  /** v2 rotation setup; older mock fixtures leave it unset. */
+  play_mode?: PlayMode;
+  /** Ad-hoc partners each round or fixed pairs registered up front. */
+  team_mode?: TeamMode;
+  /** Where the session sits in the v2 lifecycle (publish → registration → check-in → ready). */
+  lifecycle_stage?: "published" | "registration_open" | "check_in_open" | "ready";
 }
+
+/** A fixed partnership registered before the session starts. */
+export interface MockTeam {
+  id: string;
+  session_id: string;
+  name: string;
+  seed: number | null;
+  status: "active";
+}
+
+export const teams: MockTeam[] = [];
 
 export interface MockParticipant {
   id: string;
@@ -663,6 +683,8 @@ export const queues: Record<string, MockQueue> = {};
 
 export function sessionStatus(s: MockSession): SessionStatus {
   if (s.status !== "published") return s.status;
+  // A v2 session marked ready shows as live, like the backend's status mapping.
+  if (s.lifecycle_stage === "ready") return "live";
   const t = now();
   if (t >= s.ends_at) return "completed";
   if (t >= s.starts_at) return "live";
@@ -780,8 +802,37 @@ export function sessionView(s: MockSession, viewerId: string | undefined): OpenP
     court_fee_paid: paidFor(s.id, "court_fee").toFixed(2),
     my_registration: my,
     can_manage: canManageSession(viewerId, s),
+    play_mode: s.play_mode,
+    team_mode: s.team_mode,
+    lifecycle_stage: s.lifecycle_stage ?? null,
   };
 }
+
+/** The fixed-partner teams of one session, in registration order. */
+export function sessionTeams(sessionId: string): OpenPlayTeam[] {
+  return teams
+    .filter((t) => t.session_id === sessionId)
+    .map((t) => ({
+      id: t.id,
+      name: t.name,
+      seed: t.seed,
+      status: t.status,
+      members: participants
+        .filter((p) => p.session_id === sessionId && teamMemberIds(t.id).includes(p.id))
+        .map((p) => ({
+          participant_id: p.id,
+          player: { id: p.player_id, name: person(p.player_id).name },
+          status: p.status,
+        })),
+    }));
+}
+
+function teamMemberIds(teamId: string): string[] {
+  return teamMemberships[teamId] ?? [];
+}
+
+/** team id → participant ids, kept beside `teams` so the shape stays flat. */
+export const teamMemberships: Record<string, string[]> = {};
 
 export function sessionDetail(s: MockSession, viewerId: string | undefined): SessionDetail {
   const base = sessionView(s, viewerId);

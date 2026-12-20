@@ -73,14 +73,18 @@ import {
   reserveCourts,
   sessionDetail,
   sessionStatus,
+  sessionTeams,
   sessionView,
   sessions,
   startGame,
   syncReservations,
+  teamMemberships,
+  teams,
   waitlisted,
   type Community,
   type MockMember,
   type MockSession,
+  type MockTeam,
 } from "./open-play-db";
 import { API, fail, invalid, latency, noContent, ok, sessionUser } from "./http-helpers";
 
@@ -1032,6 +1036,9 @@ export const openPlayHandlers = [
       status_reason: null,
       court_fee: 0,
       created_at: isoNow(),
+      play_mode: body.play_mode ?? "doubles",
+      team_mode: body.team_mode ?? "ad_hoc",
+      lifecycle_stage: "published",
     };
     s.court_fee = courtFeeFor(s);
     // Session and court reservations are created together, so neither exists without the other.
@@ -1086,6 +1093,8 @@ export const openPlayHandlers = [
       fee: Number(body.fee),
       member_fee: Number(body.member_fee),
       members_only: !!body.members_only,
+      play_mode: body.play_mode ?? s.play_mode ?? "doubles",
+      team_mode: body.team_mode ?? s.team_mode ?? "ad_hoc",
     });
     if (timeOrCourtsChanged) {
       releaseCourts(s);
@@ -1123,6 +1132,187 @@ export const openPlayHandlers = [
     }
     delete queues[s.id];
     sessions.splice(sessions.indexOf(s), 1);
+    return ok({ deleted: true });
+  }),
+
+  // ─── v2 lifecycle, registration and fixed-partner teams ────────────────────────
+  // Registered before the generic :action handler below so the literal paths win.
+
+  http.post(`${API}/open-play/:id/lifecycle`, async ({ params, request }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const s = findSession(String(params.id));
+    if (!s || !canSee(s, auth.user.id)) return fail(404, "Session not found.");
+    if (!canManageSession(auth.user.id, s))
+      return fail(403, "Only the session's organizers can change its stage.");
+    const body = ((await request.json().catch(() => ({}))) ?? {}) as { action?: string };
+    const stage = s.lifecycle_stage ?? "published";
+    const nextStage: Record<string, "published" | "registration_open" | "check_in_open" | "ready"> = {
+      publish: "published",
+      open_registration: "registration_open",
+      open_check_in: "check_in_open",
+      mark_ready: "ready",
+    };
+    const action = String(body.action ?? "");
+    const target = nextStage[action];
+    if (!target) return invalid({ action: ["Choose publish, open_registration, open_check_in or mark_ready."] });
+    // Each stage only moves forward one step from the one before it.
+    const order = ["published", "registration_open", "check_in_open", "ready"] as const;
+    const expected = order[order.indexOf(target as (typeof order)[number]) - 1] ?? "published";
+    if (stage !== expected) {
+      return fail(409, `Only ${expected.replace(/_/g, " ")} sessions can do that.`);
+    }
+    s.lifecycle_stage = target;
+    return ok({ status: target });
+  }),
+
+  http.post(`${API}/open-play/:id/register`, async ({ params }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const s = findSession(String(params.id));
+    if (!s || !canSee(s, auth.user.id)) return fail(404, "Session not found.");
+    const uid = auth.user.id;
+    if (canManageSession(uid, s))
+      return fail(403, "You're running this session, so players register for it from their own account.");
+    const st = sessionStatus(s);
+    if (st !== "published" && st !== "live")
+      return fail(409, "This session isn't open for registration.");
+    if (isoNow() > s.registration_deadline) return fail(409, "Registration for this session has closed.");
+    if (s.members_only && !isActiveMember(s.organizer_type, s.organizer_id, uid)) {
+      return fail(
+        403,
+        `This session is for ${sessionView(s, uid).organizer.name} members. Join the club first.`,
+      );
+    }
+    const mine = participants.find(
+      (p) => p.session_id === s.id && p.player_id === uid && p.status !== "cancelled",
+    );
+    if (mine) {
+      return fail(
+        409,
+        mine.status === "waitlisted"
+          ? `You're already on the waitlist (number ${mine.waitlist_position}).`
+          : "You're already registered for this session.",
+      );
+    }
+    // Full sessions hold a waitlist place instead of turning the player away.
+    const full = activeParticipants(s.id).length >= s.capacity;
+    const fee = full ? 0 : feeFor(s, uid);
+    participants.push({
+      id: nextId("pt"),
+      session_id: s.id,
+      player_id: uid,
+      status: full ? "waitlisted" : "registered",
+      waitlist_position: full ? waitlisted(s.id).length + 1 : null,
+      registered_at: isoNow(),
+      checked_in_at: null,
+      fee_due: fee,
+      is_member: isActiveMember(s.organizer_type, s.organizer_id, uid),
+      games_played: 0,
+    });
+    syncReservations(s);
+    return ok(sessionDetail(s, uid), 201);
+  }),
+
+  http.post(`${API}/open-play/:id/withdraw`, async ({ params }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const s = findSession(String(params.id));
+    if (!s || !canSee(s, auth.user.id)) return fail(404, "Session not found.");
+    const uid = auth.user.id;
+    const mine = participants.find(
+      (p) =>
+        p.session_id === s.id &&
+        p.player_id === uid &&
+        ["registered", "waitlisted", "checked_in"].includes(p.status),
+    );
+    if (!mine) return fail(404, "You're not registered for this session.");
+    if (mine.status === "checked_in")
+      return fail(409, "You've already checked in. Ask the host if you need to leave.");
+    if (mine.status === "registered" && isoNow() > cancelUntil(s)) {
+      return fail(
+        409,
+        `Cancellations closed ${sessionDetail(s, uid).cancellation_hours} hours before the start. Message the host.`,
+      );
+    }
+    mine.status = "cancelled";
+    mine.waitlist_position = null;
+    promoteFromWaitlist(s);
+    renumberWaitlist(s.id);
+    syncReservations(s);
+    return ok(sessionDetail(s, uid));
+  }),
+
+  http.get(`${API}/open-play/:id/teams`, async ({ params }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const s = findSession(String(params.id));
+    if (!s || !canSee(s, auth.user.id)) return fail(404, "Session not found.");
+    return ok(sessionTeams(s.id));
+  }),
+
+  http.post(`${API}/open-play/:id/teams`, async ({ params, request }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const s = findSession(String(params.id));
+    if (!s || !canSee(s, auth.user.id)) return fail(404, "Session not found.");
+    if (!canManageSession(auth.user.id, s))
+      return fail(403, "Only the session's organizers can register teams.");
+    if (s.team_mode !== "fixed_partners")
+      return invalid({ team_mode: ["This session doesn't use fixed partner teams."] });
+    const body = ((await request.json().catch(() => ({}))) ?? {}) as {
+      participant_ids?: string[];
+      name?: string;
+      seed?: number;
+    };
+    const ids = [...new Set(body.participant_ids ?? [])];
+    if (ids.length !== 2)
+      return invalid({ participant_ids: ["Pick two registered players to pair up."] });
+    const roster = participants.filter(
+      (p) =>
+        p.session_id === s.id &&
+        ids.includes(p.id) &&
+        (p.status === "registered" || p.status === "checked_in"),
+    );
+    if (roster.length !== 2)
+      return invalid({ participant_ids: ["Both players must be registered participants of this session."] });
+    const teamed = teams.some(
+      (t) => t.session_id === s.id && (teamMemberships[t.id] ?? []).some((pid) => ids.includes(pid)),
+    );
+    if (teamed) return invalid({ participant_ids: ["One of the players is already on a team for this session."] });
+    if ((teams.filter((t) => t.session_id === s.id).length + 1) * 2 > s.capacity) {
+      return fail(409, "Adding this team would exceed the session capacity.");
+    }
+    const name = body.name?.trim() || `Team ${teams.filter((t) => t.session_id === s.id).length + 1}`;
+    if (teams.some((t) => t.session_id === s.id && t.name === name))
+      return invalid({ name: ["A team with that name already exists."] });
+    const team: MockTeam = { id: nextId("team"), session_id: s.id, name, seed: body.seed ?? null, status: "active" };
+    teams.push(team);
+    teamMemberships[team.id] = ids;
+    const view = sessionTeams(s.id).find((t) => t.id === team.id)!;
+    return ok(view, 201);
+  }),
+
+  http.delete(`${API}/open-play/:id/teams/:teamId`, async ({ params }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const s = findSession(String(params.id));
+    if (!s || !canSee(s, auth.user.id)) return fail(404, "Session not found.");
+    if (!canManageSession(auth.user.id, s))
+      return fail(403, "Only the session's organizers can remove teams.");
+    const team = teams.find((t) => t.id === String(params.teamId) && t.session_id === s.id);
+    if (!team) return fail(404, "Team not found.");
+    const st = sessionStatus(s);
+    if (st === "live" || st === "completed")
+      return fail(409, "Teams can't change once the session starts.");
+    teams.splice(teams.indexOf(team), 1);
+    delete teamMemberships[team.id];
     return ok({ deleted: true });
   }),
 
@@ -1429,8 +1619,6 @@ export const openPlayHandlers = [
       case "check-in": {
         if (st !== "published" && st !== "live")
           return fail(409, "Check-in is only open for upcoming or live sessions.");
-        if (new Date(s.starts_at).getTime() - Date.now() > 2 * 3_600_000)
-          return fail(409, "Check-in opens 2 hours before the start.");
         if (p.status !== "registered")
           return fail(
             409,

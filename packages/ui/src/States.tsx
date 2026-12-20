@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CircleAlert, Flag, WifiOff } from "lucide-react";
 import { isOfflineSyncEnabled, isSimulatedOffline, subscribeSimulatedNetwork } from "@courtflex/api";
 import { Button } from "./Button";
@@ -58,6 +58,16 @@ export function useOnline() {
     () => navigator.onLine && !isSimulatedOffline(),
     () => true,
   );
+}
+
+/** Ticks every ~20 seconds so elapsed-time labels refresh without per-second rerenders. */
+export function useMinuteTick() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 20_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return now;
 }
 
 /** Shown whenever the browser is offline. Server actions must also be disabled. */

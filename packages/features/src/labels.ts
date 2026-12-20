@@ -8,9 +8,11 @@ import type {
   PlayFocus,
   MemberStatus,
   ParticipantStatus,
+  PlayMode,
   SessionStatus,
   SessionType,
   SkillLevel,
+  TeamMode,
 } from "@courtflex/api";
 
 export const sessionTypeLabels: Record<SessionType, string> = {
@@ -48,6 +50,16 @@ export const participantStatusLabels: Record<ParticipantStatus, string> = {
   completed: "Played",
   cancelled: "Cancelled",
   no_show: "No-show",
+};
+
+export const playModeLabels: Record<PlayMode, string> = {
+  singles: "Singles",
+  doubles: "Doubles",
+};
+
+export const teamModeLabels: Record<TeamMode, string> = {
+  ad_hoc: "Rotating partners",
+  fixed_partners: "Fixed partners",
 };
 
 export const memberStatusLabels: Record<MemberStatus, string> = {

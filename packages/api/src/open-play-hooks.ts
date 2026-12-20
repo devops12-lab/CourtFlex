@@ -7,6 +7,7 @@ import type {
   ClubMemberDetail,
   ClubProfile,
   CommunityInput,
+  DashboardState,
   FeePaymentInput,
   FeeRefundInput,
   JoinClubInput,
@@ -18,14 +19,17 @@ import type {
   MemberSummary,
   MyClub,
   OpenPlaySession,
+  OpenPlayTeam,
   OrganizerType,
   PaymentReview,
   PlanInput,
+  PublicLiveBoard,
   QueueState,
   RevenueReport,
   SessionDetail,
   SessionInput,
   SkillLevel,
+  UpNextMatch,
 } from "./open-play-types";
 import {
   clubListingSchema,
@@ -40,6 +44,7 @@ import {
   revenueSchema,
   sessionDetailSchema,
   sessionSchema,
+  teamSchema,
 } from "./open-play-schemas";
 import type { UUID } from "./types";
 
@@ -279,7 +284,7 @@ export function useSession(id: UUID | undefined) {
     enabled: !!id,
     // Capacity is live; never show a stale count as fact.
     staleTime: 0,
-    refetchInterval: 15_000,
+    refetchInterval: (query) => (query.state.data?.status === "live" ? 5_000 : 15_000),
   });
 }
 
@@ -341,6 +346,75 @@ export function useParticipantAction(sessionId: UUID) {
   );
 }
 
+/** Check in every registered player in the session at once. */
+export function useCheckInAll(sessionId: UUID) {
+  return useOpMutation(() =>
+    api<SessionDetail>(`/open-play/${sessionId}/participants/check-in-all`, {
+      method: "POST",
+      schema: sessionDetailSchema,
+    }),
+  );
+}
+
+// ─── v2 lifecycle, registration and fixed-partner teams ─────────────────────────
+
+export type SessionLifecycleAction = "publish" | "open_registration" | "open_check_in" | "mark_ready";
+
+/**
+ * Moves a v2 session through its stages: publish → open registration →
+ * open check-in → ready. Each stage unlocks the next part of the flow.
+ */
+export function useSessionLifecycle(id: UUID) {
+  return useOpMutation((action: SessionLifecycleAction) =>
+    api<{ status: string }>(`/open-play/${id}/lifecycle`, {
+      method: "POST",
+      body: { action },
+      schema: z.object({ status: z.string() }),
+    }),
+  );
+}
+
+/**
+ * v2 self-registration for the signed-in player: takes a seat, or holds a
+ * waitlist place when the session is full (unlike the legacy join action,
+ * which rejects a full session outright).
+ */
+export function useSessionRegister(id: UUID) {
+  return useOpMutation(() =>
+    api<SessionDetail>(`/open-play/${id}/register`, { method: "POST", schema: sessionDetailSchema }),
+  );
+}
+
+/** v2 self-withdrawal: frees the seat (or waitlist place) and promotes the next player. */
+export function useSessionWithdraw(id: UUID) {
+  return useOpMutation(() =>
+    api<SessionDetail>(`/open-play/${id}/withdraw`, { method: "POST", schema: sessionDetailSchema }),
+  );
+}
+
+/** Fixed-partner teams for a session, in name order. */
+export function useTeams(sessionId: UUID | undefined) {
+  return useQuery({
+    queryKey: [...OP, "teams", sessionId],
+    queryFn: () => api<OpenPlayTeam[]>(`/open-play/${sessionId}/teams`, { schema: z.array(teamSchema) }),
+    enabled: !!sessionId,
+  });
+}
+
+/** Registers a fixed partnership from two registered participants. */
+export function useCreateTeam(sessionId: UUID) {
+  return useOpMutation((input: { participant_ids: [UUID, UUID]; name?: string; seed?: number }) =>
+    api<OpenPlayTeam>(`/open-play/${sessionId}/teams`, { method: "POST", body: input, schema: teamSchema }),
+  );
+}
+
+/** Removes a team. Only allowed before the session starts. */
+export function useDeleteTeam(sessionId: UUID) {
+  return useOpMutation((teamId: UUID) =>
+    api<{ deleted: true }>(`/open-play/${sessionId}/teams/${teamId}`, { method: "DELETE" }),
+  );
+}
+
 export function useSessionPaymentDecision(sessionId: UUID) {
   return useOpMutation(
     ({ participantId, decision }: { participantId: UUID; decision: "confirm" | "reject" }) =>
@@ -352,7 +426,7 @@ export function useSessionPaymentDecision(sessionId: UUID) {
 }
 
 export function useAddParticipant(sessionId: UUID) {
-  return useOpMutation((input: { player_id: UUID }) =>
+  return useOpMutation((input: { player_id?: UUID; player_ids?: UUID[] }) =>
     api<SessionDetail>(`/open-play/${sessionId}/participants`, {
       method: "POST",
       body: input,
@@ -571,5 +645,81 @@ export function useOrganizerClubs(enabled = true) {
         schema: z.array(myClubSchema) as z.ZodType<MyClub[]>,
       }),
     enabled,
+  });
+}
+
+// ── Dashboard (v2 live console) ──────────────────────────
+
+/** Full dashboard state — single call for the live console, polls every 5 s. */
+export function useDashboard(sessionId: UUID, live: boolean) {
+  return useQuery<DashboardState>({
+    queryKey: [...OP, "dashboard", sessionId],
+    queryFn: () => api<DashboardState>(`/open-play/${sessionId}/dashboard`),
+    staleTime: 0,
+    refetchInterval: live ? 3_000 : false,
+  });
+}
+
+/** Trigger the matchmaking engine — returns generated matchups. */
+export function useMatchmake(sessionId: UUID) {
+  return useOpMutation(() =>
+    api<{ matches: UpNextMatch[]; count: number }>(`/open-play/${sessionId}/matchmake`, {
+      method: "POST",
+    }),
+  );
+}
+
+/** Manual match creation — the organizer picks the players and an optional court. */
+export function useCreateManualMatch(sessionId: UUID) {
+  return useOpMutation(
+    (input: { court_id: string | null; participant_ids: string[] }) =>
+      api<{ match_id: string; team_a: unknown[]; team_b: unknown[]; court_id: string | null }>(
+        `/open-play/${sessionId}/manual-match`,
+        { method: "POST", body: input },
+      ),
+  );
+}
+
+/** Session lifecycle controls: start, pause, resume, complete. */
+export function useSessionControl(sessionId: UUID) {
+  return useOpMutation((action: "start" | "pause" | "resume" | "complete") =>
+    api<{ status: string; queued_players?: number; planned_matches?: number }>(
+      `/open-play/${sessionId}/${action}`,
+      { method: "POST" },
+    ),
+  );
+}
+
+/** Match actions: call, assign-court, start, score, complete, cancel. */
+export function useMatchAction(sessionId: UUID) {
+  return useOpMutation(
+    ({ matchId, action, ...body }: { matchId: UUID; action: string } & Record<string, unknown>) =>
+      api<Record<string, unknown>>(`/open-play/${sessionId}/matches/${matchId}/${action}`, {
+        method: "POST",
+        body,
+      }),
+  );
+}
+
+/** Participant controls via the new endpoints: rest, return, withdraw. */
+export function useParticipantControl(sessionId: UUID) {
+  return useOpMutation(({ participantId, action }: { participantId: UUID; action: string }) =>
+    api<Record<string, unknown>>(
+      `/open-play/${sessionId}/participants/${participantId}/${action}`,
+      { method: "POST" },
+    ),
+  );
+}
+
+/** Public live board — no auth, polls every 6 s. Private boards need the share token. */
+export function usePublicLiveBoard(slug: string, live: boolean, token?: string | null) {
+  return useQuery<PublicLiveBoard>({
+    queryKey: ["public", "open-play", slug, token ?? null],
+    queryFn: () =>
+      api<PublicLiveBoard>(
+        `/public/open-play/${slug}/live${token ? `?token=${encodeURIComponent(token)}` : ""}`,
+      ),
+    staleTime: 0,
+    refetchInterval: live ? 6_000 : false,
   });
 }

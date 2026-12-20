@@ -15,10 +15,12 @@ import {
 import type {
   ClubListing,
   HostType,
+  PlayMode,
   SessionDetail,
   SessionInput,
   SessionType,
   SkillLevel,
+  TeamMode,
 } from "@courtflex/api";
 import { ApiError, shiftDate, todayIn, useCourtOptions, useVenueHours } from "@courtflex/api";
 import {
@@ -32,7 +34,7 @@ import {
   Textarea,
   useOnline,
 } from "@courtflex/ui";
-import { pesos, sessionTypeLabels, skillLabels } from "./labels";
+import { pesos, playModeLabels, sessionTypeLabels, skillLabels, teamModeLabels } from "./labels";
 
 const TZ = "Asia/Manila";
 const localDate = (iso: string) => todayIn(TZ, new Date(iso));
@@ -173,6 +175,8 @@ export function SessionForm({
   const [description, setDescription] = useState(existing?.description ?? "");
   const [type, setType] = useState<SessionType>(existing?.session_type ?? "open_play");
   const [level, setLevel] = useState<SkillLevel>(existing?.skill_level ?? "all");
+  const [playMode, setPlayMode] = useState<PlayMode>(existing?.play_mode ?? "doubles");
+  const [teamMode, setTeamMode] = useState<TeamMode>(existing?.team_mode ?? "ad_hoc");
   const [capacity, setCapacity] = useState(String(existing?.capacity ?? 12));
   const [fee, setFee] = useState(existing ? String(Number(existing.fee)) : "150");
   const [memberFee, setMemberFee] = useState(existing ? String(Number(existing.member_fee)) : "100");
@@ -308,6 +312,8 @@ export function SessionForm({
           // Only clubs have members. A venue's session charges everyone the same.
           member_fee: clubHost ? memberFee.trim() || "0" : fee.trim() || "0",
           members_only: clubHost && membersOnly,
+          play_mode: playMode,
+          team_mode: playMode === "doubles" ? teamMode : "ad_hoc",
         });
       }}
     >
@@ -680,6 +686,63 @@ export function SessionForm({
                 </label>
               ))}
             </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-sm font-semibold">Game format</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {(Object.keys(playModeLabels) as PlayMode[]).map((m) => (
+                <label
+                  key={m}
+                  className={cn(
+                    "flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-2.5 py-2 text-center text-xs font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
+                    playMode === m
+                      ? "border-ball/55 bg-ball/8 text-accent"
+                      : "border-line/12 bg-court-deep/20 text-line-dim hover:border-line/28 hover:text-line",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={`${formId}-play-mode`}
+                    className="sr-only"
+                    checked={playMode === m}
+                    onChange={() => setPlayMode(m)}
+                  />
+                  {playModeLabels[m]}
+                </label>
+              ))}
+            </div>
+            {playMode === "doubles" && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {(Object.keys(teamModeLabels) as TeamMode[]).map((m) => (
+                  <label
+                    key={m}
+                    className={cn(
+                      "flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-2.5 py-2 text-center text-xs font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
+                      teamMode === m
+                        ? "border-ball/55 bg-ball/8 text-accent"
+                        : "border-line/12 bg-court-deep/20 text-line-dim hover:border-line/28 hover:text-line",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name={`${formId}-team-mode`}
+                      className="sr-only"
+                      checked={teamMode === m}
+                      onChange={() => setTeamMode(m)}
+                    />
+                    {teamModeLabels[m]}
+                  </label>
+                ))}
+              </div>
+            )}
+            <p className="mt-2 text-xs text-line-dim">
+              {playMode === "singles"
+                ? "One-on-one games; partners don't apply."
+                : teamMode === "ad_hoc"
+                  ? "Partners rotate every round so everyone plays with someone new."
+                  : "Players sign up in pairs; register the teams after saving the session."}
+            </p>
           </fieldset>
 
           <Field

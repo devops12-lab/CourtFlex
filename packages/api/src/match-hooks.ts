@@ -109,7 +109,8 @@ export const useStartMatch = (id: string) => useMatchAction<Record<string, never
 export const useScorePoint = (id: string) =>
   useMatchAction<{ event_uuid: string; winner: Side }>(id, "score-events");
 export const useUndoPoint = (id: string) => useMatchAction<{ event_uuid: string }>(id, "undo");
-export const useSubmitResult = (id: string) => useMatchAction<Record<string, never>>(id, "submit-result");
+export const useSubmitResult = (id: string) =>
+  useMatchAction<{ winner?: Side; score?: string }>(id, "submit-result");
 export const useVoidMatch = (id: string) => useMatchAction<{ reason: string }>(id, "void");
 export const useChangeScorer = (id: string) => useMatchAction<{ scorer_id: string }>(id, "scorer");
 

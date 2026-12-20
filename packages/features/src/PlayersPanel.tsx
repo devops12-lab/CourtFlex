@@ -6,6 +6,7 @@ import {
   ApiError,
   formatTime,
   useAddParticipant,
+  useCheckInAll,
   useParticipantAction,
   usePlayerDirectory,
   useRecordSessionFee,
@@ -37,6 +38,7 @@ const queueLabels = { waiting: "In line", playing: "On court", resting: "Sitting
  */
 export function PlayersPanel({ session, canRefund }: { session: SessionDetail; canRefund: boolean }) {
   const action = useParticipantAction(session.id);
+  const checkInAll = useCheckInAll(session.id);
   const decide = useSessionPaymentDecision(session.id);
   const toast = useToast();
   const online = useOnline();
@@ -63,6 +65,8 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
     return { here: by("here"), expected: by("expected"), waitlist: by("waitlist"), out: by("out") };
   }, [session.participants]);
 
+  const total = groups.here.length + groups.expected.length + groups.waitlist.length + groups.out.length;
+
   const visible = groups[filter]
     .filter((p) => !query || p.player.name.toLowerCase().includes(query.toLowerCase()))
     .sort(
@@ -78,6 +82,18 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
         onError: (e) => toast({ tone: "error", message: e.message }),
       },
     );
+  const runCheckInAll = () => {
+    const count = groups.expected.length;
+    checkInAll.mutate(undefined, {
+      onSuccess: () =>
+        toast({
+          tone: "success",
+          message: `${count} player${count === 1 ? "" : "s"} checked in and added to the line.`,
+        }),
+      onError: (e) => toast({ tone: "error", message: e.message }),
+    });
+  };
+  const busy = action.isPending || checkInAll.isPending;
 
   return (
     <div className="flex flex-col gap-4">
@@ -95,6 +111,17 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
             className="pl-9"
           />
         </div>
+        {open && filter === "expected" && groups.expected.length > 0 && (
+          <Button
+            variant="primary"
+            loading={checkInAll.isPending}
+            onClick={runCheckInAll}
+            disabled={!online || action.isPending}
+          >
+            <Check className="size-4" aria-hidden />
+            Check in all ({groups.expected.length})
+          </Button>
+        )}
         {open && (
           <Button onClick={() => setAdding(true)} disabled={!online}>
             <Plus className="size-4" aria-hidden />
@@ -121,11 +148,15 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
                 query
                   ? "No one by that name here"
                   : filter === "expected"
-                    ? "Everyone's checked in"
+                    ? total === 0
+                      ? "No one has registered yet"
+                      : "Everyone's checked in"
                     : "No one here yet"
               }
               body={
-                filter === "expected" && !query ? "Players who register show up in this list." : undefined
+                !query && total === 0
+                  ? "Players who register show up in this list."
+                  : undefined
               }
             />
           ) : (
@@ -237,10 +268,15 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
                         <Button
                           size="md"
                           variant="primary"
+                          loading={
+                            action.isPending &&
+                            action.variables?.participantId === p.id &&
+                            action.variables?.action === "check-in"
+                          }
                           onClick={() =>
                             run(p, "check-in", `${p.player.name} checked in and added to the line.`)
                           }
-                          disabled={!online || action.isPending}
+                          disabled={!online || busy}
                         >
                           <Check className="size-4" aria-hidden />
                           Check in
@@ -250,7 +286,7 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
                             size="sm"
                             variant="ghost"
                             onClick={() => run(p, "no-show", `${p.player.name} marked no-show.`)}
-                            disabled={!online}
+                            disabled={!online || busy}
                           >
                             No-show
                           </Button>
@@ -262,7 +298,7 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
                         size="sm"
                         variant="ghost"
                         onClick={() => run(p, "undo-check-in", `Check-in undone for ${p.player.name}.`)}
-                        disabled={!online}
+                        disabled={!online || busy}
                       >
                         Undo check-in
                       </Button>
@@ -272,7 +308,7 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
                         size="sm"
                         variant="ghost"
                         onClick={() => run(p, "remove", `${p.player.name} removed from the session.`)}
-                        disabled={!online}
+                        disabled={!online || busy}
                       >
                         Remove
                       </Button>
@@ -528,26 +564,77 @@ function AddPlayerSheet({
   onClose: () => void;
 }) {
   const add = useAddParticipant(session.id);
+  const online = useOnline();
   const toast = useToast();
   const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<Record<string, string>>({});
   const players = usePlayerDirectory(query);
+  const selectedIds = Object.keys(selected);
   const close = () => {
     add.reset();
     setQuery("");
+    setSelected({});
     onClose();
   };
   const onList = new Set(
     session.participants.filter((p) => p.status !== "cancelled").map((p) => p.player.id),
   );
+  const toggle = (player: { id: string; name: string }) =>
+    setSelected((prev) => {
+      const next = { ...prev };
+      if (next[player.id]) {
+        delete next[player.id];
+      } else {
+        next[player.id] = player.name;
+      }
+      return next;
+    });
+  const submit = () => {
+    if (selectedIds.length === 0) return;
+    add.mutate(
+      { player_ids: selectedIds },
+      {
+        onSuccess: () => {
+          toast({
+            tone: "success",
+            message: `${selectedIds.length} player${selectedIds.length === 1 ? "" : "s"} added. Check them in when they're ready.`,
+          });
+          close();
+        },
+      },
+    );
+  };
   return (
     <Sheet
       open={open}
       onClose={close}
-      title="Add a player"
-      description="For someone who turns up without registering. Capacity still applies."
+      title="Add players"
+      description="Pick one or more players who turn up without registering. Capacity still applies."
+      footer={
+        <div className="flex flex-col gap-2">
+          {selectedIds.length > 0 && (
+            <p className="text-xs text-line-dim">
+              Selected: {Object.values(selected).join(", ")}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button onClick={close}>Cancel</Button>
+            <Button
+              variant="primary"
+              disabled={!online || selectedIds.length === 0}
+              loading={add.isPending}
+              onClick={submit}
+            >
+              {selectedIds.length === 0
+                ? "Add players"
+                : `Add ${selectedIds.length} player${selectedIds.length === 1 ? "" : "s"}`}
+            </Button>
+          </div>
+        </div>
+      }
     >
       <div className="flex flex-col gap-3">
-        <Field label="Player's name">
+        <Field label="Player's name or email">
           {(p) => (
             <Input
               {...p}
@@ -555,18 +642,20 @@ function AddPlayerSheet({
               autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="At least 2 letters"
+              placeholder="At least 2 letters of name or email"
             />
           )}
         </Field>
         {add.error && (
           <p className="text-sm text-signal-red">
-            {(add.error instanceof ApiError && add.error.field("player_id")) || add.error.message}
+            {(add.error instanceof ApiError &&
+              (add.error.field("player_ids") || add.error.field("player_id"))) ||
+              add.error.message}
           </p>
         )}
         {players.data?.length === 0 && (
           <p className="text-sm text-line-dim">
-            No player by that name. They need a CourtFlex account first.
+            No player found with that name or email. They need a CourtFlex account first.
           </p>
         )}
         <ul className="border-t court-line">
@@ -581,23 +670,10 @@ function AddPlayerSheet({
               ) : (
                 <Button
                   size="sm"
-                  loading={add.isPending && add.variables?.player_id === pl.id}
-                  onClick={() =>
-                    add.mutate(
-                      { player_id: pl.id },
-                      {
-                        onSuccess: () => {
-                          toast({
-                            tone: "success",
-                            message: `${pl.name} added. Check them in when they're ready.`,
-                          });
-                          close();
-                        },
-                      },
-                    )
-                  }
+                  variant={selected[pl.id] ? "primary" : "secondary"}
+                  onClick={() => toggle(pl)}
                 >
-                  Add
+                  {selected[pl.id] ? "Selected" : "Select"}
                 </Button>
               )}
             </li>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { ChevronLeft, History, RotateCcw, Share2, Trophy, WifiOff } from "lucide-react";
 import type { MatchDetail, PersonRef, Side } from "@courtflex/api";
 import {
@@ -56,17 +56,19 @@ const sideTone = [
  * server's score is the official one; this screen shows what the server says.
  */
 export function MatchPage() {
-  const { matchId } = useParams();
+  const { matchId, clubSlug, sessionId: routeSessionId } = useParams();
+  const { search } = useLocation();
+  const sessionId = routeSessionId ?? new URLSearchParams(search).get("session");
 
   return (
     <PortalPage>
       <Link
-        to=".."
-        relative="path"
+        to={sessionId ? `/v/${clubSlug}/open-play/${sessionId}` : ".."}
+        relative={sessionId ? undefined : "path"}
         className="tap inline-flex items-center gap-1 text-sm font-semibold text-line-dim hover:text-line"
       >
         <ChevronLeft className="size-4" aria-hidden />
-        Matches
+        {sessionId ? "Open Play" : "Matches"}
       </Link>
       <div className="mt-4 sm:mt-5">
         <MatchPanel matchId={matchId} />
@@ -107,6 +109,9 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
 
   const scoring = m.can_score && m.status === "in_progress";
   const over = m.state.winner !== null;
+  const isOpenPlay = m.session !== null;
+  const [manualWinner, setManualWinner] = useState<Side | null>(null);
+  const chosenWinner = manualWinner ?? m.state.winner;
 
   /** Sends one tap. A dropped connection keeps it and resends the same id until it lands. */
   const send = useCallback(
@@ -147,7 +152,9 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
 
   // Players follow the game in the player app, so share that link, not this page.
   const share = async () => {
-    const url = `${window.location.origin}/matches/${m.id}`;
+    const url = m.session === null
+      ? `${window.location.origin}/matches/${m.id}`
+      : `${window.location.origin}/open-play/${m.session.id}/matches/${m.id}`;
     if (navigator.share)
       await navigator.share({ title: "Live pickleball match", url }).catch(() => undefined);
     else {
@@ -265,14 +272,31 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
           </Button>
         </div>
       )}
-      {scoring && over && (
+      {scoring && over && chosenWinner !== null && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-ball/50 bg-ball/10 p-5 text-center">
           <Trophy className="size-7 text-accent" aria-hidden />
           <p className="text-lg">
-            <strong>{fullNames(m.teams[m.state.winner!])}</strong> win {m.score}.
+            <strong>{fullNames(m.teams[chosenWinner])}</strong> win {m.score}.
           </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="text-xs font-bold tracking-[0.1em] text-line-dim uppercase">
+              Winner
+            </span>
+            {([0, 1] as const).map((side) => (
+              <Button
+                key={side}
+                size="sm"
+                variant={chosenWinner === side ? "primary" : "ghost"}
+                onClick={() => setManualWinner(side)}
+              >
+                {names(m.teams[side])}
+              </Button>
+            ))}
+          </div>
           <p className="text-sm text-line-dim">
-            Check the score, then submit it.{" "}
+            {manualWinner !== null && manualWinner !== m.state.winner
+              ? "Winner picked by hand."
+              : "Decided by the score."}{" "}
             {m.category === "competitive"
               ? "The other side confirms it before it counts for ratings."
               : "Casual matches don't change ratings."}
@@ -283,7 +307,9 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
             loading={submit.isPending}
             onClick={() =>
               submit.mutate(
-                {},
+                manualWinner !== null && manualWinner !== m.state.winner
+                  ? { winner: manualWinner }
+                  : {},
                 {
                   onSuccess: () => toast({ tone: "success", message: "Result submitted." }),
                   onError: (e) => setError(e.message),
@@ -293,6 +319,34 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
           >
             Submit result
           </Button>
+        </div>
+      )}
+
+      {scoring && !over && isOpenPlay && (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-line-faint p-5 text-center">
+          <p className="text-base font-semibold">End this match early?</p>
+          <p className="text-sm text-line-dim">
+            Pick the winner by hand when time runs out or the score can't finish.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {([0, 1] as const).map((side) => (
+              <Button
+                key={side}
+                loading={submit.isPending}
+                onClick={() =>
+                  submit.mutate(
+                    { winner: side },
+                    {
+                      onSuccess: () => toast({ tone: "success", message: "Result submitted." }),
+                      onError: (e) => setError(e.message),
+                    },
+                  )
+                }
+              >
+                {names(m.teams[side])} won
+              </Button>
+            ))}
+          </div>
         </div>
       )}
 

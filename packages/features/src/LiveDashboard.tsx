@@ -1,0 +1,664 @@
+import { useEffect, useState } from "react";
+import { ChevronDown, ChevronUp, Pause, Play, Square, Timer, Trophy, Users } from "lucide-react";
+import type { DashboardState, SessionDetail, SessionTimer } from "@courtflex/api";
+import { useCreateManualMatch, useDashboard, useSessionControl } from "@courtflex/api";
+import { Button, cn, ErrorState, Sheet, Skeleton, useMinuteTick, useOnline, useToast } from "@courtflex/ui";
+import { LiveCourtGrid } from "./LiveCourtGrid";
+import { UpNextPanel } from "./UpNextPanel";
+import { QueuePanel } from "./QueuePanel";
+import { StandingsPanel } from "./StandingsPanel";
+import { forgetQueuedCall, queuedCallIds, speakCall } from "./useCallChime";
+
+const minutesSince = (iso: string, now: number) =>
+  Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
+
+export function LiveDashboard({
+  session,
+  openMatch,
+}: {
+  session: SessionDetail;
+  openMatch?: (matchId: string) => void;
+}) {
+  const isLive = session.status === "live";
+  const dash = useDashboard(session.id, isLive);
+  const online = useOnline();
+  const now = useMinuteTick();
+  const [pickingCourtId, setPickingCourtId] = useState<string | null>(null);
+  const [planningUpcoming, setPlanningUpcoming] = useState(false);
+  const manualMatch = useCreateManualMatch(session.id);
+  const toast = useToast();
+
+  // Upcoming matches the organizer called while every court was busy. The
+  // voice announces them when a court frees up and they move onto it.
+  const courts = dash.data?.courts;
+
+  useEffect(() => {
+    const waiting = queuedCallIds();
+    if (waiting.length === 0) return;
+
+    for (const court of courts ?? []) {
+      const match = court.current_match;
+      if (!match || !waiting.includes(match.id)) continue;
+
+      forgetQueuedCall(match.id);
+      speakCall(
+        court.court_name,
+        match.team_a.map((p) => p.name),
+        match.team_b.map((p) => p.name),
+        "upcoming",
+      );
+    }
+  }, [courts]);
+
+  if (dash.isPending) {
+    return (
+      <div className="flex flex-col gap-4 sm:gap-5">
+        <Skeleton className="h-20 rounded-[20px] sm:h-28" />
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-20 rounded-[20px]" />
+          ))}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+          <Skeleton className="h-56 rounded-[20px]" />
+          <Skeleton className="h-56 rounded-[20px]" />
+        </div>
+        <Skeleton className="h-40 rounded-[20px]" />
+      </div>
+    );
+  }
+
+  if (dash.error) {
+    return <ErrorState message={dash.error.message} onRetry={() => dash.refetch()} />;
+  }
+
+  const d = dash.data;
+  const manage = session.can_manage && online && session.status !== "completed";
+  const playersPerMatch = d.session.players_per_match ?? (d.session.play_mode === "singles" ? 2 : 4);
+
+  return (
+    <div className="flex flex-col gap-4 sm:gap-5 lg:gap-6">
+      <SessionBar dashboard={d} session={session} manage={manage} now={now} />
+
+      {/* ── Stats strip ── */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
+        <StatTile
+          icon={Users}
+          label="On court"
+          value={String(d.courts.filter((c) => c.current_match).length)}
+          detail={`of ${d.courts.length} courts`}
+          accent={d.courts.some((c) => c.current_match)}
+        />
+        <StatTile
+          icon={Timer}
+          label="Waiting"
+          value={String(d.queue.total_waiting)}
+          detail={
+            d.queue.avg_wait_minutes > 0 ? `~${Math.round(d.queue.avg_wait_minutes)} min avg` : "in queue"
+          }
+        />
+        <StatTile
+          icon={Users}
+          label="Players"
+          value={String(d.session.participant_count)}
+          detail={`of ${d.session.max_participants}`}
+        />
+        <StatTile
+          icon={Timer}
+          label={d.timer.remaining_minutes != null ? "Remaining" : "Elapsed"}
+          value={
+            d.timer.remaining_minutes != null
+              ? `${d.timer.remaining_minutes}`
+              : d.timer.elapsed_minutes != null
+                ? `${Math.max(d.timer.elapsed_minutes, minutesSince(d.session.starts_at, now))}`
+                : "\u2014"
+          }
+          detail="minutes"
+        />
+      </div>
+
+      {/* ── Main grid ── */}
+      <div className="grid gap-4 lg:grid-cols-[1fr_340px] lg:gap-6">
+        {/* Left column: courts + up next */}
+        <div className="flex flex-col gap-4 sm:gap-5">
+          <LiveCourtGrid
+            courts={d.courts}
+            manage={manage}
+            sessionId={session.id}
+            waitingCount={d.queue.total_waiting}
+            playersPerMatch={playersPerMatch}
+            openMatch={openMatch}
+            onPickPlayers={setPickingCourtId}
+            now={now}
+          />
+
+          <UpNextPanel
+            matches={d.up_next}
+            manage={manage}
+            sessionId={session.id}
+            courts={d.courts}
+            openMatch={openMatch}
+            onAddMatch={() => setPlanningUpcoming(true)}
+          />
+        </div>
+
+        {/* Right column: queue + standings (sticky on desktop) */}
+        <div className="scrollbar-thin flex flex-col gap-4 sm:gap-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain">
+          <QueuePanel
+            queue={d.queue}
+            manage={manage}
+            sessionId={session.id}
+            now={now}
+            playersPerMatch={playersPerMatch}
+          />
+
+          {d.standings.length > 0 && <StandingsPanel standings={d.standings} />}
+        </div>
+      </div>
+
+      {d.recent_matches.length > 0 && <RecentMatchesSection matches={d.recent_matches} />}
+
+      <PickPlayersSheet
+        queue={d.queue}
+        courts={d.courts}
+        upNext={d.up_next}
+        open={pickingCourtId !== null || planningUpcoming}
+        courtId={pickingCourtId}
+        playersPerMatch={playersPerMatch}
+        pending={manualMatch.isPending}
+        onClose={() => {
+          setPickingCourtId(null);
+          setPlanningUpcoming(false);
+        }}
+        onStart={(ids) =>
+          manualMatch.mutate(
+            { court_id: pickingCourtId, participant_ids: ids },
+            {
+              onSuccess: () => {
+                toast({
+                  tone: "success",
+                  message: pickingCourtId ? "Players assigned to court." : "Upcoming match added.",
+                });
+                setPickingCourtId(null);
+                setPlanningUpcoming(false);
+              },
+              onError: (e) => toast({ tone: "error", message: e.message }),
+            },
+          )
+        }
+      />
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   StatTile
+   ═══════════════════════════════════════════════════════════════════════ */
+function StatTile({
+  icon: Icon,
+  label,
+  value,
+  detail,
+  accent,
+}: {
+  icon: typeof Users;
+  label: string;
+  value: string;
+  detail: string;
+  accent?: boolean;
+}) {
+  return (
+    <div className="app-stat flex items-center gap-3">
+      <span
+        className={cn(
+          "grid size-9 shrink-0 place-items-center rounded-full border",
+          accent
+            ? "border-field/25 bg-field/10 text-success"
+            : "border-line/15 bg-court-raised/45 text-line-dim",
+        )}
+      >
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">{label}</p>
+        <p className="mt-0.5 text-lg leading-none font-extrabold font-condensed">{value}</p>
+        <p className="mt-0.5 truncate text-[0.68rem] text-line-dim">{detail}</p>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SessionBar
+   ═══════════════════════════════════════════════════════════════════════ */
+function SessionBar({
+  dashboard: d,
+  session,
+  manage,
+  now,
+}: {
+  dashboard: DashboardState;
+  session: SessionDetail;
+  manage: boolean;
+  now: number;
+}) {
+  const control = useSessionControl(session.id);
+  const toast = useToast();
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const isLive = session.status === "live";
+  const isPaused = d.session.status === "paused";
+
+  return (
+    <div className="app-panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5 lg:p-6">
+      <div className="flex items-center gap-3">
+        {isLive && (
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-ball/60 bg-ball px-3 text-xs font-bold text-ball-ink">
+            <span className="size-1.5 animate-pulse rounded-full bg-ball-ink" aria-hidden />
+            LIVE
+          </span>
+        )}
+        {isPaused && (
+          <span className="inline-flex h-7 items-center rounded-full border border-dashed border-signal-amber/60 bg-signal-amber/10 px-3 text-xs font-bold text-signal-amber">
+            PAUSED
+          </span>
+        )}
+        {session.status === "completed" && (
+          <span className="inline-flex h-7 items-center rounded-full border border-line/15 px-3 text-xs font-bold text-line-dim">
+            FINISHED
+          </span>
+        )}
+        <TimerDisplay timer={d.timer} now={now} startsAt={d.session.starts_at} />
+      </div>
+
+      {manage && (
+        <div className="flex flex-wrap gap-2">
+          {d.session.status === "ready" && (
+            <Button
+              variant="primary"
+              loading={control.isPending}
+              onClick={() =>
+                control.mutate("start", {
+                  onSuccess: (r) =>
+                    toast({
+                      tone: "success",
+                      message:
+                        r.planned_matches && r.planned_matches > 0
+                          ? `Session started. ${r.planned_matches} match${r.planned_matches === 1 ? "" : "es"} planned.`
+                          : "Session started. Players are in the queue.",
+                    }),
+                  onError: (e) => toast({ tone: "error", message: e.message }),
+                })
+              }
+            >
+              <Play className="size-4" aria-hidden />
+              Start Session
+            </Button>
+          )}
+
+          {isLive && (
+            <>
+              <Button
+                variant="secondary"
+                loading={control.isPending}
+                onClick={() =>
+                  control.mutate(isPaused ? "resume" : "pause", {
+                    onSuccess: () =>
+                      toast({
+                        tone: "success",
+                        message: isPaused ? "Session resumed." : "Session paused.",
+                      }),
+                    onError: (e) => toast({ tone: "error", message: e.message }),
+                  })
+                }
+              >
+                {isPaused ? (
+                  <Play className="size-4" aria-hidden />
+                ) : (
+                  <Pause className="size-4" aria-hidden />
+                )}
+                {isPaused ? "Resume" : "Pause"}
+              </Button>
+
+              <Button variant="danger" onClick={() => setConfirmEnd(true)}>
+                <Square className="size-4" aria-hidden />
+                End
+              </Button>
+            </>
+          )}
+
+          <Sheet
+            open={confirmEnd}
+            onClose={() => setConfirmEnd(false)}
+            title="End this session?"
+            description="All active matches will be marked as completed. Players can no longer join or be called."
+            footer={
+              <div className="flex justify-end gap-2">
+                <Button onClick={() => setConfirmEnd(false)}>Keep playing</Button>
+                <Button
+                  variant="danger"
+                  loading={control.isPending}
+                  onClick={() =>
+                    control.mutate("complete", {
+                      onSuccess: () => {
+                        toast({ tone: "success", message: "Session ended. Great games!" });
+                        setConfirmEnd(false);
+                      },
+                      onError: (e) => toast({ tone: "error", message: e.message }),
+                    })
+                  }
+                >
+                  End session
+                </Button>
+              </div>
+            }
+          >
+            <p className="text-sm text-line-dim">
+              This will wrap up all active courts and finalize standings.
+            </p>
+          </Sheet>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TimerDisplay
+   ═══════════════════════════════════════════════════════════════════════ */
+function TimerDisplay({ timer, now, startsAt }: { timer: SessionTimer; now: number; startsAt: string }) {
+  if (timer.elapsed_minutes == null) return null;
+
+  const elapsed = Math.max(timer.elapsed_minutes, minutesSince(startsAt, now));
+  const remaining = timer.remaining_minutes;
+
+  return (
+    <div className="flex items-baseline gap-1.5">
+      <span className="text-xl font-extrabold font-condensed tabular-nums">{elapsed}</span>
+      <span className="text-xs font-bold tracking-[0.08em] text-line-dim uppercase">min played</span>
+      {remaining != null && (
+        <>
+          <span className="mx-1 text-line-dim" aria-hidden>
+            &middot;
+          </span>
+          <span className="text-xl font-extrabold font-condensed tabular-nums">{remaining}</span>
+          <span className="text-xs font-bold tracking-[0.08em] text-line-dim uppercase">left</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   RecentMatchesSection
+   ═══════════════════════════════════════════════════════════════════════ */
+function RecentMatchesSection({ matches }: { matches: DashboardState["recent_matches"] }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <section aria-labelledby="recent-h" className="app-card overflow-hidden">
+      <button
+        type="button"
+        className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-court-raised/30 sm:px-6 sm:py-4"
+        onClick={() => setOpen(!open)}
+      >
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/45 text-line-dim">
+            <Trophy className="size-4" aria-hidden />
+          </span>
+          <div>
+            <h3 id="recent-h" className="text-base font-bold tracking-[-0.02em]">
+              Recent Matches
+            </h3>
+            <p className="text-xs text-line-dim">{matches.length} completed</p>
+          </div>
+        </div>
+        <span className="grid size-8 place-items-center rounded-full border border-line/15 bg-court-raised/45 text-line-dim">
+          {open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+        </span>
+      </button>
+      {open && (
+        <ul className="border-t court-line">
+          {matches.map((m) => (
+            <li
+              key={m.id}
+              className="flex flex-col gap-1.5 border-b border-line-faint px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:gap-4 sm:px-6"
+            >
+              <span className="shrink-0 text-xs font-semibold text-line-dim tabular-nums sm:w-14">
+                {m.ended_at &&
+                  new Date(m.ended_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              </span>
+              <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                <span
+                  className={cn("min-w-0 flex-1 truncate", m.winner_side === 0 && "font-bold text-accent")}
+                >
+                  {m.team_a.map((p) => p.name).join(" & ")}
+                </span>
+                <span className="shrink-0 text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+                  vs
+                </span>
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 truncate text-right",
+                    m.winner_side === 1 && "font-bold text-accent",
+                  )}
+                >
+                  {m.team_b.map((p) => p.name).join(" & ")}
+                </span>
+              </span>
+              {m.score && (
+                <span className="shrink-0 text-base font-bold font-condensed text-line-dim tabular-nums">
+                  {m.score}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PickPlayersSheet
+   ═══════════════════════════════════════════════════════════════════════ */
+function PickPlayersSheet({
+  queue,
+  courts,
+  upNext,
+  open,
+  courtId,
+  playersPerMatch,
+  pending,
+  onClose,
+  onStart,
+}: {
+  queue: DashboardState["queue"];
+  courts: DashboardState["courts"];
+  upNext: DashboardState["up_next"];
+  open: boolean;
+  courtId: string | null;
+  playersPerMatch: number;
+  pending: boolean;
+  onClose: () => void;
+  onStart: (ids: string[]) => void;
+}) {
+  const [picked, setPicked] = useState<string[]>([]);
+
+  // Collect IDs of players already in upcoming matches or on court
+  const busyIds = new Set<string>();
+  for (const m of upNext) {
+    for (const p of [...m.team_a, ...m.team_b]) busyIds.add(p.id);
+  }
+  for (const c of courts) {
+    if (c.current_match) {
+      for (const p of [...c.current_match.team_a, ...c.current_match.team_b]) busyIds.add(p.id);
+    }
+  }
+
+  const pool = queue.participants
+    .filter((p) => (p.state === "waiting" || !p.state) && !busyIds.has(p.player.id))
+    .map((p) => ({
+      id: p.participant_id,
+      name: p.player.name,
+      position: p.position,
+      gamesPlayed: p.games_played,
+    }));
+
+  const court = courts.find((c) => c.court_id === courtId);
+  const courtName = court?.court_name ?? "the court";
+  const isUpcoming = courtId === null;
+  const targetName = isUpcoming ? "the next free court" : courtName;
+
+  const toggle = (id: string) =>
+    setPicked((p) =>
+      p.includes(id) ? p.filter((x) => x !== id) : p.length < playersPerMatch ? [...p, id] : p,
+    );
+  const remaining = playersPerMatch - picked.length;
+
+  // Build team preview
+  const pickedPlayers = picked.map((id) => pool.find((p) => p.id === id)?.name ?? "?");
+  const isDoubles = playersPerMatch === 4;
+
+  return (
+    <Sheet
+      open={open}
+      onClose={() => {
+        setPicked([]);
+        onClose();
+      }}
+      title={isUpcoming ? "Upcoming match" : courtName}
+      description={
+        isUpcoming
+          ? `Pick ${playersPerMatch} players. They play when a court is free.`
+          : isDoubles
+            ? "Pick 4 players. 1st + 4th vs 2nd + 3rd."
+            : `Pick ${playersPerMatch} players.`
+      }
+      footer={
+        <div className="flex flex-col gap-3">
+          {/* Team preview */}
+          {picked.length > 0 && (
+            <div className="rounded-[12px] border border-line/10 bg-court-deep/30 p-3">
+              {isDoubles ? (
+                <div className="flex items-center gap-2 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <p className="mb-0.5 text-[0.6rem] font-bold tracking-[0.12em] text-accent uppercase">
+                      Team A
+                    </p>
+                    <p className="truncate font-semibold">
+                      {pickedPlayers[0] ?? "..."}
+                      {pickedPlayers[3] ? ` & ${pickedPlayers[3]}` : ""}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[0.56rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+                    vs
+                  </span>
+                  <div className="min-w-0 flex-1 text-right">
+                    <p className="mb-0.5 text-[0.6rem] font-bold tracking-[0.12em] text-accent uppercase">
+                      Team B
+                    </p>
+                    <p className="truncate font-semibold">
+                      {pickedPlayers[1] ?? "..."}
+                      {pickedPlayers[2] ? ` & ${pickedPlayers[2]}` : ""}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate font-semibold">{pickedPlayers[0] ?? "..."}</span>
+                  <span className="shrink-0 text-[0.56rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+                    vs
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-right font-semibold">
+                    {pickedPlayers[1] ?? "..."}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          <Button
+            variant="primary"
+            size="lg"
+            className="w-full"
+            disabled={picked.length !== playersPerMatch}
+            loading={pending}
+            onClick={() => onStart(picked)}
+          >
+            {picked.length === playersPerMatch
+              ? isUpcoming
+                ? "Add upcoming match"
+                : `Assign to ${targetName}`
+              : `Pick ${remaining} more player${remaining !== 1 ? "s" : ""}`}
+          </Button>
+        </div>
+      }
+    >
+      {pool.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 py-10 text-center">
+          <span className="grid size-12 place-items-center rounded-full border border-line-faint bg-court-raised/40">
+            <Users className="size-5 text-line-dim" aria-hidden />
+          </span>
+          <div>
+            <p className="font-semibold">No available players</p>
+            <p className="mt-1 text-sm text-line-dim">
+              All players are currently on court or assigned to upcoming matches.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <ul className="flex flex-col">
+          {pool.map((p) => {
+            const n = picked.indexOf(p.id);
+            const isSelected = n >= 0;
+            return (
+              <li key={p.id}>
+                <label
+                  className={cn(
+                    "flex cursor-pointer items-center gap-3 rounded-[10px] px-2 py-2.5 transition-colors",
+                    isSelected ? "bg-ball/[0.06]" : "hover:bg-court-raised/40",
+                    picked.length >= playersPerMatch && !isSelected && "cursor-not-allowed opacity-40",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={isSelected}
+                    onChange={() => toggle(p.id)}
+                    disabled={picked.length >= playersPerMatch && !isSelected}
+                  />
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "grid size-8 shrink-0 place-items-center rounded-full border-2 text-sm font-bold font-condensed transition-colors",
+                      isSelected ? "border-ball bg-ball text-ball-ink" : "border-line-faint text-line-dim/40",
+                    )}
+                  >
+                    {isSelected ? n + 1 : p.position > 0 ? p.position : "\u00B7"}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate leading-tight font-semibold">{p.name}</p>
+                    <p className="mt-0.5 text-xs text-line-dim">
+                      {p.position > 0 ? `#${p.position} in line` : "Waiting"}
+                      {p.gamesPlayed > 0 && (
+                        <span>
+                          {" "}
+                          &middot; {p.gamesPlayed} {p.gamesPlayed === 1 ? "game" : "games"}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  {isSelected && (
+                    <span className="shrink-0 text-[0.6rem] font-bold tracking-[0.08em] text-accent uppercase">
+                      {isDoubles ? (n === 0 || n === 3 ? "Team A" : "Team B") : n === 0 ? "Left" : "Right"}
+                    </span>
+                  )}
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Sheet>
+  );
+}

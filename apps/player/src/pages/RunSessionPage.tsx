@@ -25,7 +25,13 @@ export function RunSessionPage() {
         )}
         {session.data?.can_manage && (
           <SessionConsole
-            openMatch={(id) => navigate(inOrganizer ? `/organizer/matches/${id}` : `/matches/${id}`)}
+            openMatch={(id) =>
+              navigate(
+                inOrganizer
+                  ? `/organizer/open-play/${sessionId}/matches/${id}`
+                  : `/open-play/${sessionId}/matches/${id}`,
+              )
+            }
             session={session.data}
             canRefund={session.data.organizer.type === "community"}
             canEdit

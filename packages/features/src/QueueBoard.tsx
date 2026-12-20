@@ -1,17 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowUp, Coffee, RotateCcw, UserPlus } from "lucide-react";
 import type { QueueGame, QueueState, SessionDetail } from "@courtflex/api";
 import { defaultFormat, useCreateMatch, useQueue, useQueueCommand } from "@courtflex/api";
-import { Button, cn, EmptyState, ErrorState, Sheet, Skeleton, useOnline, useToast } from "@courtflex/ui";
-
-function useMinuteTick() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 20_000);
-    return () => window.clearInterval(id);
-  }, []);
-  return now;
-}
+import { Button, cn, EmptyState, ErrorState, Sheet, Skeleton, useMinuteTick, useOnline, useToast } from "@courtflex/ui";
 
 const minutesSince = (iso: string, now: number) =>
   Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
@@ -24,12 +15,12 @@ const minutesSince = (iso: string, now: number) =>
  */
 /**
  * `openMatch` opens a match's Live Scorer (the player app passes its router;
- * elsewhere it's a page load to /matches/:id).
+ * elsewhere it's a page load to the Open Play match route).
  */
 export function QueueBoard({
   session,
   manage,
-  openMatch = (id) => window.location.assign(`/matches/${id}`),
+  openMatch,
 }: {
   session: SessionDetail;
   manage: boolean;
@@ -43,6 +34,8 @@ export function QueueBoard({
   const online = useOnline();
   const now = useMinuteTick();
   const [picking, setPicking] = useState<string | null>(null);
+  const openScorer =
+    openMatch ?? ((id: string) => window.location.assign(`/open-play/${session.id}/matches/${id}`));
 
   if (queue.isPending) return <Skeleton className="h-96" />;
   if (queue.error) return <ErrorState message={queue.error.message} onRetry={() => queue.refetch()} />;
@@ -88,7 +81,7 @@ export function QueueBoard({
               send({ command: "fill", court_id: c.court_id }, `Next game started on ${c.court_name}.`)
             }
             onPick={() => setPicking(c.court_id)}
-            onOpenMatch={openMatch}
+            onOpenMatch={openScorer}
             scoring={createMatch.isPending}
             onScore={() => {
               const g = c.game;
@@ -105,7 +98,7 @@ export function QueueBoard({
                   queue_game_id: g.id,
                 },
                 {
-                  onSuccess: (m) => openMatch(m.id),
+                  onSuccess: (m) => openScorer(m.id),
                   onError: (e) => toast({ tone: "error", message: e.message }),
                 },
               );

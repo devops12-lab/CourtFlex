@@ -57,7 +57,11 @@ const phoneNav = nav.filter((n) =>
 
 const ORGANIZER_ROOTS = ["/organizer"] as const;
 
-function organizerSectionTitle(pathname: string): string {
+function organizerSectionTitle(pathname: string, search = ""): string {
+  if (/^\/organizer\/open-play\/[^/]+\/matches\/[^/]+/.test(pathname)) return "Open Play";
+  if (/^\/organizer\/matches\/[^/]+/.test(pathname) && new URLSearchParams(search).get("session")) {
+    return "Open Play";
+  }
   if (pathname.startsWith("/organizer/clubs")) return "Clubs";
   if (pathname.startsWith("/organizer/sessions")) return "Open Play";
   if (pathname.startsWith("/organizer/tournaments")) return "Tournaments";
@@ -66,7 +70,21 @@ function organizerSectionTitle(pathname: string): string {
   return "Organizer";
 }
 
-function organizerBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
+function organizerBreadcrumbs(pathname: string, search = ""): BreadcrumbCrumb[] {
+  const openPlaySession = new URLSearchParams(search).get("session");
+  const openPlayMatch = /^\/organizer\/open-play\/([^/]+)\/matches\/[^/]+/.exec(pathname);
+  if (openPlayMatch) {
+    return [
+      { label: "Open Play", to: "/organizer/sessions" },
+      { label: "Run console", to: `/organizer/sessions/${openPlayMatch[1]}/run` },
+    ];
+  }
+  if (/^\/organizer\/matches\/[^/]+/.test(pathname) && openPlaySession) {
+    return [
+      { label: "Open Play", to: "/organizer/sessions" },
+      { label: "Run console", to: `/organizer/sessions/${openPlaySession}/run` },
+    ];
+  }
   if (pathname === "/organizer/sessions/new") return [{ label: "Open Play", to: "/organizer/sessions" }, { label: "Host session" }];
   if (/^\/organizer\/sessions\/[^/]+\/run/.test(pathname)) return [{ label: "Open Play", to: "/organizer/sessions" }, { label: "Run console" }];
   if (/^\/organizer\/sessions\/[^/]+\/edit/.test(pathname)) return [{ label: "Open Play", to: "/organizer/sessions" }, { label: "Edit session" }];
@@ -109,7 +127,7 @@ export function OrganizerLayout() {
 }
 
 function OrganizerShell() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const me = useMe();
   const logout = useLogout();
@@ -134,7 +152,7 @@ function OrganizerShell() {
   const moreActive = ["/organizer/tournaments", "/organizer/payments", "/organizer/profile"].some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
-  const crumbs = organizerBreadcrumbs(pathname);
+  const crumbs = organizerBreadcrumbs(pathname, search);
 
   if (me.isPending) return <PageLoader />;
   if (me.error) {
@@ -305,7 +323,7 @@ function OrganizerShell() {
                 Organizer
               </span>
               <span className="block truncate text-sm leading-tight font-semibold">
-                {organizerSectionTitle(pathname)}
+                {organizerSectionTitle(pathname, search)}
               </span>
             </span>
           </Link>

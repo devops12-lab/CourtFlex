@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { SessionDetail } from "@courtflex/api";
+import type { LifecycleStage, SessionDetail, SessionLifecycleAction } from "@courtflex/api";
 import {
   ApiError,
   formatDateShort,
@@ -7,14 +7,25 @@ import {
   formatTimeRange,
   useDeleteSession,
   useSessionAction,
+  useSessionLifecycle,
 } from "@courtflex/api";
 import { Button, Field, Sheet, Tabs, Textarea, useOnline, useToast } from "@courtflex/ui";
 import { CapacityPips } from "./SessionCard";
 import { PlayersPanel } from "./PlayersPanel";
 import { QueueBoard } from "./QueueBoard";
-import { pesos, sessionStatusLabels, sessionTypeLabels, shortDay, skillLabels } from "./labels";
+import { LiveDashboard } from "./LiveDashboard";
+import { SessionTeamsPanel } from "./SessionTeamsPanel";
+import {
+  pesos,
+  playModeLabels,
+  sessionStatusLabels,
+  sessionTypeLabels,
+  shortDay,
+  skillLabels,
+  teamModeLabels,
+} from "./labels";
 
-type Tab = "players" | "queue" | "details";
+type Tab = "players" | "teams" | "queue" | "details";
 
 /** The header every session page shares: what, when, where, how full. */
 export function SessionHeading({ session: s, children }: { session: SessionDetail; children?: ReactNode }) {
@@ -47,6 +58,16 @@ export function SessionFacts({ session: s }: { session: SessionDetail }) {
       <Fact label="Courts" value={`${s.venue.name}: ${s.courts.map((c) => c.name).join(", ")}`} />
       <Fact label="Level" value={skillLabels[s.skill_level]} />
       <Fact label="Type" value={sessionTypeLabels[s.session_type]} />
+      {(s.play_mode || s.team_mode) && (
+        <Fact
+          label="Format"
+          value={
+            [s.play_mode ? playModeLabels[s.play_mode] : null, s.team_mode ? teamModeLabels[s.team_mode] : null]
+              .filter(Boolean)
+              .join(" · ")
+          }
+        />
+      )}
       <Fact
         label="Fee"
         value={
@@ -95,7 +116,7 @@ export function SessionConsole({
   onDeleted,
 }: {
   session: SessionDetail;
-  /** Opens a match's Live Scorer; defaults to a page load to /matches/:id. */
+  /** Opens a match's Live Scorer; defaults to a page load to /open-play/:sessionId/matches/:id. */
   openMatch?: (matchId: string) => void;
   canRefund: boolean;
   /** Extra controls for the header, such as venue approval. */
@@ -105,28 +126,33 @@ export function SessionConsole({
   /** Where to go once the session has been deleted. */
   onDeleted?: () => void;
 }) {
-  const started = session.status === "live" || session.status === "completed";
-  const [tab, setTab] = useState<Tab>(started ? "queue" : "players");
+  const isActive = session.status === "live" || session.status === "completed";
+  const [tab, setTab] = useState<Tab>(isActive ? "queue" : "players");
   const upcoming = session.status === "published" || session.status === "pending_approval";
+  const hasTeams = session.team_mode === "fixed_partners";
 
   return (
     <div className="flex flex-col gap-6">
       <SessionHeading session={session}>
         <div className="flex flex-wrap gap-3">
           {actions}
-          {canEdit && upcoming && editLink}
-          {canEdit && upcoming && <CancelSessionButton session={session} />}
+          {!isActive && canEdit && <LifecycleControls session={session} />}
+          {!isActive && canEdit && upcoming && editLink}
+          {!isActive && canEdit && upcoming && <CancelSessionButton session={session} />}
           {canEdit && (upcoming || session.status === "cancelled") && (
             <DeleteSessionButton session={session} onDeleted={onDeleted} />
           )}
         </div>
       </SessionHeading>
+      {/* The player list stays reachable while the session runs, so the host can
+          still add walk-ins and take fees once play starts. */}
       <Tabs
         label="Run this session"
         value={tab}
         onChange={setTab}
         items={[
           { value: "players", label: "Players", count: session.registered_count },
+          ...(hasTeams ? [{ value: "teams" as const, label: "Teams" }] : []),
           {
             value: "queue",
             label: "Courts and queue",
@@ -141,13 +167,72 @@ export function SessionConsole({
         {(t) =>
           t === "players" ? (
             <PlayersPanel session={session} canRefund={canRefund} />
+          ) : t === "teams" ? (
+            <SessionTeamsPanel session={session} canManage={canEdit} />
           ) : t === "queue" ? (
-            <QueueBoard session={session} manage={session.can_manage} openMatch={openMatch} />
+            isActive ? (
+              <LiveDashboard session={session} openMatch={openMatch} />
+            ) : (
+              <QueueBoard session={session} manage={session.can_manage} openMatch={openMatch} />
+            )
           ) : (
             <SessionFacts session={session} />
           )
         }
       </Tabs>
+    </div>
+  );
+}
+
+/** The next step of the v2 lifecycle: publish → registration → check-in → ready. */
+const lifecycleNext: Record<
+  Exclude<LifecycleStage, "ready">,
+  { action: SessionLifecycleAction; label: string; done: string }
+> = {
+  draft: { action: "publish", label: "Publish session", done: "Session published. Players can see it now." },
+  // Publishing already opens registration, so check-in is the next step.
+  published: {
+    action: "open_check_in",
+    label: "Open check-in",
+    done: "Check-in is open. Players can check in when they arrive.",
+  },
+  registration_open: {
+    action: "open_check_in",
+    label: "Open check-in",
+    done: "Check-in is open. Players can check in when they arrive.",
+  },
+  check_in_open: {
+    action: "mark_ready",
+    label: "Mark ready",
+    done: "Session marked ready. Start it when everyone's on court.",
+  },
+};
+
+function LifecycleControls({ session }: { session: SessionDetail }) {
+  const stage = session.lifecycle_stage;
+  const lifecycle = useSessionLifecycle(session.id);
+  const toast = useToast();
+  const online = useOnline();
+
+  // Sessions outside the v2 lifecycle (legacy data) have no stage controls.
+  if (!stage || stage === "ready") return null;
+  const next = lifecycleNext[stage];
+
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <Button
+        variant="secondary"
+        loading={lifecycle.isPending}
+        disabled={!online}
+        onClick={() =>
+          lifecycle.mutate(next.action, {
+            onSuccess: () => toast({ tone: "success", message: next.done }),
+          })
+        }
+      >
+        {next.label}
+      </Button>
+      {lifecycle.error && <p className="text-xs text-signal-red">{lifecycle.error.message}</p>}
     </div>
   );
 }

@@ -21,6 +21,7 @@ import {
   formatDateShort,
   formatTime,
   formatTimeRange,
+  useDashboard,
   useMe,
   useSession,
   useSessionAction,
@@ -46,6 +47,25 @@ import { FeePaymentSheet } from "../components/FeePaymentSheet";
 const TZ = "Asia/Manila";
 
 type RosterEntry = SessionDetail["roster"][number];
+
+/** Say how to pay using only the channels the host has turned on. */
+function payPhrase(channels: SessionDetail["payment_channels"]): string {
+  const online = Array.from(
+    new Set(
+      (channels ?? [])
+        .filter((channel) => channel.type !== "cash")
+        .map((channel) => (channel.type === "gcash" ? "GCash" : "Maya")),
+    ),
+  );
+
+  if (online.length === 0) {
+    return "in cash at the venue";
+  }
+
+  const list = online.length === 1 ? online[0] : `${online.slice(0, -1).join(", ")} or ${online.at(-1)}`;
+
+  return `by ${list} or cash`;
+}
 
 export function SessionPage() {
   const { sessionId } = useParams();
@@ -91,6 +111,10 @@ function View({ session: s }: { session: SessionDetail }) {
     <div className="flex flex-col gap-5 sm:gap-6">
       <SessionHero session={s} />
 
+      {s.status === "live" && s.my_registration && !s.can_manage && (
+        <LiveStatusBanner session={s} viewerId={me.data?.id} />
+      )}
+
       <div
         className={cn(
           "grid items-start gap-5 lg:gap-6",
@@ -114,6 +138,85 @@ function View({ session: s }: { session: SessionDetail }) {
       </div>
     </div>
   );
+}
+
+function LiveStatusBanner({ session: s, viewerId }: { session: SessionDetail; viewerId?: string }) {
+  const dash = useDashboard(s.id, true);
+  if (!dash.data || !s.my_registration) return null;
+  const d = dash.data;
+  const myId = s.my_registration.id;
+
+  // Check if on court (player entries carry the user id, not the participant id)
+  const onCourt =
+    viewerId !== undefined
+      ? d.courts.find(
+          (c) =>
+            c.current_match &&
+            [...c.current_match.team_a, ...c.current_match.team_b].some(
+              (p) => p.id === viewerId,
+            ),
+        )
+      : undefined;
+  if (onCourt) {
+    return (
+      <div className="app-panel flex items-center gap-4 border-field/35 p-5 shadow-[0_24px_70px_-42px_rgb(0_210_154/0.55)] sm:p-6">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full border border-field/30 bg-field/10">
+          <span className="size-2.5 animate-pulse rounded-full bg-field" aria-hidden />
+        </span>
+        <div>
+          <p className="text-lg font-bold tracking-[-0.02em]">
+            You're on <span className="text-success">{onCourt.court_name}</span>
+          </p>
+          <p className="mt-0.5 text-sm text-line-dim">Your match is in progress. Good luck!</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Check if in up_next
+  const upNext =
+    viewerId !== undefined
+      ? d.up_next.find((m) =>
+          [...m.team_a, ...m.team_b].some((p) => p.id === viewerId),
+        )
+      : undefined;
+  if (upNext) {
+    return (
+      <div className="app-panel flex items-center gap-4 border-ball/35 p-5 shadow-[0_24px_70px_-42px_rgb(252_191_14/0.35)] sm:p-6">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full border border-ball/30 bg-ball/10">
+          <span className="size-2.5 animate-pulse rounded-full bg-ball" aria-hidden />
+        </span>
+        <div>
+          <p className="text-lg font-bold tracking-[-0.02em] text-accent">Up next — get ready!</p>
+          <p className="mt-0.5 text-sm text-line-dim">Head to the courts, your match is about to start.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Check queue position
+  const inQueue = d.queue.participants.find((p) => p.participant_id === myId);
+  if (inQueue && inQueue.position > 0) {
+    return (
+      <div className="app-panel flex items-center gap-4 p-5 sm:p-6">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full border border-ball/25 bg-ball/10">
+          <span className="text-xl font-extrabold font-condensed text-accent">
+            {inQueue.position}
+          </span>
+        </span>
+        <div>
+          <p className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+            Your position in the queue
+          </p>
+          <p className="mt-1 text-sm font-semibold">
+            {inQueue.games_played} {inQueue.games_played === 1 ? "game" : "games"} played
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
 }
 
 function SessionHero({ session: s }: { session: SessionDetail }) {
@@ -202,7 +305,9 @@ function SessionHero({ session: s }: { session: SessionDetail }) {
             label="Entry"
             value={pesos(s.fee)}
             detail={
-              Number(s.member_fee) < Number(s.fee) ? `Members ${pesos(s.member_fee)}` : "GCash, Maya or cash"
+              Number(s.member_fee) < Number(s.fee)
+                ? `Members ${pesos(s.member_fee)}`
+                : `Pay ${payPhrase(s.payment_channels)}`
             }
           />
           <HeroMetric
@@ -664,7 +769,7 @@ function RegistrationBox({
             {full ? "This session is full" : `${left} ${left === 1 ? "spot" : "spots"} left`}
           </p>
           <p className="mt-1.5 text-sm leading-relaxed text-line-dim">
-            {Number(s.fee) === 0 ? "Free to play. " : `${pesos(s.fee)} per player, by GCash, Maya or cash. `}
+            {Number(s.fee) === 0 ? "Free to play. " : `${pesos(s.fee)} per player, ${payPhrase(s.payment_channels)}. `}
             Sign in to {full ? "join the waitlist" : "reserve your spot"}.
           </p>
         </div>
@@ -711,8 +816,8 @@ function RegistrationBox({
             {Number(s.fee) === 0
               ? "Free to play."
               : Number(s.member_fee) < Number(s.fee)
-                ? `${pesos(s.fee)}, or ${pesos(s.member_fee)} for ${s.organizer.name} members. Pay by GCash, Maya or cash.`
-                : `${pesos(s.fee)}, by GCash, Maya or cash.`}{" "}
+                ? `${pesos(s.fee)}, or ${pesos(s.member_fee)} for ${s.organizer.name} members. Pay ${payPhrase(s.payment_channels)}.`
+                : `${pesos(s.fee)} per player, ${payPhrase(s.payment_channels)}.`}{" "}
             {s.cancellation_hours > 0
               ? `Free to cancel until ${s.cancellation_hours} hours before the start.`
               : "Check the host's cancellation policy."}
@@ -814,7 +919,7 @@ function RegistrationBox({
                   ? "Free to play"
                   : Number(s.member_fee) < Number(s.fee)
                     ? `Members ${pesos(s.member_fee)}`
-                    : "per player, by GCash, Maya or cash"}
+                    : `per player, ${payPhrase(s.payment_channels)}`}
               </p>
             </div>
             <div className="text-right">
