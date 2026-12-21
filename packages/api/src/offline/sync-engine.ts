@@ -15,7 +15,9 @@ import {
   type PullTombstoneItem,
 } from "./data-reconciliation";
 import { isPermanentSyncError } from "./retry-manager";
+import { touchOfflineSession } from "./offline-repository";
 import { syncEvents } from "./sync-events";
+import { broadcastSyncEvent, subscribeSyncBroadcast, withSyncLeaderLock } from "./sync-lock";
 import {
   getEligiblePendingOperations,
   markOperationStatus,
@@ -50,6 +52,7 @@ interface PullResponseDto {
   tombstones: PullTombstoneItem[];
   next_cursor: number;
   has_more: boolean;
+  requires_rebootstrap?: boolean;
   server_time: string;
   permission_version: number;
 }
@@ -58,6 +61,7 @@ interface BootstrapResponseDto {
   cursor: number;
   server_time: string;
   permission_version: number;
+  offline_session_ttl_hours?: number;
   datasets: Record<string, Array<Record<string, unknown>>>;
 }
 
@@ -73,6 +77,7 @@ class SyncEngine {
   private queryClient: QueryClient | null = null;
   private syncingLock = false;
   private abortController: AbortController | null = null;
+  private unsubBroadcast: (() => void) | null = null;
 
   configure(options: { userId: string | null; queryClient?: QueryClient }): void {
     this.activeUserId = options.userId;
@@ -80,15 +85,27 @@ class SyncEngine {
       this.queryClient = options.queryClient;
     }
     syncStatusStore.update({ enabled: isOfflineSyncEnabled() });
+    this.unsubBroadcast?.();
+    this.unsubBroadcast = null;
     if (options.userId && isOfflineSyncEnabled()) {
       void requestPersistentStorage();
       void this.refreshCounters();
+      this.unsubBroadcast = subscribeSyncBroadcast((msg) => {
+        if (msg.type === "sync_completed" && (!msg.userId || msg.userId === this.activeUserId)) {
+          void this.refreshCounters();
+          if (this.queryClient) {
+            void this.queryClient.invalidateQueries();
+          }
+        }
+      });
     }
   }
 
   stop(): void {
     this.abortController?.abort();
     this.abortController = null;
+    this.unsubBroadcast?.();
+    this.unsubBroadcast = null;
     this.syncingLock = false;
     this.activeUserId = null;
     syncStatusStore.update({ syncing: false, progress: null });
@@ -99,17 +116,21 @@ class SyncEngine {
     const db = getOfflineDb();
     const userId = this.activeUserId;
 
-    const [pendingCount, failedCount, conflictCount, lastSyncedMeta] = await Promise.all([
+    const [pendingCount, pendingUploadCount, failedCount, conflictCount, lastSyncedMeta, bootstrapped] = await Promise.all([
       db.sync_queue.where("userId").equals(userId).filter((o) => o.status === "pending" || o.status === "processing").count(),
+      db.pending_uploads.where("userId").equals(userId).filter((u) => u.status === "pending" || u.status === "uploading").count(),
       db.sync_queue.where("userId").equals(userId).filter((o) => o.status === "failed").count(),
       db.sync_conflicts.where("userId").equals(userId).filter((c) => c.status === "open").count(),
       db.sync_metadata.get(`last_synced_at:${userId}`),
+      isUserBootstrapped(userId),
     ]);
 
     syncStatusStore.update({
       pendingCount,
+      pendingUploadCount,
       failedCount,
       conflictCount,
+      provisioningState: bootstrapped ? "ready" : syncStatusStore.getSnapshot().provisioningState,
       lastSyncedAt: typeof lastSyncedMeta?.value === "string" ? lastSyncedMeta.value : null,
     });
   }
@@ -131,6 +152,12 @@ class SyncEngine {
       return false;
     }
 
+    const lockOutcome = await withSyncLeaderLock(() => this.runSyncCycle(reason));
+    return lockOutcome.acquired ? Boolean(lockOutcome.result) : false;
+  }
+
+  private async runSyncCycle(reason: string): Promise<boolean> {
+    if (!this.activeUserId) return false;
     const userId = this.activeUserId;
     this.syncingLock = true;
     this.abortController = new AbortController();
@@ -140,6 +167,8 @@ class SyncEngine {
       if (!status?.available) {
         return false;
       }
+
+      await touchOfflineSession(userId);
 
       // Check if permissions changed on the server
       const db = getOfflineDb();
@@ -156,6 +185,7 @@ class SyncEngine {
       // Step 1: Initial bootstrap if never bootstrapped for this user
       const bootstrapped = await isUserBootstrapped(userId);
       if (!bootstrapped) {
+        syncStatusStore.update({ provisioningState: "downloading" });
         const boot = await api<BootstrapResponseDto>("/sync/bootstrap", {
           query: {
             device_id: deviceId,
@@ -164,6 +194,49 @@ class SyncEngine {
           },
         });
         await applyBootstrapDatasets(userId, boot.cursor, boot.permission_version, boot.datasets);
+        if (boot.offline_session_ttl_hours) {
+          await touchOfflineSession(userId, boot.offline_session_ttl_hours);
+        }
+        syncStatusStore.update({ provisioningState: "ready" });
+      }
+
+      // Step 1.5: Upload pending offline attachments before dependent mutations
+      const pendingUploads = await db.pending_uploads
+        .where("userId")
+        .equals(userId)
+        .filter((u) => u.status === "pending")
+        .toArray();
+
+      for (const upload of pendingUploads) {
+        if (this.abortController.signal.aborted) break;
+        await db.pending_uploads.update(upload.id, { status: "uploading", updatedAt: new Date().toISOString() });
+        try {
+          const form = new FormData();
+          form.append("device_id", deviceId);
+          form.append("client_upload_id", upload.id);
+          form.append("idempotency_key", upload.idempotencyKey);
+          form.append("entity_type", upload.entityType);
+          if (upload.entityId) form.append("entity_id", upload.entityId);
+          form.append("file", upload.blob, upload.fileName);
+
+          const res = await api<{ storage_path: string | null }>("/sync/uploads", {
+            method: "POST",
+            body: form,
+          });
+          await db.pending_uploads.update(upload.id, {
+            status: "uploaded",
+            storagePath: res.storage_path ?? null,
+            updatedAt: new Date().toISOString(),
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "Upload failed.";
+          await db.pending_uploads.update(upload.id, {
+            status: "failed",
+            retryCount: upload.retryCount + 1,
+            lastError: msg,
+            updatedAt: new Date().toISOString(),
+          });
+        }
       }
 
       // Step 2: Push pending operations in dependency-ordered batches
@@ -275,6 +348,22 @@ class SyncEngine {
           },
         });
 
+        if (pullRes.requires_rebootstrap) {
+          syncStatusStore.update({ provisioningState: "downloading" });
+          const boot = await api<BootstrapResponseDto>("/sync/bootstrap", {
+            query: {
+              device_id: deviceId,
+              platform: "web",
+              app_version: "1.0.0",
+            },
+          });
+          await applyBootstrapDatasets(userId, boot.cursor, boot.permission_version, boot.datasets);
+          syncStatusStore.update({ provisioningState: "ready" });
+          cursor = boot.cursor;
+          hasMore = false;
+          break;
+        }
+
         await applyPullResult(
           userId,
           pullRes.changes,
@@ -306,6 +395,7 @@ class SyncEngine {
         cursor,
       });
 
+      broadcastSyncEvent({ type: "sync_completed", userId });
       syncEvents.emit("sync_completed", "Synchronization completed.", { completedOps, cursor });
       return true;
     } catch (err) {

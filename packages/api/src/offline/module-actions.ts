@@ -218,3 +218,126 @@ export async function queueTournamentMatchUpdate(input: {
     },
   });
 }
+
+/**
+ * Organizer Run Console: queues participant check-in, rest, return, or withdrawal offline.
+ */
+export async function queueOrganizerParticipantAction(input: {
+  userId: string;
+  clubId?: string | null;
+  sessionId: string;
+  participantId: string;
+  baseVersion?: number | null;
+  checkInStatus?: string;
+  queueState?: "waiting" | "resting" | "playing" | "checked_out";
+  status?: "registered" | "waitlisted" | "withdrawn";
+}) {
+  if (!isOfflineSyncEnabled()) {
+    throw new Error("Offline sync is disabled.");
+  }
+
+  return offlineManager.queueMutation({
+    entityType: "open_play_participant",
+    entityId: input.participantId,
+    operation: input.status === "withdrawn" ? "DELETE" : "UPDATE",
+    baseVersion: input.baseVersion ?? null,
+    userId: input.userId,
+    clubId: input.clubId ?? null,
+    payload: {
+      session_id: input.sessionId,
+      ...(input.checkInStatus ? { check_in_status: input.checkInStatus } : {}),
+      ...(input.queueState ? { queue_state: input.queueState } : {}),
+      ...(input.status ? { status: input.status } : {}),
+    },
+  });
+}
+
+/**
+ * Organizer Run Console: queues match call, court assignment, start, score, completion, or cancellation offline.
+ */
+export async function queueOrganizerOpenPlayMatchAction(input: {
+  userId: string;
+  clubId?: string | null;
+  sessionId: string;
+  matchId: string;
+  baseVersion?: number | null;
+  courtId?: string | number | null;
+  status?: "queued" | "called" | "in_progress" | "completed" | "cancelled";
+  score?: string;
+  winnerSide?: 0 | 1;
+}) {
+  if (!isOfflineSyncEnabled()) {
+    throw new Error("Offline sync is disabled.");
+  }
+
+  return offlineManager.queueMutation({
+    entityType: "open_play_match",
+    entityId: input.matchId,
+    operation: "UPDATE",
+    baseVersion: input.baseVersion ?? null,
+    userId: input.userId,
+    clubId: input.clubId ?? null,
+    payload: {
+      session_id: input.sessionId,
+      ...(input.courtId !== undefined ? { court_id: input.courtId } : {}),
+      ...(input.status ? { status: input.status } : {}),
+      ...(input.score !== undefined ? { score: input.score } : {}),
+      ...(input.winnerSide !== undefined ? { winner_side: input.winnerSide } : {}),
+    },
+  });
+}
+
+/**
+ * Organizer Run Console: queues session title/status updates offline.
+ */
+export async function queueOrganizerSessionUpdate(input: {
+  userId: string;
+  clubId?: string | null;
+  sessionId: string;
+  baseVersion?: number | null;
+  title?: string;
+  status?: "draft" | "open" | "in_progress" | "paused" | "completed" | "cancelled";
+}) {
+  if (!isOfflineSyncEnabled()) {
+    throw new Error("Offline sync is disabled.");
+  }
+
+  return offlineManager.queueMutation({
+    entityType: "open_play_session",
+    entityId: input.sessionId,
+    operation: "UPDATE",
+    baseVersion: input.baseVersion ?? null,
+    userId: input.userId,
+    clubId: input.clubId ?? null,
+    payload: {
+      ...(input.title !== undefined ? { title: input.title } : {}),
+      ...(input.status ? { status: input.status } : {}),
+    },
+  });
+}
+
+/**
+ * Queues a player profile update offline (safe allow-listed fields).
+ */
+export async function queuePlayerProfileUpdate(input: {
+  userId: string;
+  baseVersion?: number | null;
+  inGameName?: string | null;
+  bio?: string | null;
+}) {
+  if (!isOfflineSyncEnabled()) {
+    throw new Error("Offline sync is disabled.");
+  }
+
+  return offlineManager.queueMutation({
+    entityType: "player_profile",
+    entityId: input.userId,
+    operation: "UPDATE",
+    baseVersion: input.baseVersion ?? null,
+    userId: input.userId,
+    payload: {
+      ...(input.inGameName !== undefined ? { in_game_name: input.inGameName } : {}),
+      ...(input.bio !== undefined ? { bio: input.bio } : {}),
+    },
+  });
+}

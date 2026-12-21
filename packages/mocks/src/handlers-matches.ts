@@ -17,7 +17,7 @@ import { clubs, courts, nextId, person, users } from "./db";
 import { canManageOrganizer, canManageSession, participants, queues, sessions } from "./open-play-db";
 import { eventsOf, inputsOf, matches, scoreEvents, stateOf, type MockMatch } from "./match-db";
 import { isProvisional, profileOf, ratingEvents, ratingRules } from "./rating-db";
-import { completeMatch, replaceVoidedMatch, tournaments } from "./tournament-db";
+import { completeMatch, replaceVoidedMatch, tmatches, tournaments } from "./tournament-db";
 import { canManageTournament } from "./handlers-tournaments";
 import { skillOf } from "./open-play-db";
 import { board, homeAreas } from "./ranking-db";
@@ -45,6 +45,8 @@ export function summary(m: MockMatch): MatchSummary {
   const venue = clubs.find((c) => c.id === m.venue_id);
   const court = courts.find((c) => c.id === m.court_id);
   const session = sessions.find((s) => s.id === m.session_id);
+  const tournament = m.tournament_id ? tournaments.find((t) => t.id === m.tournament_id) : undefined;
+  const slot = tournament ? tmatches.find((t) => t.match_id === m.id) : undefined;
   return {
     id: m.id,
     match_type: m.match_type,
@@ -58,6 +60,9 @@ export function summary(m: MockMatch): MatchSummary {
     venue: venue ? { id: venue.id, name: venue.name } : null,
     court: court ? { id: court.id, name: court.name } : null,
     session: session ? { id: session.id, title: session.title } : null,
+    tournament: tournament
+      ? { id: tournament.id, name: tournament.name, stage: slot ? `Round ${slot.round}` : null }
+      : null,
     scorer: person(m.scorer_id),
     created_by: person(m.created_by),
     created_at: m.created_at,

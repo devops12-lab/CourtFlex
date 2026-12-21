@@ -11,6 +11,7 @@ import {
   Clock3,
   ListOrdered,
   MapPin,
+  Megaphone,
   Play,
   SlidersHorizontal,
   Trophy,
@@ -31,7 +32,7 @@ import {
   useTournament,
 } from "@courtflex/api";
 import { Button, cn, ErrorState, Sheet, Skeleton, Tabs, useToast } from "@courtflex/ui";
-import { TournamentOrganizerActions } from "@courtflex/features";
+import { announceCall, TournamentOrganizerActions } from "@courtflex/features";
 import { useClubContext } from "../../app/club-context";
 import { PortalPage } from "../../shared/PageChrome";
 import { MatchPanel } from "../matches/MatchPage";
@@ -1001,6 +1002,7 @@ function Bracket({ list }: { list: TournamentMatchView[] }) {
 /** A draw slot. Once it has a match, it opens the portal's Live Scorer for it. */
 function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: string; final?: boolean }) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [scoring, setScoring] = useState(false);
   const games = m.match?.score ? m.match.score.split(", ") : [];
@@ -1119,6 +1121,17 @@ function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: st
 
   const show = () => setOpen(true);
 
+  const callPlayers = () => {
+    const teamA = m.entries[0]?.name ? [m.entries[0].name] : [];
+    const teamB = m.entries[1]?.name ? [m.entries[1].name] : [];
+    const courtLabel = m.match?.court ?? "the court";
+    announceCall(courtLabel, teamA, teamB);
+    toast({
+      tone: "info",
+      message: `Calling ${[...teamA, ...teamB].join(" vs ")}${m.match?.court ? ` to ${m.match.court}` : ""}.`,
+    });
+  };
+
   return (
     <>
       <div
@@ -1145,17 +1158,25 @@ function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: st
         title={`${m.round_name} · Match ${m.slot}`}
         description={matchStatus ? `Status: ${matchStatus}` : awaiting}
         footer={
-          <Button
-            variant="primary"
-            className="w-full sm:w-auto"
-            onClick={() => {
-              setOpen(false);
-              setScoring(true);
-            }}
-          >
-            {m.match.status === "completed" ? "View match" : "Open scorer"}
-            <ArrowRight className="size-4" aria-hidden />
-          </Button>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
+            {m.match.status !== "completed" && m.entries[0] && m.entries[1] && (
+              <Button variant="secondary" className="w-full sm:w-auto" onClick={callPlayers}>
+                <Megaphone className="size-4" aria-hidden />
+                Call players
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              className="w-full sm:w-auto"
+              onClick={() => {
+                setOpen(false);
+                setScoring(true);
+              }}
+            >
+              {m.match.status === "completed" ? "View match" : "Open scorer"}
+              <ArrowRight className="size-4" aria-hidden />
+            </Button>
+          </div>
         }
       >
         <div className="flex flex-col gap-4">

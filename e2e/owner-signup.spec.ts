@@ -179,10 +179,6 @@ test("validation errors display clearly", async ({ page }) => {
   // Try to advance without filling anything — validation errors show.
   await page.getByRole("button", { name: "Next step" }).click();
 
-  // At least one error message is visible and styled (red text).
-  const errors = page.locator("[role='alert'], .text-signal-red, [class*='text-signal-red']");
-  // The page may show inline errors instead of role=alert; check for visible error text.
-  const nameError = page.getByText("Enter the venue's name, as players will see it.");
   // On step 0 (account step), the Next button validates the account fields first.
   // Check that at least some validation feedback is visible.
   const anyError = page.locator("text=/enter|choose|confirm/i").first();

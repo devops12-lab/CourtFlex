@@ -269,7 +269,7 @@ export function SessionForm({
   const capacityNumber = Number(capacity);
   const stepCapacity = (delta: number) =>
     setCapacity(
-      String(Math.min(64, Math.max(4, (Number.isFinite(capacityNumber) ? capacityNumber : 4) + delta))),
+      String(Math.min(200, Math.max(4, (Number.isFinite(capacityNumber) ? capacityNumber : 4) + delta))),
     );
   const missing = !online
     ? "You're offline. Reconnect to save this session."
@@ -533,62 +533,63 @@ export function SessionForm({
                           const q = courtQuery.trim().toLowerCase();
                           if (!q) return true;
                           return (
-                            c.name.toLowerCase().includes(q) ||
-                            c.indoor_outdoor.toLowerCase().includes(q)
+                            c.name.toLowerCase().includes(q) || c.indoor_outdoor.toLowerCase().includes(q)
                           );
                         })
                         .map((c) => {
-                      const on = courtIds.includes(c.id);
-                      return (
-                        <label
-                          key={c.id}
-                          className={cn(
-                            "flex items-center gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
-                            !c.available &&
-                              !on &&
-                              "cursor-not-allowed border-line/8 bg-court-deep/15 opacity-60",
-                            c.available && !on && "cursor-pointer border-line/12 hover:border-line/28",
-                            on &&
-                              "cursor-pointer border-ball/55 bg-ball/8 shadow-[0_10px_28px_-24px_rgb(252_191_14/0.8)]",
-                          )}
-                        >
-                          <input
-                            type="checkbox"
-                            className="sr-only"
-                            checked={on}
-                            disabled={!c.available && !on}
-                            onChange={() =>
-                              setCourtIds((ids) => (on ? ids.filter((x) => x !== c.id) : [...ids, c.id]))
-                            }
-                          />
-                          <span
-                            aria-hidden
-                            className={cn(
-                              "grid size-7 shrink-0 place-items-center rounded-full border transition-colors",
-                              on ? "border-ball bg-ball text-ball-ink" : "border-line/20 text-transparent",
-                            )}
-                          >
-                            <Check className="size-4" />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold">{c.name}</span>
-                            <span
+                          const on = courtIds.includes(c.id);
+                          return (
+                            <label
+                              key={c.id}
                               className={cn(
-                                "block truncate text-xs capitalize",
-                                c.available ? "text-line-dim" : "text-signal-amber",
+                                "flex items-center gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
+                                !c.available &&
+                                  !on &&
+                                  "cursor-not-allowed border-line/8 bg-court-deep/15 opacity-60",
+                                c.available && !on && "cursor-pointer border-line/12 hover:border-line/28",
+                                on &&
+                                  "cursor-pointer border-ball/55 bg-ball/8 shadow-[0_10px_28px_-24px_rgb(252_191_14/0.8)]",
                               )}
                             >
-                              {c.available ? c.indoor_outdoor : c.reason}
-                            </span>
-                          </span>
-                          {c.available && clubHost && (
-                            <span className="shrink-0 text-xs font-semibold font-condensed text-line-dim">
-                              {pesos(c.price)}
-                            </span>
-                          )}
-                        </label>
-                      );
-                    })}
+                              <input
+                                type="checkbox"
+                                className="sr-only"
+                                checked={on}
+                                disabled={!c.available && !on}
+                                onChange={() =>
+                                  setCourtIds((ids) => (on ? ids.filter((x) => x !== c.id) : [...ids, c.id]))
+                                }
+                              />
+                              <span
+                                aria-hidden
+                                className={cn(
+                                  "grid size-7 shrink-0 place-items-center rounded-full border transition-colors",
+                                  on
+                                    ? "border-ball bg-ball text-ball-ink"
+                                    : "border-line/20 text-transparent",
+                                )}
+                              >
+                                <Check className="size-4" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-semibold">{c.name}</span>
+                                <span
+                                  className={cn(
+                                    "block truncate text-xs capitalize",
+                                    c.available ? "text-line-dim" : "text-signal-amber",
+                                  )}
+                                >
+                                  {c.available ? c.indoor_outdoor : c.reason}
+                                </span>
+                              </span>
+                              {c.available && clubHost && (
+                                <span className="shrink-0 text-xs font-semibold font-condensed text-line-dim">
+                                  {pesos(c.price)}
+                                </span>
+                              )}
+                            </label>
+                          );
+                        })}
                     </div>
                   </div>
                 ) : (
@@ -785,7 +786,7 @@ export function SessionForm({
                     {...p}
                     type="number"
                     min={4}
-                    max={64}
+                    max={200}
                     value={capacity}
                     onChange={(e) => setCapacity(e.target.value)}
                     className="w-full text-center text-lg font-condensed"

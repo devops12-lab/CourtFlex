@@ -40,10 +40,13 @@ export function BookingsPage() {
 
   useEffect(() => {
     if (lookup.data) {
-      openBooking(lookup.data.id);
-      setSearchCode("");
+      const id = lookup.data.id;
+      queueMicrotask(() => {
+        openBooking(id);
+        setSearchCode("");
+      });
     }
-  }, [lookup.data]);
+  }, [lookup.data, openBooking]);
 
   const canWalkIn = can("createWalkInBooking") && !club.read_only && club.settings.allow_walk_ins && online;
 

@@ -433,7 +433,7 @@ function CourtPhoto({ url, name, className }: { url?: string | null; name: strin
     return (
       <img
         src={url}
-        alt={`${name} photo`}
+        alt={name}
         loading="lazy"
         decoding="async"
         className={cn("object-cover", className)}

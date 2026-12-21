@@ -22,7 +22,16 @@ import {
 } from "lucide-react";
 import { useMe, usePlatformSettings, useSessions } from "@courtflex/api";
 import { LANDING_FAQS, SessionGrid } from "@courtflex/features";
-import { cn, OfflineBanner, PageLoader, Reveal, Sheet, ThemeToggle, Wordmark } from "@courtflex/ui";
+import {
+  cn,
+  OfflineBanner,
+  PageLoader,
+  Reveal,
+  Sheet,
+  ThemeToggle,
+  useScrolled,
+  Wordmark,
+} from "@courtflex/ui";
 import {
   canOfferInstallDialog,
   hideInstallAlert,
@@ -122,7 +131,7 @@ export function LandingPage() {
 export function SiteHeader() {
   const me = useMe();
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const scrolled = useScrolled(8);
   // Organizers and venue accounts browse these public pages while signed in: show their way back
   // instead of "Sign in" and "Join", which made them look logged out.
   const account = me.data
@@ -131,155 +140,152 @@ export function SiteHeader() {
         label: me.data.is_organizer ? "Organizer" : "Open app",
       }
     : null;
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-40 border-b backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300",
-        scrolled || open
-          ? "border-line/5 bg-court-deep/88 shadow-[0_18px_50px_-30px_rgb(0_0_0/0.95)]"
-          : "border-transparent bg-court-deep/45",
-      )}
-    >
-      <div className="mx-auto flex h-18 max-w-6xl items-center gap-5 px-5 sm:px-8">
-        <Link to="/" aria-label="CourtFlex home" className="inline-flex min-h-11 shrink-0 items-center">
-          <Wordmark size="md" />
-        </Link>
-        <nav aria-label="Site" className="hidden items-center gap-0 xl:flex">
-          <NavLink
-            to="/courts"
-            className={({ isActive }) =>
-              cn(
-                "rounded-full px-2.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-court-raised/60 hover:text-line",
-                isActive ? "text-accent" : "text-line-dim",
-              )
-            }
-          >
-            Discover courts
-          </NavLink>
-          <NavLink
-            to="/find-booking"
-            className={({ isActive }) =>
-              cn(
-                "rounded-full px-2.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-court-raised/60 hover:text-line",
-                isActive ? "text-accent" : "text-line-dim",
-              )
-            }
-          >
-            View bookings
-          </NavLink>
-          {nav.map((n) =>
-            n.to.startsWith("/#") ? (
-              <a key={n.to} href={n.to} className={siteNavItem}>
-                {n.label}
-              </a>
-            ) : (
-              // Route links light up while their page is open, like Discover courts above.
-              <NavLink
-                key={n.to}
-                to={n.to}
-                className={({ isActive }) => cn(siteNavItem, isActive && "text-accent")}
-              >
-                {n.label}
-              </NavLink>
-            ),
-          )}
-        </nav>
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          {/* Visitors get the appearance switch too, before they have an account. */}
-          <ThemeToggle variant="icon" />
-          <Link
-            to="/find-booking"
-            className="hidden h-11 items-center rounded-full px-3 text-sm font-semibold whitespace-nowrap text-line-dim transition-colors hover:bg-court-raised/60 hover:text-line md:inline-flex xl:hidden"
-          >
-            View bookings
+    <header className="sticky top-0 z-40 px-2 pt-2">
+      {/* Scrolling lifts the bar into a floating card, so the hamburger stays in reach. */}
+      <div
+        className={cn(
+          "mx-auto max-w-6xl rounded-2xl border backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300",
+          scrolled || open
+            ? "border-line/8 bg-court-deep/88 shadow-[0_18px_50px_-30px_rgb(0_0_0/0.95)]"
+            : "border-transparent bg-court-deep/45",
+        )}
+      >
+        <div className="flex h-18 items-center gap-5 px-5 sm:px-8">
+          <Link to="/" aria-label="CourtFlex home" className="inline-flex min-h-11 shrink-0 items-center">
+            <Wordmark size="md" />
           </Link>
-          {account ? (
-            <Link
-              to={account.href}
-              className={cn(
-                "inline-flex h-11 items-center rounded-full bg-ball px-4 text-sm font-bold whitespace-nowrap text-ball-ink hover:bg-ball-bright hover:shadow-[0_10px_30px_-10px_rgb(252_191_14/0.6)] sm:px-5",
-                press,
-              )}
+          <nav aria-label="Site" className="hidden items-center gap-0 xl:flex">
+            <NavLink
+              to="/courts"
+              className={({ isActive }) =>
+                cn(
+                  "rounded-full px-2.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-court-raised/60 hover:text-line",
+                  isActive ? "text-accent" : "text-line-dim",
+                )
+              }
             >
-              {account.label}
+              Discover courts
+            </NavLink>
+            <NavLink
+              to="/find-booking"
+              className={({ isActive }) =>
+                cn(
+                  "rounded-full px-2.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-court-raised/60 hover:text-line",
+                  isActive ? "text-accent" : "text-line-dim",
+                )
+              }
+            >
+              View bookings
+            </NavLink>
+            {nav.map((n) =>
+              n.to.startsWith("/#") ? (
+                <a key={n.to} href={n.to} className={siteNavItem}>
+                  {n.label}
+                </a>
+              ) : (
+                // Route links light up while their page is open, like Discover courts above.
+                <NavLink
+                  key={n.to}
+                  to={n.to}
+                  className={({ isActive }) => cn(siteNavItem, isActive && "text-accent")}
+                >
+                  {n.label}
+                </NavLink>
+              ),
+            )}
+          </nav>
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            {/* Visitors get the appearance switch too, before they have an account. */}
+            <ThemeToggle variant="icon" />
+            <Link
+              to="/find-booking"
+              className="hidden h-11 items-center rounded-full px-3 text-sm font-semibold whitespace-nowrap text-line-dim transition-colors hover:bg-court-raised/60 hover:text-line md:inline-flex xl:hidden"
+            >
+              View bookings
             </Link>
-          ) : (
-            <>
+            {account ? (
               <Link
-                to="/login"
-                className="hidden h-11 items-center rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-court-raised/60 sm:inline-flex"
-              >
-                Sign in
-              </Link>
-              <Link
-                to="/join"
+                to={account.href}
                 className={cn(
                   "inline-flex h-11 items-center rounded-full bg-ball px-4 text-sm font-bold whitespace-nowrap text-ball-ink hover:bg-ball-bright hover:shadow-[0_10px_30px_-10px_rgb(252_191_14/0.6)] sm:px-5",
                   press,
                 )}
               >
-                Join <span className="hidden sm:inline">CourtFlex</span>
+                {account.label}
               </Link>
-            </>
-          )}
-          <button
-            type="button"
-            className="grid size-11 place-items-center rounded-full border border-line/15 bg-court-raised/35 transition-colors hover:bg-court-raised/70 xl:hidden"
-            aria-expanded={open}
-            aria-controls="site-menu"
-            aria-label={open ? "Close menu" : "Open menu"}
-            onClick={() => setOpen((o) => !o)}
-          >
-            {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
-          </button>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="hidden h-11 items-center rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-court-raised/60 sm:inline-flex"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  to="/join"
+                  className={cn(
+                    "inline-flex h-11 items-center rounded-full bg-ball px-4 text-sm font-bold whitespace-nowrap text-ball-ink hover:bg-ball-bright hover:shadow-[0_10px_30px_-10px_rgb(252_191_14/0.6)] sm:px-5",
+                    press,
+                  )}
+                >
+                  Join <span className="hidden sm:inline">CourtFlex</span>
+                </Link>
+              </>
+            )}
+            <button
+              type="button"
+              className="grid size-11 place-items-center rounded-full border border-line/15 bg-court-raised/35 transition-colors hover:bg-court-raised/70 xl:hidden"
+              aria-expanded={open}
+              aria-controls="site-menu"
+              aria-label={open ? "Close menu" : "Open menu"}
+              onClick={() => setOpen((o) => !o)}
+            >
+              {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+            </button>
+          </div>
         </div>
-      </div>
-      {/* Slides open: the row grows from 0 to its natural height. */}
-      <div
-        className={cn(
-          "grid transition-[grid-template-rows,opacity] duration-300 ease-out xl:hidden",
-          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-        )}
-        inert={!open}
-      >
-        <nav id="site-menu" aria-label="Site" className="overflow-hidden px-5 sm:px-8">
-          <ul className="flex flex-col border-t border-line/10 py-3">
-            {[
-              { to: "/courts", label: "Discover courts" },
-              { to: "/find-booking", label: "View bookings" },
-              ...nav.map((n) => ({ to: n.to, label: n.label })),
-              account ? { to: account.href, label: account.label } : { to: "/login", label: "Sign in" },
-            ].map((n) => (
-              <li key={n.to}>
-                {n.to.startsWith("/#") ? (
-                  <a
-                    href={n.to}
-                    onClick={() => setOpen(false)}
-                    className="flex h-12 items-center justify-between rounded-xl px-2 font-semibold text-line-dim transition-colors hover:bg-court-raised/50 hover:text-line"
-                  >
-                    {n.label}
-                    <ArrowRight className="size-4 opacity-50" aria-hidden />
-                  </a>
-                ) : (
-                  <Link
-                    to={n.to}
-                    onClick={() => setOpen(false)}
-                    className="flex h-12 items-center justify-between rounded-xl px-2 font-semibold text-line-dim transition-colors hover:bg-court-raised/50 hover:text-line"
-                  >
-                    {n.label}
-                    <ArrowRight className="size-4 opacity-50" aria-hidden />
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {/* Slides open: the row grows from 0 to its natural height. */}
+        <div
+          className={cn(
+            "grid transition-[grid-template-rows,opacity] duration-300 ease-out xl:hidden",
+            open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+          )}
+          inert={!open}
+        >
+          <nav id="site-menu" aria-label="Site" className="overflow-hidden px-5 sm:px-8">
+            <ul className="flex flex-col border-t border-line/10 py-3">
+              {[
+                { to: "/courts", label: "Discover courts" },
+                { to: "/find-booking", label: "View bookings" },
+                ...nav.map((n) => ({ to: n.to, label: n.label })),
+                account ? { to: account.href, label: account.label } : { to: "/login", label: "Sign in" },
+              ].map((n) => (
+                <li key={n.to}>
+                  {n.to.startsWith("/#") ? (
+                    <a
+                      href={n.to}
+                      onClick={() => setOpen(false)}
+                      className="flex h-12 items-center justify-between rounded-xl px-2 font-semibold text-line-dim transition-colors hover:bg-court-raised/50 hover:text-line"
+                    >
+                      {n.label}
+                      <ArrowRight className="size-4 opacity-50" aria-hidden />
+                    </a>
+                  ) : (
+                    <Link
+                      to={n.to}
+                      onClick={() => setOpen(false)}
+                      className="flex h-12 items-center justify-between rounded-xl px-2 font-semibold text-line-dim transition-colors hover:bg-court-raised/50 hover:text-line"
+                    >
+                      {n.label}
+                      <ArrowRight className="size-4 opacity-50" aria-hidden />
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
       </div>
     </header>
   );

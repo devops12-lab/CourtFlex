@@ -1,6 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { api } from "./client";
+import { api, ApiError } from "./client";
+import {
+  isOfflineSyncEnabled,
+  offlineManager,
+  queueOrganizerOpenPlayMatchAction,
+  queueOrganizerParticipantAction,
+  queueOrganizerSessionUpdate,
+  withOfflineQueryCache,
+} from "./offline";
 import type {
   ClubListing,
   ClubMember,
@@ -11,6 +19,9 @@ import type {
   FeePaymentInput,
   FeeRefundInput,
   JoinClubInput,
+  LeaderboardFilter,
+  LeaderboardResponse,
+  LeaderboardSort,
   LedgerEntry,
   LedgerKind,
   MembershipPlan,
@@ -256,14 +267,21 @@ export function useSessions(filters: { scope: SessionScope; level?: SkillLevel |
   return useQuery({
     queryKey: [...OP, "sessions", filters],
     queryFn: () =>
-      api<OpenPlaySession[]>("/open-play", {
-        query: {
-          scope: filters.scope,
-          level: filters.level || undefined,
-          search: filters.search || undefined,
-        },
-        schema: sessions,
-      }),
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_open_play",
+        `open_play:list:${filters.scope}:${filters.level ?? ""}:${filters.search ?? ""}`,
+        () =>
+          api<OpenPlaySession[]>("/open-play", {
+            query: {
+              scope: filters.scope,
+              level: filters.level || undefined,
+              search: filters.search || undefined,
+            },
+            schema: sessions,
+          }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
     refetchInterval: 30_000,
   });
 }
@@ -272,7 +290,14 @@ export function useSessions(filters: { scope: SessionScope; level?: SkillLevel |
 export function useOrganizerSessions(type: OrganizerType, id: UUID, when: "upcoming" | "past" | "pending") {
   return useQuery({
     queryKey: [...OP, "org-sessions", type, id, when],
-    queryFn: () => api<OpenPlaySession[]>(`${org(type, id)}/sessions`, { query: { when }, schema: sessions }),
+    queryFn: () =>
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_open_play",
+        `open_play:org:${type}:${id}:${when}`,
+        () => api<OpenPlaySession[]>(`${org(type, id)}/sessions`, { query: { when }, schema: sessions }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
     refetchInterval: 30_000,
   });
 }
@@ -280,7 +305,14 @@ export function useOrganizerSessions(type: OrganizerType, id: UUID, when: "upcom
 export function useSession(id: UUID | undefined) {
   return useQuery({
     queryKey: [...OP, "session", id],
-    queryFn: () => api<SessionDetail>(`/open-play/${id}`, { schema: sessionDetailSchema }),
+    queryFn: () =>
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_open_play",
+        `open_play:detail:${id}`,
+        () => api<SessionDetail>(`/open-play/${id}`, { schema: sessionDetailSchema }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
     enabled: !!id,
     // Capacity is live; never show a stale count as fact.
     staleTime: 0,
@@ -629,9 +661,16 @@ export function useMyClubs(enabled = true) {
   return useQuery({
     queryKey: [...OP, "my-clubs"],
     queryFn: () =>
-      api<MyClub[]>("/player/clubs", {
-        schema: z.array(myClubSchema) as z.ZodType<MyClub[]>,
-      }),
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_clubs",
+        "clubs:my",
+        () =>
+          api<MyClub[]>("/player/clubs", {
+            schema: z.array(myClubSchema) as z.ZodType<MyClub[]>,
+          }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
     enabled,
   });
 }
@@ -641,9 +680,16 @@ export function useOrganizerClubs(enabled = true) {
   return useQuery({
     queryKey: [...OP, "organizer-clubs"],
     queryFn: () =>
-      api<MyClub[]>("/organizer/clubs", {
-        schema: z.array(myClubSchema) as z.ZodType<MyClub[]>,
-      }),
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_clubs",
+        "clubs:organizer",
+        () =>
+          api<MyClub[]>("/organizer/clubs", {
+            schema: z.array(myClubSchema) as z.ZodType<MyClub[]>,
+          }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
     enabled,
   });
 }
@@ -654,9 +700,51 @@ export function useOrganizerClubs(enabled = true) {
 export function useDashboard(sessionId: UUID, live: boolean) {
   return useQuery<DashboardState>({
     queryKey: [...OP, "dashboard", sessionId],
-    queryFn: () => api<DashboardState>(`/open-play/${sessionId}/dashboard`),
+    queryFn: () =>
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_open_play",
+        `open_play:dashboard:${sessionId}`,
+        () => api<DashboardState>(`/open-play/${sessionId}/dashboard`),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
     staleTime: 0,
     refetchInterval: live ? 3_000 : false,
+  });
+}
+
+export interface LeaderboardQuery {
+  filter?: LeaderboardFilter;
+  search?: string;
+  sort?: LeaderboardSort;
+  direction?: "asc" | "desc";
+  page?: number;
+  per_page?: number;
+}
+
+/**
+ * The complete leaderboard: every registered participant, with server-side
+ * filters, search, sorting and pagination.
+ */
+export function useSessionLeaderboard(sessionId: UUID, query: LeaderboardQuery = {}, enabled = true) {
+  const params = new URLSearchParams();
+  if (query.filter && query.filter !== "all") params.set("filter", query.filter);
+  if (query.search) params.set("search", query.search);
+  if (query.sort && query.sort !== "rank") params.set("sort", query.sort);
+  if (query.direction) params.set("direction", query.direction);
+  if (query.page && query.page > 1) params.set("page", String(query.page));
+  if (query.per_page) params.set("per_page", String(query.per_page));
+
+  const suffix = params.toString();
+
+  return useQuery<LeaderboardResponse>({
+    queryKey: [...OP, "leaderboard", sessionId, suffix],
+    queryFn: () =>
+      api<LeaderboardResponse>(`/open-play/${sessionId}/leaderboard${suffix ? `?${suffix}` : ""}`),
+    enabled,
+    staleTime: 0,
+    // Keep the old page on screen while the next one loads.
+    placeholderData: (previous) => previous,
   });
 }
 
@@ -671,44 +759,108 @@ export function useMatchmake(sessionId: UUID) {
 
 /** Manual match creation — the organizer picks the players and an optional court. */
 export function useCreateManualMatch(sessionId: UUID) {
-  return useOpMutation(
-    (input: { court_id: string | null; participant_ids: string[] }) =>
-      api<{ match_id: string; team_a: unknown[]; team_b: unknown[]; court_id: string | null }>(
-        `/open-play/${sessionId}/manual-match`,
-        { method: "POST", body: input },
-      ),
+  return useOpMutation((input: { court_id: string | null; participant_ids: string[] }) =>
+    api<{ match_id: string; team_a: unknown[]; team_b: unknown[]; court_id: string | null }>(
+      `/open-play/${sessionId}/manual-match`,
+      { method: "POST", body: input },
+    ),
   );
 }
 
 /** Session lifecycle controls: start, pause, resume, complete. */
 export function useSessionControl(sessionId: UUID) {
-  return useOpMutation((action: "start" | "pause" | "resume" | "complete") =>
-    api<{ status: string; queued_players?: number; planned_matches?: number }>(
-      `/open-play/${sessionId}/${action}`,
-      { method: "POST" },
-    ),
-  );
+  return useOpMutation(async (action: "start" | "pause" | "resume" | "complete") => {
+    try {
+      return await api<{ status: string; queued_players?: number; planned_matches?: number }>(
+        `/open-play/${sessionId}/${action}`,
+        { method: "POST" },
+      );
+    } catch (err) {
+      if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+        const cachedUser = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
+        if (cachedUser?.id) {
+          const statusMap = {
+            start: "in_progress",
+            pause: "paused",
+            resume: "in_progress",
+            complete: "completed",
+          } as const;
+          await queueOrganizerSessionUpdate({
+            userId: cachedUser.id,
+            sessionId,
+            status: statusMap[action],
+          });
+          return { status: statusMap[action] };
+        }
+      }
+      throw err;
+    }
+  });
 }
 
 /** Match actions: call, assign-court, start, score, complete, cancel. */
 export function useMatchAction(sessionId: UUID) {
   return useOpMutation(
-    ({ matchId, action, ...body }: { matchId: UUID; action: string } & Record<string, unknown>) =>
-      api<Record<string, unknown>>(`/open-play/${sessionId}/matches/${matchId}/${action}`, {
-        method: "POST",
-        body,
-      }),
+    async ({ matchId, action, ...body }: { matchId: UUID; action: string } & Record<string, unknown>) => {
+      try {
+        return await api<Record<string, unknown>>(`/open-play/${sessionId}/matches/${matchId}/${action}`, {
+          method: "POST",
+          body,
+        });
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          const cachedUser = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
+          if (cachedUser?.id) {
+            const statusMap: Record<string, "called" | "in_progress" | "completed" | "cancelled" | undefined> = {
+              call: "called",
+              start: "in_progress",
+              complete: "completed",
+              cancel: "cancelled",
+            };
+            await queueOrganizerOpenPlayMatchAction({
+              userId: cachedUser.id,
+              sessionId,
+              matchId,
+              courtId: typeof body.court_id === "string" || typeof body.court_id === "number" ? body.court_id : undefined,
+              status: statusMap[action],
+              score: typeof body.score === "string" ? body.score : undefined,
+              winnerSide: body.winner_side === 0 || body.winner_side === 1 ? body.winner_side : undefined,
+            });
+            return { queued: true, offline: true, match_id: matchId, action };
+          }
+        }
+        throw err;
+      }
+    },
   );
 }
 
-/** Participant controls via the new endpoints: rest, return, withdraw. */
+/** Participant controls via the new endpoints: rest, return, withdraw, check-in. */
 export function useParticipantControl(sessionId: UUID) {
-  return useOpMutation(({ participantId, action }: { participantId: UUID; action: string }) =>
-    api<Record<string, unknown>>(
-      `/open-play/${sessionId}/participants/${participantId}/${action}`,
-      { method: "POST" },
-    ),
-  );
+  return useOpMutation(async ({ participantId, action }: { participantId: UUID; action: string }) => {
+    try {
+      return await api<Record<string, unknown>>(
+        `/open-play/${sessionId}/participants/${participantId}/${action}`,
+        { method: "POST" },
+      );
+    } catch (err) {
+      if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+        const cachedUser = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
+        if (cachedUser?.id) {
+          await queueOrganizerParticipantAction({
+            userId: cachedUser.id,
+            sessionId,
+            participantId,
+            checkInStatus: action === "check-in" ? "checked_in" : undefined,
+            queueState: action === "rest" ? "resting" : action === "return" ? "waiting" : undefined,
+            status: action === "withdraw" ? "withdrawn" : undefined,
+          });
+          return { queued: true, offline: true, participant_id: participantId, action };
+        }
+      }
+      throw err;
+    }
+  });
 }
 
 /** Public live board — no auth, polls every 6 s. Private boards need the share token. */

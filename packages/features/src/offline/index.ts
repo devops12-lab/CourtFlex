@@ -4,3 +4,4 @@ export * from "./SyncStatusIndicator";
 export * from "./SyncPanelSheet";
 export * from "./ConflictResolutionPanel";
 export * from "./RecordSyncBadge";
+export * from "./LogoutSyncGuardDialog";

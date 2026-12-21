@@ -23,14 +23,35 @@ import {
   allPermissions,
   formatDateShort,
   useClub,
+  offlineManager,
   useLogout,
   useMe,
+  type LogoutSafetyCheck,
   useSubscription,
   usePlatformSettings,
 } from "@courtflex/api";
-import { cn, ErrorState, OfflineBanner, Skeleton, ThemeToggle, Wordmark } from "@courtflex/ui";
+import {
+  AppSidebar,
+  cn,
+  ErrorState,
+  MenuButton,
+  OfflineBanner,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarNav,
+  SidebarNavGroup,
+  SidebarNavItemContent,
+  sidebarContentOffsetClass,
+  sidebarNavItemClass,
+  Skeleton,
+  ThemeToggle,
+  useScrolled,
+  useSidebarCollapsed,
+  Wordmark,
+} from "@courtflex/ui";
 import {
   InstallAppButton,
+  LogoutSyncGuardDialog,
   MobileMoreSheet,
   NotificationBell,
   NotificationInboxProvider,
@@ -64,7 +85,13 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     label: "Front desk",
     items: [
       { to: "", label: "Today", icon: Sun, anyOf: ["viewBookings"], end: true, tourId: "portal-today" },
-      { to: "bookings", label: "Bookings", icon: CalendarDays, anyOf: ["viewBookings"], tourId: "portal-bookings" },
+      {
+        to: "bookings",
+        label: "Bookings",
+        icon: CalendarDays,
+        anyOf: ["viewBookings"],
+        tourId: "portal-bookings",
+      },
       {
         to: "open-play",
         label: "Open play",
@@ -78,14 +105,32 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     label: "Competition",
     items: [
       { to: "matches", label: "Matches", icon: Swords, anyOf: ["viewBookings"], tourId: "portal-matches" },
-      { to: "tournaments", label: "Tournaments", icon: Award, anyOf: ["viewBookings"], tourId: "portal-tournaments" },
+      {
+        to: "tournaments",
+        label: "Tournaments",
+        icon: Award,
+        anyOf: ["viewBookings"],
+        tourId: "portal-tournaments",
+      },
     ],
   },
   {
     label: "Business",
     items: [
-      { to: "payments", label: "Payments", icon: Wallet, anyOf: ["viewClubReports"], tourId: "portal-payments" },
-      { to: "courts", label: "Courts", icon: LayoutGrid, anyOf: ["manageCourts", "manageCourtSchedules"], tourId: "portal-courts" },
+      {
+        to: "payments",
+        label: "Payments",
+        icon: Wallet,
+        anyOf: ["viewClubReports"],
+        tourId: "portal-payments",
+      },
+      {
+        to: "courts",
+        label: "Courts",
+        icon: LayoutGrid,
+        anyOf: ["manageCourts", "manageCourtSchedules"],
+        tourId: "portal-courts",
+      },
       { to: "staff", label: "Staff", icon: Users, anyOf: ["manageClubStaff"], tourId: "portal-staff" },
     ],
   },
@@ -93,13 +138,21 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     label: "Venue",
     items: [
       { to: "settings", label: "Settings", icon: Settings, anyOf: ["updateClub"], tourId: "portal-settings" },
-      { to: "subscription", label: "Plan & billing", icon: Receipt, anyOf: ["manageClubSubscription"], tourId: "portal-subscription" },
+      {
+        to: "subscription",
+        label: "Plan & billing",
+        icon: Receipt,
+        anyOf: ["manageClubSubscription"],
+        tourId: "portal-subscription",
+      },
     ],
   },
   {
     // Everyone has a profile, whatever their role: it's where their own account lives.
     label: "You",
-    items: [{ to: "profile", label: "Profile", icon: UserRound, anyOf: allPermissions, tourId: "portal-profile" }],
+    items: [
+      { to: "profile", label: "Profile", icon: UserRound, anyOf: allPermissions, tourId: "portal-profile" },
+    ],
   },
 ];
 const nav: NavItem[] = navGroups.flatMap((group) => group.items);
@@ -122,6 +175,24 @@ export function ClubLayout() {
   const me = useMe();
   const membership = me.data?.memberships.find((m) => m.club_slug === clubSlug);
   const club = useClub(membership?.club_id);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutCheck, setLogoutCheck] = useState<LogoutSafetyCheck | null>(null);
+  // A scrolled page turns the top bar into a floating one, with the menu still in reach.
+  const scrolled = useScrolled();
+  const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useSidebarCollapsed();
+  const logout = useLogout();
+  const performSignOut = (discardPending = false) => {
+    void offlineManager.handleLogout({ userId: me.data?.id, discardPending });
+    logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
+  };
+  const signOut = async () => {
+    const check = await offlineManager.checkBeforeLogout(me.data?.id);
+    if (check.hasUnsyncedWork) {
+      setLogoutCheck(check);
+      return;
+    }
+    performSignOut(false);
+  };
 
   const value = useMemo<ClubContextValue | null>(() => {
     if (!membership || !club.data) return null;
@@ -135,10 +206,7 @@ export function ClubLayout() {
   // Everything below the hooks is derived here, not after the loading returns:
   // a venue page that starts without data would otherwise render one hook more
   // on the next pass and React would unmount the shell.
-  const items = useMemo(
-    () => (value ? nav.filter((n) => n.anyOf.some((p) => value.can(p))) : []),
-    [value],
-  );
+  const items = useMemo(() => (value ? nav.filter((n) => n.anyOf.some((p) => value.can(p))) : []), [value]);
   const slug = clubSlug ?? value?.club.slug ?? "";
   const venueBase = `/v/${slug}`;
   const memoryShell = isStaffPortal() ? "staff" : "owner";
@@ -157,6 +225,22 @@ export function ClubLayout() {
         })),
     );
     return navEntries;
+  }, [items, venueBase]);
+
+  // The hamburger lists every section this person can open, in one sheet.
+  const menuGroups = useMemo<MobileNavGroup[]>(() => {
+    const groups = navGroups.map((group) => ({
+      label: group.label,
+      items: group.items
+        .filter((n) => items.includes(n))
+        .map((n) => ({
+          to: n.to ? `${venueBase}/${n.to}` : venueBase,
+          label: n.label,
+          icon: n.icon,
+          end: n.end,
+        })),
+    }));
+    return groups.filter((group) => group.items.length > 0);
   }, [items, venueBase]);
 
   const crumbs = useMemo<BreadcrumbCrumb[]>(() => {
@@ -194,135 +278,200 @@ export function ClubLayout() {
     <ClubContext.Provider value={value}>
       <OfflineSyncProvider>
         <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
-        <RouteMemory shell={memoryShell} userId={me.data?.id} rootPaths={rootPaths} allowedPrefix={venueBase} />
-        <NotificationInboxProvider
-          config={{ scope: "venue", pathPrefix: venueBase, audience: "owners" }}
-        >
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ball focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ball-ink"
-        >
-          Skip to main content
-        </a>
-        <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
-          {/* Sidebar, desktop and up */}
-          <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
-            <div className="shrink-0 border-b border-line/10 px-4 pt-5 pb-4">
-              <div className="flex items-center justify-between gap-3">
-                <Link to="/" aria-label="CourtFlex home" className="inline-flex px-1">
-                  <Wordmark />
-                </Link>
-                <div className="flex items-center gap-1.5">
-                  <SyncStatusIndicator compact />
-                  <NotificationBell />
-                </div>
-              </div>
-              <div className="mt-4 flex items-center justify-between gap-3 px-1">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-success uppercase">
-                  <span className="size-1.5 rounded-full bg-field" aria-hidden />
-                  {isStaffPortal() ? "Venue staff" : "Venue owner"}
-                </span>
-                <span className="truncate text-[0.7rem] text-line-dim">Operations</span>
-              </div>
-              <div className="mt-3 rounded-2xl border border-line/10 bg-court-deep/30 p-2">
-                <ClubSwitcher />
-              </div>
-              <QuickJumpTrigger className="mt-3" />
-            </div>
-            <nav aria-label="Venue" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-5">
-              {navGroups.map((group) => {
-                const groupItems = group.items.filter((n) => items.includes(n));
-                if (groupItems.length === 0) return null;
-                return (
-                  <div key={group.label}>
-                    <p className="mb-1.5 px-3 text-[0.63rem] font-bold tracking-[0.16em] text-line-dim/70 uppercase">
-                      {group.label}
-                    </p>
-                    <div className="flex flex-col gap-0.5">
-                      {groupItems.map(({ to, label, icon: Icon, end, tourId }) => (
-                        <NavLink
-                          key={label}
-                          to={to}
-                          end={end}
-                          data-tour={tourId}
-                          className={({ isActive }) =>
-                            cn(
-                              "relative flex h-10.5 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
-                              isActive
-                                ? "app-active-nav"
-                                : "text-line-dim hover:bg-court-raised/45 hover:text-line",
-                            )
-                          }
-                        >
-                          {({ isActive }) => (
-                            <>
-                              <span
-                                aria-hidden
-                                className={cn(
-                                  "absolute top-1/2 left-0 h-5 w-0.5 -translate-y-1/2 rounded-full bg-ball transition-opacity",
-                                  isActive ? "opacity-100" : "opacity-0",
-                                )}
+          <RouteMemory
+            shell={memoryShell}
+            userId={me.data?.id}
+            rootPaths={rootPaths}
+            allowedPrefix={venueBase}
+          />
+          <NotificationInboxProvider config={{ scope: "venue", pathPrefix: venueBase, audience: "owners" }}>
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ball focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ball-ink"
+            >
+              Skip to main content
+            </a>
+            <div className="app-shell flex min-h-dvh flex-col md:flex-row">
+              {/* Sidebar, tablet icon rail and desktop collapsible */}
+              <AppSidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar}>
+                <SidebarHeader
+                  collapsed={sidebarCollapsed}
+                  brand={
+                    <Link
+                      to="/"
+                      aria-label="CourtFlex home"
+                      title="CourtFlex home"
+                      className="inline-flex shrink-0 items-center"
+                    >
+                      <Wordmark
+                        size="sm"
+                        compact={sidebarCollapsed}
+                        className={sidebarCollapsed ? "size-8" : undefined}
+                      />
+                    </Link>
+                  }
+                  actions={
+                    <>
+                      <SyncStatusIndicator compact />
+                      <NotificationBell />
+                    </>
+                  }
+                  meta={
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-0.5 text-[0.63rem] font-bold tracking-[0.14em] text-success uppercase">
+                        <span className="size-1.5 rounded-full bg-field" aria-hidden />
+                        {isStaffPortal() ? "Venue staff" : "Venue owner"}
+                      </span>
+                      <span className="truncate text-[0.7rem] text-line-dim">Operations</span>
+                    </div>
+                  }
+                >
+                  {!sidebarCollapsed && (
+                    <div className="mb-2.5 rounded-2xl border border-line/10 bg-court-deep/30 p-2">
+                      <ClubSwitcher />
+                    </div>
+                  )}
+                  <QuickJumpTrigger
+                    compact={sidebarCollapsed}
+                    className={sidebarCollapsed ? "size-9" : undefined}
+                  />
+                </SidebarHeader>
+
+                <SidebarNav label="Venue" collapsed={sidebarCollapsed}>
+                  {navGroups.map((group, idx) => {
+                    const groupItems = group.items.filter((n) => items.includes(n));
+                    if (groupItems.length === 0) return null;
+                    return (
+                      <SidebarNavGroup
+                        key={group.label}
+                        label={group.label}
+                        collapsed={sidebarCollapsed}
+                        showDivider={idx > 0}
+                      >
+                        {groupItems.map(({ to, label, icon: Icon, end, tourId }) => (
+                          <NavLink
+                            key={label}
+                            to={to}
+                            end={end}
+                            data-tour={tourId}
+                            title={sidebarCollapsed ? label : undefined}
+                            aria-label={sidebarCollapsed ? label : undefined}
+                            className={({ isActive }) =>
+                              sidebarNavItemClass({ active: isActive, collapsed: sidebarCollapsed })
+                            }
+                          >
+                            {({ isActive }) => (
+                              <SidebarNavItemContent
+                                icon={<Icon className="size-4" aria-hidden />}
+                                label={label}
+                                active={isActive}
+                                collapsed={sidebarCollapsed}
                               />
-                              <span
-                                className={cn(
-                                  "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
-                                  isActive ? "bg-ball/12 text-accent" : "text-line-dim/80",
-                                )}
-                              >
-                                <Icon className="size-4" aria-hidden />
-                              </span>
-                              {label}
-                            </>
-                          )}
-                        </NavLink>
-                      ))}
+                            )}
+                          </NavLink>
+                        ))}
+                      </SidebarNavGroup>
+                    );
+                  })}
+                </SidebarNav>
+
+                <SidebarFooter collapsed={sidebarCollapsed}>
+                  {sidebarCollapsed ? (
+                    <div className="flex flex-col items-center gap-2">
+                      <ThemeToggle variant="icon" className="size-9" />
+                      <UserBlock compact />
+                      <button
+                        type="button"
+                        onClick={signOut}
+                        className="grid size-9 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-raised hover:text-line"
+                        aria-label="Sign out"
+                        title="Sign out"
+                      >
+                        <LogOut className="size-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <InstallAppButton className="mb-2" />
+                      <ThemeToggle labels={false} className="mb-2.5 w-full justify-between" />
+                      <UserBlock />
+                    </>
+                  )}
+                </SidebarFooter>
+              </AppSidebar>
+
+              <div className={sidebarContentOffsetClass(sidebarCollapsed)}>
+                <OfflineBanner />
+                <header className="sticky top-0 z-30 px-2 pt-[env(safe-area-inset-top)] md:hidden">
+                  <div
+                    className={cn(
+                      "flex h-16 items-center gap-3 rounded-2xl border px-3 transition-[background-color,border-color,box-shadow] duration-300 sm:px-4",
+                      scrolled
+                        ? "app-topbar border-line/15 shadow-[0_18px_45px_-28px_rgb(0_0_0/0.95)]"
+                        : "border-transparent",
+                    )}
+                  >
+                    {/* On the narrowest phones the venue name is worth more than the logo. */}
+                    <Link
+                      to="/"
+                      className="hidden size-10 shrink-0 place-items-center min-[360px]:grid"
+                      aria-label="CourtFlex home"
+                    >
+                      <Wordmark compact className="size-8" />
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <ClubSwitcher />
+                    </div>
+                    <div className="ml-auto flex shrink-0 items-center gap-2">
+                      <SyncStatusIndicator compact />
+                      <QuickJumpTrigger compact />
+                      <NotificationBell />
+                      <UserBlock compact />
+                      <MenuButton expanded={menuOpen} onClick={() => setMenuOpen(true)} label="venue menu" />
                     </div>
                   </div>
-                );
-              })}
-            </nav>
-            <div className="shrink-0 border-t border-line/10 p-3">
-              <InstallAppButton className="mb-2" />
-              <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
-              <UserBlock />
+                </header>
+                <MobileMoreSheet
+                  open={menuOpen}
+                  onClose={() => setMenuOpen(false)}
+                  title="Venue menu"
+                  description="Every tool your role can open, plus app preferences."
+                  account={{
+                    name: me.data?.name ?? "Venue member",
+                    email: me.data?.email ?? "",
+                    role: isStaffPortal() ? "Venue staff" : "Venue owner",
+                    detail: value?.club.name,
+                  }}
+                  onSignOut={signOut}
+                  groups={menuGroups}
+                />
+                <TrialBanner />
+                <main
+                  id="main-content"
+                  className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:px-8 md:pt-8 md:pb-10 lg:px-10 lg:pb-12"
+                >
+                  <RouteBreadcrumbs crumbs={crumbs} />
+                  <div key={pathname} className="page-enter">
+                    <Outlet />
+                  </div>
+                </main>
+              </div>
+
+              {/* Bottom bar, phones */}
+              <PhoneNav items={items} />
+              <LogoutSyncGuardDialog
+                open={logoutCheck !== null}
+                check={logoutCheck}
+                userId={me.data?.id}
+                onClose={() => setLogoutCheck(null)}
+                onProceedLogout={({ discardPending }) => {
+                  setLogoutCheck(null);
+                  performSignOut(discardPending);
+                }}
+              />
             </div>
-          </aside>
-
-          <div className="flex min-w-0 flex-1 flex-col lg:pl-72">
-            <OfflineBanner />
-            <header className="app-topbar sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b px-4 pt-[env(safe-area-inset-top)] sm:px-6 lg:hidden">
-              {/* On the narrowest phones the venue name is worth more than the logo. */}
-              <Link
-                to="/"
-                className="hidden size-10 shrink-0 place-items-center min-[360px]:grid"
-                aria-label="CourtFlex home"
-              >
-                <Wordmark compact className="size-8" />
-              </Link>
-              <div className="min-w-0 flex-1">
-                <ClubSwitcher />
-              </div>
-              <div className="ml-auto flex shrink-0 items-center gap-2">
-                <SyncStatusIndicator compact />
-                <QuickJumpTrigger compact />
-                <NotificationBell />
-                <UserBlock compact />
-              </div>
-            </header>
-            <TrialBanner />
-            <main id="main-content" className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
-              <RouteBreadcrumbs crumbs={crumbs} />
-              <div key={pathname} className="page-enter">
-                <Outlet />
-              </div>
-            </main>
-          </div>
-
-          {/* Bottom bar, phones */}
-          <PhoneNav items={items} />
-        </div>
-        </NotificationInboxProvider>
-      </QuickJumpProvider>
+          </NotificationInboxProvider>
+        </QuickJumpProvider>
       </OfflineSyncProvider>
     </ClubContext.Provider>
   );
@@ -581,10 +730,16 @@ function PhoneNav({ items }: { items: NavItem[] }) {
     <>
       <nav
         aria-label="Venue"
-        className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 lg:hidden"
+        className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 md:hidden"
       >
         {tabs.map(({ to, label, icon: Icon, end, tourId }) => (
-          <NavLink key={label} to={to} end={end} data-tour={tourId} className={({ isActive }) => tabClass(isActive)}>
+          <NavLink
+            key={label}
+            to={to}
+            end={end}
+            data-tour={tourId}
+            className={({ isActive }) => tabClass(isActive)}
+          >
             {({ isActive }) => (
               <>
                 <span

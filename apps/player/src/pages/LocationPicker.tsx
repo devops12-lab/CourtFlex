@@ -36,11 +36,13 @@ export function LocationPicker({
   // When an external chain arrives (e.g. reverse geocoding result), populate all dropdowns.
   useEffect(() => {
     if (!externalChain) return;
-    setRegion(externalChain.region.id);
-    setProvince(externalChain.province.id);
-    setCity(externalChain.city.id);
-    onChange(externalChain.barangay.id);
-  }, [externalChain]);
+    queueMicrotask(() => {
+      setRegion(externalChain.region.id);
+      setProvince(externalChain.province.id);
+      setCity(externalChain.city.id);
+      onChange(externalChain.barangay.id);
+    });
+  }, [externalChain, onChange]);
 
   return (
     <div className="flex flex-col gap-4">

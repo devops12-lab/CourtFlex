@@ -182,7 +182,9 @@ export function OwnerSignupPage() {
   // than the venue's plan allows, so bring it back in range.
   const maxCourts = settings.trial_max_courts;
   useEffect(() => {
-    if (d.venue.court_count > maxCourts) setVenue("court_count", maxCourts);
+    if (d.venue.court_count > maxCourts) {
+      queueMicrotask(() => setVenue("court_count", maxCourts));
+    }
   }, [maxCourts, d.venue.court_count]);
   const go = (step: Step) => {
     setD((x) => ({ ...x, step }));
@@ -195,7 +197,9 @@ export function OwnerSignupPage() {
   const pendingOwner = !!signedIn?.pending_owner;
   const googleNeedsVerify = pendingOwner && !signedIn?.email_verified;
   useEffect(() => {
-    if (pendingOwner && !googleNeedsVerify) setD((x) => (x.step === 0 ? { ...x, step: 1 } : x));
+    if (pendingOwner && !googleNeedsVerify) {
+      queueMicrotask(() => setD((x) => (x.step === 0 ? { ...x, step: 1 } : x)));
+    }
   }, [pendingOwner, googleNeedsVerify]);
 
   const verified = !!signedIn || verify.isSuccess;

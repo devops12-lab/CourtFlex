@@ -494,7 +494,7 @@ function About({ club, linkProfiles }: { club: ClubProfile; linkProfiles: boolea
                     {c.image_url && (
                       <img
                         src={c.image_url}
-                        alt={`${c.name} photo`}
+                        alt={c.name}
                         loading="lazy"
                         decoding="async"
                         className="h-36 w-full object-cover transition duration-500 group-hover:scale-[1.02]"

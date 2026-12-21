@@ -43,6 +43,8 @@ export interface MatchSummary {
   venue: { id: UUID; name: string } | null;
   court: { id: UUID; name: string } | null;
   session: { id: UUID; title: string } | null;
+  /** The tournament the match belongs to, with its round, for draw games. */
+  tournament: { id: UUID; name: string; stage: string | null } | null;
   scorer: PersonRef;
   created_by: PersonRef;
   created_at: ISODateTime;

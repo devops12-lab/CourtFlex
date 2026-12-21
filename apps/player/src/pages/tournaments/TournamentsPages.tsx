@@ -11,6 +11,7 @@ import {
   Clock3,
   ListOrdered,
   MapPin,
+  Megaphone,
   Play,
   Plus,
   SlidersHorizontal,
@@ -40,7 +41,7 @@ import {
   useWithdrawTournament,
 } from "@courtflex/api";
 import { Button, cn, ErrorState, PageHeader, Sheet, Skeleton, Tabs, useToast } from "@courtflex/ui";
-import { TournamentOrganizerActions } from "@courtflex/features";
+import { announceCall, TournamentOrganizerActions } from "@courtflex/features";
 import { PageBack } from "../../components/PageBack";
 import { FeePaymentSheet } from "../../components/FeePaymentSheet";
 import { MatchPanel } from "../matches/MatchPage";
@@ -1309,6 +1310,7 @@ function MatchBox({
   final?: boolean;
 }) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [scoring, setScoring] = useState(false);
   const games = m.match?.score ? m.match.score.split(", ") : [];
@@ -1459,17 +1461,37 @@ function MatchBox({
         title={`${m.round_name} · Match ${m.slot}`}
         description={matchStatus ? `Status: ${matchStatus}` : awaiting}
         footer={
-          <Button
-            variant="primary"
-            className="w-full sm:w-auto"
-            onClick={() => {
-              setOpen(false);
-              setScoring(true);
-            }}
-          >
-            {m.match.status === "completed" ? "View match" : "Open match"}
-            <ArrowRight className="size-4" aria-hidden />
-          </Button>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
+            {m.match.status !== "completed" && m.entries[0] && m.entries[1] && (
+              <Button
+                variant="secondary"
+                className="w-full sm:w-auto"
+                onClick={() => {
+                  const teamA = m.entries[0]?.name ? [m.entries[0].name] : [];
+                  const teamB = m.entries[1]?.name ? [m.entries[1].name] : [];
+                  announceCall(m.match?.court ?? "the court", teamA, teamB);
+                  toast({
+                    tone: "info",
+                    message: `Calling ${[...teamA, ...teamB].join(" vs ")}${m.match?.court ? ` to ${m.match.court}` : ""}.`,
+                  });
+                }}
+              >
+                <Megaphone className="size-4" aria-hidden />
+                Call players
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              className="w-full sm:w-auto"
+              onClick={() => {
+                setOpen(false);
+                setScoring(true);
+              }}
+            >
+              {m.match.status === "completed" ? "View match" : "Open match"}
+              <ArrowRight className="size-4" aria-hidden />
+            </Button>
+          </div>
         }
       >
         <div className="flex flex-col gap-4">

@@ -153,7 +153,7 @@ function CourtView({ court: c }: { court: CourtPublic }) {
               >
                 <img
                   src={image.url}
-                  alt={`${c.name}, photo ${index + 1}`}
+                  alt={`${c.name}, view ${index + 1}`}
                   loading={index === 0 ? "eager" : "lazy"}
                   decoding="async"
                   className={cn("w-full object-cover", index === 0 ? "h-56 sm:h-full" : "h-40")}

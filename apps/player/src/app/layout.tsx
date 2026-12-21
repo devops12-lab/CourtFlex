@@ -15,10 +15,39 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { ApiError, isOfflineSyncEnabled, useLogout, useMe, useProfile, type Me } from "@courtflex/api";
-import { cn, ErrorState, OfflineBanner, PageLoader, ThemeToggle, useOnline, Wordmark } from "@courtflex/ui";
+import {
+  ApiError,
+  isOfflineSyncEnabled,
+  offlineManager,
+  useLogout,
+  useMe,
+  useProfile,
+  type LogoutSafetyCheck,
+  type Me,
+} from "@courtflex/api";
+import {
+  AppSidebar,
+  cn,
+  ErrorState,
+  MenuButton,
+  OfflineBanner,
+  PageLoader,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarNav,
+  SidebarNavGroup,
+  SidebarNavItemContent,
+  sidebarContentOffsetClass,
+  sidebarNavItemClass,
+  ThemeToggle,
+  useOnline,
+  useScrolled,
+  useSidebarCollapsed,
+  Wordmark,
+} from "@courtflex/ui";
 import {
   InstallAppButton,
+  LogoutSyncGuardDialog,
   MobileMoreSheet,
   OfflineSyncProvider,
   QuickJumpProvider,
@@ -219,27 +248,19 @@ interface ClubOriginState {
   fromClub?: { name: string; to: string };
 }
 
-function playerBreadcrumbs(
-  pathname: string,
-  state?: unknown,
-  search = "",
-): BreadcrumbCrumb[] {
+function playerBreadcrumbs(pathname: string, state?: unknown, search = ""): BreadcrumbCrumb[] {
   const openPlaySession = new URLSearchParams(search).get("session");
   const openPlayMatch = /^\/open-play\/([^/]+)\/matches\/[^/]+/.exec(pathname);
   if (openPlayMatch) {
-    return [
-      { label: "Open Play", to: `/sessions/${openPlayMatch[1]}` },
-      { label: "Live scorer" },
-    ];
+    return [{ label: "Open Play", to: `/sessions/${openPlayMatch[1]}` }, { label: "Live scorer" }];
   }
   if (/^\/matches\/[^/]+/.test(pathname) && openPlaySession) {
-    return [
-      { label: "Open Play", to: `/sessions/${openPlaySession}` },
-      { label: "Live scorer" },
-    ];
+    return [{ label: "Open Play", to: `/sessions/${openPlaySession}` }, { label: "Live scorer" }];
   }
-  if (/^\/bookings\/[^/]+/.test(pathname)) return [{ label: "My bookings", to: "/bookings" }, { label: "Booking details" }];
-  if (/^\/courts\/[^/]+/.test(pathname)) return [{ label: "Find courts", to: "/courts" }, { label: "Court details" }];
+  if (/^\/bookings\/[^/]+/.test(pathname))
+    return [{ label: "My bookings", to: "/bookings" }, { label: "Booking details" }];
+  if (/^\/courts\/[^/]+/.test(pathname))
+    return [{ label: "Find courts", to: "/courts" }, { label: "Court details" }];
   const venueBook = /^\/venues\/([^/]+)\/book/.exec(pathname);
   if (venueBook) {
     return [
@@ -249,10 +270,12 @@ function playerBreadcrumbs(
     ];
   }
   if (/^\/venues\/[^/]+/.test(pathname)) return [{ label: "Find courts", to: "/courts" }, { label: "Venue" }];
-  if (/^\/sessions\/[^/]+/.test(pathname)) return [{ label: "Open play", to: "/sessions" }, { label: "Session" }];
+  if (/^\/sessions\/[^/]+/.test(pathname))
+    return [{ label: "Open play", to: "/sessions" }, { label: "Session" }];
   if (pathname === "/matches/new") return [{ label: "Matches", to: "/matches" }, { label: "Log match" }];
   if (/^\/matches\/[^/]+/.test(pathname)) return [{ label: "Matches", to: "/matches" }, { label: "Match" }];
-  if (/^\/tournaments\/[^/]+/.test(pathname)) return [{ label: "Tournaments", to: "/tournaments" }, { label: "Tournament" }];
+  if (/^\/tournaments\/[^/]+/.test(pathname))
+    return [{ label: "Tournaments", to: "/tournaments" }, { label: "Tournament" }];
   const clubSub = /^\/clubs\/(community|venue)\/([^/]+)\/(join|membership)/.exec(pathname);
   if (clubSub) {
     return [
@@ -293,8 +316,23 @@ export function PlayerLayout() {
   const profile = useProfile();
   const logout = useLogout();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [logoutCheck, setLogoutCheck] = useState<LogoutSafetyCheck | null>(null);
+  // A scrolled page turns the top bar into a floating one, with the menu still in reach.
+  const scrolled = useScrolled();
+  const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useSidebarCollapsed();
 
-  const signOut = () => logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
+  const performSignOut = (discardPending = false) => {
+    void offlineManager.handleLogout({ userId: me.data?.id, discardPending });
+    logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
+  };
+  const signOut = async () => {
+    const check = await offlineManager.checkBeforeLogout(me.data?.id);
+    if (check.hasUnsyncedWork) {
+      setLogoutCheck(check);
+      return;
+    }
+    performSignOut(false);
+  };
   // The same avatar as the profile page: the uploaded photo, or the chosen illustration.
   const avatar = {
     name: profile.data?.display_name ?? me.data?.name ?? "Player",
@@ -309,17 +347,105 @@ export function PlayerLayout() {
 
   const quickItems = useMemo<QuickJumpItem[]>(
     () => [
-      { id: "home", label: "Home", description: "Next game and nearby activity", group: "Play", icon: House, to: "/home", keywords: ["dashboard"] },
-      { id: "courts", label: "Find courts", description: "Search venues and book time slots", group: "Play", icon: MapPinned, to: "/courts", keywords: ["book", "venues", "reserve"] },
-      { id: "bookings", label: "My bookings", description: "Booking codes and payment receipts", group: "Play", icon: CalendarCheck, to: "/bookings", keywords: ["receipts", "gcash", "maya"] },
-      { id: "sessions", label: "Open play", description: "Join pickup games and queues", group: "Play", icon: Trophy, to: "/sessions", keywords: ["pickup", "queue"] },
-      { id: "matches", label: "Matches", description: "Live and recent match history", group: "Compete", icon: Swords, to: "/matches", keywords: ["scores", "games"] },
-      { id: "new-match", label: "Record a match", description: "Log a new singles or doubles match", group: "Compete", icon: Swords, to: "/matches/new", keywords: ["log", "score"] },
-      { id: "rankings", label: "Rankings", description: "Doubles and singles leaderboards", group: "Compete", icon: Medal, to: "/rankings", keywords: ["leaderboard", "rating", "podium"] },
-      { id: "tournaments", label: "Tournaments", description: "Browse and join tournaments", group: "Compete", icon: Award, to: "/tournaments", keywords: ["bracket", "events"] },
-      { id: "clubs", label: "Clubs", description: "Community clubs and memberships", group: "Community", icon: Users, to: "/clubs", keywords: ["groups"] },
-      { id: "me", label: "Profile & games", description: "Stats, shortcuts, and avatar frames", group: "Account", icon: UserRound, to: "/me", keywords: ["avatar", "frame"] },
-      { id: "edit-profile", label: "Edit profile & avatar frame", description: "Photo, 5 avatar frames, skill level, and home area", group: "Account", icon: Sparkles, to: "/me/profile", keywords: ["avatar", "frame", "settings"] },
+      {
+        id: "home",
+        label: "Home",
+        description: "Next game and nearby activity",
+        group: "Play",
+        icon: House,
+        to: "/home",
+        keywords: ["dashboard"],
+      },
+      {
+        id: "courts",
+        label: "Find courts",
+        description: "Search venues and book time slots",
+        group: "Play",
+        icon: MapPinned,
+        to: "/courts",
+        keywords: ["book", "venues", "reserve"],
+      },
+      {
+        id: "bookings",
+        label: "My bookings",
+        description: "Booking codes and payment receipts",
+        group: "Play",
+        icon: CalendarCheck,
+        to: "/bookings",
+        keywords: ["receipts", "gcash", "maya"],
+      },
+      {
+        id: "sessions",
+        label: "Open play",
+        description: "Join pickup games and queues",
+        group: "Play",
+        icon: Trophy,
+        to: "/sessions",
+        keywords: ["pickup", "queue"],
+      },
+      {
+        id: "matches",
+        label: "Matches",
+        description: "Live and recent match history",
+        group: "Compete",
+        icon: Swords,
+        to: "/matches",
+        keywords: ["scores", "games"],
+      },
+      {
+        id: "new-match",
+        label: "Record a match",
+        description: "Log a new singles or doubles match",
+        group: "Compete",
+        icon: Swords,
+        to: "/matches/new",
+        keywords: ["log", "score"],
+      },
+      {
+        id: "rankings",
+        label: "Rankings",
+        description: "Doubles and singles leaderboards",
+        group: "Compete",
+        icon: Medal,
+        to: "/rankings",
+        keywords: ["leaderboard", "rating", "podium"],
+      },
+      {
+        id: "tournaments",
+        label: "Tournaments",
+        description: "Browse and join tournaments",
+        group: "Compete",
+        icon: Award,
+        to: "/tournaments",
+        keywords: ["bracket", "events"],
+      },
+      {
+        id: "clubs",
+        label: "Clubs",
+        description: "Community clubs and memberships",
+        group: "Community",
+        icon: Users,
+        to: "/clubs",
+        keywords: ["groups"],
+      },
+      {
+        id: "me",
+        label: "Profile & games",
+        description: "Stats, shortcuts, and avatar frames",
+        group: "Account",
+        icon: UserRound,
+        to: "/me",
+        keywords: ["avatar", "frame"],
+      },
+      {
+        id: "edit-profile",
+        label: "Edit profile & avatar frame",
+        description: "Photo, 5 avatar frames, skill level, and home area",
+        group: "Account",
+        icon: Sparkles,
+        to: "/me/profile",
+        keywords: ["avatar", "frame", "settings"],
+      },
     ],
     [],
   );
@@ -329,252 +455,379 @@ export function PlayerLayout() {
   return (
     <OfflineSyncProvider>
       <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
-      <RouteMemory shell="player" userId={me.data?.id} rootPaths={PLAYER_ROOTS} />
-      <NotificationCenterProvider>
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ball focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ball-ink"
-        >
-          Skip to main content
-        </a>
-        <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
-        <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
-          <div className="shrink-0 border-b border-line/10 px-5 pt-5 pb-4">
-            <div className="flex items-center justify-between gap-3">
-              <Link to="/home" aria-label="CourtFlex home" className="inline-flex">
-                <Wordmark />
-              </Link>
-              <div className="flex items-center gap-1.5">
-                <SyncStatusIndicator compact />
-                <NotificationBell />
-              </div>
-            </div>
-            <div className="mt-4 flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-accent uppercase">
-                <span className="size-1.5 rounded-full bg-ball" aria-hidden />
-                Player
-              </span>
-              <span className="text-xs text-line-dim">Play more. Book less.</span>
-            </div>
-            <QuickJumpTrigger className="mt-3" />
-          </div>
+        <RouteMemory shell="player" userId={me.data?.id} rootPaths={PLAYER_ROOTS} />
+        <NotificationCenterProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ball focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ball-ink"
+          >
+            Skip to main content
+          </a>
+          <div className="app-shell flex min-h-dvh flex-col md:flex-row">
+            <AppSidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar}>
+              <SidebarHeader
+                collapsed={sidebarCollapsed}
+                brand={
+                  <Link
+                    to="/home"
+                    aria-label="CourtFlex home"
+                    className="inline-flex shrink-0 items-center"
+                    title="CourtFlex home"
+                  >
+                    <Wordmark
+                      size="sm"
+                      compact={sidebarCollapsed}
+                      className={sidebarCollapsed ? "size-8" : undefined}
+                    />
+                  </Link>
+                }
+                actions={
+                  <>
+                    <SyncStatusIndicator compact />
+                    <NotificationBell />
+                  </>
+                }
+                meta={
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-0.5 text-[0.63rem] font-bold tracking-[0.14em] text-accent uppercase">
+                      <span className="size-1.5 rounded-full bg-ball" aria-hidden />
+                      Player
+                    </span>
+                    <span className="truncate text-[0.72rem] text-line-dim">Play more. Book less.</span>
+                  </div>
+                }
+              >
+                <QuickJumpTrigger
+                  compact={sidebarCollapsed}
+                  className={sidebarCollapsed ? "size-9" : undefined}
+                />
+              </SidebarHeader>
 
-          <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-5">
-            {navGroups.map((group) => (
-              <div key={group.label}>
-                <p className="mb-1.5 px-3 text-[0.63rem] font-bold tracking-[0.16em] text-line-dim/70 uppercase">
-                  {group.label}
-                </p>
-                <div className="flex flex-col gap-0.5">
-                  {group.items.map(({ to, label, icon: Icon, tourId }) => (
+              <SidebarNav label="Main" collapsed={sidebarCollapsed}>
+                {navGroups.map((group, idx) => (
+                  <SidebarNavGroup
+                    key={group.label}
+                    label={group.label}
+                    collapsed={sidebarCollapsed}
+                    showDivider={idx > 0}
+                  >
+                    {group.items.map(({ to, label, icon: Icon, tourId }) => (
+                      <NavLink
+                        key={to}
+                        to={to}
+                        data-tour={tourId}
+                        title={sidebarCollapsed ? label : undefined}
+                        aria-label={sidebarCollapsed ? label : undefined}
+                        className={({ isActive }) =>
+                          sidebarNavItemClass({ active: isActive, collapsed: sidebarCollapsed })
+                        }
+                      >
+                        {({ isActive }) => (
+                          <SidebarNavItemContent
+                            icon={<Icon className="size-4" aria-hidden />}
+                            label={label}
+                            active={isActive}
+                            collapsed={sidebarCollapsed}
+                          />
+                        )}
+                      </NavLink>
+                    ))}
+                  </SidebarNavGroup>
+                ))}
+              </SidebarNav>
+
+              <SidebarFooter collapsed={sidebarCollapsed}>
+                {sidebarCollapsed ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <ThemeToggle variant="icon" className="size-9" />
+                    <Link
+                      to="/me"
+                      aria-label={avatar.name}
+                      title={avatar.name}
+                      className="rounded-full transition-shadow hover:ring-2 hover:ring-ball/40"
+                    >
+                      <PlayerAvatar
+                        name={avatar.name}
+                        src={avatar.src}
+                        style={avatar.style}
+                        frame={avatar.frame}
+                        size="sm"
+                      />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={signOut}
+                      className="grid size-9 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-raised hover:text-line"
+                      aria-label="Sign out"
+                      title="Sign out"
+                    >
+                      <LogOut className="size-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <InstallAppButton className="mb-2" />
+                    <ThemeToggle labels={false} className="mb-2.5 w-full justify-between" />
+                    <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <Link
+                          to="/me"
+                          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl transition-opacity hover:opacity-90"
+                        >
+                          <PlayerAvatar
+                            name={avatar.name}
+                            src={avatar.src}
+                            style={avatar.style}
+                            frame={avatar.frame}
+                            size="sm"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold">{me.data?.name}</span>
+                            <span className="block truncate text-xs text-line-dim">{me.data?.email}</span>
+                          </span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={signOut}
+                          className="grid size-8.5 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-raised hover:text-line"
+                          aria-label="Sign out"
+                          title="Sign out"
+                        >
+                          <LogOut className="size-4" />
+                        </button>
+                      </div>
+                      {me.data?.can_organize && (
+                        <Link
+                          to="/organizer"
+                          className="mt-2 flex h-8 items-center justify-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 text-xs font-semibold text-accent transition-colors hover:bg-ball/15"
+                        >
+                          <Megaphone className="size-3.5" aria-hidden />
+                          Organizer dashboard
+                        </Link>
+                      )}
+                      {!!me.data?.memberships.length && (
+                        <a
+                          href={portalEntry(me.data.memberships).href}
+                          className="mt-2 flex h-8 items-center justify-center gap-1.5 rounded-full border border-line/12 text-xs font-semibold text-line-dim transition-colors hover:border-line/25 hover:text-line"
+                        >
+                          Switch to {portalEntry(me.data.memberships).name}
+                        </a>
+                      )}
+                    </div>
+                  </>
+                )}
+              </SidebarFooter>
+            </AppSidebar>
+
+            <div className={sidebarContentOffsetClass(sidebarCollapsed)}>
+              <OfflineBanner />
+              <header className="sticky top-0 z-30 px-2 pt-[env(safe-area-inset-top)] md:hidden">
+                <div
+                  className={cn(
+                    "flex h-16 items-center justify-between gap-3 rounded-2xl border px-3 transition-[background-color,border-color,box-shadow] duration-300",
+                    scrolled
+                      ? "app-topbar border-line/15 shadow-[0_18px_45px_-28px_rgb(0_0_0/0.95)]"
+                      : "border-transparent",
+                  )}
+                >
+                  <Link
+                    to="/home"
+                    aria-label="CourtFlex home"
+                    className="flex min-h-11 min-w-0 items-center gap-2.5"
+                  >
+                    <Wordmark compact className="size-8 shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block text-[0.6rem] font-bold tracking-[0.16em] text-accent uppercase">
+                        Player
+                      </span>
+                      <span className="block truncate text-sm leading-tight font-semibold">
+                        {playerSectionTitle(pathname, search)}
+                      </span>
+                    </span>
+                  </Link>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <SyncStatusIndicator compact />
+                    <QuickJumpTrigger compact />
+                    <NotificationBell />
                     <NavLink
-                      key={to}
-                      to={to}
-                      data-tour={tourId}
+                      to="/me"
+                      aria-label="Me"
                       className={({ isActive }) =>
                         cn(
-                          "relative flex h-10.5 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
-                          isActive
-                            ? "app-active-nav"
-                            : "text-line-dim hover:bg-court-raised/45 hover:text-line",
+                          "rounded-full transition-shadow",
+                          isActive ? "ring-2 ring-ball/60" : "hover:ring-2 hover:ring-line/20",
                         )
                       }
                     >
-                      {({ isActive }) => (
-                        <>
-                          <span
-                            aria-hidden
-                            className={cn(
-                              "absolute top-1/2 left-0 h-5 w-0.5 -translate-y-1/2 rounded-full bg-ball transition-opacity",
-                              isActive ? "opacity-100" : "opacity-0",
-                            )}
-                          />
-                          <span
-                            className={cn(
-                              "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
-                              isActive ? "bg-ball/12 text-accent" : "text-line-dim/80",
-                            )}
-                          >
-                            <Icon className="size-4" aria-hidden />
-                          </span>
-                          {label}
-                        </>
-                      )}
+                      <PlayerAvatar
+                        name={avatar.name}
+                        src={avatar.src}
+                        style={avatar.style}
+                        frame={avatar.frame}
+                        size="sm"
+                        className="size-10"
+                      />
                     </NavLink>
-                  ))}
+                    <MenuButton expanded={moreOpen} onClick={() => setMoreOpen(true)} label="player menu" />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </nav>
-
-          <div className="shrink-0 border-t border-line/10 p-3">
-            <InstallAppButton className="mb-2" />
-            <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
-            <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
-              <div className="flex items-center gap-2.5">
-                <PlayerAvatar name={avatar.name} src={avatar.src} style={avatar.style} frame={avatar.frame} size="sm" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{me.data?.name}</span>
-                  <span className="block truncate text-xs text-line-dim">{me.data?.email}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={signOut}
-                  className="grid size-9 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-raised hover:text-line"
-                  aria-label="Sign out"
-                  title="Sign out"
-                >
-                  <LogOut className="size-4" />
-                </button>
-              </div>
-              {me.data?.can_organize && (
-                <Link
-                  to="/organizer"
-                  className="mt-2 flex h-8 items-center justify-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 text-xs font-semibold text-accent transition-colors hover:bg-ball/15"
-                >
-                  <Megaphone className="size-3.5" aria-hidden />
-                  Organizer dashboard
-                </Link>
-              )}
-              {!!me.data?.memberships.length && (
-                <a
-                  href={portalEntry(me.data.memberships).href}
-                  className="mt-2 flex h-8 items-center justify-center gap-1.5 rounded-full border border-line/12 text-xs font-semibold text-line-dim transition-colors hover:border-line/25 hover:text-line"
-                >
-                  Switch to {portalEntry(me.data.memberships).name}
-                </a>
-              )}
-            </div>
-          </div>
-        </aside>
-
-        <div className="flex min-w-0 flex-1 flex-col lg:pl-72">
-          <OfflineBanner />
-          <header className="app-topbar sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b px-4 pt-[env(safe-area-inset-top)] lg:hidden">
-            <Link to="/home" aria-label="CourtFlex home" className="flex min-h-11 min-w-0 items-center gap-2.5">
-              <Wordmark compact className="size-8 shrink-0" />
-              <span className="min-w-0">
-                <span className="block text-[0.6rem] font-bold tracking-[0.16em] text-accent uppercase">
-                  Player
-                </span>
-                <span className="block truncate text-sm leading-tight font-semibold">
-                  {playerSectionTitle(pathname, search)}
-                </span>
-              </span>
-            </Link>
-            <div className="flex shrink-0 items-center gap-2">
-              <SyncStatusIndicator compact />
-              <QuickJumpTrigger compact />
-              <NotificationBell />
-              <NavLink
-                to="/me"
-                aria-label="Me"
-                className={({ isActive }) =>
-                  cn(
-                    "rounded-full transition-shadow",
-                    isActive ? "ring-2 ring-ball/60" : "hover:ring-2 hover:ring-line/20",
-                  )
-                }
+              </header>
+              <main
+                id="main-content"
+                className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:px-8 md:pt-8 md:pb-10 lg:px-10 lg:pb-12"
               >
-                <PlayerAvatar
-                  name={avatar.name}
-                  src={avatar.src}
-                  style={avatar.style}
-                  frame={avatar.frame}
-                  size="sm"
-                  className="size-10"
-                />
-              </NavLink>
+                <RouteBreadcrumbs crumbs={crumbs} />
+                {/* Keyed by page, so each new page settles in. */}
+                <div key={pathname} className={keepFixed ? undefined : "page-enter"}>
+                  <Outlet />
+                </div>
+              </main>
             </div>
-          </header>
-          <main id="main-content" className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
-            <RouteBreadcrumbs crumbs={crumbs} />
-            {/* Keyed by page, so each new page settles in. */}
-            <div key={pathname} className={keepFixed ? undefined : "page-enter"}>
-              <Outlet />
-            </div>
-          </main>
-        </div>
 
-        <nav
-          aria-label="Main"
-          className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 lg:hidden"
-        >
-          {phoneNav.map(({ to, label, icon: Icon, tourId }) => (
-            <NavLink
-              key={to}
-              to={to}
-              data-tour={tourId}
-              className={({ isActive }) =>
-                cn(
-                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-colors min-[360px]:text-[0.63rem]",
-                  isActive ? "text-accent" : "text-line-dim",
-                )
-              }
+            <nav
+              aria-label="Main"
+              className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 md:hidden"
             >
-              {({ isActive }) => (
-                <>
-                  <span
-                    className={cn(
-                      "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
-                      isActive ? "bg-ball/14" : "",
-                    )}
-                  >
-                    <Icon className="size-[1.15rem]" aria-hidden />
-                  </span>
-                  <span className="max-w-full truncate">{label}</span>
-                </>
-              )}
-            </NavLink>
-          ))}
-          <button
-            type="button"
-            data-tour="mobile-more"
-            onClick={() => setMoreOpen(true)}
-            className={cn(
-              "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.58rem] font-semibold transition-colors min-[360px]:text-[0.62rem]",
-              moreActive ? "text-accent" : "text-line-dim",
-            )}
-          >
-            <span
-              className={cn(
-                "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
-                moreActive ? "bg-ball/14" : "",
-              )}
-            >
-              <Ellipsis className="size-[1.15rem]" aria-hidden />
-            </span>
-            <span className="block w-full truncate text-center">More</span>
-          </button>
-        </nav>
+              {phoneNav.map(({ to, label, icon: Icon, tourId }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  data-tour={tourId}
+                  className={({ isActive }) =>
+                    cn(
+                      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-colors min-[360px]:text-[0.63rem]",
+                      isActive ? "text-accent" : "text-line-dim",
+                    )
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={cn(
+                          "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
+                          isActive ? "bg-ball/14" : "",
+                        )}
+                      >
+                        <Icon className="size-[1.15rem]" aria-hidden />
+                      </span>
+                      <span className="max-w-full truncate">{label}</span>
+                    </>
+                  )}
+                </NavLink>
+              ))}
+              <button
+                type="button"
+                data-tour="mobile-more"
+                onClick={() => setMoreOpen(true)}
+                className={cn(
+                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.58rem] font-semibold transition-colors min-[360px]:text-[0.62rem]",
+                  moreActive ? "text-accent" : "text-line-dim",
+                )}
+              >
+                <span
+                  className={cn(
+                    "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
+                    moreActive ? "bg-ball/14" : "",
+                  )}
+                >
+                  <Ellipsis className="size-[1.15rem]" aria-hidden />
+                </span>
+                <span className="block w-full truncate text-center">More</span>
+              </button>
+            </nav>
 
-        <MobileMoreSheet
-          open={moreOpen}
-          onClose={() => setMoreOpen(false)}
-          title="Explore & settings"
-          description="Matches, rankings, tournaments, clubs, and app preferences."
-          groups={[
-            {
-              label: "Compete",
-              items: [
-                { to: "/matches", label: "Matches", description: "Live and recent scores", icon: Swords },
-                { to: "/rankings", label: "Rankings", description: "Doubles & singles leaderboards", icon: Medal },
-                { to: "/tournaments", label: "Tournaments", description: "Compete in club & venue draws", icon: Award },
-              ],
-            },
-            {
-              label: "Community & profile",
-              items: [
-                { to: "/clubs", label: "Clubs", description: "Join and manage community clubs", icon: Users },
-                { to: "/me", label: "Profile & games", description: "Avatar frames, stats & shortcuts", icon: UserRound },
-                { to: "/me/profile", label: "Edit profile", description: "Update photo, frame & skill level", icon: Sparkles },
-              ],
-            },
-          ]}
-        />
-      </div>
-      </NotificationCenterProvider>
-    </QuickJumpProvider>
+            <MobileMoreSheet
+              open={moreOpen}
+              onClose={() => setMoreOpen(false)}
+              title="Player menu"
+              description="Every screen in the player app, and app preferences."
+              account={{
+                name: me.data?.name ?? "Player",
+                email: me.data?.email ?? "",
+                role: "Player",
+              }}
+              onSignOut={signOut}
+              groups={[
+                {
+                  label: "Play",
+                  items: [
+                    { to: "/home", label: "Home", description: "Next game and nearby activity", icon: House },
+                    {
+                      to: "/courts",
+                      label: "Find courts",
+                      description: "Search venues and book a slot",
+                      icon: MapPinned,
+                    },
+                    {
+                      to: "/bookings",
+                      label: "My bookings",
+                      description: "Booking codes and receipts",
+                      icon: CalendarCheck,
+                    },
+                    {
+                      to: "/sessions",
+                      label: "Open play",
+                      description: "Join pickup games and queues",
+                      icon: Trophy,
+                    },
+                  ],
+                },
+                {
+                  label: "Compete",
+                  items: [
+                    { to: "/matches", label: "Matches", description: "Live and recent scores", icon: Swords },
+                    {
+                      to: "/rankings",
+                      label: "Rankings",
+                      description: "Doubles & singles leaderboards",
+                      icon: Medal,
+                    },
+                    {
+                      to: "/tournaments",
+                      label: "Tournaments",
+                      description: "Compete in club & venue draws",
+                      icon: Award,
+                    },
+                  ],
+                },
+                {
+                  label: "Community & profile",
+                  items: [
+                    {
+                      to: "/clubs",
+                      label: "Clubs",
+                      description: "Join and manage community clubs",
+                      icon: Users,
+                    },
+                    {
+                      to: "/me",
+                      label: "Profile & games",
+                      description: "Avatar frames, stats & shortcuts",
+                      icon: UserRound,
+                    },
+                    {
+                      to: "/me/profile",
+                      label: "Edit profile",
+                      description: "Update photo, frame & skill level",
+                      icon: Sparkles,
+                    },
+                  ],
+                },
+              ]}
+            />
+            <LogoutSyncGuardDialog
+              open={logoutCheck !== null}
+              check={logoutCheck}
+              userId={me.data?.id}
+              onClose={() => setLogoutCheck(null)}
+              onProceedLogout={({ discardPending }) => {
+                setLogoutCheck(null);
+                performSignOut(discardPending);
+              }}
+            />
+          </div>
+        </NotificationCenterProvider>
+      </QuickJumpProvider>
     </OfflineSyncProvider>
   );
 }

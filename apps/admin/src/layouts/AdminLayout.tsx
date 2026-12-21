@@ -23,16 +23,34 @@ import {
   Wallet,
 } from "lucide-react";
 import { useLogout, useMe, useOrganizerQueue } from "@courtflex/api";
-import { cn, OfflineBanner, ThemeToggle, Wordmark } from "@courtflex/ui";
+import {
+  AppSidebar,
+  cn,
+  MenuButton,
+  OfflineBanner,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarNav,
+  SidebarNavGroup,
+  SidebarNavItemContent,
+  sidebarContentOffsetClass,
+  sidebarNavItemClass,
+  ThemeToggle,
+  useScrolled,
+  useSidebarCollapsed,
+  Wordmark,
+} from "@courtflex/ui";
 import {
   InstallAppButton,
   MobileMoreSheet,
   NotificationBell,
   NotificationInboxProvider,
+  OfflineSyncProvider,
   QuickJumpProvider,
   QuickJumpTrigger,
   RouteBreadcrumbs,
   RouteMemory,
+  SyncStatusIndicator,
   type BreadcrumbCrumb,
   type MobileNavGroup,
   type QuickJumpItem,
@@ -97,7 +115,12 @@ const navGroups: Array<{ label: string; items: NavItem[]; roles?: Array<"admin" 
     label: "System",
     roles: ["sysadmin"],
     items: [
-      { to: "/database-backups", label: "Database backups", icon: Database, tourId: "admin-database-backups" },
+      {
+        to: "/database-backups",
+        label: "Database backups",
+        icon: Database,
+        tourId: "admin-database-backups",
+      },
       { to: "/error-logs", label: "Error logs", icon: TriangleAlert, tourId: "admin-error-logs" },
     ],
   },
@@ -127,7 +150,8 @@ function adminSectionTitle(pathname: string, tab: string | null): string {
 }
 
 function adminBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
-  if (/^\/venues\/[^/]+/.test(pathname)) return [{ label: "Venues", to: "/venues" }, { label: "Venue details" }];
+  if (/^\/venues\/[^/]+/.test(pathname))
+    return [{ label: "Venues", to: "/venues" }, { label: "Venue details" }];
   if (/^\/clubs\/[^/]+/.test(pathname)) return [{ label: "Clubs", to: "/clubs" }, { label: "Club details" }];
   if (/^\/users\/[^/]+/.test(pathname)) return [{ label: "Users", to: "/users" }, { label: "User details" }];
   return [];
@@ -145,7 +169,10 @@ export function AdminLayout() {
   // The System group is infrastructure: it only shows to sysadmin accounts.
   const isSysadmin = me.data?.global_roles.includes("sysadmin") ?? false;
   const visibleNavGroups = useMemo(
-    () => navGroups.filter((group) => !group.roles || group.roles.some((role) => (role === "sysadmin" ? isSysadmin : true))),
+    () =>
+      navGroups.filter(
+        (group) => !group.roles || group.roles.some((role) => (role === "sysadmin" ? isSysadmin : true)),
+      ),
     [isSysadmin],
   );
 
@@ -164,132 +191,205 @@ export function AdminLayout() {
     [visibleNavGroups],
   );
 
+  // The hamburger lists every section this account can open, in one sheet.
+  const menuGroups = useMemo<MobileNavGroup[]>(() => {
+    const groups = visibleNavGroups.map((group) => ({
+      label: group.label,
+      items: group.items.map((item) => ({
+        to: item.to,
+        label: item.label,
+        icon: item.icon,
+        end: item.end,
+        badge: item.to === "/organizer-requests" ? waiting : undefined,
+      })),
+    }));
+    return groups.filter((group) => group.items.length > 0);
+  }, [visibleNavGroups, waiting]);
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  // A scrolled page turns the top bar into a floating one, with the menu still in reach.
+  const scrolled = useScrolled();
+  const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useSidebarCollapsed();
+  const logout = useLogout();
+  const signOut = () => logout.mutate(undefined, { onSettled: () => window.location.assign("/login") });
+
   const crumbs = adminBreadcrumbs(pathname);
 
   return (
-    <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
+    <OfflineSyncProvider>
+      <QuickJumpProvider items={quickItems} onNavigate={(to) => navigate(to)}>
       <RouteMemory shell="admin" userId={me.data?.id} rootPaths={ADMIN_ROOTS} />
       <NotificationInboxProvider config={{ scope: "platform" }}>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ball focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ball-ink"
-      >
-        Skip to main content
-      </a>
-      <div className="app-shell flex min-h-dvh flex-col lg:flex-row">
-        <aside className="app-sidebar hidden w-[17rem] shrink-0 flex-col border-r lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-72">
-          <div className="shrink-0 border-b border-line/10 px-5 pt-5 pb-4">
-            <div className="flex items-center justify-between gap-3">
-              <Link to="/" aria-label="CourtFlex admin home" className="inline-flex">
-                <Wordmark />
-              </Link>
-              <NotificationBell />
-            </div>
-            <div className="mt-4 flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.14em] text-success uppercase">
-                <ShieldCheck className="size-3" aria-hidden />
-                Admin
-              </span>
-              <span className="truncate text-xs text-line-dim">Control room</span>
-            </div>
-            <QuickJumpTrigger className="mt-3" />
-          </div>
-          <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-5">
-            {visibleNavGroups.map((group) => (
-              <div key={group.label}>
-                <p className="mb-1.5 px-3 text-[0.63rem] font-bold tracking-[0.16em] text-line-dim/70 uppercase">
-                  {group.label}
-                </p>
-                <div className="flex flex-col gap-0.5">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ball focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ball-ink"
+        >
+          Skip to main content
+        </a>
+        <div className="app-shell flex min-h-dvh flex-col md:flex-row">
+          <AppSidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar}>
+            <SidebarHeader
+              collapsed={sidebarCollapsed}
+              brand={
+                <Link
+                  to="/"
+                  aria-label="CourtFlex admin home"
+                  title="CourtFlex admin home"
+                  className="inline-flex shrink-0 items-center"
+                >
+                  <Wordmark
+                    size="sm"
+                    compact={sidebarCollapsed}
+                    className={sidebarCollapsed ? "size-8" : undefined}
+                  />
+                </Link>
+              }
+              actions={
+                <>
+                  <SyncStatusIndicator compact />
+                  <NotificationBell />
+                </>
+              }
+              meta={
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-0.5 text-[0.63rem] font-bold tracking-[0.14em] text-success uppercase">
+                    <ShieldCheck className="size-3" aria-hidden />
+                    Admin
+                  </span>
+                  <span className="truncate text-[0.72rem] text-line-dim">Control room</span>
+                </div>
+              }
+            >
+              <QuickJumpTrigger
+                compact={sidebarCollapsed}
+                className={sidebarCollapsed ? "size-9" : undefined}
+              />
+            </SidebarHeader>
+
+            <SidebarNav label="Admin" collapsed={sidebarCollapsed}>
+              {visibleNavGroups.map((group, idx) => (
+                <SidebarNavGroup
+                  key={group.label}
+                  label={group.label}
+                  collapsed={sidebarCollapsed}
+                  showDivider={idx > 0}
+                >
                   {group.items.map((item) => {
                     const { to, label, icon: Icon, end, tourId } = item;
                     const active = isNavActive(item, pathname, tab);
+                    const badge = item.to === "/organizer-requests" ? waiting : undefined;
                     return (
                       <NavLink
                         key={label}
                         to={to}
                         end={end}
                         data-tour={tourId}
+                        title={sidebarCollapsed ? label : undefined}
+                        aria-label={sidebarCollapsed ? label : undefined}
                         aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "relative flex h-10.5 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
-                          active
-                            ? "app-active-nav"
-                            : "text-line-dim hover:bg-court-raised/45 hover:text-line",
-                        )}
+                        className={sidebarNavItemClass({ active, collapsed: sidebarCollapsed })}
                       >
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "absolute top-1/2 left-0 h-5 w-0.5 -translate-y-1/2 rounded-full bg-ball transition-opacity",
-                            active ? "opacity-100" : "opacity-0",
-                          )}
+                        <SidebarNavItemContent
+                          icon={<Icon className="size-4" aria-hidden />}
+                          label={label}
+                          active={active}
+                          collapsed={sidebarCollapsed}
+                          badge={badge}
                         />
-                        <span
-                          className={cn(
-                            "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
-                            active ? "bg-ball/12 text-accent" : "text-line-dim/80",
-                          )}
-                        >
-                          <Icon className="size-4" aria-hidden />
-                        </span>
-                        <span className="truncate">{label}</span>
-                        {item.to === "/organizer-requests" && waiting > 0 && (
-                          <span
-                            className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ball/15 px-1.5 text-[0.65rem] font-bold text-accent tabular-nums"
-                            aria-label={`${waiting} waiting`}
-                          >
-                            {waiting}
-                          </span>
-                        )}
                       </NavLink>
                     );
                   })}
+                </SidebarNavGroup>
+              ))}
+            </SidebarNav>
+
+            <SidebarFooter collapsed={sidebarCollapsed}>
+              {sidebarCollapsed ? (
+                <div className="flex flex-col items-center gap-2">
+                  <ThemeToggle variant="icon" className="size-9" />
+                  <UserBlock compact />
+                  <button
+                    type="button"
+                    onClick={signOut}
+                    className="grid size-9 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-raised hover:text-line"
+                    aria-label="Sign out"
+                    title="Sign out"
+                  >
+                    <LogOut className="size-4" />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <InstallAppButton className="mb-2" />
+                  <ThemeToggle labels={false} className="mb-2.5 w-full justify-between" />
+                  <UserBlock />
+                </>
+              )}
+            </SidebarFooter>
+          </AppSidebar>
+
+          <div className={sidebarContentOffsetClass(sidebarCollapsed)}>
+            <OfflineBanner />
+            {/* Phones only: the sidebar already says who you are on tablet and desktop. */}
+            <header className="sticky top-0 z-30 px-2 pt-[env(safe-area-inset-top)] md:hidden">
+              <div
+                className={cn(
+                  "flex h-16 items-center gap-3 rounded-2xl border px-3 transition-[background-color,border-color,box-shadow] duration-300 sm:px-4",
+                  scrolled
+                    ? "app-topbar border-line/15 shadow-[0_18px_45px_-28px_rgb(0_0_0/0.95)]"
+                    : "border-transparent",
+                )}
+              >
+                <Link to="/" aria-label="CourtFlex admin home" className="flex min-w-0 items-center gap-2.5">
+                  <Wordmark compact className="size-8 shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-[0.6rem] font-bold tracking-[0.14em] text-success uppercase">
+                      Admin
+                    </span>
+                    <span className="block truncate text-sm leading-tight font-semibold">
+                      {adminSectionTitle(pathname, tab)}
+                    </span>
+                  </span>
+                </Link>
+                {/* The sidebar carries the bell and the account on desktop; phones get them here. */}
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                  <QuickJumpTrigger compact />
+                  <NotificationBell />
+                  <UserBlock compact />
+                  <MenuButton expanded={menuOpen} onClick={() => setMenuOpen(true)} label="admin menu" />
                 </div>
               </div>
-            ))}
-          </nav>
-          <div className="shrink-0 border-t border-line/10 p-3">
-            <InstallAppButton className="mb-2" />
-            <ThemeToggle labels={false} className="mb-2 w-full justify-between" />
-            <UserBlock />
+            </header>
+            <MobileMoreSheet
+              open={menuOpen}
+              onClose={() => setMenuOpen(false)}
+              title="Admin menu"
+              description="Every section your account can open, plus app preferences."
+              account={{
+                name: me.data?.name ?? "Admin",
+                email: me.data?.email ?? "",
+                role: "Admin",
+                detail: isSysadmin ? "CourtFlex" : undefined,
+              }}
+              onSignOut={signOut}
+              groups={menuGroups}
+            />
+            <main
+              id="main-content"
+              className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:px-8 md:pt-8 md:pb-10 lg:px-10 lg:pb-12"
+            >
+              <RouteBreadcrumbs crumbs={crumbs} />
+              <div key={pathname} className="page-enter mx-auto max-w-6xl">
+                <Outlet />
+              </div>
+            </main>
           </div>
-        </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col lg:pl-72">
-          <OfflineBanner />
-          {/* Phones only: the sidebar already says who you are on larger screens. */}
-          <header className="app-topbar sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b px-4 pt-[env(safe-area-inset-top)] sm:px-6 lg:hidden">
-            <Link to="/" aria-label="CourtFlex admin home" className="flex min-w-0 items-center gap-2.5">
-              <Wordmark compact className="size-8 shrink-0" />
-              <span className="min-w-0">
-                <span className="block text-[0.6rem] font-bold tracking-[0.14em] text-success uppercase">
-                  Admin
-                </span>
-                <span className="block truncate text-sm leading-tight font-semibold">
-                  {adminSectionTitle(pathname, tab)}
-                </span>
-              </span>
-            </Link>
-            {/* The sidebar carries the bell and the account on desktop; phones get them here. */}
-            <div className="ml-auto flex shrink-0 items-center gap-2">
-              <QuickJumpTrigger compact />
-              <NotificationBell />
-              <UserBlock compact />
-            </div>
-          </header>
-          <main id="main-content" className="flex-1 px-4 pt-6 pb-32 sm:px-6 md:px-8 md:pt-8 lg:px-10 lg:pb-12">
-            <RouteBreadcrumbs crumbs={crumbs} />
-            <div key={pathname} className="page-enter mx-auto max-w-6xl">
-              <Outlet />
-            </div>
-          </main>
+          {nav.length > 1 && <PhoneNav waiting={waiting} />}
         </div>
-
-        {nav.length > 1 && <PhoneNav waiting={waiting} />}
-      </div>
       </NotificationInboxProvider>
     </QuickJumpProvider>
+    </OfflineSyncProvider>
   );
 }
 
@@ -357,7 +457,9 @@ function PhoneNav({ waiting }: { waiting: number }) {
   const phoneNav = useMemo(
     () =>
       navGroups
-        .filter((group) => !group.roles || group.roles.some((role) => (role === "sysadmin" ? isSysadmin : true)))
+        .filter(
+          (group) => !group.roles || group.roles.some((role) => (role === "sysadmin" ? isSysadmin : true)),
+        )
         .flatMap((group) => group.items),
     [isSysadmin],
   );
@@ -392,7 +494,7 @@ function PhoneNav({ waiting }: { waiting: number }) {
     <>
       <nav
         aria-label="Admin"
-        className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 lg:hidden"
+        className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 md:hidden"
       >
         {tabs.map((item) => {
           const { to, label, icon: Icon, end, tourId } = item;

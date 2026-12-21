@@ -10,6 +10,8 @@ export * from "./sync-queue";
 export * from "./conflict-manager";
 export * from "./data-reconciliation";
 export * from "./sync-engine";
+export * from "./sync-lock";
 export * from "./sync-worker";
+export * from "./offline-repository";
 export * from "./offline-manager";
 export * from "./module-actions";

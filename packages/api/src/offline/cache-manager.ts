@@ -252,6 +252,14 @@ export async function withOfflineQueryCache<T>(
     return fetcher();
   }
 
+  // Fast offline-first path: avoid waiting on network timeouts when the browser is offline.
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    const cached = await getCachedRecord<{ value: T }>(tableName, cacheKey);
+    if (cached && "value" in cached.data) {
+      return cached.data.value;
+    }
+  }
+
   try {
     const fresh = await fetcher();
     void upsertCachedRecords(tableName, [

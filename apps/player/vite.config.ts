@@ -42,6 +42,31 @@ function iconUrl(file: string): string {
 function revalidatedWorker(): Plugin {
   return {
     name: "courtflex-preview-worker-no-cache",
+    configureServer(server) {
+      const distManifest = join(appRoot, "dist", "manifest.webmanifest");
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? "/").split("?")[0] ?? "/";
+        if (path !== "/manifest.webmanifest") return next();
+        res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        if (existsSync(distManifest)) {
+          createReadStream(distManifest).pipe(res);
+          return;
+        }
+        res.end(
+          JSON.stringify({
+            id: "/",
+            name: "CourtFlex",
+            short_name: "CourtFlex",
+            start_url: "/login",
+            scope: "/",
+            display: "standalone",
+            theme_color: "#001321",
+            background_color: "#001321",
+          }),
+        );
+      });
+    },
     configurePreviewServer(server) {
       const root = join(appRoot, "dist");
       server.middlewares.use((req, res, next) => {

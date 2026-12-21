@@ -45,30 +45,32 @@ export function RouteBreadcrumbs({
   autoResolveLast?: boolean;
 }) {
   const { pathname } = useLocation();
-  const [resolvedHeading, setResolvedHeading] = useState<string | null>(null);
+  const [resolved, setResolved] = useState<{ pathname: string; heading: string } | null>(null);
 
   const last = crumbs[crumbs.length - 1];
   const shouldResolve = autoResolveLast && !!last && GENERIC_LABELS.has(last.label);
 
   useEffect(() => {
     if (!shouldResolve) {
-      setResolvedHeading(null);
       return;
     }
 
     const sync = () => {
       const heading = readPageHeading();
-      if (heading) setResolvedHeading(heading);
+      if (heading) setResolved({ pathname, heading });
     };
 
-    setResolvedHeading(null);
-    sync();
-
+    const rafId = window.requestAnimationFrame(sync);
     const container = document.getElementById("main-content") ?? document.body;
     const observer = new MutationObserver(sync);
     observer.observe(container, { childList: true, subtree: true, characterData: true });
-    return () => observer.disconnect();
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
   }, [pathname, shouldResolve]);
+
+  const resolvedHeading = resolved?.pathname === pathname ? resolved.heading : null;
 
   if (crumbs.length < 2) return null;
 

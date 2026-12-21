@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { api } from "./client";
+import { api, ApiError } from "./client";
 import { z } from "zod";
+import { isOfflineSyncEnabled, withOfflineQueryCache } from "./offline";
 import type { MatchType } from "./match-types";
 import type { Leaderboard, RankingArea, RankingScope } from "./ranking-types";
 import { leaderboardSchema, rankingAreaSchema } from "./ranking-schemas";
@@ -10,10 +11,17 @@ export function useLeaderboard(search: { type: MatchType; scope: RankingScope; a
   return useQuery({
     queryKey: ["rankings", search],
     queryFn: () =>
-      api<Leaderboard>("/rankings", {
-        query: { type: search.type, scope: search.scope, area: search.area || undefined },
-        schema: leaderboardSchema,
-      }),
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_rankings",
+        `rankings:${search.type}:${search.scope}:${search.area ?? "self"}`,
+        () =>
+          api<Leaderboard>("/rankings", {
+            query: { type: search.type, scope: search.scope, area: search.area || undefined },
+            schema: leaderboardSchema,
+          }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
     enabled: search.scope !== "global",
     placeholderData: keepPreviousData,
     retry: false,

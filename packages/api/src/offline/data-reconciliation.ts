@@ -5,6 +5,7 @@ import type { CachedTableName } from "./database-schema";
 const ENTITY_TO_TABLE: Record<string, CachedTableName> = {
   club: "cached_clubs",
   clubs: "cached_clubs",
+  community_clubs: "cached_clubs",
   court: "cached_courts",
   courts: "cached_courts",
   booking: "cached_bookings",
@@ -16,9 +17,15 @@ const ENTITY_TO_TABLE: Record<string, CachedTableName> = {
   match_score_event: "cached_scores",
   open_play: "cached_open_play",
   open_play_session: "cached_open_play",
+  open_play_match: "cached_open_play_matches",
+  open_play_matches: "cached_open_play_matches",
+  open_play_team: "cached_open_play_teams",
+  open_play_teams: "cached_open_play_teams",
   participant: "cached_participants",
   participants: "cached_participants",
   open_play_participant: "cached_participants",
+  player_profile: "cached_profiles",
+  player_profiles: "cached_profiles",
   tournament: "cached_tournaments",
   tournaments: "cached_tournaments",
   bracket: "cached_brackets",
@@ -142,7 +149,9 @@ export async function applyBootstrapDatasets(
                   eventUuid: String(item.event_uuid ?? id),
                   seq: Number(item.seq ?? 0),
                 }
-              : tableName === "cached_participants"
+              : tableName === "cached_participants" ||
+                  tableName === "cached_open_play_matches" ||
+                  tableName === "cached_open_play_teams"
                 ? { sessionId: String(item.session_id ?? "") }
                 : tableName === "cached_brackets"
                   ? { tournamentId: String(item.tournament_id ?? "") }

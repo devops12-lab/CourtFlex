@@ -1,6 +1,20 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, CalendarDays, History, MapPin, Plus, Radio, Search, ShieldCheck, X } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  Clock,
+  Gauge,
+  History,
+  MapPin,
+  Plus,
+  Radio,
+  Search,
+  ShieldCheck,
+  Trophy,
+  UserRound,
+  X,
+} from "lucide-react";
 import type { MatchSummary, PersonRef } from "@courtflex/api";
 import { useMe, useMyMatches, usePlayerDirectory } from "@courtflex/api";
 import { cn, EmptyState, ErrorState, Input, PageHeader, Skeleton } from "@courtflex/ui";
@@ -8,19 +22,79 @@ import { sideTone, statusText } from "./MatchPage";
 
 const names = (team: PersonRef[]) => team.map((p) => p.name.split(" ")[0]).join(" & ");
 
+const TZ = "Asia/Manila";
+
+const whenFormat = new Intl.DateTimeFormat("en-PH", {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: TZ,
+});
+
+/** Where a match comes from: an open play session, a tournament draw, or a club game. */
+type MatchSource = "open_play" | "tournament" | "club";
+
+function sourceOf(m: MatchSummary): MatchSource {
+  if (m.session) {
+    return "open_play";
+  }
+  if (m.tournament || m.category === "tournament") {
+    return "tournament";
+  }
+  return "club";
+}
+
+const sourceLabel: Record<MatchSource, string> = {
+  open_play: "Open play",
+  tournament: "Tournament",
+  club: "Club match",
+};
+
+/** The session, tournament round or club game the match belongs to. */
+function sourceName(m: MatchSummary): string | null {
+  if (m.session) {
+    return m.session.title;
+  }
+  if (m.tournament) {
+    return m.tournament.stage ? `${m.tournament.name} · ${m.tournament.stage}` : m.tournament.name;
+  }
+  return m.category === "competitive" ? "Competitive" : "Casual";
+}
+
+function formatText(m: MatchSummary): string {
+  const bestOf = m.format.best_of === 3 ? "Best of 3 · " : "";
+  const scoring = m.format.scoring === "rally" ? "rally" : "side-out";
+  return `${bestOf}to ${m.format.target}, win by ${m.format.win_by} · ${scoring}`;
+}
+
+type SourceFilter = "all" | MatchSource;
+
+const FILTERS: { key: SourceFilter; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "open_play", label: "Open play" },
+  { key: "tournament", label: "Tournament" },
+  { key: "club", label: "Club" },
+];
+
 export function MatchesPage() {
   const q = useMyMatches();
   const me = useMe();
   const uid = me.data?.id;
+  const [filter, setFilter] = useState<SourceFilter>("all");
+  const shown = (q.data ?? []).filter((m) => filter === "all" || sourceOf(m) === filter);
   // Results waiting for me (I'm on the side that confirms).
-  const toConfirm =
-    q.data?.filter((m) => m.awaiting_side !== null && m.teams[m.awaiting_side].some((p) => p.id === uid)) ??
-    [];
-  const live = q.data?.filter((m) => m.status === "in_progress") ?? [];
-  const upcoming = q.data?.filter((m) => m.status === "scheduled") ?? [];
-  const done =
-    q.data?.filter((m) => m.status !== "in_progress" && m.status !== "scheduled" && !toConfirm.includes(m)) ??
-    [];
+  const toConfirm = shown.filter(
+    (m) => m.awaiting_side !== null && m.teams[m.awaiting_side].some((p) => p.id === uid),
+  );
+  const live = shown.filter((m) => m.status === "in_progress");
+  const upcoming = shown.filter((m) => m.status === "scheduled");
+  const done = shown.filter(
+    (m) => m.status !== "in_progress" && m.status !== "scheduled" && !toConfirm.includes(m),
+  );
+  // How many matches each filter holds, so the count sits beside its label.
+  const countFor = (key: SourceFilter) =>
+    key === "all" ? (q.data?.length ?? 0) : (q.data ?? []).filter((m) => sourceOf(m) === key).length;
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-7">
       <PageHeader
@@ -28,7 +102,8 @@ export function MatchesPage() {
         title="Matches"
         description={
           <>
-            Games you played, are playing, or keep score for.{" "}
+            Every game you played, are playing, or keep score for, with the open play session, tournament
+            round or club game it belongs to.{" "}
             <Link to="/players/me" className="font-semibold text-accent underline underline-offset-4">
               See my stats
             </Link>
@@ -72,16 +147,51 @@ export function MatchesPage() {
         />
       ) : (
         <>
-          {toConfirm.length > 0 && (
-            <MatchList
-              title="Needs your confirmation"
-              note="Confirm the score if it's right, or dispute it. It's official in 48 hours if no one disputes it."
-              list={toConfirm}
-            />
+          <div
+            className="flex flex-wrap items-center gap-2"
+            role="group"
+            aria-label="Show matches from one place"
+          >
+            {FILTERS.map(({ key, label }) => {
+              const on = filter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setFilter(key)}
+                  aria-pressed={on}
+                  className={cn(
+                    "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors",
+                    on
+                      ? "border-ball/45 bg-ball/12 text-accent"
+                      : "border-line/15 text-line-dim hover:border-line/30 hover:text-line",
+                  )}
+                >
+                  {label}
+                  <span className="text-xs font-bold tabular-nums opacity-80">{countFor(key)}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {shown.length === 0 ? (
+            <p className="rounded-2xl border border-line/10 bg-court-surface/45 p-5 text-sm text-line-dim">
+              Nothing in this group yet. Pick another filter to see the rest.
+            </p>
+          ) : (
+            <>
+              {toConfirm.length > 0 && (
+                <MatchList
+                  title="Needs your confirmation"
+                  note="Confirm the score if it's right, or dispute it. It's official in 48 hours if no one disputes it."
+                  list={toConfirm}
+                />
+              )}
+              {live.length > 0 && <MatchList title="Live now" list={live} />}
+              {upcoming.length > 0 && <MatchList title="Ready to start" list={upcoming} />}
+              {done.length > 0 && <MatchList title="Recent" list={done} />}
+            </>
           )}
-          {live.length > 0 && <MatchList title="Live now" list={live} />}
-          {upcoming.length > 0 && <MatchList title="Ready to start" list={upcoming} />}
-          {done.length > 0 && <MatchList title="Recent" list={done} />}
         </>
       )}
     </div>
@@ -113,17 +223,29 @@ function MatchList({ title, list, note }: { title: string; list: MatchSummary[];
   );
 }
 
+const sourceIcon = {
+  open_play: Radio,
+  tournament: Trophy,
+  club: MapPin,
+} as const;
+
 export function MatchCard({ m }: { m: MatchSummary }) {
   const games = m.score ? m.score.split(", ") : [];
   const live = m.status === "in_progress";
   const waiting = m.awaiting_side !== null;
   const where =
     m.court && m.venue ? `${m.court.name}, ${m.venue.name}` : (m.venue?.name ?? "CourtFlex match");
+  const source = sourceOf(m);
+  const SourceIcon = sourceIcon[source];
+  const name = sourceName(m);
+  const playedAt = m.started_at ?? m.ended_at ?? m.created_at;
 
   return (
     <Link
       to={`/matches/${m.id}`}
-      aria-label={`${names(m.teams[0])} versus ${names(m.teams[1])}. ${statusText[m.status]}. Open match.`}
+      aria-label={`${names(m.teams[0])} versus ${names(m.teams[1])}. ${statusText[m.status]}. ${sourceLabel[source]}${
+        name ? `, ${name}` : ""
+      }. Open match.`}
       className="app-card app-card-hover group block overflow-hidden"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/10 bg-court-deep/20 px-4 py-2.5 text-xs text-line-dim sm:px-5">
@@ -143,8 +265,23 @@ export function MatchCard({ m }: { m: MatchSummary }) {
           />
           {statusText[m.status]}
         </span>
-        <span className="font-medium">
-          {m.match_type === "singles" ? "Singles" : "Doubles"} · {m.category}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold",
+              source === "open_play"
+                ? "border-ball/35 bg-ball/10 text-accent"
+                : source === "tournament"
+                  ? "border-success/35 bg-success/10 text-success"
+                  : "border-line/20 text-line-dim",
+            )}
+          >
+            <SourceIcon className="size-3" aria-hidden />
+            {sourceLabel[source]}
+          </span>
+          <span className="font-medium">
+            {m.match_type === "singles" ? "Singles" : "Doubles"} · {m.category}
+          </span>
         </span>
       </div>
 
@@ -188,11 +325,50 @@ export function MatchCard({ m }: { m: MatchSummary }) {
           ))}
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/10 pt-3 text-xs text-line-dim">
-          <span className="flex min-w-0 items-center gap-1.5">
+        <dl className="mt-4 grid gap-1.5 border-t border-line/10 pt-3 text-xs text-line-dim sm:grid-cols-2">
+          {name && (
+            <div className="flex min-w-0 items-center gap-1.5 sm:col-span-2">
+              <SourceIcon
+                className={cn(
+                  "size-3.5 shrink-0",
+                  source === "open_play"
+                    ? "text-accent"
+                    : source === "tournament"
+                      ? "text-success"
+                      : "text-line-dim",
+                )}
+                aria-hidden
+              />
+              <dt className="sr-only">{sourceLabel[source]}</dt>
+              <dd className="min-w-0 truncate font-semibold text-line/85">
+                {source === "open_play" ? "Session" : source === "tournament" ? "Tournament" : "Played as"}:{" "}
+                {name}
+              </dd>
+            </div>
+          )}
+          <div className="flex min-w-0 items-center gap-1.5">
             <MapPin className="size-3.5 shrink-0 text-success" aria-hidden />
-            <span className="truncate">{where}</span>
-          </span>
+            <dt className="sr-only">Court</dt>
+            <dd className="min-w-0 truncate">{where}</dd>
+          </div>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Clock className="size-3.5 shrink-0" aria-hidden />
+            <dt className="sr-only">Played</dt>
+            <dd className="min-w-0 truncate">{whenFormat.format(new Date(playedAt))}</dd>
+          </div>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Gauge className="size-3.5 shrink-0" aria-hidden />
+            <dt className="sr-only">Format</dt>
+            <dd className="min-w-0 truncate">{formatText(m)}</dd>
+          </div>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <UserRound className="size-3.5 shrink-0" aria-hidden />
+            <dt className="sr-only">Scorer</dt>
+            <dd className="min-w-0 truncate">Scorer: {m.scorer.name}</dd>
+          </div>
+        </dl>
+
+        <div className="mt-3 flex items-center justify-end border-t border-line/10 pt-3 text-xs text-line-dim">
           <span className="inline-flex shrink-0 items-center gap-1 font-semibold transition-colors group-hover:text-accent">
             {live ? "Open live match" : "Open match"}
             <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />

@@ -16,8 +16,10 @@ export function PublicLiveBoardPage() {
   const query = usePublicLiveBoard(slug!, live, token);
 
   useEffect(() => {
-    if (query.data) setLive(query.data.session.is_live);
-  }, [query.data]);
+    const nextLive = query.data?.session.is_live;
+    if (nextLive === undefined) return;
+    queueMicrotask(() => setLive(nextLive));
+  }, [query.data?.session.is_live]);
 
   useSeo({
     title: query.data

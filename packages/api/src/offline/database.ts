@@ -3,9 +3,12 @@ import { applyDatabaseMigrations } from "./database-migrations";
 import type {
   BaseCachedRecord,
   CachedBracketRecord,
+  CachedOpenPlayMatchRecord,
+  CachedOpenPlayTeamRecord,
   CachedParticipantRecord,
   CachedScoreRecord,
   LocalSettingRecord,
+  PendingUploadRecord,
   SyncConflictRecord,
   SyncLogRecord,
   SyncMetadataRecord,
@@ -23,7 +26,10 @@ export class CourtFlexDatabase extends Dexie {
   cached_scores!: Table<CachedScoreRecord, string>;
   cached_players!: Table<BaseCachedRecord, string>;
   cached_open_play!: Table<BaseCachedRecord, string>;
+  cached_open_play_matches!: Table<CachedOpenPlayMatchRecord, string>;
+  cached_open_play_teams!: Table<CachedOpenPlayTeamRecord, string>;
   cached_participants!: Table<CachedParticipantRecord, string>;
+  cached_profiles!: Table<BaseCachedRecord, string>;
   cached_tournaments!: Table<BaseCachedRecord, string>;
   cached_brackets!: Table<CachedBracketRecord, string>;
   cached_rankings!: Table<BaseCachedRecord, string>;
@@ -31,6 +37,7 @@ export class CourtFlexDatabase extends Dexie {
   cached_subscriptions!: Table<BaseCachedRecord, string>;
 
   sync_queue!: Table<SyncOperation, string>;
+  pending_uploads!: Table<PendingUploadRecord, string>;
   sync_logs!: Table<SyncLogRecord, number>;
   sync_conflicts!: Table<SyncConflictRecord, string>;
   sync_metadata!: Table<SyncMetadataRecord, string>;

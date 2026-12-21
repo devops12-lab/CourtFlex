@@ -135,7 +135,7 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
               <div className="relative aspect-4/3">
                 <img
                   src={image.url}
-                  alt={`${court.name}, photo ${index + 1}`}
+                  alt={`${court.name}, view ${index + 1}`}
                   data-preview="true"
                   data-preview-label="Court photo"
                   data-preview-title={`${court.name} · Photo ${index + 1}`}

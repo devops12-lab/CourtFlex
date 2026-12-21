@@ -26,10 +26,12 @@ export default tseslint.config(
       "@typescript-eslint/consistent-type-imports": "error",
       // Our option labels nest text two spans deep (name over detail line).
       "jsx-a11y/label-has-associated-control": ["error", { depth: 3 }],
+      // Custom React components (e.g. GoogleAuthButton) accept a domain `role` prop.
+      "jsx-a11y/aria-role": ["error", { ignoreNonDOM: true }],
     },
   },
   {
-    files: ["**/*.config.{js,ts}", "e2e/**"],
+    files: ["**/*.config.{js,ts}", "e2e/**", "scripts/**/*.mjs", "apps/*/scripts/**/*.mjs"],
     languageOptions: { globals: { ...globals.node } },
   },
 );

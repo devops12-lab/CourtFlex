@@ -51,6 +51,32 @@ export interface CachedBracketRecord extends BaseCachedRecord<Record<string, unk
   tournamentId: string;
 }
 
+export interface CachedOpenPlayMatchRecord extends BaseCachedRecord<Record<string, unknown>> {
+  sessionId: string;
+}
+
+export interface CachedOpenPlayTeamRecord extends BaseCachedRecord<Record<string, unknown>> {
+  sessionId: string;
+}
+
+export interface PendingUploadRecord {
+  id: string;
+  idempotencyKey: string;
+  userId: string;
+  entityType: "booking_receipt" | "player_avatar" | "court_image" | "open_play_receipt";
+  entityId: string | null;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  blob: Blob;
+  status: "pending" | "uploading" | "uploaded" | "failed";
+  storagePath?: string | null;
+  retryCount: number;
+  lastError?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface SyncOperation {
   id: string;
   idempotencyKey: string;
@@ -121,12 +147,25 @@ export type CachedTableName =
   | "cached_scores"
   | "cached_players"
   | "cached_open_play"
+  | "cached_open_play_matches"
+  | "cached_open_play_teams"
   | "cached_participants"
+  | "cached_profiles"
   | "cached_tournaments"
   | "cached_brackets"
   | "cached_rankings"
   | "cached_payments"
   | "cached_subscriptions";
+
+export function getOfflineSessionTtlHours(): number {
+  try {
+    const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+    const parsed = Number(env?.VITE_OFFLINE_SESSION_TTL_HOURS ?? 72);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 72;
+  } catch {
+    return 72;
+  }
+}
 
 let runtimeOfflineSyncOverride: boolean | null = null;
 

@@ -1,0 +1,17 @@
+import { chromium } from "@playwright/test";
+const browser = await chromium.launch({ channel: "chrome" });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
+const page = await ctx.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+await page.goto("http://127.0.0.1:5174/login");
+await page.getByLabel("Email").fill("openplay.bulk001@demo.courtflex.test");
+await page.getByLabel("Password", { exact: true }).fill("Password123!");
+await page.getByRole("button", { name: "Sign in" }).click();
+await page.waitForTimeout(2500);
+await page.goto("http://127.0.0.1:5174/sessions/8");
+await page.waitForTimeout(5000);
+await page.screenshot({ path: "e2e/screenshots/tmp-session-8.png", fullPage: true });
+const text = await page.locator("main").innerText().catch(() => "no main");
+console.log(JSON.stringify({ url: page.url(), head: text.replace(/\n/g, " | ").slice(0, 600), errors }));
+await browser.close();

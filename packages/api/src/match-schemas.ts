@@ -85,6 +85,7 @@ const matchSummaryShape = {
   venue: z.object({ id: z.string(), name: z.string() }).nullable(),
   court: z.object({ id: z.string(), name: z.string() }).nullable(),
   session: z.object({ id: z.string(), title: z.string() }).nullable(),
+  tournament: z.object({ id: z.string(), name: z.string(), stage: z.string().nullable() }).nullable(),
   scorer: person,
   created_by: person,
   created_at: iso,

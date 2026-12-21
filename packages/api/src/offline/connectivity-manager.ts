@@ -74,6 +74,7 @@ class ConnectivityManager {
         });
         this.lastProbeAt = Date.now();
         this.lastResult = Boolean(status?.available);
+        syncStatusStore.update({ authRequired: false });
         this.setReachable(true, this.lastResult);
         return status;
       } catch (err) {
@@ -81,6 +82,7 @@ class ConnectivityManager {
         if (err instanceof ApiError && err.isUnauthenticated) {
           // Backend IS reachable, but session expired
           this.lastResult = true;
+          syncStatusStore.update({ authRequired: true });
           this.setReachable(true, true);
           syncEvents.emit("session_expired", "Your session expired. Sign in online to resume synchronization.");
           return null;

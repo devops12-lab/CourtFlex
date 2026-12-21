@@ -83,10 +83,12 @@ export interface ClubProfile extends ClubListing {
   /** Clubs only: how members can pay for a paid plan. */
   payment_options: ClubPaymentOptions;
   /** Clubs only: read-only organizer summary visible to active club members and club admins. */
-  organizer?: (PersonWithAvatar & {
-    contact_email: string;
-    contact_phone: string;
-  }) | null;
+  organizer?:
+    | (PersonWithAvatar & {
+        contact_email: string;
+        contact_phone: string;
+      })
+    | null;
   me: MyClubStanding;
   stats: { sessions_held: number; players_hosted: number; games_played: number };
   /** Venues: the courts players can see, with their first photo when uploaded. */
@@ -606,6 +608,47 @@ export interface StandingsEntry {
   wins: number;
   losses: number;
   win_pct: number;
+  /** 1 is the leader. Set by the backend leaderboard. */
+  rank?: number;
+  /** Win points plus loss points, from the session's scoring rule. */
+  points?: number;
+  /** Own points minus opponent points over completed matches. */
+  point_diff?: number;
+  /** waiting | playing | resting | active | completed | withdrawn */
+  status?: string;
+  status_label?: string;
+  /** null when the session has no playoff slots configured. */
+  qualified?: boolean | null;
+  eliminated?: boolean | null;
+}
+
+export type LeaderboardFilter =
+  "all" | "winners" | "losses" | "playing" | "waiting" | "qualified" | "eliminated" | "withdrawn";
+
+export type LeaderboardSort = "rank" | "points" | "wins" | "losses" | "win_pct" | "games" | "name";
+
+/** GET /open-play/{session}/leaderboard response */
+export interface LeaderboardResponse {
+  session_id: string;
+  entries: StandingsEntry[];
+  meta: {
+    total: number;
+    page: number;
+    per_page: number;
+    last_page: number;
+    filter: LeaderboardFilter;
+    search: string;
+    sort: LeaderboardSort;
+    direction: "asc" | "desc";
+    counts: Record<LeaderboardFilter, number>;
+    leader: { participant_id: string; name: string } | null;
+    config: {
+      win_points: number;
+      loss_points: number;
+      playoff_slots: number | null;
+      tie_breakers: string[];
+    };
+  };
 }
 
 export interface RecentMatch {

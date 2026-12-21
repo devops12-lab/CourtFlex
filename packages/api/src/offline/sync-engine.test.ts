@@ -8,19 +8,26 @@ import {
   clearSensitiveCacheOnLogout,
   computeNextRetryDelayMs,
   CourtFlexDatabase,
+  enqueuePendingUpload,
   enqueueSyncOperation,
   getCachedRecord,
   getOfflineDb,
   getStoredCursor,
+  isOfflineSessionExpired,
   isOfflineSyncEnabled,
   isPermanentSyncError,
   pruneStaleCache,
   queueOfflineScoreEvent,
+  queueOrganizerOpenPlayMatchAction,
+  queueOrganizerParticipantAction,
+  queueOrganizerSessionUpdate,
   queueProvisionalBooking,
   resetOfflineDbInstance,
   setOfflineSyncEnabled,
   sortOperationsByDependency,
+  touchOfflineSession,
   upsertCachedRecords,
+  withSyncLeaderLock,
 } from "./index";
 
 describe("CourtFlex Offline Database & Sync Engine", () => {
@@ -197,5 +204,74 @@ describe("CourtFlex Offline Database & Sync Engine", () => {
 
     expect(await getCachedRecord("cached_users", "current_me")).toBeUndefined();
     expect(await db.sync_queue.get(pending.operation.id)).toBeDefined();
+  });
+
+  it("enforces cross-tab leader lock, offline session TTL, upload caps, and Organizer Run Console queueing", async () => {
+    // 1. Cross-tab leader lock prevents concurrent overlap
+    let secondAcquired = true;
+    await withSyncLeaderLock(async () => {
+      const nested = await withSyncLeaderLock(async () => "nope");
+      secondAcquired = nested.acquired;
+      return "ok";
+    });
+    expect(secondAcquired).toBe(false);
+
+    // 2. Offline session TTL tracking
+    await touchOfflineSession("org-1", 72);
+    expect(await isOfflineSessionExpired("org-1")).toBe(false);
+    const db = getOfflineDb();
+    await db.sync_metadata.put({
+      key: "offline_session_expires_at:org-1",
+      value: "2020-01-01T00:00:00.000Z",
+      updatedAt: new Date().toISOString(),
+    });
+    expect(await isOfflineSessionExpired("org-1")).toBe(true);
+
+    // 3. Organizer Run Console mutations queue cleanly
+    const partOp = await queueOrganizerParticipantAction({
+      userId: "org-1",
+      sessionId: "sess-1",
+      participantId: "part-1",
+      checkInStatus: "checked_in",
+      queueState: "resting",
+    });
+    const matchOp = await queueOrganizerOpenPlayMatchAction({
+      userId: "org-1",
+      sessionId: "sess-1",
+      matchId: "match-1",
+      status: "completed",
+      score: "11-5",
+      winnerSide: 0,
+    });
+    const sessOp = await queueOrganizerSessionUpdate({
+      userId: "org-1",
+      sessionId: "sess-1",
+      status: "in_progress",
+    });
+
+    expect(partOp.entityType).toBe("open_play_participant");
+    expect(matchOp.entityType).toBe("open_play_match");
+    expect(sessOp.entityType).toBe("open_play_session");
+
+    // 4. Offline attachment upload queueing & 5 MB size cap
+    const smallBlob = new Blob(["fake-png-bytes"], { type: "image/png" });
+    const upload = await enqueuePendingUpload({
+      userId: "org-1",
+      entityType: "booking_receipt",
+      entityId: "42",
+      file: smallBlob,
+      fileName: "receipt.png",
+    });
+    expect(upload.status).toBe("pending");
+
+    const oversizedBlob = new Blob([new Uint8Array(5 * 1024 * 1024 + 10)], { type: "image/png" });
+    await expect(
+      enqueuePendingUpload({
+        userId: "org-1",
+        entityType: "booking_receipt",
+        file: oversizedBlob,
+        fileName: "too-big.png",
+      }),
+    ).rejects.toThrow(/5 MB/);
   });
 });

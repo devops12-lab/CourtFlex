@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
-import { isOfflineSyncEnabled, offlineManager } from "./offline";
+import {
+  isOfflineSessionExpired,
+  isOfflineSyncEnabled,
+  offlineManager,
+  touchOfflineSession,
+} from "./offline";
 import {
   availabilitySchema,
   courtDetailSchema,
@@ -99,12 +104,15 @@ export function useMe() {
         const me = await api<Me>("/me", { schema: meSchema });
         if (isOfflineSyncEnabled()) {
           void offlineManager.cacheAuthenticatedUser(me as unknown as Record<string, unknown> & { id: string });
+          void touchOfflineSession(me.id);
         }
         return me;
       } catch (err) {
         if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
           const cached = await offlineManager.getCachedAuthenticatedUser<Me>();
-          if (cached) return cached;
+          if (cached && !(await isOfflineSessionExpired(cached.id))) {
+            return cached;
+          }
         }
         throw err;
       }

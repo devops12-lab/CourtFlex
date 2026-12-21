@@ -5,8 +5,8 @@ import { useCreateManualMatch, useDashboard, useSessionControl } from "@courtfle
 import { Button, cn, ErrorState, Sheet, Skeleton, useMinuteTick, useOnline, useToast } from "@courtflex/ui";
 import { LiveCourtGrid } from "./LiveCourtGrid";
 import { UpNextPanel } from "./UpNextPanel";
-import { QueuePanel } from "./QueuePanel";
-import { StandingsPanel } from "./StandingsPanel";
+import { QueueButton, QueueSheet } from "./QueuePanel";
+import { LeaderboardButton, LeaderboardSheet } from "./StandingsPanel";
 import { forgetQueuedCall, queuedCallIds, speakCall } from "./useCallChime";
 
 const minutesSince = (iso: string, now: number) =>
@@ -25,6 +25,8 @@ export function LiveDashboard({
   const now = useMinuteTick();
   const [pickingCourtId, setPickingCourtId] = useState<string | null>(null);
   const [planningUpcoming, setPlanningUpcoming] = useState(false);
+  // The queue and the leaderboard live in the right sidebar. Only the buttons sit on the page.
+  const [panel, setPanel] = useState<"queue" | "leaderboard" | null>(null);
   const manualMatch = useCreateManualMatch(session.id);
   const toast = useToast();
 
@@ -117,46 +119,53 @@ export function LiveDashboard({
         />
       </div>
 
-      {/* ── Main grid ── */}
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px] lg:gap-6">
-        {/* Left column: courts + up next */}
-        <div className="flex flex-col gap-4 sm:gap-5">
-          <LiveCourtGrid
-            courts={d.courts}
-            manage={manage}
-            sessionId={session.id}
-            waitingCount={d.queue.total_waiting}
-            playersPerMatch={playersPerMatch}
-            openMatch={openMatch}
-            onPickPlayers={setPickingCourtId}
-            now={now}
-          />
+      {/* ── Sidebar triggers: queue and leaderboard ── */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+        <QueueButton waiting={d.queue.total_waiting} onOpen={() => setPanel("queue")} />
+        <LeaderboardButton total={d.standings.length} onOpen={() => setPanel("leaderboard")} />
+      </div>
 
-          <UpNextPanel
-            matches={d.up_next}
-            manage={manage}
-            sessionId={session.id}
-            courts={d.courts}
-            openMatch={openMatch}
-            onAddMatch={() => setPlanningUpcoming(true)}
-          />
-        </div>
+      {/* ── Courts + up next ── */}
+      <div className="flex flex-col gap-4 sm:gap-5 lg:gap-6">
+        <LiveCourtGrid
+          courts={d.courts}
+          manage={manage}
+          sessionId={session.id}
+          waitingCount={d.queue.total_waiting}
+          playersPerMatch={playersPerMatch}
+          openMatch={openMatch}
+          onPickPlayers={setPickingCourtId}
+          now={now}
+        />
 
-        {/* Right column: queue + standings (sticky on desktop) */}
-        <div className="scrollbar-thin flex flex-col gap-4 sm:gap-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain">
-          <QueuePanel
-            queue={d.queue}
-            manage={manage}
-            sessionId={session.id}
-            now={now}
-            playersPerMatch={playersPerMatch}
-          />
-
-          {d.standings.length > 0 && <StandingsPanel standings={d.standings} />}
-        </div>
+        <UpNextPanel
+          matches={d.up_next}
+          manage={manage}
+          sessionId={session.id}
+          courts={d.courts}
+          openMatch={openMatch}
+          onAddMatch={() => setPlanningUpcoming(true)}
+        />
       </div>
 
       {d.recent_matches.length > 0 && <RecentMatchesSection matches={d.recent_matches} />}
+
+      {/* ── Right sidebar: queue and leaderboard ── */}
+      <QueueSheet
+        queue={d.queue}
+        manage={manage}
+        sessionId={session.id}
+        now={now}
+        playersPerMatch={playersPerMatch}
+        open={panel === "queue"}
+        onClose={() => setPanel(null)}
+      />
+
+      <LeaderboardSheet
+        sessionId={session.id}
+        open={panel === "leaderboard"}
+        onClose={() => setPanel(null)}
+      />
 
       <PickPlayersSheet
         queue={d.queue}

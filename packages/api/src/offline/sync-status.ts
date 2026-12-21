@@ -4,16 +4,22 @@ export type GlobalSyncIndicatorState =
   | "syncing"
   | "pending"
   | "failed"
-  | "conflict";
+  | "conflict"
+  | "auth_required";
+
+export type ProvisioningState = "idle" | "downloading" | "ready" | "error";
 
 export interface SyncStatusSnapshot {
   enabled: boolean;
   browserOnline: boolean;
   backendReachable: boolean;
   syncing: boolean;
+  authRequired: boolean;
+  provisioningState: ProvisioningState;
   indicator: GlobalSyncIndicatorState;
   label: string;
   pendingCount: number;
+  pendingUploadCount: number;
   failedCount: number;
   conflictCount: number;
   lastSyncedAt: string | null;
@@ -28,18 +34,23 @@ const LABELS: Record<GlobalSyncIndicatorState, string> = {
   pending: "Changes Pending",
   failed: "Sync Failed",
   conflict: "Requires Attention",
+  auth_required: "Sign-In Required",
 };
 
 export function computeIndicatorState(input: {
   browserOnline: boolean;
   backendReachable: boolean;
   syncing: boolean;
+  authRequired?: boolean;
   pendingCount: number;
+  pendingUploadCount?: number;
   failedCount: number;
   conflictCount: number;
 }): { indicator: GlobalSyncIndicatorState; label: string } {
   let indicator: GlobalSyncIndicatorState;
-  if (!input.browserOnline || !input.backendReachable) {
+  if (input.authRequired) {
+    indicator = "auth_required";
+  } else if (!input.browserOnline || !input.backendReachable) {
     indicator = "offline";
   } else if (input.syncing) {
     indicator = "syncing";
@@ -47,7 +58,7 @@ export function computeIndicatorState(input: {
     indicator = "conflict";
   } else if (input.failedCount > 0) {
     indicator = "failed";
-  } else if (input.pendingCount > 0) {
+  } else if (input.pendingCount > 0 || (input.pendingUploadCount ?? 0) > 0) {
     indicator = "pending";
   } else {
     indicator = "online";
@@ -64,9 +75,12 @@ class SyncStatusStore {
     browserOnline: typeof navigator !== "undefined" ? navigator.onLine : true,
     backendReachable: typeof navigator !== "undefined" ? navigator.onLine : true,
     syncing: false,
+    authRequired: false,
+    provisioningState: "idle",
     indicator: "online",
     label: "Connected",
     pendingCount: 0,
+    pendingUploadCount: 0,
     failedCount: 0,
     conflictCount: 0,
     lastSyncedAt: null,

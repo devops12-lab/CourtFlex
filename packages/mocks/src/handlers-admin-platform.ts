@@ -275,7 +275,7 @@ export const adminPlatformHandlers = [
         ? facebookInput
         : `https://${facebookInput}`
       : "";
-    let facebookHost = "";
+    let facebookHost: string;
     try {
       facebookHost = new URL(facebookUrl).hostname.toLowerCase().replace(/^www\./, "");
     } catch {

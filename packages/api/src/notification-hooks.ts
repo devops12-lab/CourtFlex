@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "./client";
+import { api, ApiError } from "./client";
+import { isOfflineSyncEnabled, withOfflineQueryCache } from "./offline";
 import type { NotificationPage, NotificationPreferences } from "./notification-types";
 import { notificationPageSchema, notificationPreferencesSchema } from "./notification-schemas";
 
@@ -23,7 +24,14 @@ export interface InboxOptions {
 export function useNotifications({ admin = false, enabled = true }: InboxOptions = {}) {
   return useQuery({
     queryKey: inboxKey(admin),
-    queryFn: () => api<NotificationPage>(inboxPath(admin), { schema: notificationPageSchema }),
+    queryFn: () =>
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_users",
+        `notifications:${admin ? "admin" : "me"}`,
+        () => api<NotificationPage>(inboxPath(admin), { schema: notificationPageSchema }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
     enabled,
     refetchInterval: 30_000,
   });
@@ -49,9 +57,16 @@ export function useNotificationPreferences() {
   return useQuery({
     queryKey: [...N, "preferences"],
     queryFn: () =>
-      api<NotificationPreferences>("/notification-preferences", {
-        schema: notificationPreferencesSchema,
-      }),
+      withOfflineQueryCache(
+        isOfflineSyncEnabled(),
+        "cached_profiles",
+        "notification_preferences:me",
+        () =>
+          api<NotificationPreferences>("/notification-preferences", {
+            schema: notificationPreferencesSchema,
+          }),
+        (err) => err instanceof ApiError && err.kind === "network",
+      ),
   });
 }
 

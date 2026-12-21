@@ -200,18 +200,24 @@ function CourtFlexImageModal({
               <div className="relative w-full">
                 <div className="relative overflow-hidden rounded-2xl border border-ball/30 bg-court-deep/75 p-1.5 shadow-[0_24px_60px_-24px_rgb(0_0_0/0.85)]">
                   <div className="overflow-auto rounded-xl bg-court-deep/90">
-                    <img
-                      src={item.src}
-                      alt={item.alt ?? "CourtFlex photo"}
-                      data-no-preview="true"
+                    <button
+                      type="button"
                       onClick={() => setZoomed((z) => !z)}
-                      className={cn(
-                        "mx-auto block transition-transform duration-200",
-                        zoomed
-                          ? "max-h-none w-auto max-w-none cursor-zoom-out"
-                          : "max-h-[66dvh] w-full cursor-zoom-in object-contain",
-                      )}
-                    />
+                      aria-label={zoomed ? "Zoom out" : "Zoom in"}
+                      className="block w-full bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ball"
+                    >
+                      <img
+                        src={item.src}
+                        alt={item.alt ?? "CourtFlex preview"}
+                        data-no-preview="true"
+                        className={cn(
+                          "mx-auto block transition-transform duration-200",
+                          zoomed
+                            ? "max-h-none w-auto max-w-none cursor-zoom-out"
+                            : "max-h-[66dvh] w-full cursor-zoom-in object-contain",
+                        )}
+                      />
+                    </button>
                   </div>
                 </div>
                 <LogoBall

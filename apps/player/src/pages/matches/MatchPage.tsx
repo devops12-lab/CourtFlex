@@ -201,7 +201,10 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
           }
           description={[
             m.court && m.venue ? `${m.court.name}, ${m.venue.name}` : m.venue?.name,
-            m.session?.title,
+            m.session ? `Open play · ${m.session.title}` : null,
+            m.tournament
+              ? `Tournament · ${m.tournament.name}${m.tournament.stage ? ` (${m.tournament.stage})` : ""}`
+              : null,
             `Scorer: ${m.scorer.name}`,
           ]
             .filter(Boolean)
@@ -283,9 +286,7 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
             <strong>{fullNames(m.teams[chosenWinner])}</strong> win {m.score}.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="text-xs font-bold tracking-[0.1em] text-line-dim uppercase">
-              Winner
-            </span>
+            <span className="text-xs font-bold tracking-[0.1em] text-line-dim uppercase">Winner</span>
             {([0, 1] as const).map((side) => (
               <Button
                 key={side}
@@ -311,9 +312,7 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
             loading={submit.isPending}
             onClick={() =>
               submit.mutate(
-                manualWinner !== null && manualWinner !== m.state.winner
-                  ? { winner: manualWinner }
-                  : {},
+                manualWinner !== null && manualWinner !== m.state.winner ? { winner: manualWinner } : {},
                 {
                   onSuccess: () => toast({ tone: "success", message: "Result submitted." }),
                   onError: (e) => setError(e.message),

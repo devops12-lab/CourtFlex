@@ -153,10 +153,13 @@ export function QuickJumpProvider({
           aria-modal="true"
           aria-label="Quick navigation"
           className="fixed inset-0 z-50 flex items-start justify-center bg-scrim/75 p-3 pt-[max(3.5rem,10dvh)] backdrop-blur-sm sm:p-6"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) close();
-          }}
         >
+          <button
+            type="button"
+            aria-label="Close quick navigation"
+            className="fixed inset-0 -z-10 cursor-default"
+            onClick={close}
+          />
           <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-line/20 bg-court-surface shadow-[0_32px_90px_-24px_rgb(0_0_0/0.9)]">
             <div className="flex items-center gap-3 border-b border-line/12 px-4 py-3">
               <Search className="size-4 shrink-0 text-accent" aria-hidden />

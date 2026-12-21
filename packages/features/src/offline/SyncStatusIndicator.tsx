@@ -13,10 +13,10 @@ export function SyncStatusIndicator({ className, compact }: { className?: string
     return null;
   }
 
-  const badgeCount = status.conflictCount || status.failedCount || status.pendingCount;
+  const badgeCount = status.conflictCount || status.failedCount || status.pendingCount + status.pendingUploadCount;
 
   const tone =
-    status.indicator === "conflict" || status.indicator === "failed"
+    status.indicator === "conflict" || status.indicator === "failed" || status.indicator === "auth_required"
       ? "border-signal-red/40 bg-signal-red/12 text-signal-red"
       : status.indicator === "offline" || status.indicator === "pending"
         ? "border-signal-amber/40 bg-signal-amber/12 text-signal-amber"
@@ -25,7 +25,7 @@ export function SyncStatusIndicator({ className, compact }: { className?: string
           : "border-field/30 bg-field/10 text-success";
 
   const Icon =
-    status.indicator === "conflict" || status.indicator === "failed"
+    status.indicator === "conflict" || status.indicator === "failed" || status.indicator === "auth_required"
       ? AlertTriangle
       : status.indicator === "offline"
         ? CloudOff

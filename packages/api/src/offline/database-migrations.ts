@@ -29,6 +29,15 @@ export const SCHEMA_V1: Record<string, string> = {
   local_settings: "key, updatedAt",
 };
 
+export const SCHEMA_V2: Record<string, string> = {
+  ...SCHEMA_V1,
+  cached_open_play_matches: "localId, serverId, sessionId, syncStatus, updatedAt, deleted",
+  cached_open_play_teams: "localId, serverId, sessionId, syncStatus, updatedAt, deleted",
+  cached_profiles: "localId, serverId, userId, syncStatus, updatedAt",
+  pending_uploads: "id, &idempotencyKey, entityType, entityId, userId, status, createdAt",
+};
+
 export function applyDatabaseMigrations(db: Dexie): void {
   db.version(1).stores(SCHEMA_V1);
+  db.version(2).stores(SCHEMA_V2);
 }

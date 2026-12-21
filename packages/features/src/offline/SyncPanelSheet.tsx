@@ -58,9 +58,22 @@ export function SyncPanelSheet({
   }, [userId]);
 
   useEffect(() => {
-    if (!open) return;
-    void loadDetails();
-  }, [open, loadDetails, status.pendingCount, status.failedCount, status.conflictCount, status.syncing]);
+    if (!open || !userId) return;
+    let active = true;
+    void Promise.all([
+      getAllQueuedOperationsForUser(userId),
+      listLocalConflicts(userId, true),
+      getStorageQuota(),
+    ]).then(([ops, openConflicts, storageInfo]) => {
+      if (!active) return;
+      setOperations(ops);
+      setConflicts(openConflicts);
+      setQuota(storageInfo);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open, userId, status.pendingCount, status.failedCount, status.conflictCount, status.syncing]);
 
   const handleManualSync = async () => {
     await syncEngine.syncNow("manual_panel");
@@ -159,6 +172,18 @@ export function SyncPanelSheet({
                 }}
               />
             </div>
+          </div>
+        )}
+
+        {status.authRequired && (
+          <div role="alert" className="rounded-xl border border-signal-red/40 bg-signal-red/10 p-3 text-xs text-signal-red">
+            Your session expired. Sign in online to resume synchronization — your pending changes are preserved on this device.
+          </div>
+        )}
+
+        {status.provisioningState === "downloading" && (
+          <div className="rounded-xl border border-ball/30 bg-ball/8 p-3 text-xs font-medium">
+            Downloading authorized records for offline use…
           </div>
         )}
 
