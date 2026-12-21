@@ -11,6 +11,7 @@ import tailwindcss from "@tailwindcss/vite";
 export const portalConfig = ({ base, port }: { base: string; port: number }) =>
   defineConfig({
     base,
+    envDir: "../..",
     plugins: [react(), tailwindcss()],
     server: {
       host: "127.0.0.1",

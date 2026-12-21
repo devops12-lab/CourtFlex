@@ -4,6 +4,7 @@ import { ChevronLeft, History, RotateCcw, Share2, Trophy, WifiOff } from "lucide
 import type { MatchDetail, PersonRef, Side } from "@courtflex/api";
 import {
   ApiError,
+  isOfflineSyncEnabled,
   newEventId,
   useMatch,
   useMatchEvents,
@@ -260,7 +261,7 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
       {scoring && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Button
-            disabled={!!pending || m.state.rallies === 0 || !online}
+            disabled={!!pending || m.state.rallies === 0 || (!online && !isOfflineSyncEnabled())}
             onClick={() => send({ uuid: newEventId(), kind: "undo" })}
           >
             <RotateCcw className="size-4" aria-hidden />

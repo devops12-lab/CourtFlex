@@ -24,6 +24,8 @@ const ENTITY_TO_TABLE: Record<string, CachedTableName> = {
   participant: "cached_participants",
   participants: "cached_participants",
   open_play_participant: "cached_participants",
+  player: "cached_players",
+  players: "cached_players",
   player_profile: "cached_profiles",
   player_profiles: "cached_profiles",
   tournament: "cached_tournaments",
@@ -84,7 +86,7 @@ export async function applyIdMappings(idMappings: Record<string, string>): Promi
         nextEntityId = serverId;
         changed = true;
       }
-      for (const field of ["match_id", "booking_id", "session_id"]) {
+      for (const field of ["match_id", "booking_id", "session_id", "tournament_id", "participant_id"]) {
         if (nextPayload[field] === tempId) {
           nextPayload[field] = serverId;
           changed = true;
@@ -99,8 +101,14 @@ export async function applyIdMappings(idMappings: Record<string, string>): Promi
       }
     }
 
-    // Re-key cached bookings/matches if a provisional localId existed
-    for (const tableName of ["cached_bookings", "cached_matches", "cached_participants"] as const) {
+    // Re-key cached provisional records if a localId existed
+    for (const tableName of [
+      "cached_bookings",
+      "cached_matches",
+      "cached_participants",
+      "cached_open_play",
+      "cached_tournaments",
+    ] as const) {
       const table = db.table(tableName);
       const existing = await table.get(tempId);
       if (existing) {
@@ -125,6 +133,7 @@ export async function applyBootstrapDatasets(
   cursor: number,
   permissionVersion: number,
   datasets: Record<string, Array<Record<string, unknown>>>,
+  coverageWindow?: { from: string; to: string } | null,
 ): Promise<void> {
   for (const [datasetKey, items] of Object.entries(datasets)) {
     const tableName = tableForEntity(datasetKey);
@@ -169,6 +178,14 @@ export async function applyBootstrapDatasets(
     { key: `permission_version:${userId}`, value: permissionVersion, updatedAt: now },
     { key: `last_synced_at:${userId}`, value: now, updatedAt: now },
     { key: `bootstrapped:${userId}`, value: true, updatedAt: now },
+    ...(coverageWindow
+      ? [
+          { key: `coverage_window_from:${userId}`, value: coverageWindow.from, updatedAt: now },
+          { key: `coverage_window_to:${userId}`, value: coverageWindow.to, updatedAt: now },
+          { key: "coverage_window_from", value: coverageWindow.from, updatedAt: now },
+          { key: "coverage_window_to", value: coverageWindow.to, updatedAt: now },
+        ]
+      : []),
   ]);
 }
 

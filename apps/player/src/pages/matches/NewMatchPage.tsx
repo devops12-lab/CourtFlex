@@ -22,6 +22,7 @@ import type { MatchFormat, PersonRef, Side } from "@courtflex/api";
 import {
   ApiError,
   defaultFormat,
+  isOfflineSyncEnabled,
   useCourts,
   useCreateMatch,
   useMe,
@@ -157,7 +158,7 @@ export function NewMatchPage() {
         className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-6"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!online || !complete || create.isPending) return;
+          if ((!online && !isOfflineSyncEnabled()) || !complete || create.isPending) return;
           create.mutate(
             {
               match_type: type,
@@ -963,17 +964,19 @@ function MatchSummary({
           variant="primary"
           size="lg"
           className="w-full"
-          disabled={!complete || !online}
+          disabled={!complete || (!online && !isOfflineSyncEnabled())}
           loading={pending}
         >
           <Play className="size-4" aria-hidden />
-          Create match
+          {!online && isOfflineSyncEnabled() ? "Create match (Offline)" : "Create match"}
         </Button>
         <p className="mt-2 text-center text-xs leading-relaxed text-line-dim">
-          {!online
+          {!online && !isOfflineSyncEnabled()
             ? "Reconnect to create the match."
             : complete
-              ? "You'll go straight to the live scorer."
+              ? !online
+                ? "Saved locally — you'll go straight to the offline scorer."
+                : "You'll go straight to the live scorer."
               : `Add ${missing} more ${missing === 1 ? "player" : "players"} to continue.`}
         </p>
         <div className="mt-3 flex items-center justify-center gap-1.5 border-t border-line/8 pt-3 text-[0.65rem] text-line-dim">

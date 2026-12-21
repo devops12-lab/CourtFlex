@@ -2,11 +2,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { api, ApiError } from "./client";
 import {
+  computeOfflineCourtOptions,
+  computeOfflineVenueHours,
+  connectivityManager,
   isOfflineSyncEnabled,
   offlineManager,
+  queueOfflineOpenPlaySessionCreate,
   queueOrganizerOpenPlayMatchAction,
   queueOrganizerParticipantAction,
   queueOrganizerSessionUpdate,
+  readOfflineClubs,
+  readOfflineSessionDetail,
+  readOfflineSessions,
+  searchOfflinePlayers,
   withOfflineQueryCache,
 } from "./offline";
 import type {
@@ -95,11 +103,29 @@ export interface DirectoryFilters {
 export function useClubDirectory(filters: DirectoryFilters) {
   return useQuery({
     queryKey: [...OP, "directory", filters],
-    queryFn: () =>
-      api<ClubListing[]>("/discovery/clubs", {
-        query: { search: filters.search, city: filters.city, type: filters.type || undefined },
-        schema: z.array(clubListingSchema),
-      }),
+    queryFn: async () => {
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        return readOfflineClubs(filters);
+      }
+      try {
+        return await withOfflineQueryCache(
+          isOfflineSyncEnabled(),
+          "cached_clubs",
+          `clubs:dir:${filters.type ?? ""}:${filters.city ?? ""}:${filters.search ?? ""}`,
+          () =>
+            api<ClubListing[]>("/discovery/clubs", {
+              query: { search: filters.search, city: filters.city, type: filters.type || undefined },
+              schema: z.array(clubListingSchema),
+            }),
+          (err) => err instanceof ApiError && err.kind === "network",
+        );
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          return readOfflineClubs(filters);
+        }
+        throw err;
+      }
+    },
   });
 }
 
@@ -266,22 +292,33 @@ export type SessionScope = "upcoming" | "joined" | "hosted" | "past";
 export function useSessions(filters: { scope: SessionScope; level?: SkillLevel | ""; search?: string }) {
   return useQuery({
     queryKey: [...OP, "sessions", filters],
-    queryFn: () =>
-      withOfflineQueryCache(
-        isOfflineSyncEnabled(),
-        "cached_open_play",
-        `open_play:list:${filters.scope}:${filters.level ?? ""}:${filters.search ?? ""}`,
-        () =>
-          api<OpenPlaySession[]>("/open-play", {
-            query: {
-              scope: filters.scope,
-              level: filters.level || undefined,
-              search: filters.search || undefined,
-            },
-            schema: sessions,
-          }),
-        (err) => err instanceof ApiError && err.kind === "network",
-      ),
+    queryFn: async () => {
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        return readOfflineSessions(filters);
+      }
+      try {
+        return await withOfflineQueryCache(
+          isOfflineSyncEnabled(),
+          "cached_open_play",
+          `open_play:list:${filters.scope}:${filters.level ?? ""}:${filters.search ?? ""}`,
+          () =>
+            api<OpenPlaySession[]>("/open-play", {
+              query: {
+                scope: filters.scope,
+                level: filters.level || undefined,
+                search: filters.search || undefined,
+              },
+              schema: sessions,
+            }),
+          (err) => err instanceof ApiError && err.kind === "network",
+        );
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          return readOfflineSessions(filters);
+        }
+        throw err;
+      }
+    },
     refetchInterval: 30_000,
   });
 }
@@ -290,14 +327,31 @@ export function useSessions(filters: { scope: SessionScope; level?: SkillLevel |
 export function useOrganizerSessions(type: OrganizerType, id: UUID, when: "upcoming" | "past" | "pending") {
   return useQuery({
     queryKey: [...OP, "org-sessions", type, id, when],
-    queryFn: () =>
-      withOfflineQueryCache(
-        isOfflineSyncEnabled(),
-        "cached_open_play",
-        `open_play:org:${type}:${id}:${when}`,
-        () => api<OpenPlaySession[]>(`${org(type, id)}/sessions`, { query: { when }, schema: sessions }),
-        (err) => err instanceof ApiError && err.kind === "network",
-      ),
+    queryFn: async () => {
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        return readOfflineSessions({
+          scope: when === "past" ? "past" : "upcoming",
+          venueId: type === "venue" ? id : undefined,
+        });
+      }
+      try {
+        return await withOfflineQueryCache(
+          isOfflineSyncEnabled(),
+          "cached_open_play",
+          `open_play:org:${type}:${id}:${when}`,
+          () => api<OpenPlaySession[]>(`${org(type, id)}/sessions`, { query: { when }, schema: sessions }),
+          (err) => err instanceof ApiError && err.kind === "network",
+        );
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          return readOfflineSessions({
+            scope: when === "past" ? "past" : "upcoming",
+            venueId: type === "venue" ? id : undefined,
+          });
+        }
+        throw err;
+      }
+    },
     refetchInterval: 30_000,
   });
 }
@@ -305,14 +359,28 @@ export function useOrganizerSessions(type: OrganizerType, id: UUID, when: "upcom
 export function useSession(id: UUID | undefined) {
   return useQuery({
     queryKey: [...OP, "session", id],
-    queryFn: () =>
-      withOfflineQueryCache(
-        isOfflineSyncEnabled(),
-        "cached_open_play",
-        `open_play:detail:${id}`,
-        () => api<SessionDetail>(`/open-play/${id}`, { schema: sessionDetailSchema }),
-        (err) => err instanceof ApiError && err.kind === "network",
-      ),
+    queryFn: async () => {
+      if (!id) throw new Error("Missing session ID.");
+      if (isOfflineSyncEnabled() && (!connectivityManager.isBrowserOnline() || id.startsWith("tmp_"))) {
+        const local = await readOfflineSessionDetail(id);
+        if (local) return local;
+      }
+      try {
+        return await withOfflineQueryCache(
+          isOfflineSyncEnabled(),
+          "cached_open_play",
+          `open_play:detail:${id}`,
+          () => api<SessionDetail>(`/open-play/${id}`, { schema: sessionDetailSchema }),
+          (err) => err instanceof ApiError && err.kind === "network",
+        );
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          const local = await readOfflineSessionDetail(id);
+          if (local) return local;
+        }
+        throw err;
+      }
+    },
     enabled: !!id,
     // Capacity is live; never show a stale count as fact.
     staleTime: 0,
@@ -334,9 +402,86 @@ export function usePaymentReviews() {
 }
 
 export function useCreateSession() {
-  return useOpMutation((input: SessionInput) =>
-    api<OpenPlaySession>("/open-play", { method: "POST", body: input, schema: sessionSchema }),
-  );
+  return useOpMutation(async (input: SessionInput) => {
+    const createOffline = async (): Promise<OpenPlaySession> => {
+      const me = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
+      const userId = me?.id ?? "offline_user";
+      const created = await queueOfflineOpenPlaySessionCreate({
+        userId,
+        organizerType: input.organizer_type,
+        organizerId: input.organizer_id,
+        venueId: input.venue_id,
+        courtIds: input.court_ids,
+        title: input.title,
+        description: input.description,
+        sessionType: input.session_type,
+        skillLevel: input.skill_level,
+        startsAt: input.starts_at,
+        endsAt: input.ends_at,
+        registrationDeadline: input.registration_deadline,
+        capacity: input.capacity,
+        fee: input.fee,
+        memberFee: input.member_fee,
+        membersOnly: input.members_only,
+        playMode: input.play_mode,
+        teamMode: input.team_mode,
+      });
+      const detail = await readOfflineSessionDetail(created.localId);
+      if (detail) return detail;
+      return {
+        id: created.localId,
+        title: input.title,
+        description: input.description,
+        session_type: input.session_type,
+        skill_level: input.skill_level,
+        starts_at: input.starts_at,
+        ends_at: input.ends_at,
+        registration_deadline: input.registration_deadline,
+        capacity: input.capacity,
+        registered_count: 0,
+        waitlist_count: 0,
+        checked_in_count: 0,
+        fee: input.fee,
+        member_fee: input.member_fee,
+        currency: "PHP",
+        members_only: input.members_only,
+        status: "published",
+        status_reason: null,
+        court_fee: "0.00",
+        court_fee_paid: "0.00",
+        my_registration: null,
+        can_manage: true,
+        organizer: {
+          type: input.organizer_type,
+          id: input.organizer_id,
+          slug: input.organizer_id,
+          name: "You",
+          logo_url: null,
+        },
+        venue: { id: input.venue_id, slug: input.venue_id, name: "Venue", city: "" },
+        host: { id: userId, name: "You" },
+        courts: input.court_ids.map((cid) => ({ id: cid, name: `Court ${cid}` })),
+        play_mode: input.play_mode ?? "doubles",
+        team_mode: input.team_mode ?? "ad_hoc",
+      };
+    };
+
+    if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+      return createOffline();
+    }
+    try {
+      return await api<OpenPlaySession>("/open-play", {
+        method: "POST",
+        body: input,
+        schema: sessionSchema,
+      });
+    } catch (err) {
+      if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+        return createOffline();
+      }
+      throw err;
+    }
+  });
 }
 
 export function useUpdateSession(id: UUID) {
@@ -561,13 +706,26 @@ export function useCourtOptions(
 ) {
   return useQuery({
     queryKey: [...OP, "court-options", venueId, startsAt, endsAt, excludeSession],
-    queryFn: () =>
-      api<CourtOption[]>(`/venues/${venueId}/court-options`, {
-        query: { starts_at: startsAt, ends_at: endsAt, exclude_session: excludeSession },
-        schema: courtOptions,
-      }),
+    queryFn: async () => {
+      if (!venueId || !startsAt || !endsAt) return [];
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        return computeOfflineCourtOptions(venueId, startsAt, endsAt, excludeSession);
+      }
+      try {
+        return await api<CourtOption[]>(`/venues/${venueId}/court-options`, {
+          query: { starts_at: startsAt, ends_at: endsAt, exclude_session: excludeSession },
+          schema: courtOptions,
+        });
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          return computeOfflineCourtOptions(venueId, startsAt, endsAt, excludeSession);
+        }
+        throw err;
+      }
+    },
     enabled: !!venueId && !!startsAt && !!endsAt && startsAt < endsAt,
     staleTime: 0,
+    retry: false,
   });
 }
 
@@ -589,9 +747,25 @@ const venueHours = z.object({
 export function useVenueHours(venueId: UUID | undefined, date: string) {
   return useQuery({
     queryKey: [...OP, "venue-hours", venueId, date],
-    queryFn: () => api<VenueHours>(`/venues/${venueId}/hours`, { query: { date }, schema: venueHours }),
+    queryFn: async () => {
+      if (!venueId) return { date, opens_at: null, closes_at: null };
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        const local = await computeOfflineVenueHours(venueId, date);
+        if (local) return local;
+      }
+      try {
+        return await api<VenueHours>(`/venues/${venueId}/hours`, { query: { date }, schema: venueHours });
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          const local = await computeOfflineVenueHours(venueId, date);
+          if (local) return local;
+        }
+        throw err;
+      }
+    },
     enabled: !!venueId && !!date,
     staleTime: 5 * 60_000,
+    retry: false,
   });
 }
 
@@ -631,12 +805,26 @@ const playerResults = z.array(
   }),
 );
 
-/** Find a player by name, to add them to a session. */
+/** Find a player by name, to add them to a session. Falls back to locally provisioned players offline. */
 export function usePlayerDirectory(search: string) {
   return useQuery({
     queryKey: [...OP, "players", search],
-    queryFn: () =>
-      api<z.infer<typeof playerResults>>("/players", { query: { search }, schema: playerResults }),
+    queryFn: async () => {
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        return searchOfflinePlayers(search);
+      }
+      try {
+        return await api<z.infer<typeof playerResults>>("/players", {
+          query: { search },
+          schema: playerResults,
+        });
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          return searchOfflinePlayers(search);
+        }
+        throw err;
+      }
+    },
     enabled: search.trim().length >= 2,
     staleTime: 30_000,
   });

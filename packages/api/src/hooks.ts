@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
 import {
+  connectivityManager,
   isOfflineSessionExpired,
   isOfflineSyncEnabled,
   offlineManager,
+  searchOfflinePlayers,
   touchOfflineSession,
 } from "./offline";
 import {
@@ -348,11 +350,22 @@ export function useAvailability(clubId: UUID, courtId: UUID | undefined, date: I
 export function usePlayerSearch(clubId: UUID, q: string) {
   return useQuery({
     queryKey: queryKeys.playerSearch(clubId, q),
-    queryFn: () =>
-      api<PlayerSearchResult[]>(`/clubs/${clubId}/players`, {
-        query: { search: q },
-        schema: playerSearchSchema,
-      }),
+    queryFn: async () => {
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        return searchOfflinePlayers(q);
+      }
+      try {
+        return await api<PlayerSearchResult[]>(`/clubs/${clubId}/players`, {
+          query: { search: q },
+          schema: playerSearchSchema,
+        });
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          return searchOfflinePlayers(q);
+        }
+        throw err;
+      }
+    },
     enabled: q.trim().length >= 2,
     staleTime: 30_000,
   });

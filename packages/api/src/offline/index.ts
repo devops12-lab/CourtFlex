@@ -14,4 +14,6 @@ export * from "./sync-lock";
 export * from "./sync-worker";
 export * from "./offline-repository";
 export * from "./offline-manager";
+export * from "./court-availability";
+export * from "./entity-readers";
 export * from "./module-actions";

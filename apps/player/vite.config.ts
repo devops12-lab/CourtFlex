@@ -91,6 +91,7 @@ function revalidatedWorker(): Plugin {
 }
 
 export default defineConfig({
+  envDir: "../..",
   plugins: [
     react(),
     tailwindcss(),
@@ -223,7 +224,34 @@ export default defineConfig({
         ],
         // Never cache /api/* responses via HTTP SW cache (handled via Network First + IndexedDB in @courtflex/api).
         // Static uploaded venue/court images use StaleWhileRevalidate with a strict entry cap.
+        // Sub-app shells (/owner, /staff, /admin) and their hashed assets are cached so all portals work offline.
         runtimeCaching: [
+          {
+            urlPattern: ({ url, request }) =>
+              request.mode === "navigate" &&
+              /^\/(owner|staff|admin)(\/|$)/.test(url.pathname),
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "courtflex-portal-shells-v1",
+              networkTimeoutSeconds: 3,
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 14 * 24 * 60 * 60,
+              },
+            },
+          },
+          {
+            urlPattern: ({ url }) =>
+              /^\/(owner|staff|admin)\/assets\//.test(url.pathname),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "courtflex-portal-assets-v1",
+              expiration: {
+                maxEntries: 150,
+                maxAgeSeconds: 30 * 24 * 60 * 60,
+              },
+            },
+          },
           {
             urlPattern: ({ url, request }) =>
               url.pathname.startsWith("/storage/") && request.destination === "image",

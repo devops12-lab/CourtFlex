@@ -62,6 +62,7 @@ interface BootstrapResponseDto {
   server_time: string;
   permission_version: number;
   offline_session_ttl_hours?: number;
+  coverage_window?: { from: string; to: string };
   datasets: Record<string, Array<Record<string, unknown>>>;
 }
 
@@ -193,7 +194,13 @@ class SyncEngine {
             app_version: "1.0.0",
           },
         });
-        await applyBootstrapDatasets(userId, boot.cursor, boot.permission_version, boot.datasets);
+        await applyBootstrapDatasets(
+          userId,
+          boot.cursor,
+          boot.permission_version,
+          boot.datasets,
+          boot.coverage_window ?? null,
+        );
         if (boot.offline_session_ttl_hours) {
           await touchOfflineSession(userId, boot.offline_session_ttl_hours);
         }
@@ -357,7 +364,13 @@ class SyncEngine {
               app_version: "1.0.0",
             },
           });
-          await applyBootstrapDatasets(userId, boot.cursor, boot.permission_version, boot.datasets);
+          await applyBootstrapDatasets(
+          userId,
+          boot.cursor,
+          boot.permission_version,
+          boot.datasets,
+          boot.coverage_window ?? null,
+        );
           syncStatusStore.update({ provisioningState: "ready" });
           cursor = boot.cursor;
           hasMore = false;

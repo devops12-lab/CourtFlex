@@ -341,3 +341,294 @@ export async function queuePlayerProfileUpdate(input: {
     },
   });
 }
+
+/**
+ * Creates a provisional Open Play session in IndexedDB and queues it for server validation.
+ * Immediately blocks the selected courts locally so the same device cannot double-book them.
+ */
+export async function queueOfflineOpenPlaySessionCreate(input: {
+  userId: string;
+  organizerType: "venue" | "community" | "personal";
+  organizerId: string;
+  venueId: string;
+  courtIds: string[];
+  title: string;
+  description: string;
+  sessionType: string;
+  skillLevel: string;
+  startsAt: string;
+  endsAt: string;
+  registrationDeadline: string;
+  capacity: number;
+  fee: string;
+  memberFee: string;
+  membersOnly: boolean;
+  playMode?: "singles" | "doubles";
+  teamMode?: "ad_hoc" | "fixed_partners";
+}) {
+  if (!isOfflineSyncEnabled()) {
+    throw new Error("Offline sync is disabled.");
+  }
+
+  const localId = tempId("session");
+  const now = new Date().toISOString();
+  const record = {
+    id: localId,
+    tenant_id: input.venueId,
+    venue_id: input.venueId,
+    organizer_type: input.organizerType,
+    organizer_id: input.organizerId,
+    title: input.title,
+    description: input.description,
+    session_type: input.sessionType,
+    skill_level: input.skillLevel,
+    play_mode: input.playMode ?? "doubles",
+    team_mode: input.teamMode ?? "ad_hoc",
+    starts_at: input.startsAt,
+    ends_at: input.endsAt,
+    registration_deadline: input.registrationDeadline,
+    capacity: input.capacity,
+    max_participants: input.capacity,
+    fee: input.fee,
+    member_fee: input.memberFee,
+    members_only: input.membersOnly,
+    court_ids: input.courtIds,
+    status: "open",
+    provisional: true,
+    version: 1,
+    updated_at: now,
+  };
+
+  await upsertCachedRecords("cached_open_play", [
+    {
+      localId,
+      serverId: null,
+      version: 1,
+      userId: input.userId,
+      clubId: input.venueId,
+      syncStatus: "pending_create",
+      data: record,
+    },
+  ]);
+
+  const op = await offlineManager.queueMutation({
+    entityType: "open_play_session",
+    entityId: localId,
+    clientTempId: localId,
+    operation: "CREATE",
+    userId: input.userId,
+    clubId: input.venueId,
+    payload: {
+      organizer_type: input.organizerType,
+      organizer_id: input.organizerId,
+      venue_id: input.venueId,
+      court_ids: input.courtIds,
+      title: input.title,
+      description: input.description,
+      session_type: input.sessionType,
+      skill_level: input.skillLevel,
+      starts_at: input.startsAt,
+      ends_at: input.endsAt,
+      registration_deadline: input.registrationDeadline,
+      capacity: input.capacity,
+      fee: input.fee,
+      member_fee: input.memberFee,
+      members_only: input.membersOnly,
+      play_mode: input.playMode ?? "doubles",
+      team_mode: input.teamMode ?? "ad_hoc",
+    },
+  });
+
+  return { localId, operation: op, record };
+}
+
+/**
+ * Creates a provisional match in IndexedDB and queues it for server sync.
+ */
+export async function queueOfflineMatchCreate(input: {
+  userId: string;
+  clubId?: string | null;
+  courtId?: string | null;
+  matchType: "singles" | "doubles";
+  category: string;
+  teams: [Array<{ id: string; name: string }>, Array<{ id: string; name: string }>];
+  format: Record<string, unknown>;
+  firstServing: 0 | 1;
+  scorerId?: string | null;
+}) {
+  if (!isOfflineSyncEnabled()) {
+    throw new Error("Offline sync is disabled.");
+  }
+
+  const localId = tempId("match");
+  const now = new Date().toISOString();
+  const record = {
+    id: localId,
+    venue_id: input.clubId ?? null,
+    court_id: input.courtId ?? null,
+    match_type: input.matchType,
+    category: input.category,
+    teams: input.teams,
+    format: input.format,
+    first_serving: input.firstServing,
+    scorer_id: input.scorerId ?? input.userId,
+    status: "in_progress",
+    score: "",
+    winner_side: null,
+    provisional: true,
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  };
+
+  await upsertCachedRecords("cached_matches", [
+    {
+      localId,
+      serverId: null,
+      version: 1,
+      userId: input.userId,
+      clubId: input.clubId ?? null,
+      syncStatus: "pending_create",
+      data: record,
+    },
+  ]);
+
+  const op = await offlineManager.queueMutation({
+    entityType: "match",
+    entityId: localId,
+    clientTempId: localId,
+    operation: "CREATE",
+    userId: input.userId,
+    clubId: input.clubId ?? null,
+    payload: {
+      venue_id: input.clubId ?? null,
+      court_id: input.courtId ?? null,
+      match_type: input.matchType,
+      category: input.category,
+      teams: [
+        input.teams[0].map((p) => p.id),
+        input.teams[1].map((p) => p.id),
+      ],
+      format: input.format,
+      first_serving: input.firstServing,
+      scorer_id: input.scorerId ?? input.userId,
+    },
+  });
+
+  return { localId, operation: op, record };
+}
+
+/**
+ * Queues a local match result submission for server validation.
+ */
+export async function queueOfflineMatchResult(input: {
+  userId: string;
+  clubId?: string | null;
+  matchId: string;
+  winner?: 0 | 1;
+  score?: string;
+  baseVersion?: number;
+}) {
+  if (!isOfflineSyncEnabled()) {
+    throw new Error("Offline sync is disabled.");
+  }
+
+  return offlineManager.queueMutation({
+    entityType: "match_result",
+    entityId: input.matchId,
+    operation: "UPDATE",
+    baseVersion: input.baseVersion ?? 1,
+    userId: input.userId,
+    clubId: input.clubId ?? null,
+    payload: {
+      ...(input.winner !== undefined ? { winner_side: input.winner } : {}),
+      ...(input.score !== undefined ? { score: input.score } : {}),
+    },
+  });
+}
+
+/**
+ * Creates a provisional tournament in IndexedDB and queues it for server sync.
+ */
+export async function queueOfflineTournamentCreate(input: {
+  userId: string;
+  hostType: "venue" | "community" | "personal";
+  hostId: string;
+  venueId?: string | null;
+  name: string;
+  description?: string;
+  format: string;
+  matchType: "singles" | "doubles";
+  startsAt: string;
+  registrationDeadline?: string;
+  capacity: number;
+  entryFee: string;
+}) {
+  if (!isOfflineSyncEnabled()) {
+    throw new Error("Offline sync is disabled.");
+  }
+
+  const localId = tempId("tournament");
+  const slug = `${input.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "tournament"}-${localId.slice(-6)}`;
+  const now = new Date().toISOString();
+  const record = {
+    id: localId,
+    slug,
+    tenant_id: input.venueId ?? (input.hostType === "venue" ? input.hostId : null),
+    venue_id: input.venueId ?? (input.hostType === "venue" ? input.hostId : null),
+    host_type: input.hostType,
+    host_id: input.hostId,
+    name: input.name,
+    description: input.description ?? "",
+    format: input.format,
+    match_type: input.matchType,
+    starts_at: input.startsAt,
+    registration_deadline: input.registrationDeadline ?? input.startsAt,
+    capacity: input.capacity,
+    entry_fee: input.entryFee,
+    entries_count: 0,
+    status: "open",
+    provisional: true,
+    version: 1,
+    updated_at: now,
+  };
+
+  await upsertCachedRecords("cached_tournaments", [
+    {
+      localId,
+      serverId: null,
+      version: 1,
+      userId: input.userId,
+      clubId: record.venue_id,
+      syncStatus: "pending_create",
+      data: record,
+    },
+  ]);
+
+  const op = await offlineManager.queueMutation({
+    entityType: "tournament",
+    entityId: localId,
+    clientTempId: localId,
+    operation: "CREATE",
+    userId: input.userId,
+    clubId: record.venue_id,
+    payload: {
+      host_type: input.hostType,
+      host_id: input.hostId,
+      venue_id: record.venue_id,
+      name: input.name,
+      description: input.description ?? "",
+      format: input.format,
+      match_type: input.matchType,
+      starts_at: input.startsAt,
+      registration_deadline: input.registrationDeadline ?? input.startsAt,
+      capacity: input.capacity,
+      entry_fee: input.entryFee,
+    },
+  });
+
+  return { localId, slug, operation: op, record };
+}

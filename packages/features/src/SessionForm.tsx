@@ -22,7 +22,15 @@ import type {
   SkillLevel,
   TeamMode,
 } from "@courtflex/api";
-import { ApiError, shiftDate, todayIn, useCourtOptions, useVenueHours } from "@courtflex/api";
+import {
+  ApiError,
+  isOfflineSyncEnabled,
+  OfflineScheduleUnavailableError,
+  shiftDate,
+  todayIn,
+  useCourtOptions,
+  useVenueHours,
+} from "@courtflex/api";
 import {
   Button,
   cn,
@@ -271,23 +279,27 @@ export function SessionForm({
     setCapacity(
       String(Math.min(200, Math.max(4, (Number.isFinite(capacityNumber) ? capacityNumber : 4) + delta))),
     );
-  const missing = !online
-    ? "You're offline. Reconnect to save this session."
-    : !host
-      ? "Choose who you're hosting as."
-      : !venue
-        ? "Choose a venue to continue."
-        : courtIds.length === 0
-          ? options.isPending
-            ? "Checking court availability…"
-            : options.error
-              ? "Court availability couldn't load. Check the venue and try again."
-              : options.data?.length
-                ? "Pick at least one court."
-                : "No courts available at this venue."
-          : !title.trim()
-            ? "Give your session a name."
-            : timeError;
+  const offlineSupported = isOfflineSyncEnabled();
+  const missing =
+    !online && !offlineSupported
+      ? "You're offline. Reconnect to save this session."
+      : !host
+        ? "Choose who you're hosting as."
+        : !venue
+          ? "Choose a venue to continue."
+          : courtIds.length === 0
+            ? options.isPending
+              ? "Checking court availability…"
+              : options.error
+                ? options.error instanceof OfflineScheduleUnavailableError
+                  ? options.error.message
+                  : "Court availability couldn't load. Check the venue and try again."
+                : options.data?.length
+                  ? "Pick at least one court."
+                  : "No courts available at this venue."
+            : !title.trim()
+              ? "Give your session a name."
+              : timeError;
 
   return (
     <form
@@ -939,10 +951,13 @@ export function SessionForm({
             loading={pending}
             disabled={!!missing}
           >
-            {submitLabel}
+            {!online && offlineSupported ? `${submitLabel} (Offline)` : submitLabel}
           </Button>
           <p className="mt-2 text-center text-[0.68rem] leading-relaxed text-line-dim">
-            {missing ?? "You can edit these details after saving."}
+            {missing ??
+              (!online && offlineSupported
+                ? "Saved locally as provisional. Availability will be confirmed with the server when online."
+                : "You can edit these details after saving.")}
           </p>
         </section>
       </aside>

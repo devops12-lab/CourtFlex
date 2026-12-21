@@ -7,6 +7,7 @@ import tailwindcss from "@tailwindcss/vite";
 // which passes /admin through to this one.
 export default defineConfig({
   base: "/admin/",
+  envDir: "../..",
   plugins: [react(), tailwindcss()],
   server: {
     host: "127.0.0.1",

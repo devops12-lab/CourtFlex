@@ -1,6 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
-import { isOfflineSyncEnabled, withOfflineQueryCache } from "./offline";
+import {
+  connectivityManager,
+  isOfflineSyncEnabled,
+  offlineManager,
+  queueOfflineTournamentCreate,
+  readOfflineTournamentDetail,
+  readOfflineTournamentHosts,
+  readOfflineTournaments,
+  withOfflineQueryCache,
+} from "./offline";
 import { z } from "zod";
 import {
   tournamentDetailSchema,
@@ -22,29 +31,58 @@ const T = ["tournaments"] as const;
 export function useHostedTournaments() {
   return useQuery({
     queryKey: [...T, "list", "hosted"],
-    queryFn: () =>
-      api<TournamentSummary[]>("/tournaments", {
-        query: { hosted: "1" },
-        schema: z.array(tournamentSummarySchema),
-      }),
+    queryFn: async () => {
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        return readOfflineTournaments();
+      }
+      try {
+        return await withOfflineQueryCache(
+          isOfflineSyncEnabled(),
+          "cached_tournaments",
+          "tournaments:list:hosted",
+          () =>
+            api<TournamentSummary[]>("/tournaments", {
+              query: { hosted: "1" },
+              schema: z.array(tournamentSummarySchema),
+            }),
+          (err) => err instanceof ApiError && err.kind === "network",
+        );
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          return readOfflineTournaments();
+        }
+        throw err;
+      }
+    },
   });
 }
 
 export function useTournaments(status?: TournamentStatus) {
   return useQuery({
     queryKey: [...T, "list", status ?? "all"],
-    queryFn: () =>
-      withOfflineQueryCache(
-        isOfflineSyncEnabled(),
-        "cached_tournaments",
-        `tournaments:list:${status ?? "all"}`,
-        () =>
-          api<TournamentSummary[]>("/tournaments", {
-            query: { status },
-            schema: z.array(tournamentSummarySchema),
-          }),
-        (err) => err instanceof ApiError && err.kind === "network",
-      ),
+    queryFn: async () => {
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        return readOfflineTournaments(status);
+      }
+      try {
+        return await withOfflineQueryCache(
+          isOfflineSyncEnabled(),
+          "cached_tournaments",
+          `tournaments:list:${status ?? "all"}`,
+          () =>
+            api<TournamentSummary[]>("/tournaments", {
+              query: { status },
+              schema: z.array(tournamentSummarySchema),
+            }),
+          (err) => err instanceof ApiError && err.kind === "network",
+        );
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          return readOfflineTournaments(status);
+        }
+        throw err;
+      }
+    },
   });
 }
 
@@ -52,14 +90,28 @@ export function useTournaments(status?: TournamentStatus) {
 export function useTournament(idOrSlug: string | undefined) {
   return useQuery({
     queryKey: [...T, "one", idOrSlug],
-    queryFn: () =>
-      withOfflineQueryCache(
-        isOfflineSyncEnabled(),
-        "cached_tournaments",
-        `tournaments:one:${idOrSlug}`,
-        () => api<TournamentDetail>(`/tournaments/${idOrSlug}`, { schema: tournamentDetailSchema }),
-        (err) => err instanceof ApiError && err.kind === "network",
-      ),
+    queryFn: async () => {
+      if (!idOrSlug) throw new Error("Missing tournament identifier.");
+      if (isOfflineSyncEnabled() && (!connectivityManager.isBrowserOnline() || idOrSlug.startsWith("tmp_"))) {
+        const local = await readOfflineTournamentDetail(idOrSlug);
+        if (local) return local;
+      }
+      try {
+        return await withOfflineQueryCache(
+          isOfflineSyncEnabled(),
+          "cached_tournaments",
+          `tournaments:one:${idOrSlug}`,
+          () => api<TournamentDetail>(`/tournaments/${idOrSlug}`, { schema: tournamentDetailSchema }),
+          (err) => err instanceof ApiError && err.kind === "network",
+        );
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          const local = await readOfflineTournamentDetail(idOrSlug);
+          if (local) return local;
+        }
+        throw err;
+      }
+    },
     enabled: !!idOrSlug,
     refetchInterval: (q) => (q.state.data?.status === "in_progress" ? 10_000 : false),
   });
@@ -68,10 +120,28 @@ export function useTournament(idOrSlug: string | undefined) {
 export function useVenueTournaments(clubId: string) {
   return useQuery({
     queryKey: [...T, "venue", clubId],
-    queryFn: () =>
-      api<TournamentSummary[]>(`/clubs/${clubId}/tournaments`, {
-        schema: z.array(tournamentSummarySchema),
-      }),
+    queryFn: async () => {
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        return readOfflineTournaments();
+      }
+      try {
+        return await withOfflineQueryCache(
+          isOfflineSyncEnabled(),
+          "cached_tournaments",
+          `tournaments:venue:${clubId}`,
+          () =>
+            api<TournamentSummary[]>(`/clubs/${clubId}/tournaments`, {
+              schema: z.array(tournamentSummarySchema),
+            }),
+          (err) => err instanceof ApiError && err.kind === "network",
+        );
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          return readOfflineTournaments();
+        }
+        throw err;
+      }
+    },
   });
 }
 
@@ -79,10 +149,28 @@ export function useVenueTournaments(clubId: string) {
 export function useTournamentHosts(enabled = true) {
   return useQuery({
     queryKey: [...T, "hosts"],
-    queryFn: () =>
-      api<TournamentHostOption[]>("/tournaments/hosting-options", {
-        schema: z.array(tournamentHostOptionSchema),
-      }),
+    queryFn: async () => {
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        return readOfflineTournamentHosts();
+      }
+      try {
+        return await withOfflineQueryCache(
+          isOfflineSyncEnabled(),
+          "cached_clubs",
+          "tournaments:hosts",
+          () =>
+            api<TournamentHostOption[]>("/tournaments/hosting-options", {
+              schema: z.array(tournamentHostOptionSchema),
+            }),
+          (err) => err instanceof ApiError && err.kind === "network",
+        );
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          return readOfflineTournamentHosts();
+        }
+        throw err;
+      }
+    },
     enabled,
   });
 }
@@ -90,12 +178,44 @@ export function useTournamentHosts(enabled = true) {
 export function useCreateTournament() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: TournamentInput) =>
-      api<TournamentDetail>("/tournaments", {
-        method: "POST",
-        body: input,
-        schema: tournamentDetailSchema,
-      }),
+    mutationFn: async (input: TournamentInput) => {
+      const createOffline = async (): Promise<TournamentDetail> => {
+        const me = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
+        const created = await queueOfflineTournamentCreate({
+          userId: me?.id ?? "offline_user",
+          hostType: input.host.type,
+          hostId: input.host.id,
+          venueId: input.venue_id ?? (input.host.type === "venue" ? input.host.id : null),
+          name: input.name,
+          description: input.description,
+          format: input.format,
+          matchType: input.match_type,
+          startsAt: input.starts_at,
+          registrationDeadline: input.registration_closes_at,
+          capacity: input.capacity,
+          entryFee: input.entry_fee,
+        });
+        const detail = await readOfflineTournamentDetail(created.localId);
+        if (detail) return detail;
+        throw new Error("Could not load locally saved tournament.");
+      };
+
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        return createOffline();
+      }
+      try {
+        return await api<TournamentDetail>("/tournaments", {
+          method: "POST",
+          body: input,
+          schema: tournamentDetailSchema,
+        });
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+          return createOffline();
+        }
+        throw err;
+      }
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: T }),
   });
 }
