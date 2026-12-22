@@ -491,7 +491,7 @@ function Podium({ entries }: { entries: RankingEntry[] }) {
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgb(252_191_14/0.2),transparent_68%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgb(5_150_105/0.2),transparent_68%)]"
       />
       <div className="relative grid grid-cols-3 items-end gap-2 sm:gap-5">
         {slots.map(({ rank, entry }) => (
@@ -518,7 +518,7 @@ function PodiumPlayer({
         {first && entry && (
           <Crown
             aria-hidden
-            className="absolute -top-6 left-1/2 z-10 size-7 -translate-x-1/2 -rotate-6 text-accent drop-shadow-[0_4px_12px_rgb(252_191_14/0.55)] sm:-top-8 sm:size-9"
+            className="absolute -top-6 left-1/2 z-10 size-7 -translate-x-1/2 -rotate-6 text-accent drop-shadow-[0_4px_12px_rgb(5_150_105/0.55)] sm:-top-8 sm:size-9"
             fill="currentColor"
           />
         )}
@@ -738,7 +738,7 @@ function Row({ e, mine }: { e: RankingEntry; mine: boolean }) {
       className={cn(
         "group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border px-3 py-3 transition-all duration-150 sm:grid-cols-[3rem_minmax(0,1fr)_5.5rem_6.5rem_3.75rem] sm:gap-4 sm:px-4",
         mine
-          ? "border-ball/45 bg-ball/10 shadow-[0_8px_24px_-16px_rgb(252_191_14/0.6)]"
+          ? "border-ball/45 bg-ball/10 shadow-[0_8px_24px_-16px_rgb(5_150_105/0.6)]"
           : "border-line/10 bg-court-deep/30 hover:border-line/25 hover:bg-court-raised/55",
       )}
     >

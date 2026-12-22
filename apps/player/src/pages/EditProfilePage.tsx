@@ -149,7 +149,6 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
   const [gender, setGender] = useState<UserGender | "">(profile.gender ?? "");
   const [avatar, setAvatar] = useState(profile.avatar_url);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [avatarStyle, setAvatarStyle] = useState<AvatarStyle>(profile.avatar_style ?? "male");
   const [avatarFrame, setAvatarFrame] = useState<AvatarFrame>(profile.avatar_frame ?? "classic");
   const [skill, setSkill] = useState<SkillLevel>(profile.skill_level);
   const [bio, setBio] = useState(profile.bio);
@@ -161,13 +160,16 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
   const err = (field: string) => (save.error instanceof ApiError ? save.error.field(field) : undefined);
   const toggle = <T,>(list: T[], value: T) =>
     list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+  // The default avatar is the server's: it derives the style from the gender.
+  // While editing, the freshly picked gender previews the next default.
+  const previewStyle: AvatarStyle = gender || profile.avatar_style || "male";
 
   return (
     <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
       <ProfilePreview
         name={name}
         avatar={avatar}
-        avatarStyle={avatarStyle}
+        avatarStyle={previewStyle}
         avatarFrame={avatarFrame}
         skill={skill}
         bio={bio}
@@ -184,7 +186,7 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
         className="app-panel overflow-hidden lg:col-start-1 lg:row-start-1"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!online) return;
+          if (!online || !gender) return;
           try {
             if (avatarFile) {
               await upload.mutateAsync(avatarFile);
@@ -198,8 +200,7 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
           save.mutate(
             {
               display_name: name,
-              gender: gender || null,
-              avatar_style: avatarStyle,
+              gender,
               avatar_frame: avatarFrame,
               skill_level: skill,
               bio,
@@ -216,47 +217,21 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
           title="How you show up"
           description="Your photo and name appear on your player card, match sheets and leaderboards."
         >
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
-            <div className="rounded-2xl border border-line/10 bg-court-deep/25 p-4">
-              <ImagePicker
-                label="Profile photo"
-                hint="PNG, JPG or WebP up to 2 MB."
-                value={avatar}
-                onChange={(value) => {
-                  setAvatar(value);
-                  if (!value) setAvatarFile(null);
-                }}
-                onFile={setAvatarFile}
-                shape="circle"
-                maxBytes={2_000_000}
-                disabled={!online}
-                error={avatarError instanceof ApiError ? avatarError.message : undefined}
-              />
-            </div>
-
-            <div>
-              <p className="text-sm font-semibold">Default avatar</p>
-              <p className="mt-1 text-sm leading-relaxed text-line-dim">
-                Shown whenever you remove your photo.
-              </p>
-              <div role="group" aria-label="Default avatar" className="mt-2.5 grid grid-cols-2 gap-2">
-                <AvatarChoice
-                  selected={avatarStyle === "male"}
-                  onClick={() => setAvatarStyle("male")}
-                  label="Male"
-                  name={name}
-                  style="male"
-                />
-                <AvatarChoice
-                  selected={avatarStyle === "female"}
-                  onClick={() => setAvatarStyle("female")}
-                  label="Female"
-                  name={name}
-                  style="female"
-                />
-              </div>
-              {err("avatar_style") && <p className="mt-2 text-sm text-signal-red">{err("avatar_style")}</p>}
-            </div>
+          <div className="rounded-2xl border border-line/10 bg-court-deep/25 p-4">
+            <ImagePicker
+              label="Profile photo"
+              hint="PNG, JPG or WebP up to 2 MB."
+              value={avatar}
+              onChange={(value) => {
+                setAvatar(value);
+                if (!value) setAvatarFile(null);
+              }}
+              onFile={setAvatarFile}
+              shape="circle"
+              maxBytes={2_000_000}
+              disabled={!online}
+              error={avatarError instanceof ApiError ? avatarError.message : undefined}
+            />
           </div>
 
           <div className="mt-5">
@@ -288,7 +263,7 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
                     className={cn(
                       "group relative flex flex-col items-center gap-2 rounded-2xl border p-3 text-center transition-all duration-200",
                       active
-                        ? "border-ball/60 bg-ball/10 shadow-[0_12px_28px_-16px_rgb(252_191_14/0.55)]"
+                        ? "border-ball/60 bg-ball/10 shadow-[0_12px_28px_-16px_rgb(5_150_105/0.55)]"
                         : "border-line/12 bg-court-deep/30 hover:border-line/30 hover:bg-court-raised/50",
                     )}
                   >
@@ -300,7 +275,7 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
                     <PlayerAvatar
                       name={name || "Player"}
                       src={avatar}
-                      style={avatarStyle}
+                      style={previewStyle}
                       frame={option.id}
                       size="md"
                     />
@@ -323,10 +298,16 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
             <Field label="Name other players see" error={err("display_name")}>
               {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} />}
             </Field>
-            <Field label="Gender" hint="Optional." error={err("gender")}>
+            <Field
+              label="Gender"
+              hint="Sets your default avatar. You can change it, but never clear it."
+              error={err("gender")}
+            >
               {(p) => (
                 <Select {...p} value={gender} onChange={(e) => setGender(e.target.value as UserGender | "")}>
-                  <option value="">Not specified</option>
+                  <option value="" disabled>
+                    Choose male or female
+                  </option>
                   <option value="male">Male</option>
                   <option value="female">Female</option>
                 </Select>
@@ -427,7 +408,7 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
             variant="primary"
             size="lg"
             loading={saving}
-            disabled={!online}
+            disabled={!online || !gender}
             className="w-full shrink-0 sm:w-auto"
           >
             Save profile
@@ -523,7 +504,7 @@ function ProfilePreview({
             <button
               type="button"
               onClick={() => setAvatarOpen(true)}
-              className="shrink-0 cursor-zoom-in rounded-full transition-shadow hover:shadow-[0_0_0_3px_rgb(252_191_14/0.28)] focus-visible:ring-2 focus-visible:ring-ball/60 focus-visible:ring-offset-2 focus-visible:ring-offset-court-deep focus-visible:outline-none"
+              className="shrink-0 cursor-zoom-in rounded-full transition-shadow hover:shadow-[0_0_0_3px_rgb(5_150_105/0.28)] focus-visible:ring-2 focus-visible:ring-ball/60 focus-visible:ring-offset-2 focus-visible:ring-offset-court-deep focus-visible:outline-none"
               aria-label={`View ${displayName}'s avatar`}
               title="View avatar"
             >
@@ -592,7 +573,10 @@ function ProfilePreview({
         </div>
         <div className="mt-3 flex items-start gap-2 border-t border-line/8 pt-3 text-xs leading-relaxed text-line-dim">
           <ShieldCheck
-            className={cn("mt-0.5 size-3.5 shrink-0", locationVerified ? "text-success" : "text-signal-amber")}
+            className={cn(
+              "mt-0.5 size-3.5 shrink-0",
+              locationVerified ? "text-success" : "text-signal-amber",
+            )}
             aria-hidden
           />
           <p>
@@ -622,45 +606,6 @@ function ProfilePreview({
         }
       />
     </aside>
-  );
-}
-
-function AvatarChoice({
-  selected,
-  onClick,
-  label,
-  name,
-  style,
-}: {
-  selected: boolean;
-  onClick: () => void;
-  label: string;
-  name: string;
-  style: AvatarStyle;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={cn(
-        "group relative flex min-w-0 items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-colors",
-        selected
-          ? "border-ball/45 bg-ball/8"
-          : "border-line/12 bg-court-deep/20 hover:border-line/30 hover:bg-court-raised/40",
-      )}
-    >
-      <PlayerAvatar name={name} style={style} size="sm" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{label}</span>
-        <span className="block text-[0.65rem] text-line-dim">Default</span>
-      </span>
-      {selected && (
-        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-ball text-ball-ink">
-          <Check className="size-3" aria-hidden />
-        </span>
-      )}
-    </button>
   );
 }
 
@@ -880,7 +825,8 @@ function LocationForm({ profile }: { profile: PlayerProfile }) {
             <Button
               size="sm"
               onClick={() => {
-                if (!("geolocation" in navigator)) return setGeoError("This browser can't share your location.");
+                if (!("geolocation" in navigator))
+                  return setGeoError("This browser can't share your location.");
                 setGeoLocating(true);
                 setGeoError(null);
                 navigator.geolocation.getCurrentPosition(

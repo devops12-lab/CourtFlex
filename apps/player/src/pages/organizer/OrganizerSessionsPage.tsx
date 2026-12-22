@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, CalendarPlus, MapPin, Radio, Trophy, Users } from "lucide-react";
+import { ArrowRight, CalendarPlus, MapPin, Radio, Search, Trophy, Users, X } from "lucide-react";
 import type { OpenPlaySession, SessionStatus } from "@courtflex/api";
 import { formatMoney, formatTime, useMe, useSessions } from "@courtflex/api";
 import { sessionTypeLabels } from "@courtflex/features";
-import { cn, ErrorState, Skeleton } from "@courtflex/ui";
+import { cn, ErrorState, Input, PaginationBar, Skeleton, usePagination } from "@courtflex/ui";
 import { PageBack } from "../../components/PageBack";
 
 const TZ = "Asia/Manila";
@@ -45,26 +45,47 @@ const monthShort = (iso: string) =>
 
 type Filter = "all" | "published" | "live" | "closed";
 
-/** Open play the organizer runs: only their own sessions, upcoming first. */
+/** Open play the organizer runs: only their own sessions, latest first. */
 export function OrganizerSessionsPage() {
   const me = useMe();
   const sessions = useSessions({ scope: "hosted" });
   const canOrganize = !!me.data?.can_organize;
   const rows = sessions.data ?? [];
   const [filter, setFilter] = useState<Filter>("all");
+  const [search, setSearch] = useState("");
 
-  const open = rows.filter((s) => s.status === "published").length;
-  const live = rows.filter((s) => s.status === "live").length;
-  const waiting = rows.filter((s) => s.status === "pending_approval").length;
-  const closed = rows.filter(
+  const searchedRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((s) => {
+      const haystack = [
+        s.title,
+        s.venue.name,
+        s.organizer.name,
+        s.skill_level,
+        s.session_type,
+        ...s.courts.map((c) => c.name),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [rows, search]);
+
+  const open = searchedRows.filter((s) => s.status === "published").length;
+  const live = searchedRows.filter((s) => s.status === "live").length;
+  const waiting = searchedRows.filter((s) => s.status === "pending_approval").length;
+  const closed = searchedRows.filter(
     (s) => s.status === "completed" || s.status === "cancelled" || s.status === "rejected",
   ).length;
   const visible =
     filter === "all"
-      ? rows
+      ? searchedRows
       : filter === "closed"
-        ? rows.filter((s) => s.status === "completed" || s.status === "cancelled" || s.status === "rejected")
-        : rows.filter((s) => s.status === filter);
+        ? searchedRows.filter((s) => s.status === "completed" || s.status === "cancelled" || s.status === "rejected")
+        : searchedRows.filter((s) => s.status === filter);
+  const pagination = usePagination(visible, 10);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col">
@@ -74,15 +95,27 @@ export function OrganizerSessionsPage() {
 
       <section className="app-hero mt-3" aria-labelledby="organizer-sessions-h">
         <div className="relative z-10 p-5 sm:p-7">
-          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
-              <Trophy className="size-3.5" aria-hidden />
-              Open play
-            </span>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
+                <Trophy className="size-3.5" aria-hidden />
+                Open play
+              </span>
+              <h1
+                id="organizer-sessions-h"
+                className="mt-3 text-2xl leading-[1.06] font-extrabold tracking-[-0.035em] sm:text-4xl"
+              >
+                Open play you run
+              </h1>
+              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-line-dim">
+                Only the sessions your account hosts or organizes show here. Open one to check players in and
+                run the live queue.
+              </p>
+            </div>
             {canOrganize && (
               <Link
                 to="/organizer/sessions/new"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105 active:scale-[0.98] sm:w-auto"
+                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_24px_-12px_rgb(5_150_105/0.55)] transition hover:bg-ball-bright active:scale-[0.98] sm:w-auto"
               >
                 <CalendarPlus className="size-4" aria-hidden />
                 Host a session
@@ -90,19 +123,8 @@ export function OrganizerSessionsPage() {
             )}
           </div>
 
-          <h1
-            id="organizer-sessions-h"
-            className="mt-4 text-3xl leading-[1.04] font-extrabold tracking-[-0.04em] sm:text-4xl"
-          >
-            Open play you run
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-line/75">
-            Only the sessions your account hosts or organizes show here. Open one to check players in and run
-            the live queue.
-          </p>
-
           {canOrganize && rows.length > 0 && (
-            <dl className="mt-6 grid gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2 sm:grid-cols-3">
+            <dl className="mt-5 grid grid-cols-3 gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2">
               <HeroStat icon={CalendarPlus} label="Upcoming" value={open} />
               <HeroStat icon={Radio} label="Live now" value={live} live={live > 0} />
               <HeroStat icon={Users} label="Waiting" value={waiting} />
@@ -146,28 +168,76 @@ export function OrganizerSessionsPage() {
         </div>
       ) : (
         <>
-          <SessionFilters
-            filter={filter}
-            onChange={setFilter}
-            counts={{
-              all: rows.length,
-              published: open,
-              live,
-              closed,
-            }}
-          />
+          <div className="mt-5 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:items-center sm:justify-between">
+            <SessionFilters
+              filter={filter}
+              onChange={setFilter}
+              counts={{
+                all: searchedRows.length,
+                published: open,
+                live,
+                closed,
+              }}
+            />
+            <div className="relative w-full sm:max-w-xs">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                aria-label="Search hosted sessions"
+                placeholder="Live search sessions or venues..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-11 pr-10 pl-10"
+              />
+              {search.trim().length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full text-line-dim transition hover:bg-court-raised hover:text-line"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
           {visible.length === 0 ? (
             <div className="mt-4">
-              <FilterEmpty filter={filter} />
+              {search.trim().length > 0 ? (
+                <div className="app-panel flex flex-col items-start gap-2 p-5 text-sm text-line-dim">
+                  <p className="font-semibold text-line">No sessions matched "{search.trim()}"</p>
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="text-xs font-semibold text-accent hover:underline"
+                  >
+                    Clear search
+                  </button>
+                </div>
+              ) : (
+                <FilterEmpty filter={filter} />
+              )}
             </div>
           ) : (
-            <ul className="mt-4 grid gap-3 sm:mt-5 xl:grid-cols-2">
-              {visible.map((s) => (
-                <li key={s.id} className="min-w-0">
-                  <SessionCard session={s} />
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="mt-4 grid gap-3 sm:mt-5 xl:grid-cols-2">
+                {(pagination.pageItems ?? []).map((s) => (
+                  <li key={s.id} className="min-w-0">
+                    <SessionCard session={s} />
+                  </li>
+                ))}
+              </ul>
+              <PaginationBar
+                page={pagination.page}
+                totalItems={pagination.totalItems}
+                pageSize={pagination.pageSize}
+                onPageChange={pagination.setPage}
+                itemLabel="sessions"
+              />
+            </>
           )}
         </>
       )}
@@ -193,7 +263,7 @@ function SessionFilters({
 
   return (
     <div
-      className="mt-5 flex w-full gap-1 rounded-2xl border border-line-faint/80 bg-court-surface/65 p-1.5 shadow-[0_12px_36px_-30px_rgb(0_0_0/0.9)] sm:mt-6 sm:w-fit sm:rounded-full"
+      className="flex w-full gap-1 rounded-2xl border border-line-faint/80 bg-court-surface/65 p-1.5 shadow-[0_12px_36px_-30px_rgb(0_0_0/0.9)] sm:w-fit sm:rounded-full"
       role="group"
       aria-label="Filter sessions"
     >
@@ -241,25 +311,23 @@ function HeroStat({
   live?: boolean;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-3 sm:block">
-        <dt className="flex min-h-6 items-start gap-1.5 text-[0.56rem] leading-[1.3] font-bold tracking-[0.12em] text-line-dim uppercase">
-          {live ? (
-            <span aria-hidden className="mt-1 size-1.5 shrink-0 animate-pulse rounded-full bg-field" />
-          ) : (
-            <Icon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
-          )}
-          <span>{label}</span>
-        </dt>
-        <dd
-          className={cn(
-            "shrink-0 text-2xl leading-none font-extrabold font-condensed tabular-nums sm:mt-1.5",
-            live && "text-success",
-          )}
-        >
-          {value}
-        </dd>
-      </div>
+    <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/45 px-2.5 py-2.5 sm:px-3">
+      <dt className="flex items-center gap-1.5 text-[0.56rem] leading-tight font-bold tracking-[0.1em] text-line-dim uppercase">
+        {live ? (
+          <span aria-hidden className="size-1.5 shrink-0 animate-pulse rounded-full bg-field" />
+        ) : (
+          <Icon className="size-3.5 shrink-0 text-success" aria-hidden />
+        )}
+        <span className="truncate">{label}</span>
+      </dt>
+      <dd
+        className={cn(
+          "mt-1.5 text-2xl leading-none font-extrabold font-condensed tabular-nums",
+          live && "text-success",
+        )}
+      >
+        {value}
+      </dd>
     </div>
   );
 }

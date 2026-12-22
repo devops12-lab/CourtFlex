@@ -4,7 +4,7 @@ import { cn } from "@courtflex/ui";
 
 /** Gold is reserved for the one primary action on a page. */
 export const portalPrimaryLink =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105 active:scale-[0.98]";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(5_150_105/0.6)] transition hover:brightness-105 active:scale-[0.98]";
 
 export const portalQuietLink =
   "inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line/20 bg-court-raised/40 px-5 text-sm font-semibold text-line transition hover:border-line/35 hover:bg-court-raised/70";

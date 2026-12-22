@@ -42,8 +42,8 @@ admin sub-apps.
   192 + 512 + maskable-512 icons.
 - Icons present: `favicon.png` (64), `icons/icon-192.png`, `icons/icon-512.png`,
   `icons/icon-maskable-512.png`, `icons/apple-touch-icon.png` (180).
-- Inline brand splash in `apps/player/index.html` (logo + sweep bar, reduced-motion aware),
-  handed off by `hideSplash()` in `main.tsx`.
+- React `CourtFlexPreloader` (shared `PageLoader`) as the single brand loader while the
+  session and route chunks load; the legacy inline `#splash` was removed.
 - Update prompt UI in `apps/player/src/app/pwa.tsx` using `useRegisterSW` (Reload / Later).
 - Offline banner + online/offline store in `packages/ui/src/States.tsx`.
 - In-app notification center (bell, filters, read state, announcements) in

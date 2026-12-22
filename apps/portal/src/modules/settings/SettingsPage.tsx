@@ -116,7 +116,7 @@ function SettingsForm() {
                 />
               )}
             </Field>
-            <div className="grid gap-6 sm:grid-cols-[auto_1fr]">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)]">
               <ImagePicker
                 label="Logo"
                 hint="PNG, JPG or WebP up to 5 MB."

@@ -186,14 +186,14 @@ export function CourtsPage() {
       {/* Search band */}
       <section className="relative border-b border-line/10 bg-court-surface/30 px-4 pt-8 pb-7 sm:px-6 sm:pt-10">
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <span className="absolute -top-24 right-0 size-[28rem] rounded-full bg-[radial-gradient(circle,rgb(0_210_154/0.1),transparent_65%)]" />
-          <span className="absolute top-1/2 -left-48 size-[30rem] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgb(252_191_14/0.06),transparent_68%)]" />
+          <span className="absolute -top-24 right-0 size-[28rem] rounded-full bg-[radial-gradient(circle,rgb(13_148_136/0.1),transparent_65%)]" />
+          <span className="absolute top-1/2 -left-48 size-[30rem] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgb(5_150_105/0.06),transparent_68%)]" />
         </div>
         <div className="relative mx-auto max-w-6xl">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="app-eyebrow">
               <span
-                className="size-1.5 rounded-full bg-field shadow-[0_0_0_4px_rgb(0_210_154/0.12)]"
+                className="size-1.5 rounded-full bg-field shadow-[0_0_0_4px_rgb(13_148_136/0.12)]"
                 aria-hidden
               />
               Pickleball courts near you
@@ -738,7 +738,7 @@ function MainAction({ venue: v, className }: { venue: VenueResult; className?: s
       className={cn(
         "inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-[background-color,border-color,box-shadow,transform] duration-200 active:scale-[0.97]",
         v.bookable
-          ? "bg-ball text-ball-ink hover:bg-ball-bright hover:shadow-[0_10px_30px_-10px_rgb(252_191_14/0.55)]"
+          ? "bg-ball text-ball-ink hover:bg-ball-bright hover:shadow-[0_10px_30px_-10px_rgb(5_150_105/0.55)]"
           : "border border-line-faint hover:border-line-dim hover:bg-court-raised",
         className,
       )}

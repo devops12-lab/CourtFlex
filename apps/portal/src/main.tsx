@@ -1,7 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { configureApi, installErrorReporter } from "@courtflex/api";
-import { hideSplash } from "@courtflex/ui";
 import { App } from "./app/App";
 import { isStaffPortal } from "./app/portal-base";
 import "./styles.css";
@@ -21,4 +20,3 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
-hideSplash();

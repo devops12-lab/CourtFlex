@@ -145,6 +145,7 @@ export const playerHandlers = [
     if (phone && !PHONE_RE.test(phone)) errors.phone = ["Use a mobile number like 0917 123 4567."];
     else if (phone && users.some((u) => u.phone === phone.replace(/^\+63/, "0")))
       errors.phone = ["An account already uses this number."];
+    if (body.gender !== "male" && body.gender !== "female") errors.gender = ["Choose male or female."];
     Object.assign(errors, passwordErrors(body.password, body.password_confirmation) ?? {});
     if (!body.accept_terms) errors.accept_terms = ["Accept the terms to create an account."];
     if (Object.keys(errors).length) return invalid(errors);
@@ -158,6 +159,7 @@ export const playerHandlers = [
       has_player_profile: false,
       home_city: null,
       phone: phone ? phone.replace(/^\+63/, "0") : null,
+      gender: body.gender,
     });
     passwords[id] = body.password;
     unverified.add(id);
@@ -257,9 +259,12 @@ export const playerHandlers = [
     if (!["public", "members", "private"].includes(body.visibility))
       errors.visibility = ["Choose who can see your profile."];
     if ((body.bio ?? "").length > 280) errors.bio = ["Keep it under 280 characters."];
-    if (body.avatar_style && !["male", "female"].includes(body.avatar_style))
-      errors.avatar_style = ["Choose a male, female or initials avatar."];
-    if (body.avatar_frame && !["classic", "champion", "emerald", "cobalt", "prism"].includes(body.avatar_frame))
+    // Gender is required and never cleared; the default avatar derives from it.
+    if (body.gender !== "male" && body.gender !== "female") errors.gender = ["Choose male or female."];
+    if (
+      body.avatar_frame &&
+      !["classic", "champion", "emerald", "cobalt", "prism"].includes(body.avatar_frame)
+    )
       errors.avatar_frame = ["Choose one of the available avatar frames."];
     if (Object.keys(errors).length) return invalid(errors);
     const p = (profiles[auth.user.id] ??= {
@@ -281,7 +286,8 @@ export const playerHandlers = [
       preferred_times: body.preferred_times ?? [],
       visibility: body.visibility,
     });
-    if ("avatar_style" in body) p.avatar_style = body.avatar_style ?? null;
+    auth.user.gender = body.gender;
+    p.avatar_style = body.gender;
     if ("avatar_frame" in body) p.avatar_frame = body.avatar_frame ?? null;
     skills[auth.user.id] = body.skill_level;
     auth.user.has_player_profile = true;
@@ -587,9 +593,7 @@ export const playerHandlers = [
     // The address must have been confirmed by a code first, so a bot can't apply.
     const verification = organizerCodes[body.verification_id ?? ""];
     if (!verification || !verification.verified || verification.used || verification.email !== email) {
-      errors.verification_id = [
-        "Verify your email address with the 6-digit code before applying.",
-      ];
+      errors.verification_id = ["Verify your email address with the 6-digit code before applying."];
     }
     if (Object.keys(errors).length) return invalid(errors);
 

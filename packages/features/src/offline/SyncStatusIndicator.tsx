@@ -40,13 +40,14 @@ export function SyncStatusIndicator({ className, compact }: { className?: string
       aria-label={`Sync status: ${status.label}${badgeCount > 0 ? ` (${badgeCount})` : ""}`}
       title={`${status.label} — click to open synchronization panel`}
       className={cn(
-        "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors hover:brightness-110",
+        "inline-flex cursor-pointer items-center justify-center rounded-full border text-xs font-semibold transition-colors hover:brightness-110",
+        compact && badgeCount === 0 ? "size-10 shrink-0 p-0" : "min-h-10 gap-1.5 px-3 py-1",
         tone,
         className,
       )}
     >
       <Icon
-        className={cn("size-3.5 shrink-0", status.indicator === "syncing" && "animate-spin")}
+        className={cn("size-4 shrink-0", status.indicator === "syncing" && "animate-spin")}
         aria-hidden
       />
       {!compact && <span className="truncate">{status.label}</span>}

@@ -33,7 +33,8 @@ export function useNotifications({ admin = false, enabled = true }: InboxOptions
         (err) => err instanceof ApiError && err.kind === "network",
       ),
     enabled,
-    refetchInterval: 30_000,
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: true,
   });
 }
 

@@ -206,7 +206,7 @@ export function NotificationCenterProvider({ children }: { children: ReactNode }
     (announcement) => !seen.includes(announcement.id),
   ).length;
   const unread = (inbox.data?.unread ?? 0) + unreadAnnouncements;
-  const loading = inbox.isPending || announcements.isPending;
+  const loading = items.length === 0 && (inbox.isPending || announcements.isPending);
   const visible = items.filter((item) => matchesFilter(item, filter));
 
   const openCenter = () => {
@@ -226,8 +226,9 @@ export function NotificationCenterProvider({ children }: { children: ReactNode }
     }
     if (item.link) {
       setOpen(false);
-      // Open-play alerts are stored against the venue portal's address.
-      navigate(item.link.replace(/^\/open-play\/(\d+)/, "/sessions/$1"));
+      // Bare `/open-play/:id` alerts target the session detail screen in the player app,
+      // while `/open-play/:id/courts/:cid/score` and `/open-play/:id/matches/:mid` route directly.
+      navigate(item.link.replace(/^\/open-play\/(\d+)$/, "/sessions/$1"));
     }
   };
 

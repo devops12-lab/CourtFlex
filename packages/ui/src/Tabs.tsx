@@ -178,7 +178,7 @@ export function Tabs<T extends string>({
                 onClick={() => selectTab(item.value)}
                 onKeyDown={(e) => move(e, item.value)}
                 className={cn(
-                  "flex h-11 shrink-0 snap-start items-center gap-2 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200",
+                  "flex h-11 shrink-0 cursor-pointer snap-start items-center gap-2 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200",
                   selected
                     ? "bg-line text-court-deep shadow-[0_4px_14px_-8px_rgb(0_0_0/0.8)]"
                     : "text-line-dim hover:bg-court-raised/60 hover:text-line",
@@ -187,7 +187,13 @@ export function Tabs<T extends string>({
               >
                 {item.label}
                 {item.count !== undefined && (
-                  <span className="text-xs font-condensed text-line-dim" aria-label={`, ${item.count}`}>
+                  <span
+                    className={cn(
+                      "text-xs font-condensed tabular-nums",
+                      selected ? "text-court-deep/75" : "text-line-dim",
+                    )}
+                    aria-label={`, ${item.count}`}
+                  >
                     {item.count}
                   </span>
                 )}

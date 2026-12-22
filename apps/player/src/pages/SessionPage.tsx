@@ -25,6 +25,7 @@ import {
   useMe,
   useSession,
   useSessionAction,
+  useSessionLeaderboard,
 } from "@courtflex/api";
 import { Button, cn, ErrorState, Skeleton, useOnline, useToast } from "@courtflex/ui";
 import {
@@ -32,6 +33,7 @@ import {
   ClubLogo,
   DeleteSessionButton,
   PlayerAvatar,
+  PlayoffBracketPanel,
   breadcrumbSchema,
   participantStatusLabels,
   pesos,
@@ -111,6 +113,10 @@ function View({ session: s }: { session: SessionDetail }) {
     <div className="flex flex-col gap-5 sm:gap-6">
       <SessionHero session={s} />
 
+      {(s.my_scorer_assignments?.length ?? 0) > 0 && (
+        <ScorerAssignmentBanner assignments={s.my_scorer_assignments!} />
+      )}
+
       {s.status === "live" && s.my_registration && !s.can_manage && (
         <LiveStatusBanner session={s} viewerId={me.data?.id} />
       )}
@@ -131,12 +137,224 @@ function View({ session: s }: { session: SessionDetail }) {
 
         <div className={cn("flex min-w-0 flex-col gap-5", !s.can_manage && "lg:col-start-1 lg:row-start-1")}>
           {s.can_manage && <ManageCard session={s} />}
+          {s.my_registration && (s.status === "live" || s.status === "completed") && (
+            <PlayerOpenPlayLeaderboard session={s} viewerId={me.data?.id} />
+          )}
+          {(s.status === "live" || s.status === "completed") && (
+            <PlayoffBracketPanel session={s} canManage={false} />
+          )}
           <AboutCard session={s} />
           <DetailsCard session={s} />
           <RosterCard session={s} viewerId={me.data?.id} />
         </div>
       </div>
     </div>
+  );
+}
+
+function ScorerAssignmentBanner({
+  assignments,
+}: {
+  assignments: NonNullable<SessionDetail["my_scorer_assignments"]>;
+}) {
+  return (
+    <section
+      aria-label="Your umpire and scorer assignments"
+      className="app-panel border-ball/40 bg-ball/8 p-4 sm:p-5"
+    >
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="size-4 shrink-0 text-accent" aria-hidden />
+          <p className="text-xs font-bold tracking-[0.12em] text-accent uppercase">
+            Assigned as Umpire / Live Scorer
+          </p>
+        </div>
+        <div className="flex flex-col gap-2.5">
+          {assignments.map((item) => {
+            const isLive = item.game_match_id !== null;
+            return (
+              <div
+                key={`${item.court_id}-${item.open_play_match_id ?? "court"}`}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/12 bg-court-deep/40 px-4 py-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-line">{item.court_name}</p>
+                  <p className="mt-0.5 text-xs text-line-dim">
+                    {isLive
+                      ? "Match is live. Tap to open Live Scorer and record scores."
+                      : "Waiting for the host to start the match on this court."}
+                  </p>
+                </div>
+                <Link
+                  to={item.live_url}
+                  className={cn(
+                    "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-bold transition",
+                    isLive
+                      ? "bg-ball text-ball-ink hover:bg-ball-bright"
+                      : "border border-ball/40 bg-ball/12 text-accent hover:bg-ball/20",
+                  )}
+                >
+                  {isLive ? "Open Live Scorer" : "Open Court Scorer"}
+                  <ArrowUpRight className="size-4" aria-hidden />
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PlayerOpenPlayLeaderboard({
+  session: s,
+  viewerId,
+}: {
+  session: SessionDetail;
+  viewerId?: string;
+}) {
+  const board = useSessionLeaderboard(s.id, { per_page: 50 }, true);
+  const entries = board.data?.entries ?? [];
+  const mine = entries.find(
+    (e) =>
+      (s.my_registration && e.participant_id === s.my_registration.id) ||
+      (viewerId && e.player.id === viewerId),
+  );
+
+  return (
+    <section aria-label="Session stats and leaderboard" className="flex flex-col gap-4">
+      {mine && (
+        <div className="app-panel border-ball/30 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="app-eyebrow">
+                <Trophy className="size-3.5" aria-hidden />
+                Your Open Play Stats
+              </p>
+              <h2 className="mt-1 text-lg font-extrabold tracking-[-0.02em]">
+                Rank #{mine.rank ?? "—"} · {mine.player.name}
+              </h2>
+            </div>
+            {mine.status_label && (
+              <span className="rounded-full border border-field/30 bg-field/10 px-3 py-1 text-xs font-bold text-success">
+                {mine.status_label}
+              </span>
+            )}
+          </div>
+          <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
+              <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Points</dt>
+              <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums text-accent">
+                {mine.points ?? 0}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
+              <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">W–L</dt>
+              <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums">
+                {mine.wins}–{mine.losses}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
+              <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Win %</dt>
+              <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums">
+                {mine.win_pct}%
+              </dd>
+            </div>
+            <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
+              <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Games</dt>
+              <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums">{mine.games}</dd>
+            </div>
+            <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
+              <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Pt Diff</dt>
+              <dd
+                className={cn(
+                  "mt-0.5 text-xl font-extrabold font-condensed tabular-nums",
+                  (mine.point_diff ?? 0) > 0
+                    ? "text-success"
+                    : (mine.point_diff ?? 0) < 0
+                      ? "text-signal-red"
+                      : "",
+                )}
+              >
+                {(mine.point_diff ?? 0) > 0 ? `+${mine.point_diff}` : (mine.point_diff ?? 0)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      )}
+
+      <div className="app-panel overflow-hidden">
+        <header className="flex items-center justify-between gap-3 border-b border-line/10 px-5 py-4">
+          <div className="flex items-center gap-2">
+            <Trophy className="size-4 text-accent" aria-hidden />
+            <h2 className="text-base font-bold tracking-[-0.02em]">Session Leaderboard</h2>
+          </div>
+          <span className="text-xs font-semibold text-line-dim tabular-nums">
+            {entries.length} {entries.length === 1 ? "player" : "players"}
+          </span>
+        </header>
+        {board.isPending ? (
+          <div className="p-5">
+            <Skeleton className="h-32 rounded-xl" />
+          </div>
+        ) : entries.length === 0 ? (
+          <p className="px-5 py-6 text-center text-sm text-line-dim">
+            Standings will appear once matches are recorded.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Open Play session leaderboard</caption>
+              <thead>
+                <tr className="border-b border-line/10 text-left text-[0.66rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+                  <th scope="col" className="py-2.5 pl-5 pr-2">Rank</th>
+                  <th scope="col" className="py-2.5 pr-3">Player</th>
+                  <th scope="col" className="py-2.5 px-2 text-right">Pts</th>
+                  <th scope="col" className="py-2.5 px-2 text-right">W–L</th>
+                  <th scope="col" className="hidden py-2.5 px-2 text-right sm:table-cell">Win %</th>
+                  <th scope="col" className="py-2.5 pl-2 pr-5 text-right">Diff</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/8">
+                {entries.map((row, idx) => {
+                  const isMe = mine?.participant_id === row.participant_id;
+                  const rank = row.rank ?? idx + 1;
+                  return (
+                    <tr key={row.participant_id} className={cn(isMe && "bg-ball/10")}>
+                      <td className="py-2.5 pl-5 pr-2 font-condensed font-bold tabular-nums">
+                        #{rank}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span className={cn("font-semibold", isMe && "text-accent")}>
+                          {row.player.name}
+                        </span>
+                        {isMe && (
+                          <span className="ml-2 rounded-full bg-ball/20 px-2 py-0.5 text-[0.6rem] font-bold text-accent uppercase">
+                            You
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-2 text-right font-condensed font-bold tabular-nums">
+                        {row.points ?? 0}
+                      </td>
+                      <td className="py-2.5 px-2 text-right font-condensed tabular-nums">
+                        {row.wins}–{row.losses}
+                      </td>
+                      <td className="hidden py-2.5 px-2 text-right font-condensed text-line-dim tabular-nums sm:table-cell">
+                        {row.win_pct}%
+                      </td>
+                      <td className="py-2.5 pl-2 pr-5 text-right font-condensed tabular-nums text-line-dim">
+                        {(row.point_diff ?? 0) > 0 ? `+${row.point_diff}` : (row.point_diff ?? 0)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -159,7 +377,7 @@ function LiveStatusBanner({ session: s, viewerId }: { session: SessionDetail; vi
       : undefined;
   if (onCourt) {
     return (
-      <div className="app-panel flex items-center gap-4 border-field/35 p-5 shadow-[0_24px_70px_-42px_rgb(0_210_154/0.55)] sm:p-6">
+      <div className="app-panel flex items-center gap-4 border-field/35 p-5 shadow-[0_24px_70px_-42px_rgb(13_148_136/0.55)] sm:p-6">
         <span className="grid size-10 shrink-0 place-items-center rounded-full border border-field/30 bg-field/10">
           <span className="size-2.5 animate-pulse rounded-full bg-field" aria-hidden />
         </span>
@@ -182,7 +400,7 @@ function LiveStatusBanner({ session: s, viewerId }: { session: SessionDetail; vi
       : undefined;
   if (upNext) {
     return (
-      <div className="app-panel flex items-center gap-4 border-ball/35 p-5 shadow-[0_24px_70px_-42px_rgb(252_191_14/0.35)] sm:p-6">
+      <div className="app-panel flex items-center gap-4 border-ball/35 p-5 shadow-[0_24px_70px_-42px_rgb(5_150_105/0.35)] sm:p-6">
         <span className="grid size-10 shrink-0 place-items-center rounded-full border border-ball/30 bg-ball/10">
           <span className="size-2.5 animate-pulse rounded-full bg-ball" aria-hidden />
         </span>
@@ -509,7 +727,7 @@ function ManageCard({ session: s }: { session: SessionDetail }) {
       <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Link
           to={`${base}/run`}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-bold text-ball-ink shadow-[0_12px_30px_-16px_rgb(252_191_14/0.7)] transition hover:brightness-105"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-bold text-ball-ink shadow-[0_12px_30px_-16px_rgb(5_150_105/0.7)] transition hover:brightness-105"
         >
           {s.status === "live" ? "Open courts and queue" : "Check-in and players"}
           <ArrowUpRight className="size-4" aria-hidden />
@@ -775,7 +993,7 @@ function RegistrationBox({
         </div>
         <Link
           to={`/login?next=${next}`}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-bold text-ball-ink transition-[background-color,box-shadow,transform] duration-200 hover:bg-ball-bright hover:shadow-[0_12px_32px_-14px_rgb(252_191_14/0.7)] active:scale-[0.98]"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-bold text-ball-ink transition-[background-color,box-shadow,transform] duration-200 hover:bg-ball-bright hover:shadow-[0_12px_32px_-14px_rgb(5_150_105/0.7)] active:scale-[0.98]"
         >
           Sign in to {full ? "join the waitlist" : "register"}
           <ArrowUpRight className="size-4" aria-hidden />
@@ -896,7 +1114,7 @@ function RegistrationBox({
           waitlisted
             ? "border-signal-amber/35 shadow-[0_24px_70px_-42px_rgb(255_148_64/0.35)]"
             : joined
-              ? "border-field/35 shadow-[0_24px_70px_-42px_rgb(0_210_154/0.55)]"
+              ? "border-field/35 shadow-[0_24px_70px_-42px_rgb(13_148_136/0.55)]"
               : undefined,
           className,
         )}

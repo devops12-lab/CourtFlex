@@ -45,10 +45,10 @@ const statusText: Record<MatchDetail["status"], string> = {
   voided: "Void",
 };
 
-/** Side A is court green, side B is ball gold, everywhere a match is shown. */
+/** Team A is Emerald Green, Team B is Royal Blue, everywhere a match is shown. */
 const sideTone = [
-  { text: "text-success", bg: "bg-field/12", dot: "bg-field" },
   { text: "text-accent", bg: "bg-ball/12", dot: "bg-ball" },
+  { text: "text-info", bg: "bg-info/12", dot: "bg-info" },
 ] as const;
 
 /**
@@ -465,7 +465,7 @@ function Board({
                   <>
                     <span
                       aria-hidden
-                      className="size-3 rounded-full bg-ball shadow-[0_0_12px_rgb(252_191_14/0.7)]"
+                      className="size-3 rounded-full bg-ball shadow-[0_0_12px_rgb(5_150_105/0.7)]"
                     />
                     Serving{s.server ? `, server ${s.server}` : ""}
                   </>

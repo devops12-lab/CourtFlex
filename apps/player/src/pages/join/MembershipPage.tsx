@@ -138,7 +138,7 @@ function NotJoined({ club }: { club: ClubProfile }) {
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <Link
               to={`/clubs/community/${club.slug}/join`}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ball px-5 font-bold text-ball-ink shadow-[0_14px_34px_-16px_rgb(252_191_14/0.65)] transition hover:bg-ball-bright active:scale-[0.98]"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ball px-5 font-bold text-ball-ink shadow-[0_14px_34px_-16px_rgb(5_150_105/0.65)] transition hover:bg-ball-bright active:scale-[0.98]"
             >
               Join {club.name}
               <ArrowRight className="size-4" aria-hidden />
@@ -309,7 +309,7 @@ function ActiveMembership({ club, m }: { club: ClubProfile; m: MemberSummary }) 
           <div className="mt-6 flex flex-wrap gap-2">
             <Link
               to="/sessions"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-bold text-ball-ink shadow-[0_12px_30px_-16px_rgb(252_191_14/0.7)] transition hover:bg-ball-bright active:scale-[0.98]"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-bold text-ball-ink shadow-[0_12px_30px_-16px_rgb(5_150_105/0.7)] transition hover:bg-ball-bright active:scale-[0.98]"
             >
               Find a session
               <ArrowRight className="size-4" aria-hidden />
@@ -333,7 +333,7 @@ function MemberCard({ club, planName, m }: { club: ClubProfile; planName: string
     <div className="relative w-full max-w-xs overflow-hidden rounded-[22px] border border-ball/25 bg-court-deep/60 p-4 shadow-[0_24px_60px_-30px_rgb(0_0_0/0.95)] backdrop-blur">
       <div
         aria-hidden
-        className="absolute -top-12 -right-10 size-32 rounded-full bg-[radial-gradient(closest-side,rgb(252_191_14/0.22),transparent)]"
+        className="absolute -top-12 -right-10 size-32 rounded-full bg-[radial-gradient(closest-side,rgb(5_150_105/0.22),transparent)]"
       />
       <div className="relative flex items-center gap-2.5">
         <ClubLogo name={club.name} url={club.logo_url} size="sm" />

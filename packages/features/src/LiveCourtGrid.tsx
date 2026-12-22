@@ -1,7 +1,20 @@
-import { Clock, Megaphone, Play, Users, X } from "lucide-react";
-import type { DashboardCourt } from "@courtflex/api";
-import { useMatchAction } from "@courtflex/api";
-import { Button, cn, useToast } from "@courtflex/ui";
+import { useState } from "react";
+import {
+  Check,
+  Clock,
+  Megaphone,
+  Play,
+  Radio,
+  Search,
+  Share2,
+  Tag,
+  UserCheck,
+  Users,
+  X,
+} from "lucide-react";
+import type { DashboardCourt, ScoringMode } from "@courtflex/api";
+import { useAssignCourtScorer, useEligibleScorers, useMatchAction } from "@courtflex/api";
+import { Button, cn, Input, Sheet, useToast } from "@courtflex/ui";
 import { announceCall } from "./useCallChime";
 
 const minutesSince = (iso: string, now: number) =>
@@ -77,7 +90,73 @@ function CourtCard({
   const gameMatchId = match?.game_match_id ?? null;
   const matchAction = useMatchAction(sessionId);
   const toast = useToast();
+  const [scorerSheetOpen, setScorerSheetOpen] = useState(false);
+  const [manualScoreA, setManualScoreA] = useState("");
+  const [manualScoreB, setManualScoreB] = useState("");
+
   const inPlay = court.status === "in_play" && match;
+  const scoringMode: ScoringMode = match?.scoring_mode ?? court.scoring_mode ?? "live_scorer";
+  const scorerTag = match?.scorer_tag ?? court.scorer_tag ?? null;
+  const assignedScorer = match?.scorer ?? court.scorer ?? null;
+  const teamALabel = match?.team_a.map((p) => p.name.split(" ")[0]).join(" & ") || "Side A";
+  const teamBLabel = match?.team_b.map((p) => p.name.split(" ")[0]).join(" & ") || "Side B";
+
+  const parsedA = manualScoreA.trim() === "" ? null : Number(manualScoreA);
+  const parsedB = manualScoreB.trim() === "" ? null : Number(manualScoreB);
+  const manualScoresValid =
+    parsedA !== null &&
+    parsedB !== null &&
+    Number.isInteger(parsedA) &&
+    Number.isInteger(parsedB) &&
+    parsedA >= 0 &&
+    parsedB >= 0 &&
+    parsedA <= 99 &&
+    parsedB <= 99 &&
+    parsedA !== parsedB;
+  const manualScoresTied =
+    parsedA !== null && parsedB !== null && Number.isInteger(parsedA) && Number.isInteger(parsedB) && parsedA === parsedB;
+
+  const submitManualScores = () => {
+    if (!match || !manualScoresValid || parsedA === null || parsedB === null) return;
+    matchAction.mutate(
+      {
+        matchId: match.id,
+        action: "complete",
+        team_a_score: parsedA,
+        team_b_score: parsedB,
+        score: `${parsedA}-${parsedB}`,
+        winner_side: parsedA > parsedB ? 0 : 1,
+      },
+      {
+        onSuccess: () => {
+          setManualScoreA("");
+          setManualScoreB("");
+          toast({ tone: "success", message: `Result ${parsedA}–${parsedB} recorded on ${court.court_name}.` });
+        },
+        onError: (e) => toast({ tone: "error", message: e.message }),
+      },
+    );
+  };
+
+  const recordSubmittedResult = () => {
+    if (!match) return;
+    matchAction.mutate(
+      {
+        matchId: match.id,
+        action: "complete",
+        score: match.score ?? undefined,
+        winner_side: match.winner_side ?? undefined,
+      },
+      {
+        onSuccess: () =>
+          toast({
+            tone: "success",
+            message: `Result ${match.score ?? ""} recorded to leaderboard.`,
+          }),
+        onError: (e) => toast({ tone: "error", message: e.message }),
+      },
+    );
+  };
 
   const act = (action: string) =>
     match &&
@@ -86,20 +165,42 @@ function CourtCard({
       { onError: (e) => toast({ tone: "error", message: e.message }) },
     );
 
-  const startWithScorer = () => {
+  const startCourtMatch = () => {
     if (!match) return;
     matchAction.mutate(
       { matchId: match.id, action: "start" },
       {
-        onSuccess: (r) => {
-          const createdId = r?.game_match_id;
-          const targetId =
-            typeof createdId === "string" && createdId ? createdId : gameMatchId;
-          if (openMatch && targetId) openMatch(targetId);
+        onSuccess: () => {
+          toast({
+            tone: "success",
+            message:
+              scoringMode === "live_scorer" && assignedScorer
+                ? `${court.court_name} is now live. ${assignedScorer.name} has been notified to score.`
+                : `${court.court_name} is now live.`,
+          });
         },
         onError: (e) => toast({ tone: "error", message: e.message }),
       },
     );
+  };
+
+  const shareLiveScorer = async () => {
+    if (!gameMatchId) return;
+    const url = `${window.location.origin}/matches/${gameMatchId}?session=${encodeURIComponent(sessionId)}`;
+    if (navigator.share) {
+      await navigator
+        .share({
+          title: `${court.court_name} — Live Scorer`,
+          text: assignedScorer
+            ? `Live scoring link for ${assignedScorer.name} on ${court.court_name}`
+            : `Live scoring link for ${court.court_name}`,
+          url,
+        })
+        .catch(() => undefined);
+      return;
+    }
+    await navigator.clipboard?.writeText(url);
+    toast({ tone: "success", message: "Live scorer link copied to clipboard." });
   };
 
   const minutes = match?.started_at ? minutesSince(match.started_at, now) : 0;
@@ -148,14 +249,48 @@ function CourtCard({
         </span>
       </header>
 
+      {/* ── Court scorer / referee strip ─────────────── */}
+      <div className="mx-3 mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-line/10 bg-court-deep/35 px-3 py-1.5 sm:mx-4">
+        <div className="flex min-w-0 items-center gap-2 text-xs">
+          {scoringMode === "manual" ? (
+            <>
+              <Tag className="size-3.5 shrink-0 text-signal-amber" aria-hidden />
+              <span className="truncate font-medium text-line-dim">
+                Manual ·{" "}
+                <span className="font-semibold text-line">
+                  {scorerTag || "No referee tag"}
+                </span>
+              </span>
+            </>
+          ) : (
+            <>
+              <Radio className="size-3.5 shrink-0 text-accent" aria-hidden />
+              <span className="truncate font-medium text-line-dim">
+                Live Scorer ·{" "}
+                <span className="font-semibold text-line">
+                  {assignedScorer?.name || "Host"}
+                </span>
+              </span>
+            </>
+          )}
+        </div>
+        {manage && (
+          <button
+            type="button"
+            onClick={() => setScorerSheetOpen(true)}
+            className="shrink-0 rounded-full border border-line/15 bg-court-raised/50 px-2.5 py-0.5 text-[0.68rem] font-semibold text-accent transition-colors hover:border-ball/40 hover:bg-court-raised"
+          >
+            Assign
+          </button>
+        )}
+      </div>
+
       {/* ── Court surface ────────────────────────────── */}
       {match ? (
         <div
           className={cn(
             "relative mx-3 overflow-hidden rounded-[12px] border bg-court-outer sm:mx-4",
-            match.status === "called"
-              ? "border-signal-amber/20"
-              : "border-line/10",
+            match.status === "called" ? "border-signal-amber/20" : "border-line/10",
           )}
         >
           {/* Net line */}
@@ -223,20 +358,14 @@ function CourtCard({
             {waitingCount >= playersPerMatch ? (
               <>
                 <Users className="mx-auto mb-1.5 size-5 text-accent opacity-70" aria-hidden />
-                <p className="text-sm font-semibold text-line-dim">
-                  Ready for the next match
-                </p>
+                <p className="text-sm font-semibold text-line-dim">Ready for the next match</p>
                 {manage && (
-                  <p className="mt-0.5 text-xs font-medium text-accent/70">
-                    Tap to assign players
-                  </p>
+                  <p className="mt-0.5 text-xs font-medium text-accent/70">Tap to assign players</p>
                 )}
               </>
             ) : (
               <>
-                <p className="text-sm font-semibold text-line-dim">
-                  Waiting for players
-                </p>
+                <p className="text-sm font-semibold text-line-dim">Waiting for players</p>
                 <p className="mt-0.5 text-xs text-line-dim/70">
                   {waitingCount} in line, {playersPerMatch} needed
                 </p>
@@ -246,23 +375,36 @@ function CourtCard({
         </button>
       )}
 
-      {/* ── Live scorer link ─────────────────────────── */}
-      {match && openMatch && gameMatchId && (
-        <button
-          type="button"
-          onClick={() => openMatch(gameMatchId)}
-          className="mx-3 mt-2 flex items-center justify-between rounded-[10px] border border-line/10 bg-court-deep/40 px-3.5 py-2 text-sm transition-colors hover:border-line/20 hover:bg-court-raised/40 sm:mx-4"
-        >
-          <span className="flex items-center gap-2">
-            {match.status === "in_progress" && (
-              <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-signal-red" />
-            )}
-            <span className="text-xs font-semibold text-line-dim">
-              {match.status === "in_progress" ? "Live scoring" : "Match details"}
-            </span>
-          </span>
-          <span className="text-xs font-bold text-accent">Open</span>
-        </button>
+      {/* ── Live scorer link & share bar ─────────────── */}
+      {match && scoringMode === "live_scorer" && gameMatchId && (
+        <div className="mx-3 mt-2 flex items-center gap-2 sm:mx-4">
+          {openMatch && (
+            <button
+              type="button"
+              onClick={() => openMatch(gameMatchId)}
+              className="flex flex-1 items-center justify-between rounded-[10px] border border-line/10 bg-court-deep/40 px-3 py-2 text-sm transition-colors hover:border-line/20 hover:bg-court-raised/40"
+            >
+              <span className="flex items-center gap-2">
+                {match.status === "in_progress" && (
+                  <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-signal-red" />
+                )}
+                <span className="text-xs font-semibold text-line-dim">
+                  {match.status === "in_progress" ? "Live scoring" : "Match details"}
+                </span>
+              </span>
+              <span className="text-xs font-bold text-accent">Open</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void shareLiveScorer()}
+            aria-label={`Share ${court.court_name} live scorer link`}
+            title="Share live scorer link"
+            className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-line/12 bg-court-deep/40 text-line-dim transition-colors hover:border-ball/40 hover:text-accent"
+          >
+            <Share2 className="size-3.5" aria-hidden />
+          </button>
+        </div>
       )}
 
       {/* ── Actions footer ───────────────────────────── */}
@@ -273,12 +415,25 @@ function CourtCard({
               <Button variant="ghost" className="w-full" disabled>
                 Updating...
               </Button>
-            ) : match.status === "generated" || match.status === "reserved" ? (
-              /* ── Assigned, not yet called ── */
-              <div className="flex gap-2">
+            ) : match.status === "generated" ||
+              match.status === "reserved" ||
+              match.status === "court_assigned" ||
+              match.status === "ready" ? (
+              /* ── Assigned to court: host can Start directly or Call Players ── */
+              <div className="flex flex-col gap-2">
+                <div className="flex gap-2">
+                  <Button variant="primary" className="flex-1" onClick={startCourtMatch}>
+                    <Play className="size-3.5" aria-hidden />
+                    Start Match
+                  </Button>
+                  <Button variant="ghost" onClick={() => act("cancel")} aria-label="Cancel match">
+                    <X className="size-3.5" aria-hidden />
+                  </Button>
+                </div>
                 <Button
-                  variant="primary"
-                  className="flex-1"
+                  size="sm"
+                  variant="secondary"
+                  className="w-full"
                   onClick={() => {
                     announceCall(
                       court.court_name,
@@ -294,23 +449,16 @@ function CourtCard({
                   <Megaphone className="size-3.5" aria-hidden />
                   Call Players
                 </Button>
-                <Button variant="ghost" onClick={() => act("cancel")}>
-                  <X className="size-3.5" aria-hidden />
-                </Button>
               </div>
             ) : match.status === "called" ? (
               /* ── Called, waiting to start ── */
               <div className="flex flex-col gap-2">
                 <div className="flex gap-2">
-                  <Button
-                    variant="primary"
-                    className="flex-1"
-                    onClick={startWithScorer}
-                  >
+                  <Button variant="primary" className="flex-1" onClick={startCourtMatch}>
                     <Play className="size-3.5" aria-hidden />
                     Start Match
                   </Button>
-                  <Button variant="ghost" onClick={() => act("cancel")}>
+                  <Button variant="ghost" onClick={() => act("cancel")} aria-label="Cancel match">
                     <X className="size-3.5" aria-hidden />
                   </Button>
                 </div>
@@ -330,38 +478,113 @@ function CourtCard({
                   Call Again
                 </Button>
               </div>
-            ) : match.status === "in_progress" ? (
-              /* ── Match in progress ── */
+            ) : match.status === "awaiting_confirmation" ? (
+              /* ── Live Scorer submitted scores; waiting for Host to confirm & record ── */
               <div className="flex flex-col gap-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    variant="primary"
-                    onClick={() =>
-                      matchAction.mutate(
-                        { matchId: match.id, action: "complete", winner_side: 0 },
-                        { onError: (e) => toast({ tone: "error", message: e.message }) },
-                      )
-                    }
-                  >
-                    {match.team_a[0]?.name.split(" ")[0] ?? "Left"} Won
-                  </Button>
-                  <Button
-                    variant="primary"
-                    onClick={() =>
-                      matchAction.mutate(
-                        { matchId: match.id, action: "complete", winner_side: 1 },
-                        { onError: (e) => toast({ tone: "error", message: e.message }) },
-                      )
-                    }
-                  >
-                    {match.team_b[0]?.name.split(" ")[0] ?? "Right"} Won
-                  </Button>
+                <div className="rounded-xl border border-ball/40 bg-ball/10 px-3 py-2.5 text-center">
+                  <p className="text-[0.65rem] font-bold tracking-[0.12em] text-accent uppercase">
+                    Score Submitted · Pending Host Record
+                  </p>
+                  <p className="mt-1 text-xl font-extrabold font-condensed tabular-nums text-line">
+                    {match.score ?? "—"}
+                  </p>
+                  <p className="mt-0.5 text-xs text-line-dim">
+                    {match.winner_side === 0
+                      ? `${teamALabel} won`
+                      : match.winner_side === 1
+                        ? `${teamBLabel} won`
+                        : "Winner pending"}
+                    {assignedScorer ? ` · Submitted by ${assignedScorer.name}` : ""}
+                  </p>
                 </div>
+                <Button variant="primary" className="w-full" onClick={recordSubmittedResult}>
+                  <Check className="size-4" aria-hidden />
+                  Record Result
+                </Button>
+              </div>
+            ) : match.status === "in_progress" ? (
+              /* ── Match in progress (Live / Playing) ── */
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-field/30 bg-field/10 px-3 py-2 text-xs font-bold text-success">
+                  <span aria-hidden className="size-2 animate-pulse rounded-full bg-field" />
+                  <span>
+                    Live · Playing
+                    {scoringMode === "live_scorer" && assignedScorer
+                      ? ` · Scorer: ${assignedScorer.name}`
+                      : ""}
+                  </span>
+                </div>
+
+                {scoringMode === "manual" ? (
+                  <div className="flex flex-col gap-2 rounded-xl border border-line/12 bg-court-deep/35 p-2.5">
+                    <p className="text-center text-[0.65rem] font-bold tracking-[0.1em] text-line-dim uppercase">
+                      Enter Final Scores
+                    </p>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+                      <label className="flex flex-col gap-1">
+                        <span className="truncate text-[0.68rem] font-semibold text-line-dim">
+                          {teamALabel}
+                        </span>
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={99}
+                          placeholder="0"
+                          aria-label={`${teamALabel} score`}
+                          value={manualScoreA}
+                          onChange={(e) => setManualScoreA(e.target.value)}
+                          className="h-9 text-center font-condensed text-base font-bold tabular-nums"
+                        />
+                      </label>
+                      <span className="mt-4 text-sm font-bold text-line-dim" aria-hidden>
+                        –
+                      </span>
+                      <label className="flex flex-col gap-1 text-right">
+                        <span className="truncate text-[0.68rem] font-semibold text-line-dim">
+                          {teamBLabel}
+                        </span>
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={99}
+                          placeholder="0"
+                          aria-label={`${teamBLabel} score`}
+                          value={manualScoreB}
+                          onChange={(e) => setManualScoreB(e.target.value)}
+                          className="h-9 text-center font-condensed text-base font-bold tabular-nums"
+                        />
+                      </label>
+                    </div>
+                    {manualScoresTied && (
+                      <p className="text-center text-[0.68rem] font-medium text-signal-amber">
+                        Scores cannot be tied.
+                      </p>
+                    )}
+                    <Button
+                      variant="primary"
+                      className="w-full"
+                      disabled={!manualScoresValid}
+                      onClick={submitManualScores}
+                    >
+                      <Check className="size-4" aria-hidden />
+                      Record Result
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="text-center text-[0.7rem] font-medium text-line-dim">
+                    {assignedScorer
+                      ? `Waiting for ${assignedScorer.name} to submit score. You'll confirm & record it here.`
+                      : "Open Live Scorer to keep score, then record the final result here."}
+                  </p>
+                )}
+
                 <div className="flex gap-2">
-                  {openMatch && gameMatchId && (
+                  {scoringMode === "live_scorer" && openMatch && gameMatchId && (
                     <Button
                       size="sm"
-                      variant="secondary"
+                      variant="primary"
                       className="flex-1"
                       onClick={() => openMatch(gameMatchId)}
                     >
@@ -401,6 +624,212 @@ function CourtCard({
 
       {/* Bottom spacing when no actions */}
       {!manage && <div className="h-3" />}
+
+      {manage && (
+        <AssignCourtScorerSheet
+          open={scorerSheetOpen}
+          onClose={() => setScorerSheetOpen(false)}
+          sessionId={sessionId}
+          court={court}
+          initialMode={scoringMode}
+          initialTag={scorerTag ?? ""}
+          initialScorerId={assignedScorer?.id ?? null}
+        />
+      )}
     </article>
+  );
+}
+
+function AssignCourtScorerSheet({
+  open,
+  onClose,
+  sessionId,
+  court,
+  initialMode,
+  initialTag,
+  initialScorerId,
+}: {
+  open: boolean;
+  onClose: () => void;
+  sessionId: string;
+  court: DashboardCourt;
+  initialMode: ScoringMode;
+  initialTag: string;
+  initialScorerId: string | null;
+}) {
+  const [mode, setMode] = useState<ScoringMode>(initialMode);
+  const [tag, setTag] = useState(initialTag);
+  const [search, setSearch] = useState("");
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(initialScorerId);
+
+  const eligible = useEligibleScorers(sessionId, search, open && mode === "live_scorer");
+  const assign = useAssignCourtScorer(sessionId);
+  const toast = useToast();
+
+  const save = () => {
+    assign.mutate(
+      {
+        courtId: court.court_id,
+        scoring_mode: mode,
+        scorer_tag: mode === "manual" ? tag.trim() || null : null,
+        scorer_user_id: mode === "live_scorer" ? selectedUserId : null,
+      },
+      {
+        onSuccess: () => {
+          toast({ tone: "success", message: `${court.court_name} scorer assignment updated.` });
+          onClose();
+        },
+        onError: (e) => toast({ tone: "error", message: e.message }),
+      },
+    );
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={`${court.court_name} · Referee / Scorer`}
+      description="Applies to the current match and every upcoming match on this court."
+      footer={
+        <div className="flex w-full justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" loading={assign.isPending} onClick={save}>
+            Save assignment
+          </Button>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {/* Scoring mode toggle */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setMode("live_scorer")}
+            className={cn(
+              "flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors",
+              mode === "live_scorer"
+                ? "border-ball/50 bg-ball/10 text-line"
+                : "border-line/12 bg-court-deep/30 text-line-dim hover:border-line/25",
+            )}
+          >
+            <span className="flex items-center gap-1.5 text-xs font-bold">
+              <Radio className="size-3.5 text-accent" aria-hidden />
+              Live Scorer
+            </span>
+            <span className="text-[0.68rem] leading-snug text-line-dim">
+              Assign a registered user. Submitting auto-records the match.
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMode("manual")}
+            className={cn(
+              "flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors",
+              mode === "manual"
+                ? "border-ball/50 bg-ball/10 text-line"
+                : "border-line/12 bg-court-deep/30 text-line-dim hover:border-line/25",
+            )}
+          >
+            <span className="flex items-center gap-1.5 text-xs font-bold">
+              <Tag className="size-3.5 text-signal-amber" aria-hidden />
+              Manual Scoring
+            </span>
+            <span className="text-[0.68rem] leading-snug text-line-dim">
+              Add a referee/umpire tag for this court and record winners manually.
+            </span>
+          </button>
+        </div>
+
+        {mode === "manual" ? (
+          <div className="flex flex-col gap-2">
+            <label htmlFor={`tag-${court.court_id}`} className="text-xs font-semibold text-line">
+              Referee / Umpire / Scorer Tag
+            </label>
+            <Input
+              id={`tag-${court.court_id}`}
+              value={tag}
+              maxLength={80}
+              onChange={(e) => setTag(e.target.value)}
+              placeholder="e.g. Ref Juan, Court 1 Umpire"
+            />
+            <p className="text-[0.7rem] text-line-dim">
+              Every match played on {court.court_name} will display this referee/scorer tag.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            <label htmlFor={`scorer-search-${court.court_id}`} className="text-xs font-semibold text-line">
+              Assign Registered User (Player, Owner, Staff, Organizer, or Admin)
+            </label>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-line-dim"
+                aria-hidden
+              />
+              <Input
+                id={`scorer-search-${court.court_id}`}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by name or email…"
+                className="pl-9"
+              />
+            </div>
+
+            <div className="max-h-56 overflow-y-auto rounded-xl border border-line/12 bg-court-deep/25 p-1">
+              <button
+                type="button"
+                onClick={() => setSelectedUserId(null)}
+                className={cn(
+                  "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors",
+                  selectedUserId === null
+                    ? "bg-ball/12 font-semibold text-line"
+                    : "text-line-dim hover:bg-court-raised/40",
+                )}
+              >
+                <span>Host (default)</span>
+                {selectedUserId === null && <Check className="size-3.5 text-accent" aria-hidden />}
+              </button>
+
+              {eligible.isPending ? (
+                <p className="px-3 py-3 text-center text-xs text-line-dim">Loading registered users…</p>
+              ) : (eligible.data ?? []).length === 0 ? (
+                <p className="px-3 py-3 text-center text-xs text-line-dim">No eligible users found.</p>
+              ) : (
+                (eligible.data ?? []).map((u) => {
+                  const selected = selectedUserId === u.id;
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      onClick={() => setSelectedUserId(u.id)}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors",
+                        selected
+                          ? "bg-ball/12 font-semibold text-line"
+                          : "text-line/85 hover:bg-court-raised/40",
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <UserCheck className="size-3.5 shrink-0 text-accent" aria-hidden />
+                        <span className="truncate">{u.name}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        <span className="rounded-full border border-line/15 bg-court-raised/50 px-2 py-0.5 text-[0.62rem] font-semibold text-line-dim">
+                          {u.role_label}
+                        </span>
+                        {selected && <Check className="size-3.5 text-accent" aria-hidden />}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </Sheet>
   );
 }

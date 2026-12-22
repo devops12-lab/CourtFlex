@@ -16,15 +16,15 @@ import { RecordSyncBadge } from "../offline/RecordSyncBadge";
 import { ShareBracketSheet } from "./ShareBracketSheet";
 
 const STATUS_BADGE: Record<string, string> = {
-  completed: "border-field/30 bg-field/10 text-success",
-  walkover: "border-field/30 bg-field/10 text-success",
-  in_progress: "border-ball/40 bg-ball/15 text-accent",
-  ready: "border-ball/25 bg-ball/8 text-accent",
-  disputed: "border-signal-red/40 bg-signal-red/12 text-signal-red",
-  cancelled: "border-line/20 bg-court-raised text-line-dim",
-  bye: "border-line/15 bg-court-deep/40 text-line-dim",
-  pending: "border-line/15 bg-court-deep/40 text-line-dim",
-  scheduled: "border-line/20 bg-court-surface text-line-dim",
+  completed: "border-field/40 bg-field/12 text-field",
+  walkover: "border-field/40 bg-field/12 text-field",
+  in_progress: "border-ball/45 bg-ball/15 text-accent",
+  ready: "border-info/40 bg-info/12 text-info",
+  disputed: "border-signal-amber/45 bg-signal-amber/12 text-signal-amber",
+  cancelled: "border-signal-red/40 bg-signal-red/12 text-signal-red",
+  bye: "border-line-faint bg-court-raised/50 text-line-dim",
+  pending: "border-line-faint bg-court-raised/50 text-line-dim",
+  scheduled: "border-line-faint bg-court-surface text-line-dim",
 };
 
 export function TournamentBracketBoard({

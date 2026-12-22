@@ -1,20 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type ElementType, type ReactNode } from "react";
 import { cn } from "./cn";
-import { Wordmark } from "./Wordmark";
+import { CourtFlexPreloader } from "./CourtFlexPreloader";
 
 /**
- * The brand loader: logo and a moving bar. It looks the same as the splash
- * screen in index.html, so the handover from splash to app has no flash.
+ * The single brand loader: animated 2-paddle pickleball rally over a minimalist
+ * court with the official CourtFlex wordmark. Shown while the session and route
+ * chunks load.
  */
 export function PageLoader({ label = "Loading CourtFlex" }: { label?: string }) {
-  return (
-    <div className="grid min-h-dvh place-items-center" role="status" aria-label={label} aria-busy="true">
-      <div className="flex flex-col items-center gap-7">
-        <Wordmark size="xl" className="cf-loader-logo" />
-        <span className="cf-loader-bar" aria-hidden />
-      </div>
-    </div>
-  );
+  return <CourtFlexPreloader fullScreen label={label} size="md" showWordmark />;
 }
 
 /**
@@ -60,17 +54,5 @@ export function Reveal({
     >
       {children}
     </Tag>
-  );
-}
-
-/** Fades the splash screen from index.html out once the app has drawn. */
-export function hideSplash() {
-  const el = document.getElementById("splash");
-  if (!el) return;
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      el.classList.add("done");
-      setTimeout(() => el.remove(), 500);
-    }),
   );
 }

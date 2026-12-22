@@ -360,10 +360,10 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
             );
           }}
         >
-          <div className="relative overflow-hidden rounded-2xl border border-ball/20 bg-court-deep/30 p-4 [background:radial-gradient(20rem_9rem_at_100%_0%,rgb(252_191_14/0.1),transparent_70%),linear-gradient(145deg,rgb(255_255_255/0.035),transparent_55%),rgb(0_19_33/0.38)]">
+          <div className="relative overflow-hidden rounded-2xl border border-ball/20 bg-court-deep/30 p-4 [background:radial-gradient(20rem_9rem_at_100%_0%,rgb(5_150_105/0.1),transparent_70%),linear-gradient(145deg,rgb(255_255_255/0.035),transparent_55%),rgb(0_19_33/0.38)]">
             <span
               aria-hidden
-              className="absolute -top-14 -right-10 size-36 rounded-full border border-ball/10 shadow-[0_0_0_1.75rem_rgb(252_191_14/0.025)]"
+              className="absolute -top-14 -right-10 size-36 rounded-full border border-ball/10 shadow-[0_0_0_1.75rem_rgb(5_150_105/0.025)]"
             />
             <div className="relative flex items-start gap-3">
               <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-ball/30 bg-ball/10 text-accent shadow-[0_1px_0_rgb(255_255_255/0.08)_inset]">

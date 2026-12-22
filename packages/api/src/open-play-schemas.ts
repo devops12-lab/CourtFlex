@@ -319,6 +319,18 @@ export const sessionDetailSchema: z.ZodType<SessionDetail> = z.object({
       games_played: z.number().int().nonnegative(),
     }),
   ),
+  my_scorer_assignments: z
+    .array(
+      z.object({
+        court_id: z.string(),
+        court_name: z.string(),
+        open_play_match_id: z.string().nullable(),
+        match_status: z.string().nullable(),
+        game_match_id: z.string().nullable(),
+        live_url: z.string(),
+      }),
+    )
+    .optional(),
 });
 
 const game = z.object({

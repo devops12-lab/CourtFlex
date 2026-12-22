@@ -27,7 +27,17 @@ import {
   useSaveProfile,
   useSessions,
 } from "@courtflex/api";
-import { AvatarPreview, Button, cn, ErrorState, PageHeader, SectionHeader, Sheet, Skeleton, useToast } from "@courtflex/ui";
+import {
+  AvatarPreview,
+  Button,
+  cn,
+  ErrorState,
+  PageHeader,
+  SectionHeader,
+  Sheet,
+  Skeleton,
+  useToast,
+} from "@courtflex/ui";
 import { ClubLogo, SessionGrid, memberStatusLabels } from "@courtflex/features";
 import { AVATAR_FRAMES, PlayerAvatar } from "../components/PlayerAvatar";
 import { portalEntry } from "../app/portal";
@@ -59,7 +69,7 @@ export function MePage() {
     saveProfile.mutate(
       {
         display_name: p.display_name,
-        avatar_style: p.avatar_style,
+        gender: p.gender!,
         avatar_frame: selectedFrame,
         skill_level: p.skill_level,
         bio: p.bio,
@@ -113,7 +123,7 @@ export function MePage() {
           <button
             type="button"
             onClick={() => setAvatarOpen(true)}
-            className="group relative shrink-0 cursor-zoom-in rounded-full transition-shadow hover:shadow-[0_0_0_3px_rgb(252_191_14/0.28)] focus-visible:ring-2 focus-visible:ring-ball/60 focus-visible:ring-offset-2 focus-visible:ring-offset-court-deep focus-visible:outline-none"
+            className="group relative shrink-0 cursor-zoom-in rounded-full transition-shadow hover:shadow-[0_0_0_3px_rgb(5_150_105/0.28)] focus-visible:ring-2 focus-visible:ring-ball/60 focus-visible:ring-offset-2 focus-visible:ring-offset-court-deep focus-visible:outline-none"
             aria-label={`View ${avatarName}'s avatar`}
             title="View avatar"
           >
@@ -144,11 +154,7 @@ export function MePage() {
             </p>
           </div>
           {profile.data && (
-            <Button
-              variant="secondary"
-              onClick={openFramePicker}
-              className="shrink-0"
-            >
+            <Button variant="secondary" onClick={openFramePicker} className="shrink-0">
               <Sparkles className="size-4 text-accent" aria-hidden />
               Avatar frame
             </Button>
@@ -329,7 +335,7 @@ export function MePage() {
                 className={cn(
                   "relative flex flex-col items-center gap-2.5 rounded-2xl border p-4 text-center transition-all duration-200",
                   active
-                    ? "border-ball/60 bg-ball/10 shadow-[0_12px_28px_-16px_rgb(252_191_14/0.55)]"
+                    ? "border-ball/60 bg-ball/10 shadow-[0_12px_28px_-16px_rgb(5_150_105/0.55)]"
                     : "border-line/12 bg-court-deep/30 hover:border-line/30 hover:bg-court-raised/50",
                 )}
               >

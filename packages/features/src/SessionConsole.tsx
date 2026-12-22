@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Play, Users } from "lucide-react";
 import type { LifecycleStage, SessionDetail, SessionLifecycleAction } from "@courtflex/api";
 import {
   ApiError,
@@ -7,13 +8,14 @@ import {
   formatTimeRange,
   useDeleteSession,
   useSessionAction,
+  useSessionControl,
   useSessionLifecycle,
 } from "@courtflex/api";
 import { Button, Field, Sheet, Tabs, Textarea, useOnline, useToast } from "@courtflex/ui";
 import { CapacityPips } from "./SessionCard";
 import { PlayersPanel } from "./PlayersPanel";
-import { QueueBoard } from "./QueueBoard";
 import { LiveDashboard } from "./LiveDashboard";
+import { PlayoffBracketPanel } from "./PlayoffBracketPanel";
 import { SessionTeamsPanel } from "./SessionTeamsPanel";
 import {
   pesos,
@@ -25,7 +27,7 @@ import {
   teamModeLabels,
 } from "./labels";
 
-type Tab = "players" | "teams" | "queue" | "details";
+type Tab = "players" | "teams" | "queue" | "playoffs" | "details";
 
 /** The header every session page shares: what, when, where, how full. */
 export function SessionHeading({ session: s, children }: { session: SessionDetail; children?: ReactNode }) {
@@ -129,6 +131,7 @@ export function SessionConsole({
   const isActive = session.status === "live" || session.status === "completed";
   const [tab, setTab] = useState<Tab>(isActive ? "queue" : "players");
   const upcoming = session.status === "published" || session.status === "pending_approval";
+  const canStartNow = canEdit && session.status === "published";
   const hasTeams = session.team_mode === "fixed_partners";
 
   return (
@@ -136,6 +139,9 @@ export function SessionConsole({
       <SessionHeading session={session}>
         <div className="flex flex-wrap gap-3">
           {actions}
+          {canStartNow && (
+            <StartSessionButton session={session} onStarted={() => setTab("queue")} />
+          )}
           {!isActive && canEdit && <LifecycleControls session={session} />}
           {!isActive && canEdit && upcoming && editLink}
           {!isActive && canEdit && upcoming && <CancelSessionButton session={session} />}
@@ -161,6 +167,14 @@ export function SessionConsole({
               session.status === "cancelled" ||
               session.status === "rejected",
           },
+          {
+            value: "playoffs",
+            label: "Playoffs",
+            disabled:
+              session.status === "pending_approval" ||
+              session.status === "cancelled" ||
+              session.status === "rejected",
+          },
           { value: "details", label: "Details" },
         ]}
       >
@@ -173,14 +187,95 @@ export function SessionConsole({
             isActive ? (
               <LiveDashboard session={session} openMatch={openMatch} />
             ) : (
-              <QueueBoard session={session} manage={session.can_manage} openMatch={openMatch} />
+              <PreStartCourtsCard
+                session={session}
+                canStart={canStartNow}
+                onGoToPlayers={() => setTab("players")}
+              />
             )
+          ) : t === "playoffs" ? (
+            <PlayoffBracketPanel session={session} canManage={canEdit} openMatch={openMatch} />
           ) : (
             <SessionFacts session={session} />
           )
         }
       </Tabs>
     </div>
+  );
+}
+
+function StartSessionButton({
+  session,
+  onStarted,
+}: {
+  session: SessionDetail;
+  onStarted?: () => void;
+}) {
+  const control = useSessionControl(session.id);
+  const toast = useToast();
+  const online = useOnline();
+
+  return (
+    <Button
+      variant="primary"
+      loading={control.isPending}
+      disabled={!online}
+      onClick={() =>
+        control.mutate("start", {
+          onSuccess: (r) => {
+            toast({
+              tone: "success",
+              message:
+                r.planned_matches && r.planned_matches > 0
+                  ? `Session started. ${r.planned_matches} match${r.planned_matches === 1 ? "" : "es"} planned.`
+                  : "Session started. Courts and live queue are now active.",
+            });
+            onStarted?.();
+          },
+          onError: (e) => toast({ tone: "error", message: e.message }),
+        })
+      }
+    >
+      <Play className="size-4" aria-hidden />
+      Start Session
+    </Button>
+  );
+}
+
+function PreStartCourtsCard({
+  session,
+  canStart,
+  onGoToPlayers,
+}: {
+  session: SessionDetail;
+  canStart: boolean;
+  onGoToPlayers: () => void;
+}) {
+  return (
+    <section className="app-panel flex flex-col items-start gap-4 p-5 sm:p-6">
+      <div className="flex items-center gap-2.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-accent">
+          <Users className="size-5" aria-hidden />
+        </span>
+        <div>
+          <h2 className="text-base font-bold tracking-[-0.02em]">Ready to open courts & live queue</h2>
+          <p className="text-xs text-line-dim">
+            {session.checked_in_count} of {session.registered_count} registered players checked in ·{" "}
+            {session.courts.map((c) => c.name).join(", ") || "Courts assigned"}
+          </p>
+        </div>
+      </div>
+      <p className="max-w-prose text-sm text-line-dim">
+        Start the session when players are checked in to activate the live courts, assign umpires/scorers,
+        and begin matchmaking.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        {canStart && <StartSessionButton session={session} />}
+        <Button variant="secondary" onClick={onGoToPlayers}>
+          Check in players ({session.checked_in_count}/{session.registered_count})
+        </Button>
+      </div>
+    </section>
   );
 }
 

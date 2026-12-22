@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ArrowRight, Plus, Search, Sparkles, X } from "lucide-react";
 import type { SkillLevel } from "@courtflex/api";
 import { useMe, useMyClubs, useSessions, type SessionScope } from "@courtflex/api";
-import { cn, Input, PageHeader, Tabs } from "@courtflex/ui";
+import { cn, Input, PageHeader, PaginationBar, Tabs, usePagination } from "@courtflex/ui";
 import { SessionGrid, skillLabels } from "@courtflex/features";
 
 const levels: Array<SkillLevel | ""> = ["", "beginner", "novice", "intermediate", "advanced", "pro"];
@@ -21,6 +21,7 @@ export function SessionsPage() {
     !me.data!.global_roles.includes("sysadmin") &&
     me.data!.memberships.length === 0;
   const sessions = useSessions({ scope: signedIn ? scope : "upcoming", level, search });
+  const pagination = usePagination(sessions.data, 12);
   const myClubs = useMyClubs(isPlayerAccount);
   // Organizers can host under their own name even before they run a club.
   const canHost =
@@ -47,7 +48,7 @@ export function SessionsPage() {
           canHost ? (
             <Link
               to="/organizer/sessions/new"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(5_150_105/0.6)] transition hover:brightness-105"
             >
               <Plus className="size-4" aria-hidden />
               Host a session
@@ -55,7 +56,7 @@ export function SessionsPage() {
           ) : !signedIn ? (
             <Link
               to="/register?next=%2Fsessions"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(5_150_105/0.6)] transition hover:brightness-105"
             >
               Create free account
               <ArrowRight className="size-4" aria-hidden />
@@ -162,30 +163,39 @@ export function SessionsPage() {
           ]}
         >
           {() => (
-            <SessionGrid
-              sessions={sessions.data}
-              loading={sessions.isPending}
-              error={sessions.error}
-              onRetry={() => sessions.refetch()}
-              linkTo={(s) => `/sessions/${s.id}`}
-              empty={
-                scope === "joined"
-                  ? {
-                      title: "You haven't joined any sessions yet",
-                      body: "Pick one from Upcoming.",
-                    }
-                  : scope === "hosted"
+            <>
+              <SessionGrid
+                sessions={pagination.pageItems}
+                loading={sessions.isPending}
+                error={sessions.error}
+                onRetry={() => sessions.refetch()}
+                linkTo={(s) => `/sessions/${s.id}`}
+                empty={
+                  scope === "joined"
                     ? {
-                        title: "You're not hosting anything",
-                        body: canHost
-                          ? "Host a session at a venue that takes outside sessions."
-                          : "Organizers and club admins can host sessions.",
+                        title: "You haven't joined any sessions yet",
+                        body: "Pick one from Upcoming.",
                       }
-                    : scope === "past"
-                      ? { title: "No past sessions yet" }
-                      : { title: "No sessions match", body: "Try another level or search." }
-              }
-            />
+                    : scope === "hosted"
+                      ? {
+                          title: "You're not hosting anything",
+                          body: canHost
+                            ? "Host a session at a venue that takes outside sessions."
+                            : "Organizers and club admins can host sessions.",
+                        }
+                      : scope === "past"
+                        ? { title: "No past sessions yet" }
+                        : { title: "No sessions match", body: "Try another level or search." }
+                }
+              />
+              <PaginationBar
+                page={pagination.page}
+                totalItems={pagination.totalItems}
+                pageSize={pagination.pageSize}
+                onPageChange={pagination.setPage}
+                itemLabel="sessions"
+              />
+            </>
           )}
         </Tabs>
       ) : (
@@ -202,7 +212,7 @@ export function SessionsPage() {
             </p>
           </div>
           <SessionGrid
-            sessions={sessions.data}
+            sessions={pagination.pageItems}
             loading={sessions.isPending}
             error={sessions.error}
             onRetry={() => sessions.refetch()}
@@ -219,6 +229,13 @@ export function SessionsPage() {
                 </Link>
               ),
             }}
+          />
+          <PaginationBar
+            page={pagination.page}
+            totalItems={pagination.totalItems}
+            pageSize={pagination.pageSize}
+            onPageChange={pagination.setPage}
+            itemLabel="sessions"
           />
         </section>
       )}

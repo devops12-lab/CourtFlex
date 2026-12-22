@@ -2,6 +2,7 @@ import { useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { NavLink } from "react-router";
 import { ChevronRight, LogOut, Search } from "lucide-react";
 import { cn, Sheet, ThemeToggle } from "@courtflex/ui";
+import { SyncStatusIndicator } from "../offline/SyncStatusIndicator";
 import { InstallAppButton } from "../pwa/InstallAppButton";
 
 export interface MobileNavItem {
@@ -78,25 +79,32 @@ export function MobileMoreSheet({
     <Sheet open={open} onClose={onClose} title={title} description={description}>
       <div className="flex flex-col gap-4">
         {account && (
-          <div className="flex items-center gap-3 rounded-2xl border border-line/10 bg-court-deep/35 p-3">
-            <span
-              aria-hidden
-              className="grid size-10 shrink-0 place-items-center rounded-full border border-ball/30 bg-ball/12 text-sm font-bold text-accent"
-            >
-              {account.name
-                .split(" ")
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((part) => part[0]?.toUpperCase())
-                .join("")}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-line">{account.name}</p>
-              <p className="truncate text-xs text-line-dim">{account.email}</p>
-              <p className="mt-0.5 truncate text-[0.68rem] font-bold tracking-[0.08em] text-accent uppercase">
-                {account.role}
-                {account.detail ? ` · ${account.detail}` : ""}
-              </p>
+          <div className="flex flex-col gap-3 rounded-2xl border border-line/10 bg-court-deep/35 p-3">
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden
+                className="grid size-10 shrink-0 place-items-center rounded-full border border-ball/30 bg-ball/12 text-sm font-bold text-accent"
+              >
+                {account.name
+                  .split(" ")
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase())
+                  .join("")}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-line">{account.name}</p>
+                <p className="truncate text-xs text-line-dim">{account.email}</p>
+                <p className="mt-0.5 truncate text-[0.68rem] font-bold tracking-[0.08em] text-accent uppercase">
+                  {account.role}
+                  {account.detail ? ` · ${account.detail}` : ""}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <InstallAppButton compact className="size-9" />
+                <ThemeToggle variant="icon" className="size-9" />
+                <SyncStatusIndicator compact className="size-9" />
+              </div>
             </div>
           </div>
         )}
@@ -195,29 +203,33 @@ export function MobileMoreSheet({
           </section>
         ))}
 
-        <section className="border-t border-line/10 pt-4">
-          <p className="mb-2.5 text-[0.65rem] font-bold tracking-[0.14em] text-line-dim/80 uppercase">
-            App &amp; preferences
-          </p>
-          <div className="flex flex-col gap-2">
-            <InstallAppButton />
-            <ThemeToggle labels={false} className="w-full justify-between" />
-            {onSignOut && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onSignOut();
-                }}
-                className="flex h-11 w-full items-center justify-between rounded-xl border border-line/10 px-3 text-sm font-semibold text-line-dim transition-colors hover:border-signal-red/40 hover:text-signal-red"
-              >
-                Sign out
-                <LogOut className="size-4" aria-hidden />
-              </button>
-            )}
-            {extraFooter}
-          </div>
-        </section>
+        {(onSignOut || extraFooter || !account) && (
+          <section className="border-t border-line/10 pt-4 pb-2">
+            <div className="flex flex-col gap-2.5">
+              {!account && (
+                <div className="flex items-center gap-2">
+                  <InstallAppButton compact />
+                  <ThemeToggle variant="icon" className="size-10" />
+                  <SyncStatusIndicator compact />
+                </div>
+              )}
+              {onSignOut && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onSignOut();
+                  }}
+                  className="flex h-11 w-full cursor-pointer items-center justify-between rounded-xl border border-line/10 px-3.5 text-sm font-semibold text-line-dim transition-colors hover:border-signal-red/40 hover:text-signal-red"
+                >
+                  Sign out
+                  <LogOut className="size-4" aria-hidden />
+                </button>
+              )}
+              {extraFooter}
+            </div>
+          </section>
+        )}
       </div>
     </Sheet>
   );

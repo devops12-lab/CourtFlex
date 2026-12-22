@@ -222,15 +222,9 @@ export function OrganizerProfilePage() {
         </div>
       </section>
 
-      {me.data &&
-        !me.data.global_roles.includes("admin") &&
-        !me.data.global_roles.includes("sysadmin") && (
-          <OrganizerPersonalDetails
-            name={me.data.name}
-            phone={me.data.phone}
-            gender={me.data.gender ?? null}
-          />
-        )}
+      {me.data && !me.data.global_roles.includes("admin") && !me.data.global_roles.includes("sysadmin") && (
+        <OrganizerPersonalDetails name={me.data.name} phone={me.data.phone} gender={me.data.gender ?? null} />
+      )}
 
       <section className="mt-5 sm:mt-6" aria-labelledby="work-h">
         <div className="flex items-end justify-between gap-3">
@@ -258,12 +252,7 @@ export function OrganizerProfilePage() {
             label="Tournaments"
             note={`${tournaments.data?.length ?? 0} tournaments`}
           />
-          <WorkCard
-            to="/organizer/payments"
-            icon={Wallet}
-            label="Payments"
-            note="Where your fees go"
-          />
+          <WorkCard to="/organizer/payments" icon={Wallet} label="Payments" note="Where your fees go" />
         </div>
       </section>
 
@@ -330,7 +319,8 @@ function OrganizerPersonalDetails({
               {
                 name: nameValue.trim(),
                 phone: phoneValue.trim() || null,
-                gender: genderValue || null,
+                // Only send a real choice: the server never clears a gender.
+                ...(genderValue === "male" || genderValue === "female" ? { gender: genderValue } : {}),
               },
               {
                 onSuccess: () => {

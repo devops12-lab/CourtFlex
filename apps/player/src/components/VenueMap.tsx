@@ -57,9 +57,9 @@ export default function VenueMap({
       // basemap is already the right temperature; leave it alone.
       if (light) return;
       for (const layer of m.getStyle().layers ?? []) {
-        if (layer.type === "background") m.setPaintProperty(layer.id, "background-color", "#001321");
+        if (layer.type === "background") m.setPaintProperty(layer.id, "background-color", "#0f172a");
         if (layer.id.includes("water") && layer.type === "fill")
-          m.setPaintProperty(layer.id, "fill-color", "#07233a");
+          m.setPaintProperty(layer.id, "fill-color", "#1e293b");
       }
     });
     map.current = m;

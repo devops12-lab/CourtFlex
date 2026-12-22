@@ -32,7 +32,7 @@ import { ago, TZ } from "../../shared/time";
 
 /** Ball gold is reserved for the one action that matters on the screen. */
 const goldCta =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold whitespace-nowrap text-ball-ink shadow-[0_1px_0_rgb(255_255_255/0.4)_inset,0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105 active:scale-[0.98]";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold whitespace-nowrap text-ball-ink shadow-[0_1px_0_rgb(255_255_255/0.4)_inset,0_10px_28px_-14px_rgb(5_150_105/0.6)] transition hover:brightness-105 active:scale-[0.98]";
 
 const quietCta =
   "inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line/20 bg-court-raised/35 px-4 text-sm font-semibold whitespace-nowrap text-line-dim transition hover:border-line/35 hover:bg-court-raised/60 hover:text-line";

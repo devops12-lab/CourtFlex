@@ -25,19 +25,19 @@ export function LogoBall({ className, label = "CourtFlex" }: { className?: strin
     <img
       src={ballPng}
       alt={label}
-      width={32}
-      height={32}
-      className={cn("size-8 rounded-lg object-cover select-none", className)}
+      width={36}
+      height={36}
+      className={cn("size-9 rounded-lg object-contain select-none", className)}
       draggable={false}
     />
   );
 }
 
-const heights = { sm: "h-7", md: "h-9", lg: "h-12", xl: "h-16" } as const;
+const heights = { sm: "h-6 sm:h-7", md: "h-7 sm:h-8", lg: "h-10 sm:h-11", xl: "h-12 sm:h-14" } as const;
 
 /**
- * The CourtFlex logo (transparent, so it sits on any dark surface).
- * `compact` shows only the ball, with the name kept for screen readers.
+ * The CourtFlex logo (transparent, with dedicated dark & light variants for crisp visibility).
+ * `compact` shows only the app icon, with the name kept for screen readers.
  */
 export function Wordmark({
   className,
@@ -49,22 +49,17 @@ export function Wordmark({
   compact?: boolean;
 }) {
   if (compact) return <LogoBall className={className} />;
-  // Two marks, one shown per theme by CSS (theme.css): the night logo's gold
-  // type is too pale on paper, so daylight gets a deeper amber. Both are in
-  // the markup, so switching costs nothing and never flashes. The className
-  // (sizing, responsive hiding) sits on the wrapper, because the per-theme
-  // display rules below it would otherwise beat a sm:hidden utility.
   return (
-    <span className={cn("inline-flex shrink-0", className)}>
+    <span className={cn("inline-flex max-w-full shrink-0 items-center", className)}>
       <picture className="cf-logo-night">
         <source srcSet={logoWebp} type="image/webp" />
         <img
           src={logoPng}
           alt="CourtFlex"
           width={1200}
-          height={360}
+          height={215}
           draggable={false}
-          className={cn("w-auto select-none", heights[size])}
+          className={cn("max-w-full w-auto object-contain select-none", heights[size])}
         />
       </picture>
       <picture className="cf-logo-day">
@@ -74,9 +69,9 @@ export function Wordmark({
           alt=""
           aria-hidden
           width={1200}
-          height={360}
+          height={215}
           draggable={false}
-          className={cn("w-auto select-none", heights[size])}
+          className={cn("max-w-full w-auto object-contain select-none", heights[size])}
         />
       </picture>
     </span>

@@ -34,7 +34,6 @@ import {
   AppSidebar,
   cn,
   ErrorState,
-  MenuButton,
   OfflineBanner,
   SidebarFooter,
   SidebarHeader,
@@ -310,12 +309,7 @@ export function ClubLayout() {
                       />
                     </Link>
                   }
-                  actions={
-                    <>
-                      <SyncStatusIndicator compact />
-                      <NotificationBell />
-                    </>
-                  }
+                  actions={<NotificationBell />}
                   meta={
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-0.5 text-[0.63rem] font-bold tracking-[0.14em] text-success uppercase">
@@ -378,7 +372,9 @@ export function ClubLayout() {
                 <SidebarFooter collapsed={sidebarCollapsed}>
                   {sidebarCollapsed ? (
                     <div className="flex flex-col items-center gap-2">
+                      <InstallAppButton compact className="size-9" />
                       <ThemeToggle variant="icon" className="size-9" />
+                      <SyncStatusIndicator compact className="size-9" />
                       <UserBlock compact />
                       <button
                         type="button"
@@ -392,8 +388,11 @@ export function ClubLayout() {
                     </div>
                   ) : (
                     <>
-                      <InstallAppButton className="mb-2" />
-                      <ThemeToggle labels={false} className="mb-2.5 w-full justify-between" />
+                      <div className="mb-2.5 flex w-full items-center gap-2.5">
+                        <InstallAppButton compact className="h-10 w-auto flex-1 rounded-2xl" />
+                        <ThemeToggle variant="icon" className="h-10 w-auto flex-1 rounded-2xl" />
+                        <SyncStatusIndicator compact className="h-10 w-auto flex-1 rounded-2xl" />
+                      </div>
                       <UserBlock />
                     </>
                   )}
@@ -405,7 +404,7 @@ export function ClubLayout() {
                 <header className="sticky top-0 z-30 px-2 pt-[env(safe-area-inset-top)] md:hidden">
                   <div
                     className={cn(
-                      "flex h-16 items-center gap-3 rounded-2xl border px-3 transition-[background-color,border-color,box-shadow] duration-300 sm:px-4",
+                      "flex h-14 items-center gap-2 rounded-2xl border px-3 transition-[background-color,border-color,box-shadow] duration-300",
                       scrolled
                         ? "app-topbar border-line/15 shadow-[0_18px_45px_-28px_rgb(0_0_0/0.95)]"
                         : "border-transparent",
@@ -423,11 +422,8 @@ export function ClubLayout() {
                       <ClubSwitcher />
                     </div>
                     <div className="ml-auto flex shrink-0 items-center gap-2">
-                      <SyncStatusIndicator compact />
-                      <QuickJumpTrigger compact />
                       <NotificationBell />
-                      <UserBlock compact />
-                      <MenuButton expanded={menuOpen} onClick={() => setMenuOpen(true)} label="venue menu" />
+                      <ThemeToggle variant="icon" className="size-10" />
                     </div>
                   </div>
                 </header>
@@ -458,7 +454,7 @@ export function ClubLayout() {
               </div>
 
               {/* Bottom bar, phones */}
-              <PhoneNav items={items} />
+              <PhoneNav items={items} onOpenMore={() => setMenuOpen(true)} />
               <LogoutSyncGuardDialog
                 open={logoutCheck !== null}
                 check={logoutCheck}
@@ -704,8 +700,7 @@ function TrialBanner() {
   );
 }
 
-function PhoneNav({ items }: { items: NavItem[] }) {
-  const [moreOpen, setMoreOpen] = useState(false);
+function PhoneNav({ items, onOpenMore }: { items: NavItem[]; onOpenMore: () => void }) {
   const { pathname } = useLocation();
   const overflow = items.length > PHONE_TABS;
   const tabs = overflow ? items.slice(0, PHONE_TABS - 1) : items;
@@ -713,72 +708,54 @@ function PhoneNav({ items }: { items: NavItem[] }) {
   const restActive = rest.some((i) => pathname.split("/").includes(i.to));
   const tabClass = (active: boolean) =>
     cn(
-      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-colors min-[360px]:text-[0.63rem]",
+      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-[color,transform] duration-150 active:scale-95 min-[360px]:text-[0.63rem]",
       active ? "text-accent" : "text-line-dim",
     );
 
-  const moreGroups: MobileNavGroup[] = navGroups
-    .map((group) => ({
-      label: group.label,
-      items: group.items
-        .filter((i) => rest.includes(i))
-        .map((i) => ({ to: i.to, label: i.label, icon: i.icon, end: i.end })),
-    }))
-    .filter((group) => group.items.length > 0);
-
   return (
-    <>
-      <nav
-        aria-label="Venue"
-        className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 md:hidden"
-      >
-        {tabs.map(({ to, label, icon: Icon, end, tourId }) => (
-          <NavLink
-            key={label}
-            to={to}
-            end={end}
-            data-tour={tourId}
-            className={({ isActive }) => tabClass(isActive)}
-          >
-            {({ isActive }) => (
-              <>
-                <span
-                  className={cn(
-                    "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
-                    isActive ? "bg-ball/14" : "",
-                  )}
-                >
-                  <Icon className="size-[1.15rem]" aria-hidden />
-                </span>
-                <span className="max-w-full truncate">{label}</span>
-              </>
-            )}
-          </NavLink>
-        ))}
-        <button
-          type="button"
-          data-tour="mobile-more"
-          className={tabClass(restActive)}
-          onClick={() => setMoreOpen(true)}
+    <nav
+      aria-label="Venue"
+      className="app-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-2xl p-1.5 md:hidden"
+    >
+      {tabs.map(({ to, label, icon: Icon, end, tourId }) => (
+        <NavLink
+          key={label}
+          to={to}
+          end={end}
+          data-tour={tourId}
+          className={({ isActive }) => tabClass(isActive)}
         >
-          <span
-            className={cn(
-              "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
-              restActive ? "bg-ball/14" : "",
-            )}
-          >
-            <Ellipsis className="size-[1.15rem]" aria-hidden />
-          </span>
-          <span>More</span>
-        </button>
-      </nav>
-      <MobileMoreSheet
-        open={moreOpen}
-        onClose={() => setMoreOpen(false)}
-        title="Venue menu"
-        description="Tools, settings, and app preferences."
-        groups={moreGroups}
-      />
-    </>
+          {({ isActive }) => (
+            <>
+              <span
+                className={cn(
+                  "grid h-7 min-w-10 place-items-center rounded-full px-2 transition-colors",
+                  isActive ? "bg-ball/18 ring-1 ring-ball/25" : "",
+                )}
+              >
+                <Icon className="size-[1.15rem]" aria-hidden />
+              </span>
+              <span className="max-w-full truncate">{label}</span>
+            </>
+          )}
+        </NavLink>
+      ))}
+      <button
+        type="button"
+        data-tour="mobile-more"
+        className={tabClass(restActive)}
+        onClick={onOpenMore}
+      >
+        <span
+          className={cn(
+            "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
+            restActive ? "bg-ball/14" : "",
+          )}
+        >
+          <Ellipsis className="size-[1.15rem]" aria-hidden />
+        </span>
+        <span>More</span>
+      </button>
+    </nav>
   );
 }

@@ -10,8 +10,8 @@ import { cn } from "./cn";
 
 /** The shared look of text inputs, selects and the searchable select's trigger. */
 export const fieldControlClass =
-  "w-full rounded-sm border border-line-faint/90 bg-court-deep/80 px-3.5 text-base text-line shadow-[0_1px_0_rgb(255_255_255/0.03)_inset,0_8px_24px_-24px_rgb(0_0_0/0.9)] transition-[border-color,box-shadow,background-color] placeholder:text-line-dim/60 " +
-  "hover:border-line-dim/45 focus:border-ball/65 focus:bg-court-deep focus:shadow-[0_0_0_3px_rgb(252_191_14/0.1)] focus:outline-none focus-visible:outline-none aria-invalid:border-signal-red disabled:opacity-60";
+  "w-full rounded-sm border border-[var(--color-input-border)] bg-[var(--color-input-bg)] px-3.5 text-base text-line transition-[border-color,box-shadow,background-color] placeholder:text-line-dim/70 " +
+  "hover:border-line-dim/65 focus:border-[var(--color-focus-ring)] focus:shadow-[0_0_0_3px_rgb(5_150_105/0.18)] focus:outline-none focus-visible:outline-none aria-invalid:border-signal-red disabled:opacity-60";
 
 export interface FieldControlProps {
   id: string;

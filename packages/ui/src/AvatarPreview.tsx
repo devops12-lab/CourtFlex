@@ -78,7 +78,7 @@ export function AvatarPreview({
             <div className="relative">
               <span
                 aria-hidden
-                className="absolute -inset-2 rounded-full bg-[conic-gradient(from_150deg,rgb(252_191_14/0.55),rgb(0_210_154/0.35),transparent_70%)] opacity-70 blur-[2px]"
+                className="absolute -inset-2 rounded-full bg-[conic-gradient(from_150deg,rgb(5_150_105/0.55),rgb(13_148_136/0.35),transparent_70%)] opacity-70 blur-[2px]"
               />
               <div className="relative grid size-48 place-items-center overflow-hidden rounded-full border border-line/25 bg-linear-to-br from-court-raised to-court-outer p-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] sm:size-60">
                 <span className="grid size-full place-items-center overflow-hidden rounded-full">

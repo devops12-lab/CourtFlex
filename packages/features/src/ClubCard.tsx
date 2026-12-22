@@ -13,7 +13,7 @@ export function ClubCard({ club, to }: { club: ClubListing; to: string }) {
         <span className="absolute inset-0 bg-linear-to-t from-court-deep/70 via-transparent to-transparent" />
         <ClubLogo name={club.name} url={club.logo_url} className="absolute -bottom-6 left-4 bg-court-deep" />
         {club.live_session_count > 0 && (
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-ball px-2.5 py-1 text-xs font-semibold text-ball-ink shadow-[0_8px_24px_-12px_rgb(252_191_14/0.7)]">
+          <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-ball px-2.5 py-1 text-xs font-semibold text-ball-ink shadow-[0_8px_24px_-12px_rgb(5_150_105/0.7)]">
             <span className="size-1.5 animate-pulse rounded-full bg-ball-ink" aria-hidden />
             Playing now
           </span>

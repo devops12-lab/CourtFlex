@@ -222,7 +222,7 @@ function Slide({ ad }: { ad: AdvertisementBanner; first: boolean }) {
     <>
       <div
         aria-hidden
-        className="absolute inset-0 bg-[radial-gradient(24rem_16rem_at_80%_0%,rgb(252_191_14/0.18),transparent_60%)]"
+        className="absolute inset-0 bg-[radial-gradient(24rem_16rem_at_80%_0%,rgb(5_150_105/0.18),transparent_60%)]"
       />
       {showImage && (
         <img

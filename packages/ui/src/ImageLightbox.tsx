@@ -179,7 +179,7 @@ function CourtFlexImageModal({
               <div className="relative">
                 <span
                   aria-hidden
-                  className="absolute -inset-2 rounded-full bg-[conic-gradient(from_150deg,rgb(252_191_14/0.6),rgb(0_210_154/0.4),transparent_72%)] opacity-80 blur-[2px]"
+                  className="absolute -inset-2 rounded-full bg-[conic-gradient(from_150deg,rgb(5_150_105/0.6),rgb(13_148_136/0.4),transparent_72%)] opacity-80 blur-[2px]"
                 />
                 <div className="relative grid size-52 place-items-center overflow-hidden rounded-full border border-ball/35 bg-linear-to-br from-court-raised to-court-outer p-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.1)] sm:size-64">
                   <span className="grid size-full place-items-center overflow-hidden rounded-full">

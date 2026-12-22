@@ -48,38 +48,42 @@ export function OrganizerPage() {
               <LayoutDashboard className="size-3.5" aria-hidden />
               Organizer
             </span>
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          </div>
+
+          <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <h1
+                id="organizer-h"
+                className="text-2xl leading-[1.06] font-extrabold tracking-[-0.035em] sm:text-4xl"
+              >
+                Welcome, {firstName}
+              </h1>
+              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-line-dim">
+                Your dashboard: the clubs, sessions and tournaments your account runs.
+              </p>
+            </div>
+            <div className={cn("grid shrink-0 gap-2 sm:flex", canStart ? "grid-cols-2" : "grid-cols-1")}>
               <Link
                 to="/organizer/sessions/new"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line/20 bg-court-raised/40 px-5 text-sm font-semibold text-line transition hover:border-line/35 hover:bg-court-raised/60"
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-line/20 bg-court-raised/45 px-3.5 text-sm font-semibold text-line transition hover:border-line/35 hover:bg-court-raised/70 sm:px-5"
               >
-                <CalendarPlus className="size-4" aria-hidden />
-                Host a session
+                <CalendarPlus className="size-4 shrink-0" aria-hidden />
+                <span className="truncate">Host session</span>
               </Link>
               {canStart && (
                 <Link
                   to="/organizer/clubs/new"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105 active:scale-[0.98]"
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-ball px-3.5 text-sm font-semibold text-ball-ink shadow-[0_10px_24px_-12px_rgb(5_150_105/0.55)] transition hover:bg-ball-bright active:scale-[0.98] sm:px-5"
                 >
-                  <Plus className="size-4" aria-hidden />
-                  Start a club
+                  <Plus className="size-4 shrink-0" aria-hidden />
+                  <span className="truncate">Start club</span>
                 </Link>
               )}
             </div>
           </div>
 
-          <h1
-            id="organizer-h"
-            className="mt-4 text-3xl leading-[1.04] font-extrabold tracking-[-0.04em] sm:text-4xl"
-          >
-            Welcome, {firstName}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-line/75">
-            Your dashboard: the clubs, sessions and tournaments your account runs.
-          </p>
-
           <dl
-            className="mt-6 grid gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2 sm:grid-cols-3"
+            className="mt-5 grid grid-cols-3 gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2"
             aria-label="Your numbers"
           >
             <HeroStat
@@ -241,17 +245,15 @@ function HeroStat({
   note: string;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-3 sm:block">
-        <dt className="flex min-h-6 items-start gap-1.5 text-[0.56rem] leading-[1.3] font-bold tracking-[0.12em] text-line-dim uppercase">
-          <Icon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
-          <span>{label}</span>
-        </dt>
-        <dd className="flex shrink-0 items-baseline gap-x-1.5 sm:mt-1.5">
-          <span className="text-2xl leading-none font-extrabold font-condensed tabular-nums">{value}</span>
-          <span className="text-[0.58rem] text-line-dim">{note}</span>
-        </dd>
-      </div>
+    <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/45 px-2.5 py-2.5 sm:px-3">
+      <dt className="flex items-center gap-1.5 text-[0.56rem] leading-tight font-bold tracking-[0.1em] text-line-dim uppercase">
+        <Icon className="size-3.5 shrink-0 text-success" aria-hidden />
+        <span className="truncate">{label}</span>
+      </dt>
+      <dd className="mt-1.5 flex items-baseline gap-x-1.5">
+        <span className="text-2xl leading-none font-extrabold font-condensed tabular-nums">{value}</span>
+        <span className="hidden truncate text-[0.6rem] text-line-dim sm:inline">{note}</span>
+      </dd>
     </div>
   );
 }

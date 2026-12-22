@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
   ArrowRight,
@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import type { MatchSummary, PersonRef } from "@courtflex/api";
 import { useMe, useMyMatches, usePlayerDirectory } from "@courtflex/api";
-import { cn, EmptyState, ErrorState, Input, PageHeader, Skeleton } from "@courtflex/ui";
+import { cn, EmptyState, ErrorState, Input, PageHeader, PaginationBar, Skeleton, usePagination } from "@courtflex/ui";
 import { sideTone, statusText } from "./MatchPage";
 
 const names = (team: PersonRef[]) => team.map((p) => p.name.split(" ")[0]).join(" & ");
@@ -82,7 +82,31 @@ export function MatchesPage() {
   const me = useMe();
   const uid = me.data?.id;
   const [filter, setFilter] = useState<SourceFilter>("all");
-  const shown = (q.data ?? []).filter((m) => filter === "all" || sourceOf(m) === filter);
+  const [search, setSearch] = useState("");
+
+  const searched = useMemo(() => {
+    const all = q.data ?? [];
+    const term = search.trim().toLowerCase();
+    if (!term) return all;
+    return all.filter((m) =>
+      [
+        ...m.teams[0].map((p) => p.name),
+        ...m.teams[1].map((p) => p.name),
+        m.court?.name,
+        m.venue?.name,
+        m.session?.title,
+        m.tournament?.name,
+        m.scorer?.name,
+        m.score,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(term),
+    );
+  }, [q.data, search]);
+
+  const shown = searched.filter((m) => filter === "all" || sourceOf(m) === filter);
   // Results waiting for me (I'm on the side that confirms).
   const toConfirm = shown.filter(
     (m) => m.awaiting_side !== null && m.teams[m.awaiting_side].some((p) => p.id === uid),
@@ -92,9 +116,10 @@ export function MatchesPage() {
   const done = shown.filter(
     (m) => m.status !== "in_progress" && m.status !== "scheduled" && !toConfirm.includes(m),
   );
+  const donePagination = usePagination(done, 10);
   // How many matches each filter holds, so the count sits beside its label.
   const countFor = (key: SourceFilter) =>
-    key === "all" ? (q.data?.length ?? 0) : (q.data ?? []).filter((m) => sourceOf(m) === key).length;
+    key === "all" ? searched.length : searched.filter((m) => sourceOf(m) === key).length;
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-7">
       <PageHeader
@@ -112,7 +137,7 @@ export function MatchesPage() {
         actions={
           <Link
             to="/matches/new"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(5_150_105/0.6)] transition hover:brightness-105"
           >
             <Plus className="size-4" aria-hidden />
             Log a match
@@ -147,37 +172,77 @@ export function MatchesPage() {
         />
       ) : (
         <>
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label="Show matches from one place"
-          >
-            {FILTERS.map(({ key, label }) => {
-              const on = filter === key;
-              return (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div
+              className="flex flex-wrap items-center gap-2"
+              role="group"
+              aria-label="Show matches from one place"
+            >
+              {FILTERS.map(({ key, label }) => {
+                const on = filter === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setFilter(key)}
+                    aria-pressed={on}
+                    className={cn(
+                      "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors",
+                      on
+                        ? "border-ball/45 bg-ball/12 text-accent"
+                        : "border-line/15 text-line-dim hover:border-line/30 hover:text-line",
+                    )}
+                  >
+                    {label}
+                    <span className="text-xs font-bold tabular-nums opacity-80">{countFor(key)}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="relative w-full sm:max-w-xs">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                aria-label="Search matches"
+                placeholder="Live search player, court, or event..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-10 pr-10 pl-10"
+              />
+              {search.trim().length > 0 && (
                 <button
-                  key={key}
                   type="button"
-                  onClick={() => setFilter(key)}
-                  aria-pressed={on}
-                  className={cn(
-                    "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors",
-                    on
-                      ? "border-ball/45 bg-ball/12 text-accent"
-                      : "border-line/15 text-line-dim hover:border-line/30 hover:text-line",
-                  )}
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-full text-line-dim transition hover:bg-court-raised hover:text-line"
                 >
-                  {label}
-                  <span className="text-xs font-bold tabular-nums opacity-80">{countFor(key)}</span>
+                  <X className="size-3.5" aria-hidden="true" />
                 </button>
-              );
-            })}
+              )}
+            </div>
           </div>
 
           {shown.length === 0 ? (
-            <p className="rounded-2xl border border-line/10 bg-court-surface/45 p-5 text-sm text-line-dim">
-              Nothing in this group yet. Pick another filter to see the rest.
-            </p>
+            <div className="rounded-2xl border border-line/10 bg-court-surface/45 p-5 text-sm text-line-dim">
+              <p>
+                {search.trim()
+                  ? `No matches matched "${search.trim()}".`
+                  : "Nothing in this group yet. Pick another filter to see the rest."}
+              </p>
+              {search.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="mt-2 text-xs font-semibold text-accent hover:underline"
+                >
+                  Clear search
+                </button>
+              )}
+            </div>
           ) : (
             <>
               {toConfirm.length > 0 && (
@@ -189,7 +254,18 @@ export function MatchesPage() {
               )}
               {live.length > 0 && <MatchList title="Live now" list={live} />}
               {upcoming.length > 0 && <MatchList title="Ready to start" list={upcoming} />}
-              {done.length > 0 && <MatchList title="Recent" list={done} />}
+              {done.length > 0 && (
+                <div>
+                  <MatchList title="Recent" list={donePagination.pageItems ?? []} totalCount={done.length} />
+                  <PaginationBar
+                    page={donePagination.page}
+                    totalItems={donePagination.totalItems}
+                    pageSize={donePagination.pageSize}
+                    onPageChange={donePagination.setPage}
+                    itemLabel="matches"
+                  />
+                </div>
+              )}
             </>
           )}
         </>
@@ -198,7 +274,17 @@ export function MatchesPage() {
   );
 }
 
-function MatchList({ title, list, note }: { title: string; list: MatchSummary[]; note?: string }) {
+function MatchList({
+  title,
+  list,
+  note,
+  totalCount,
+}: {
+  title: string;
+  list: MatchSummary[];
+  note?: string;
+  totalCount?: number;
+}) {
   return (
     <section aria-labelledby={`${title.toLowerCase().replace(/\W+/g, "-")}-h`}>
       <div className="flex items-start justify-between gap-3">
@@ -209,7 +295,7 @@ function MatchList({ title, list, note }: { title: string; list: MatchSummary[];
           {note && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-line-dim">{note}</p>}
         </div>
         <span className="shrink-0 rounded-full border border-line/15 px-2.5 py-1 text-xs font-semibold font-condensed text-line-dim tabular-nums">
-          {list.length}
+          {totalCount ?? list.length}
         </span>
       </div>
       <ul className="mt-3 flex flex-col gap-3">

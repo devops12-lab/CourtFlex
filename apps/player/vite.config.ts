@@ -61,8 +61,8 @@ function revalidatedWorker(): Plugin {
             start_url: "/login",
             scope: "/",
             display: "standalone",
-            theme_color: "#001321",
-            background_color: "#001321",
+            theme_color: "#0f172a",
+            background_color: "#0f172a",
           }),
         );
       });
@@ -123,8 +123,8 @@ export default defineConfig({
         prefer_related_applications: false,
         // `any`: tablets and installed desktop windows must not be locked to portrait.
         orientation: "any",
-        theme_color: "#001321",
-        background_color: "#001321",
+        theme_color: "#0f172a",
+        background_color: "#0f172a",
         lang: "en",
         dir: "ltr",
         categories: ["sports", "lifestyle"],

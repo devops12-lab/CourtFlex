@@ -28,7 +28,7 @@ export function NotFoundPage({ message }: { message?: string }) {
         </p>
         <Link
           to="/"
-          className="mt-6 inline-flex h-11 items-center rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-bold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105"
+          className="mt-6 inline-flex h-11 items-center rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-bold text-ball-ink shadow-[0_10px_28px_-14px_rgb(5_150_105/0.6)] transition hover:brightness-105"
         >
           Go to your venue
         </Link>

@@ -394,6 +394,15 @@ export interface QueueState {
   recent_games: Array<QueueGame & { ended_at: ISODateTime; winner: "a" | "b" | null }>;
 }
 
+export interface MyScorerAssignment {
+  court_id: UUID;
+  court_name: string;
+  open_play_match_id: UUID | null;
+  match_status: string | null;
+  game_match_id: UUID | null;
+  live_url: string;
+}
+
 export interface SessionDetail extends OpenPlaySession {
   /** Channels the host accepts for the fee; the venue's list while they have none. */
   payment_channels: ClubPaymentMethod[];
@@ -407,6 +416,8 @@ export interface SessionDetail extends OpenPlaySession {
   }>;
   /** Organizer's rule, shown before players register. */
   cancellation_hours: number;
+  /** Courts/matches in this session where the signed-in user is assigned as Live Scorer / umpire. */
+  my_scorer_assignments?: MyScorerAssignment[];
 }
 
 // ── Payments ledger ───────────────────────────────────────
@@ -475,6 +486,152 @@ export interface SessionInput {
   play_mode?: PlayMode;
   /** Ad-hoc partners or fixed pairs; the backend defaults to ad_hoc. */
   team_mode?: TeamMode;
+  /** Automation mode for matchmaking & court assignment. */
+  automation_mode?: AutomationMode;
+  /** Matchmaking strategy. */
+  match_format?: MatchmakingFormat;
+  min_qualifying_games?: number | null;
+  max_qualifying_games?: number | null;
+  max_consecutive_games?: number | null;
+  min_rest_minutes?: number | null;
+  playoff_config?: PlayoffConfig | null;
+}
+
+export type AutomationMode = "manual" | "semi_auto" | "full_auto";
+
+export type CompetitionStage =
+  | "qualifying"
+  | "qualifying_paused"
+  | "playoff_pending"
+  | "playoffs"
+  | "completed";
+
+export type MatchmakingFormat =
+  | "fair_queue"
+  | "fifo"
+  | "random_fair"
+  | "winners_stay"
+  | "winners_vs_winners"
+  | "king_of_court"
+  | "round_robin"
+  | "skill_based";
+
+export type PlayoffFormat = "single_elimination" | "double_elimination" | "championship_only";
+
+export type PlayoffPairingStrategy = "balanced_seed" | "ranked" | "random" | "skill_balanced";
+
+export interface PlayoffConfig {
+  enabled: boolean;
+  auto_generate?: boolean;
+  qualify_mode?: "all_checked_in" | "top_n";
+  qualify_count?: number | null;
+  pairing_strategy?: PlayoffPairingStrategy;
+  format?: PlayoffFormat;
+  third_place_match?: boolean;
+  grand_final_reset?: boolean;
+  tiebreakers?: Array<"wins" | "win_pct" | "point_diff" | "points_for">;
+}
+
+export interface MatchRecommendation {
+  id: string;
+  match_number: number;
+  court_id: string | null;
+  court_name: string | null;
+  team_a: PersonWithAvatar[];
+  team_b: PersonWithAvatar[];
+  proposed_at: ISODateTime | null;
+}
+
+export interface QualifyingStatusSummary {
+  competition_stage: CompetitionStage;
+  playoffs_enabled: boolean;
+  qualify_mode?: "all_checked_in" | "top_n";
+  qualify_count: number;
+  target_games_per_player: number | null;
+  active_participants_count: number;
+  completed_qualifying_matches: number;
+  active_qualifying_matches: number;
+  proposed_matches: number;
+  players_at_target: number;
+  is_qualifying_complete: boolean;
+  can_freeze: boolean;
+  has_frozen_snapshot: boolean;
+  latest_snapshot: {
+    id: string;
+    qualify_count: number;
+    pairing_strategy: string;
+    tiebreaker_policy: string[];
+    qualified_ids: number[];
+    frozen_at: ISODateTime | null;
+  } | null;
+}
+
+export interface PlayoffTeamInfo {
+  id: string;
+  name: string;
+  seed: number;
+  eliminated?: boolean;
+  members: Array<{
+    participant_id: string;
+    user_id: string;
+    name: string;
+  }>;
+}
+
+export interface PlayoffBracketMatch {
+  id: string;
+  match_number: number;
+  bracket_side: "winners" | "losers" | "grand_final" | "grand_final_reset" | "third_place";
+  round_number: number;
+  round_name: string;
+  slot_index: number;
+  status: string;
+  is_bye: boolean;
+  court_id: string | null;
+  court_name: string | null;
+  game_match_id: string | null;
+  team_a_playoff_id: string | null;
+  team_b_playoff_id: string | null;
+  team_a_info: PlayoffTeamInfo | null;
+  team_b_info: PlayoffTeamInfo | null;
+  score: string | null;
+  winner_side: number | null;
+  winner_next_match_id: string | null;
+  loser_next_match_id: string | null;
+}
+
+export interface PlayoffBracketRound {
+  round_number: number;
+  round_name: string;
+  matches: PlayoffBracketMatch[];
+}
+
+export interface PlayoffBracketPayload {
+  competition_stage: CompetitionStage;
+  format: PlayoffFormat;
+  teams: PlayoffTeamInfo[];
+  winners_rounds: PlayoffBracketRound[];
+  losers_rounds: PlayoffBracketRound[];
+  grand_final: PlayoffBracketMatch | null;
+  grand_final_reset: PlayoffBracketMatch | null;
+  third_place: PlayoffBracketMatch | null;
+  podium: {
+    first: PlayoffTeamInfo | null;
+    second: PlayoffTeamInfo | null;
+    third: PlayoffTeamInfo | null;
+  };
+}
+
+export interface FeasibilityReport {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+  estimates: {
+    players_per_match: number;
+    estimated_qualifying_matches: number;
+    estimated_minutes_needed: number;
+    session_duration_minutes: number | null;
+  };
 }
 
 export interface CommunityInput {
@@ -524,6 +681,8 @@ export interface DashboardState {
   session: DashboardSession;
   courts: DashboardCourt[];
   up_next: UpNextMatch[];
+  recommendations?: MatchRecommendation[];
+  qualifying?: QualifyingStatusSummary;
   queue: DashboardQueue;
   standings: StandingsEntry[];
   recent_matches: RecentMatch[];
@@ -535,6 +694,16 @@ export interface DashboardSession {
   title: string;
   status: string;
   status_label: string;
+  automation_mode?: AutomationMode;
+  automation_mode_label?: string;
+  automation_paused?: boolean;
+  competition_stage?: CompetitionStage;
+  competition_stage_label?: string;
+  min_qualifying_games?: number | null;
+  max_qualifying_games?: number | null;
+  max_consecutive_games?: number | null;
+  min_rest_minutes?: number | null;
+  playoff_config?: PlayoffConfig | null;
   play_mode: PlayMode;
   players_per_match?: number;
   match_format: string;
@@ -546,10 +715,28 @@ export interface DashboardSession {
   queue_version: number;
 }
 
+export type ScoringMode = "manual" | "live_scorer";
+
+export interface ScorerRef {
+  id: string;
+  name: string;
+  role_label?: string | null;
+}
+
+export interface EligibleScorer {
+  id: string;
+  name: string;
+  role_label: string;
+  avatar_url?: string | null;
+}
+
 export interface DashboardCourt {
   court_id: string;
   court_name: string;
   status: "available" | "reserved" | "assigned" | "in_play" | "transitioning" | "maintenance";
+  scoring_mode?: ScoringMode;
+  scorer_tag?: string | null;
+  scorer?: ScorerRef | null;
   current_match: CourtMatch | null;
 }
 
@@ -557,9 +744,13 @@ export interface CourtMatch {
   id: string;
   /** Scoring match (GameMatch) id; set once the match has started. */
   game_match_id?: string | null;
+  scoring_mode?: ScoringMode;
+  scorer_tag?: string | null;
+  scorer?: ScorerRef | null;
   team_a: PersonWithAvatar[];
   team_b: PersonWithAvatar[];
   score: string | null;
+  winner_side?: number | null;
   status: string;
   started_at: ISODateTime | null;
   duration_minutes: number | null;
@@ -568,6 +759,10 @@ export interface CourtMatch {
 
 export interface UpNextMatch {
   id: string;
+  match_number?: number | null;
+  stage?: string;
+  bracket_side?: string | null;
+  round_name?: string | null;
   team_a: PersonWithAvatar[];
   team_b: PersonWithAvatar[];
   status: string;

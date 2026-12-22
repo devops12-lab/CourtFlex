@@ -385,7 +385,9 @@ export function NotificationInboxProvider({
   ).length;
   const unreadPayments = paymentAlerts.filter((item) => !item.read).length;
   const unread = (inbox.data?.unread ?? 0) + unreadAnnouncements + unreadPayments;
-  const loading = inbox.isPending || (!!audience && announcements.isPending) || (admin && invoices.isPending);
+  const loading =
+    items.length === 0 &&
+    (inbox.isPending || (!!audience && announcements.isPending) || (admin && invoices.isPending));
   const active = filters[scope].find((option) => option.key === filter) ?? filters[scope][0]!;
   const visible = items.filter((item) => active.matches(item));
   const copy = defaults[scope];
@@ -422,6 +424,11 @@ export function NotificationInboxProvider({
 
     if (item.link) {
       setOpen(false);
+      // Platform admin app does not mount player live-scoring routes; open them in the main app.
+      if (scope === "platform" && /^\/(matches|open-play|sessions)\//.test(item.link)) {
+        window.location.assign(item.link);
+        return;
+      }
       navigate(
         resolveLink
           ? resolveLink(item.link)

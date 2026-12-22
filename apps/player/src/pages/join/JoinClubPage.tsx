@@ -612,7 +612,7 @@ function ProfileStep({ d, set, errors }: StepProps) {
                   className={cn(
                     "group relative flex flex-col rounded-xl border p-3.5 text-left transition-[border-color,background-color,box-shadow] duration-200",
                     on
-                      ? "border-ball/65 bg-ball/[0.07] shadow-[0_10px_28px_-22px_rgb(252_191_14/0.7)]"
+                      ? "border-ball/65 bg-ball/[0.07] shadow-[0_10px_28px_-22px_rgb(5_150_105/0.7)]"
                       : "border-line/10 bg-court-deep/25 hover:border-line/25 hover:bg-court-raised/25",
                   )}
                 >
@@ -884,12 +884,12 @@ function PlanCard({
       className={cn(
         "relative flex h-full flex-col rounded-2xl border p-4 text-left transition-[border-color,background-color,box-shadow] duration-200",
         selected
-          ? "border-ball/70 bg-ball/[0.055] shadow-[0_18px_42px_-30px_rgb(252_191_14/0.65)]"
+          ? "border-ball/70 bg-ball/[0.055] shadow-[0_18px_42px_-30px_rgb(5_150_105/0.65)]"
           : "border-line/10 bg-court-deep/25 hover:border-line/25 hover:bg-court-raised/20",
       )}
     >
       {p.recommended && (
-        <span className="absolute -top-2.5 left-4 rounded-full border border-ball/35 bg-ball px-2.5 py-0.5 text-[0.6rem] font-bold whitespace-nowrap text-ball-ink shadow-[0_6px_18px_-10px_rgb(252_191_14/0.8)]">
+        <span className="absolute -top-2.5 left-4 rounded-full border border-ball/35 bg-ball px-2.5 py-0.5 text-[0.6rem] font-bold whitespace-nowrap text-ball-ink shadow-[0_6px_18px_-10px_rgb(5_150_105/0.8)]">
           Recommended
         </span>
       )}

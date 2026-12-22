@@ -320,7 +320,7 @@ export function NewMatchPage() {
                       className={cn(
                         "flex min-h-16 flex-col items-center justify-center rounded-xl border px-2 py-2.5 transition",
                         selected
-                          ? "border-ball/55 bg-ball/[0.075] shadow-[0_12px_30px_-24px_rgb(252_191_14/0.8)]"
+                          ? "border-ball/55 bg-ball/[0.075] shadow-[0_12px_30px_-24px_rgb(5_150_105/0.8)]"
                           : "border-line/12 bg-court-deep/20 hover:border-line/30 hover:bg-court-raised/30",
                       )}
                     >
@@ -497,7 +497,7 @@ function ChoiceCard({
       className={cn(
         "group relative flex min-h-28 flex-col items-start rounded-xl border p-3 text-left transition",
         selected
-          ? "border-ball/55 bg-ball/[0.075] shadow-[0_12px_30px_-24px_rgb(252_191_14/0.8)]"
+          ? "border-ball/55 bg-ball/[0.075] shadow-[0_12px_30px_-24px_rgb(5_150_105/0.8)]"
           : "border-line/12 bg-court-deep/20 hover:border-line/30 hover:bg-court-raised/30",
       )}
     >
@@ -547,7 +547,7 @@ function MiniChoice({
       className={cn(
         "rounded-xl border p-3 text-left transition",
         selected
-          ? "border-ball/55 bg-ball/[0.075] shadow-[0_12px_30px_-24px_rgb(252_191_14/0.8)]"
+          ? "border-ball/55 bg-ball/[0.075] shadow-[0_12px_30px_-24px_rgb(5_150_105/0.8)]"
           : "border-line/12 bg-court-deep/20 hover:border-line/30 hover:bg-court-raised/30",
       )}
     >

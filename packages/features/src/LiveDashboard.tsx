@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, ChevronUp, Pause, Play, Square, Timer, Trophy, Users } from "lucide-react";
-import type { DashboardState, SessionDetail, SessionTimer } from "@courtflex/api";
-import { useCreateManualMatch, useDashboard, useSessionControl } from "@courtflex/api";
+import { Check, ChevronDown, ChevronUp, Pause, Play, Sparkles, Square, Timer, Trophy, Users, X } from "lucide-react";
+import type { AutomationMode, DashboardState, MatchRecommendation, SessionDetail, SessionTimer } from "@courtflex/api";
+import {
+  useApproveRecommendation,
+  useCreateManualMatch,
+  useDashboard,
+  useDismissRecommendation,
+  useMatchmake,
+  useSessionControl,
+  useUpdateAutomation,
+} from "@courtflex/api";
 import { Button, cn, ErrorState, Sheet, Skeleton, useMinuteTick, useOnline, useToast } from "@courtflex/ui";
 import { LiveCourtGrid } from "./LiveCourtGrid";
 import { UpNextPanel } from "./UpNextPanel";
@@ -28,6 +36,10 @@ export function LiveDashboard({
   // The queue and the leaderboard live in the right sidebar. Only the buttons sit on the page.
   const [panel, setPanel] = useState<"queue" | "leaderboard" | null>(null);
   const manualMatch = useCreateManualMatch(session.id);
+  const matchmake = useMatchmake(session.id);
+  const updateAutomation = useUpdateAutomation(session.id);
+  const approveRec = useApproveRecommendation(session.id);
+  const dismissRec = useDismissRecommendation(session.id);
   const toast = useToast();
 
   // Upcoming matches the organizer called while every court was busy. The
@@ -81,6 +93,172 @@ export function LiveDashboard({
   return (
     <div className="flex flex-col gap-4 sm:gap-5 lg:gap-6">
       <SessionBar dashboard={d} session={session} manage={manage} now={now} />
+
+      {/* ── Automation Mode & Qualifying Control Bar ── */}
+      {manage && (
+        <section
+          aria-label="Automation controls"
+          className="app-panel flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-line">
+              <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+              Automation
+            </span>
+            <div className="inline-flex rounded-xl border border-line/12 bg-court-deep/40 p-0.5">
+              {(
+                [
+                  { value: "manual", label: "Manual" },
+                  { value: "semi_auto", label: "Semi-Auto" },
+                  { value: "full_auto", label: "Full-Auto" },
+                ] as Array<{ value: AutomationMode; label: string }>
+              ).map((opt) => {
+                const active = (d.session.automation_mode ?? "full_auto") === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={updateAutomation.isPending}
+                    onClick={() =>
+                      updateAutomation.mutate(
+                        { automation_mode: opt.value },
+                        {
+                          onSuccess: () => toast({ tone: "success", message: `Automation set to ${opt.label}.` }),
+                          onError: (e) => toast({ tone: "error", message: e.message }),
+                        },
+                      )
+                    }
+                    className={cn(
+                      "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
+                      active ? "bg-ball text-court-deep shadow-xs" : "text-line-dim hover:text-line",
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            {d.session.competition_stage_label && (
+              <span className="rounded-full border border-line/12 bg-court-deep/30 px-2.5 py-0.5 text-[11px] font-medium text-line-dim">
+                Stage: <strong className="text-line">{d.session.competition_stage_label}</strong>
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            {d.qualifying && d.qualifying.target_games_per_player != null && (
+              <span className="text-xs text-line-dim">
+                Qualifying:{" "}
+                <strong className="text-line">
+                  {d.qualifying.players_at_target}/{d.qualifying.active_participants_count}
+                </strong>{" "}
+                at {d.qualifying.target_games_per_player} games
+              </span>
+            )}
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={updateAutomation.isPending}
+              onClick={() =>
+                updateAutomation.mutate(
+                  { automation_paused: !d.session.automation_paused },
+                  {
+                    onSuccess: () =>
+                      toast({
+                        tone: "success",
+                        message: d.session.automation_paused ? "Automation resumed." : "Automation paused.",
+                      }),
+                    onError: (e) => toast({ tone: "error", message: e.message }),
+                  },
+                )
+              }
+            >
+              {d.session.automation_paused ? (
+                <>
+                  <Play className="size-3.5" aria-hidden="true" />
+                  Resume Auto
+                </>
+              ) : (
+                <>
+                  <Pause className="size-3.5" aria-hidden="true" />
+                  Pause Auto
+                </>
+              )}
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {/* ── Semi-Auto Recommended Matchups ── */}
+      {manage && (d.recommendations?.length ?? 0) > 0 && (
+        <section
+          aria-label="Recommended matchups"
+          className="app-panel border-ball/35 bg-ball/8 p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-line">
+              Recommended Matchups ({d.recommendations!.length})
+            </h3>
+            <span className="text-xs text-line-dim">Approve to reserve court and call players</span>
+          </div>
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+            {d.recommendations!.map((rec: MatchRecommendation) => (
+              <div
+                key={rec.id}
+                className="flex flex-col justify-between gap-2.5 rounded-xl border border-line/12 bg-court-surface p-3.5"
+              >
+                <div className="flex items-center justify-between text-xs text-line-dim">
+                  <span className="font-bold text-line">Match #{rec.match_number}</span>
+                  <span className="rounded-full border border-ball/30 bg-ball/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
+                    {rec.court_name ?? "Next available court"}
+                  </span>
+                </div>
+                <div className="text-xs text-line">
+                  <p className="font-semibold">{rec.team_a.map((p) => p.name).join(" & ")}</p>
+                  <p className="my-0.5 text-[11px] font-semibold text-line-dim">vs</p>
+                  <p className="font-semibold">{rec.team_b.map((p) => p.name).join(" & ")}</p>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={approveRec.isPending}
+                    onClick={() =>
+                      approveRec.mutate(
+                        { matchId: rec.id, courtId: rec.court_id },
+                        {
+                          onSuccess: () => toast({ tone: "success", message: "Match approved and players called." }),
+                          onError: (e) => toast({ tone: "error", message: e.message }),
+                        },
+                      )
+                    }
+                  >
+                    <Check className="size-3.5" aria-hidden="true" />
+                    Approve & Call
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={dismissRec.isPending}
+                    onClick={() =>
+                      dismissRec.mutate(
+                        { matchId: rec.id },
+                        {
+                          onSuccess: () => toast({ tone: "success", message: "Recommendation dismissed." }),
+                          onError: (e) => toast({ tone: "error", message: e.message }),
+                        },
+                      )
+                    }
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                    Dismiss
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ── Stats strip ── */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
@@ -143,8 +321,25 @@ export function LiveDashboard({
           manage={manage}
           sessionId={session.id}
           courts={d.courts}
-          openMatch={openMatch}
+          isPlayoffs={d.session.competition_stage === "playoffs"}
           onAddMatch={() => setPlanningUpcoming(true)}
+          onAutoMatch={
+            d.queue.total_waiting >= playersPerMatch
+              ? () =>
+                  matchmake.mutate(undefined, {
+                    onSuccess: (r) =>
+                      toast({
+                        tone: "success",
+                        message:
+                          r.count > 0
+                            ? `${r.count} matchup${r.count === 1 ? "" : "s"} generated.`
+                            : "No free courts or enough waiting players right now.",
+                      }),
+                    onError: (e) => toast({ tone: "error", message: e.message }),
+                  })
+              : undefined
+          }
+          autoMatching={matchmake.isPending}
         />
       </div>
 
@@ -492,6 +687,12 @@ function PickPlayersSheet({
   onStart: (ids: string[]) => void;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!open) {
+      setPicked([]);
+    }
+  }, [open]);
 
   // Collect IDs of players already in upcoming matches or on court
   const busyIds = new Set<string>();

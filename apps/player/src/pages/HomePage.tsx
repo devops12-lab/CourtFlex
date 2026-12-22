@@ -33,7 +33,7 @@ import { ClubCover, ClubLogo, SessionCard, pesos } from "@courtflex/features";
 const TZ = "Asia/Manila";
 
 const actionLink =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-3.5 text-sm font-semibold whitespace-nowrap text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105 active:scale-[0.98] sm:px-5";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-3.5 text-sm font-semibold whitespace-nowrap text-ball-ink shadow-[0_10px_28px_-14px_rgb(5_150_105/0.6)] transition hover:brightness-105 active:scale-[0.98] sm:px-5";
 
 const quietLink =
   "inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line/25 bg-court-raised/45 px-3.5 text-sm font-semibold whitespace-nowrap transition hover:border-line/40 hover:bg-court-raised sm:px-5";

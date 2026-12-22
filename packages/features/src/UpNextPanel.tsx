@@ -1,4 +1,4 @@
-import { Clock, Megaphone, Play, Plus, X } from "lucide-react";
+import { Clock, Megaphone, Play, Plus, Sparkles, X } from "lucide-react";
 import type { UpNextMatch } from "@courtflex/api";
 import { useMatchAction } from "@courtflex/api";
 import { Button, cn, useToast } from "@courtflex/ui";
@@ -15,15 +15,19 @@ export function UpNextPanel({
   manage,
   sessionId,
   courts,
-  openMatch,
+  isPlayoffs = false,
   onAddMatch,
+  onAutoMatch,
+  autoMatching = false,
 }: {
   matches: UpNextMatch[];
   manage: boolean;
   sessionId: string;
   courts?: Array<{ court_id: string; court_name: string; status?: string }>;
-  openMatch?: (matchId: string) => void;
+  isPlayoffs?: boolean;
   onAddMatch?: () => void;
+  onAutoMatch?: () => void;
+  autoMatching?: boolean;
 }) {
   const courtName = (courtId: string | null) =>
     (courtId && courts?.find((c) => c.court_id === courtId)?.court_name) ?? "the court";
@@ -44,17 +48,28 @@ export function UpNextPanel({
           <span className="grid size-8 shrink-0 place-items-center rounded-full border border-signal-amber/25 bg-signal-amber/8">
             <Clock className="size-4 text-signal-amber" aria-hidden />
           </span>
-          <div>
+          <div className="flex items-center gap-2">
             <h3 id="upnext-h" className="text-base font-bold tracking-[-0.02em] whitespace-nowrap">
               Up Next
             </h3>
+            {isPlayoffs && (
+              <span className="rounded-full border border-ball/30 bg-ball/10 px-2 py-0.5 text-[0.65rem] font-bold text-accent">
+                Playoff Bracket
+              </span>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span className="inline-flex h-6 items-center rounded-full border border-line/15 bg-court-deep/25 px-2.5 text-xs font-semibold text-line-dim tabular-nums">
             {matches.length} {matches.length === 1 ? "match" : "matches"}
           </span>
-          {manage && onAddMatch && (
+          {manage && !isPlayoffs && hasFreeCourt && onAutoMatch && (
+            <Button size="sm" variant="primary" loading={autoMatching} onClick={onAutoMatch}>
+              <Sparkles className="size-3.5" aria-hidden />
+              Auto-Match
+            </Button>
+          )}
+          {manage && !isPlayoffs && onAddMatch && (
             <Button size="sm" variant="secondary" onClick={onAddMatch}>
               <Plus className="size-3.5" aria-hidden />
               Add match
@@ -65,14 +80,18 @@ export function UpNextPanel({
 
       {matches.length > 0 && (
         <p className="px-4 pb-3 text-xs text-line-dim sm:px-6">
-          The first match moves to a court as soon as one is free.
+          {isPlayoffs
+            ? "Queued strictly from the Playoff Bracket. The next ready bracket match moves to a court as soon as one is free."
+            : "The first match moves to a court as soon as one is free."}
         </p>
       )}
 
       {/* ── Match list ───────────────────────────────── */}
       {matches.length === 0 ? (
         <p className="px-4 pt-0 pb-4 text-sm text-line-dim sm:px-6 sm:pb-5">
-          No upcoming matches yet. Pick players to plan the next one.
+          {isPlayoffs
+            ? "All ready playoff matches are currently on court. Next round matches will appear here as winners advance."
+            : "No upcoming matches yet. Pick players to plan the next one."}
         </p>
       ) : (
         <div className="flex flex-col gap-2.5 px-3 pb-3 sm:gap-3 sm:px-4 sm:pb-4">
@@ -85,7 +104,6 @@ export function UpNextPanel({
               courtName={courtName(m.court_id)}
               matchAction={matchAction}
               toast={toast}
-              openMatch={openMatch}
               pendingMatchId={pendingMatchId}
               canCall={hasFreeCourt}
             />
@@ -103,7 +121,6 @@ function UpNextMatchCard({
   courtName,
   matchAction,
   toast,
-  openMatch,
   pendingMatchId,
   canCall,
 }: {
@@ -113,7 +130,6 @@ function UpNextMatchCard({
   courtName: string;
   matchAction: ReturnType<typeof useMatchAction>;
   toast: ReturnType<typeof useToast>;
-  openMatch?: (matchId: string) => void;
   pendingMatchId?: string;
   canCall: boolean;
 }) {
@@ -130,7 +146,11 @@ function UpNextMatchCard({
       {/* ── Top row: match #, court badge, status ── */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-line-dim">Match {i + 1}</span>
+          <span className="text-xs font-semibold text-line-dim">
+            {m.round_name
+              ? `${m.round_name}${m.match_number ? ` · #${m.match_number}` : ""}`
+              : `Match ${i + 1}`}
+          </span>
           {courtName !== "the court" && (
             <span className="inline-flex h-5 items-center rounded-md border border-line/10 bg-court-raised/40 px-1.5 text-[0.6rem] font-semibold text-line-dim">
               {courtName}
@@ -259,11 +279,8 @@ function UpNextMatchCard({
                     matchAction.mutate(
                       { matchId: m.id, action: "start" },
                       {
-                        onSuccess: (r) => {
-                          const gameMatchId = r?.game_match_id;
-                          if (openMatch && typeof gameMatchId === "string" && gameMatchId) {
-                            openMatch(gameMatchId);
-                          }
+                        onSuccess: () => {
+                          toast({ tone: "success", message: `${courtName} match is now live.` });
                         },
                         onError: (e) => toast({ tone: "error", message: e.message }),
                       },

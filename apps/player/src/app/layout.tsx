@@ -29,7 +29,6 @@ import {
   AppSidebar,
   cn,
   ErrorState,
-  MenuButton,
   OfflineBanner,
   PageLoader,
   SidebarFooter,
@@ -135,6 +134,10 @@ export function PublicOrPlayer() {
   const venueAccount = me.data ? !!venuePortal(me.data) || me.data.pending_owner : false;
   if (me.data && !venueAccount) {
     if (!me.data.email_verified) return <Navigate to="/verify" replace />;
+    // The one-time gender choice comes before onboarding: the profile save needs it.
+    if (me.data.needs_gender) {
+      return <Navigate to={`/welcome/gender?next=${encodeURIComponent(pathname + search)}`} replace />;
+    }
     if (me.data.needs_onboarding) {
       return <Navigate to={`/onboarding?next=${encodeURIComponent(pathname + search)}`} replace />;
     }
@@ -163,6 +166,10 @@ export function RequirePlayerReady() {
   const portal = venuePortal(me.data);
   if (portal) return <LeaveForPortal to={portal} />;
   if (!me.data.email_verified) return <Navigate to="/verify" replace />;
+  // The one-time gender choice comes before onboarding: the profile save needs it.
+  if (me.data.needs_gender) {
+    return <Navigate to={`/welcome/gender?next=${encodeURIComponent(pathname + search)}`} replace />;
+  }
   if (me.data.needs_onboarding) {
     return <Navigate to={`/onboarding?next=${encodeURIComponent(pathname + search)}`} replace />;
   }
@@ -481,12 +488,7 @@ export function PlayerLayout() {
                     />
                   </Link>
                 }
-                actions={
-                  <>
-                    <SyncStatusIndicator compact />
-                    <NotificationBell />
-                  </>
-                }
+                actions={<NotificationBell />}
                 meta={
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-0.5 text-[0.63rem] font-bold tracking-[0.14em] text-accent uppercase">
@@ -539,7 +541,9 @@ export function PlayerLayout() {
               <SidebarFooter collapsed={sidebarCollapsed}>
                 {sidebarCollapsed ? (
                   <div className="flex flex-col items-center gap-2">
+                    <InstallAppButton compact className="size-9" />
                     <ThemeToggle variant="icon" className="size-9" />
+                    <SyncStatusIndicator compact className="size-9" />
                     <Link
                       to="/me"
                       aria-label={avatar.name}
@@ -566,8 +570,11 @@ export function PlayerLayout() {
                   </div>
                 ) : (
                   <>
-                    <InstallAppButton className="mb-2" />
-                    <ThemeToggle labels={false} className="mb-2.5 w-full justify-between" />
+                    <div className="mb-2.5 flex w-full items-center gap-2.5">
+                      <InstallAppButton compact className="h-10 w-auto flex-1 rounded-2xl" />
+                      <ThemeToggle variant="icon" className="h-10 w-auto flex-1 rounded-2xl" />
+                      <SyncStatusIndicator compact className="h-10 w-auto flex-1 rounded-2xl" />
+                    </div>
                     <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
                       <div className="flex items-center gap-2.5">
                         <Link
@@ -624,7 +631,7 @@ export function PlayerLayout() {
               <header className="sticky top-0 z-30 px-2 pt-[env(safe-area-inset-top)] md:hidden">
                 <div
                   className={cn(
-                    "flex h-16 items-center justify-between gap-3 rounded-2xl border px-3 transition-[background-color,border-color,box-shadow] duration-300",
+                    "flex h-14 items-center justify-between gap-2 rounded-2xl border px-3 transition-[background-color,border-color,box-shadow] duration-300",
                     scrolled
                       ? "app-topbar border-line/15 shadow-[0_18px_45px_-28px_rgb(0_0_0/0.95)]"
                       : "border-transparent",
@@ -637,7 +644,7 @@ export function PlayerLayout() {
                   >
                     <Wordmark compact className="size-8 shrink-0" />
                     <span className="min-w-0">
-                      <span className="block text-[0.6rem] font-bold tracking-[0.16em] text-accent uppercase">
+                      <span className="block text-[0.58rem] font-bold tracking-[0.16em] text-accent uppercase">
                         Player
                       </span>
                       <span className="block truncate text-sm leading-tight font-semibold">
@@ -646,29 +653,8 @@ export function PlayerLayout() {
                     </span>
                   </Link>
                   <div className="flex shrink-0 items-center gap-2">
-                    <SyncStatusIndicator compact />
-                    <QuickJumpTrigger compact />
                     <NotificationBell />
-                    <NavLink
-                      to="/me"
-                      aria-label="Me"
-                      className={({ isActive }) =>
-                        cn(
-                          "rounded-full transition-shadow",
-                          isActive ? "ring-2 ring-ball/60" : "hover:ring-2 hover:ring-line/20",
-                        )
-                      }
-                    >
-                      <PlayerAvatar
-                        name={avatar.name}
-                        src={avatar.src}
-                        style={avatar.style}
-                        frame={avatar.frame}
-                        size="sm"
-                        className="size-10"
-                      />
-                    </NavLink>
-                    <MenuButton expanded={moreOpen} onClick={() => setMoreOpen(true)} label="player menu" />
+                    <ThemeToggle variant="icon" className="size-10" />
                   </div>
                 </div>
               </header>
@@ -695,7 +681,7 @@ export function PlayerLayout() {
                   data-tour={tourId}
                   className={({ isActive }) =>
                     cn(
-                      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-colors min-[360px]:text-[0.63rem]",
+                      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-[color,transform] duration-150 active:scale-95 min-[360px]:text-[0.63rem]",
                       isActive ? "text-accent" : "text-line-dim",
                     )
                   }
@@ -704,8 +690,8 @@ export function PlayerLayout() {
                     <>
                       <span
                         className={cn(
-                          "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
-                          isActive ? "bg-ball/14" : "",
+                          "grid h-7 min-w-10 place-items-center rounded-full px-2 transition-colors",
+                          isActive ? "bg-ball/18 ring-1 ring-ball/25" : "",
                         )}
                       >
                         <Icon className="size-[1.15rem]" aria-hidden />

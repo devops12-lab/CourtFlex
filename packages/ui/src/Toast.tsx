@@ -49,8 +49,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="pointer-events-auto flex max-w-md items-center gap-3 rounded-sm border-l-4 bg-court-raised px-4 py-3 text-sm font-medium text-line shadow-[0_10px_40px_rgba(5,11,20,0.7)]"
-            style={{ borderColor: border[t.tone] }}
+            className="pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl border border-line/15 border-l-4 bg-court-surface/95 px-4 py-3 text-sm font-medium text-line shadow-[0_14px_40px_rgba(4,10,18,0.65)] backdrop-blur-md"
+            style={{ borderLeftColor: border[t.tone] }}
           >
             {t.tone === "success" ? (
               <Check className="size-4 shrink-0 text-accent" aria-hidden />

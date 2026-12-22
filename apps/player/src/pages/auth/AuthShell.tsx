@@ -211,7 +211,7 @@ export function AuthField({
 }
 
 const inputClass =
-  "h-[3.25rem] w-full rounded-2xl border border-line-faint bg-court-deep/70 px-4 text-base text-line placeholder:text-line-dim/60 transition-[border-color,box-shadow] duration-200 focus:border-ball/70 focus:shadow-[0_0_0_4px_rgb(252_191_14/0.12)] focus:outline-none focus-visible:outline-none aria-invalid:border-signal-red";
+  "h-[3.25rem] w-full rounded-2xl border border-line-faint bg-court-deep/70 px-4 text-base text-line placeholder:text-line-dim/60 transition-[border-color,box-shadow] duration-200 focus:border-ball/70 focus:shadow-[0_0_0_4px_rgb(5_150_105/0.12)] focus:outline-none focus-visible:outline-none aria-invalid:border-signal-red";
 
 export function AuthInput({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(inputClass, className)} {...rest} />;

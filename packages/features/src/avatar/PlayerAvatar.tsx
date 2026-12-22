@@ -69,13 +69,13 @@ const frameOuterStyles: Record<AvatarFrame, string> = {
   classic:
     "bg-linear-to-br from-line/40 via-line/15 to-line/40 shadow-[0_6px_18px_-10px_rgb(0_0_0/0.65)]",
   champion:
-    "bg-[conic-gradient(from_180deg_at_50%_50%,#fef08a_0deg,#fcbf0e_90deg,#b45309_180deg,#fcbf0e_270deg,#fef08a_360deg)] shadow-[0_0_24px_-6px_rgb(252_191_14/0.65)]",
+    "bg-[conic-gradient(from_180deg_at_50%_50%,#fef08a_0deg,#059669_90deg,#b45309_180deg,#059669_270deg,#fef08a_360deg)] shadow-[0_0_24px_-6px_rgb(5_150_105/0.65)]",
   emerald:
-    "bg-[conic-gradient(from_140deg_at_50%_50%,#a7f3d0_0deg,#00d29a_110deg,#047857_220deg,#34d399_310deg,#a7f3d0_360deg)] shadow-[0_0_24px_-6px_rgb(0_210_154/0.6)]",
+    "bg-[conic-gradient(from_140deg_at_50%_50%,#a7f3d0_0deg,#0d9488_110deg,#047857_220deg,#34d399_310deg,#a7f3d0_360deg)] shadow-[0_0_24px_-6px_rgb(13_148_136/0.6)]",
   cobalt:
     "bg-[conic-gradient(from_210deg_at_50%_50%,#7dd3fc_0deg,#2563eb_120deg,#4338ca_230deg,#38bdf8_320deg,#7dd3fc_360deg)] shadow-[0_0_24px_-6px_rgb(56_189_248/0.6)]",
   prism:
-    "bg-[conic-gradient(from_0deg_at_50%_50%,#fcbf0e_0deg,#00d29a_75deg,#38bdf8_150deg,#818cf8_225deg,#f43f5e_300deg,#fcbf0e_360deg)] shadow-[0_0_26px_-6px_rgb(168_85_247/0.55)]",
+    "bg-[conic-gradient(from_0deg_at_50%_50%,#059669_0deg,#0d9488_75deg,#38bdf8_150deg,#818cf8_225deg,#f43f5e_300deg,#059669_360deg)] shadow-[0_0_26px_-6px_rgb(168_85_247/0.55)]",
 };
 
 /**
@@ -160,7 +160,7 @@ function FrameOrnament({ frame }: { frame: AvatarFrame }) {
       <svg
         viewBox="0 0 100 100"
         aria-hidden
-        className="pointer-events-none absolute -inset-[4px] size-[calc(100%+8px)] drop-shadow-[0_2px_6px_rgb(252_191_14/0.65)]"
+        className="pointer-events-none absolute -inset-[4px] size-[calc(100%+8px)] drop-shadow-[0_2px_6px_rgb(5_150_105/0.65)]"
       >
         <path
           d="M50 0.5 L53 7.5 L60 9.5 L53 11.5 L50 18.5 L47 11.5 L40 9.5 L47 7.5 Z"
@@ -179,11 +179,11 @@ function FrameOrnament({ frame }: { frame: AvatarFrame }) {
       <svg
         viewBox="0 0 100 100"
         aria-hidden
-        className="pointer-events-none absolute -inset-[3px] size-[calc(100%+6px)] drop-shadow-[0_2px_6px_rgb(0_210_154/0.55)]"
+        className="pointer-events-none absolute -inset-[3px] size-[calc(100%+6px)] drop-shadow-[0_2px_6px_rgb(13_148_136/0.55)]"
       >
         <path d="M5 42 L1 50 L5 58" fill="none" stroke="#6ee7b7" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M95 42 L99 50 L95 58" fill="none" stroke="#6ee7b7" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="50" cy="97.5" r="2.6" fill="#00d29a" stroke="#022c22" strokeWidth="1" />
+        <circle cx="50" cy="97.5" r="2.6" fill="#0d9488" stroke="#022c22" strokeWidth="1" />
       </svg>
     );
   }

@@ -322,7 +322,7 @@ function CourtsNow({
               className={cn(
                 "flex h-full flex-col gap-3 rounded-xl border p-3.5",
                 free
-                  ? "border-field/25 bg-[linear-gradient(150deg,rgb(0_210_154/0.1),transparent_60%)]"
+                  ? "border-field/25 bg-[linear-gradient(150deg,rgb(13_148_136/0.1),transparent_60%)]"
                   : "border-line/10 bg-court-deep/30",
               )}
             >
@@ -335,7 +335,7 @@ function CourtsNow({
                   aria-hidden
                   className={cn(
                     "mt-1 size-2 shrink-0 rounded-full",
-                    free ? "bg-field shadow-[0_0_0_4px_rgb(0_210_154/0.15)]" : "bg-line-dim/40",
+                    free ? "bg-field shadow-[0_0_0_4px_rgb(13_148_136/0.15)]" : "bg-line-dim/40",
                   )}
                 />
               </div>
@@ -560,7 +560,7 @@ function Ledger({ summary }: { summary: DailySummary }) {
 
   return (
     <div>
-      <div className="rounded-2xl border border-field/20 bg-[linear-gradient(150deg,rgb(0_210_154/0.1),transparent_65%)] p-4">
+      <div className="rounded-2xl border border-field/20 bg-[linear-gradient(150deg,rgb(13_148_136/0.1),transparent_65%)] p-4">
         <p className="text-[0.62rem] font-bold tracking-[0.14em] text-success/80 uppercase">
           Recorded at the venue
         </p>

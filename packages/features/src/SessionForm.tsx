@@ -13,9 +13,13 @@ import {
   Wallet,
 } from "lucide-react";
 import type {
+  AutomationMode,
   ClubListing,
   HostType,
+  MatchmakingFormat,
   PlayMode,
+  PlayoffFormat,
+  PlayoffPairingStrategy,
   SessionDetail,
   SessionInput,
   SessionType,
@@ -185,6 +189,18 @@ export function SessionForm({
   const [level, setLevel] = useState<SkillLevel>(existing?.skill_level ?? "all");
   const [playMode, setPlayMode] = useState<PlayMode>(existing?.play_mode ?? "doubles");
   const [teamMode, setTeamMode] = useState<TeamMode>(existing?.team_mode ?? "ad_hoc");
+  const [automationMode, setAutomationMode] = useState<AutomationMode>("full_auto");
+  const [matchFormat, setMatchFormat] = useState<MatchmakingFormat>("fair_queue");
+  const [maxQualifyingGames, setMaxQualifyingGames] = useState<string>("0");
+  const [maxConsecutiveGames, setMaxConsecutiveGames] = useState<string>("2");
+  const [minRestMinutes, setMinRestMinutes] = useState<string>("0");
+  const [playoffsEnabled, setPlayoffsEnabled] = useState<boolean>(false);
+  const [playoffFormat, setPlayoffFormat] = useState<PlayoffFormat>("single_elimination");
+  const [qualifyCount, setQualifyCount] = useState<string>("all");
+  const [pairingStrategy, setPairingStrategy] = useState<PlayoffPairingStrategy>("balanced_seed");
+  const [thirdPlaceMatch, setThirdPlaceMatch] = useState<boolean>(false);
+  const [grandFinalReset, setGrandFinalReset] = useState<boolean>(true);
+  const [autoGeneratePlayoffs, setAutoGeneratePlayoffs] = useState<boolean>(true);
   const [capacity, setCapacity] = useState(String(existing?.capacity ?? 12));
   const [fee, setFee] = useState(existing ? String(Number(existing.fee)) : "150");
   const [memberFee, setMemberFee] = useState(existing ? String(Number(existing.member_fee)) : "100");
@@ -326,6 +342,24 @@ export function SessionForm({
           members_only: clubHost && membersOnly,
           play_mode: playMode,
           team_mode: playMode === "doubles" ? teamMode : "ad_hoc",
+          automation_mode: automationMode,
+          match_format: matchFormat,
+          min_qualifying_games: playoffsEnabled && Number(maxQualifyingGames) > 0 ? Number(maxQualifyingGames) : null,
+          max_qualifying_games: playoffsEnabled && Number(maxQualifyingGames) > 0 ? Number(maxQualifyingGames) : null,
+          max_consecutive_games: Number(maxConsecutiveGames) > 0 ? Number(maxConsecutiveGames) : null,
+          min_rest_minutes: Number(minRestMinutes) > 0 ? Number(minRestMinutes) : null,
+          playoff_config: playoffsEnabled
+            ? {
+                enabled: true,
+                auto_generate: autoGeneratePlayoffs,
+                qualify_mode: qualifyCount === "all" ? "all_checked_in" : "top_n",
+                qualify_count: qualifyCount === "all" ? null : Number(qualifyCount) || 8,
+                pairing_strategy: pairingStrategy,
+                format: playoffFormat,
+                third_place_match: thirdPlaceMatch,
+                grand_final_reset: grandFinalReset,
+              }
+            : { enabled: false },
         });
       }}
     >
@@ -560,7 +594,7 @@ export function SessionForm({
                                   "cursor-not-allowed border-line/8 bg-court-deep/15 opacity-60",
                                 c.available && !on && "cursor-pointer border-line/12 hover:border-line/28",
                                 on &&
-                                  "cursor-pointer border-ball/55 bg-ball/8 shadow-[0_10px_28px_-24px_rgb(252_191_14/0.8)]",
+                                  "cursor-pointer border-ball/55 bg-ball/8 shadow-[0_10px_28px_-24px_rgb(5_150_105/0.8)]",
                               )}
                             >
                               <input
@@ -870,6 +904,188 @@ export function SessionForm({
                 />
               </span>
             </label>
+          )}
+        </Section>
+
+        <Section
+          step="05"
+          icon={Sparkles}
+          title="Automation & Playoffs"
+          description="Configure automated matchmaking, rest rules, and optional playoff brackets."
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Automation mode">
+              {(p) => (
+                <Select
+                  {...p}
+                  value={automationMode}
+                  onChange={(e) => setAutomationMode(e.target.value as AutomationMode)}
+                >
+                  <option value="full_auto">Full-Auto (Auto match &amp; courts)</option>
+                  <option value="semi_auto">Semi-Auto (Recommend &amp; confirm)</option>
+                  <option value="manual">Manual (Organizer assigns)</option>
+                </Select>
+              )}
+            </Field>
+
+            <Field label="Matchmaking strategy">
+              {(p) => (
+                <Select
+                  {...p}
+                  value={matchFormat}
+                  onChange={(e) => setMatchFormat(e.target.value as MatchmakingFormat)}
+                >
+                  <option value="fair_queue">Fair Queue (Balanced + Rotating)</option>
+                  <option value="fifo">First In, First Out (Longest Wait)</option>
+                  <option value="skill_based">Skill-Balanced Teams</option>
+                  <option value="winners_stay">Winners Stay</option>
+                  <option value="winners_vs_winners">Winners vs Winners</option>
+                  <option value="king_of_court">King of the Court</option>
+                  <option value="round_robin">Round Robin</option>
+                  <option value="random_fair">Random Fair Matchmaking</option>
+                </Select>
+              )}
+            </Field>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Max consecutive games">
+              {(p) => (
+                <Input
+                  {...p}
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={maxConsecutiveGames}
+                  onChange={(e) => setMaxConsecutiveGames(e.target.value)}
+                />
+              )}
+            </Field>
+
+            <Field label="Minimum rest (minutes)">
+              {(p) => (
+                <Input
+                  {...p}
+                  type="number"
+                  min={0}
+                  max={60}
+                  value={minRestMinutes}
+                  onChange={(e) => setMinRestMinutes(e.target.value)}
+                />
+              )}
+            </Field>
+
+            <Field label="Qualifying games / player" hint="0 = auto-generate playoff bracket immediately on Start">
+              {(p) => (
+                <Input
+                  {...p}
+                  type="number"
+                  min={0}
+                  max={20}
+                  disabled={!playoffsEnabled}
+                  value={maxQualifyingGames}
+                  onChange={(e) => setMaxQualifyingGames(e.target.value)}
+                />
+              )}
+            </Field>
+          </div>
+
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line/12 bg-court-deep/20 p-3.5">
+            <div>
+              <p className="text-sm font-semibold">Enable Playoff Bracket</p>
+              <p className="text-xs text-line-dim">
+                Automatically qualify top players from the leaderboard into Single or Double Elimination playoffs.
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              className="size-4 accent-[#059669]"
+              checked={playoffsEnabled}
+              onChange={(e) => setPlayoffsEnabled(e.target.checked)}
+            />
+          </label>
+
+          {playoffsEnabled && (
+            <div className="flex flex-col gap-3 rounded-xl border border-line/12 bg-court-surface/20 p-3.5">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Field label="Bracket format">
+                  {(p) => (
+                    <Select
+                      {...p}
+                      value={playoffFormat}
+                      onChange={(e) => setPlayoffFormat(e.target.value as PlayoffFormat)}
+                    >
+                      <option value="single_elimination">Single Elimination</option>
+                      <option value="double_elimination">Double Elimination</option>
+                      <option value="championship_only">Championship Match Only</option>
+                    </Select>
+                  )}
+                </Field>
+
+                <Field label="Qualifiers">
+                  {(p) => (
+                    <Select {...p} value={qualifyCount} onChange={(e) => setQualifyCount(e.target.value)}>
+                      <option value="all">All checked-in players</option>
+                      <option value="4">Top 4</option>
+                      <option value="8">Top 8</option>
+                      <option value="16">Top 16</option>
+                      <option value="32">Top 32</option>
+                    </Select>
+                  )}
+                </Field>
+
+                <Field label="Team pairing">
+                  {(p) => (
+                    <Select
+                      {...p}
+                      value={pairingStrategy}
+                      onChange={(e) => setPairingStrategy(e.target.value as PlayoffPairingStrategy)}
+                    >
+                      <option value="balanced_seed">Balanced Seed (1+N)</option>
+                      <option value="ranked">Ranked (1+2, 3+4)</option>
+                      <option value="skill_balanced">Skill Balanced</option>
+                      <option value="random">Random Seeded</option>
+                    </Select>
+                  )}
+                </Field>
+              </div>
+
+              <div className="flex flex-wrap gap-4 pt-1 text-xs">
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    className="accent-[#059669]"
+                    checked={autoGeneratePlayoffs}
+                    onChange={(e) => setAutoGeneratePlayoffs(e.target.checked)}
+                  />
+                  Auto-generate bracket after qualifying finishes
+                </label>
+
+                {playoffFormat === "single_elimination" && (
+                  <label className="inline-flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="accent-[#059669]"
+                      checked={thirdPlaceMatch}
+                      onChange={(e) => setThirdPlaceMatch(e.target.checked)}
+                    />
+                    Include 3rd-place match
+                  </label>
+                )}
+
+                {playoffFormat === "double_elimination" && (
+                  <label className="inline-flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="accent-[#059669]"
+                      checked={grandFinalReset}
+                      onChange={(e) => setGrandFinalReset(e.target.checked)}
+                    />
+                    Allow Grand Final bracket reset
+                  </label>
+                )}
+              </div>
+            </div>
           )}
         </Section>
       </div>

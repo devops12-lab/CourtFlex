@@ -118,7 +118,7 @@ function CourtView({ court: c }: { court: CourtPublic }) {
               {c.venue.bookable && (
                 <Link
                   to={`/courts/${c.id}/book`}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.65)] transition hover:brightness-105"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(5_150_105/0.65)] transition hover:brightness-105"
                 >
                   Book this court
                   <ArrowRight className="size-4" aria-hidden />
@@ -420,7 +420,7 @@ function Availability({ court: c }: { court: CourtPublic }) {
                     className={cn(
                       "flex min-h-16 w-full flex-col items-center justify-center rounded-2xl border px-1 text-sm transition-[border-color,background-color,color,transform] active:scale-[0.98]",
                       on
-                        ? "border-ball bg-ball text-ball-ink shadow-[0_8px_22px_-10px_rgb(252_191_14/0.7)]"
+                        ? "border-ball bg-ball text-ball-ink shadow-[0_8px_22px_-10px_rgb(5_150_105/0.7)]"
                         : s.available
                           ? "border-line-faint bg-court-deep/35 hover:border-ball/45 hover:bg-court-raised"
                           : "cursor-not-allowed border-transparent text-line-faint line-through",
@@ -456,7 +456,7 @@ function Availability({ court: c }: { court: CourtPublic }) {
           </div>
           <Link
             to={`/courts/${c.id}/book?start=${encodeURIComponent(choice.starts_at)}&minutes=${minutes}`}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-bold text-ball-ink shadow-[0_10px_28px_-10px_rgb(252_191_14/0.7)] transition hover:bg-ball-bright"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-bold text-ball-ink shadow-[0_10px_28px_-10px_rgb(5_150_105/0.7)] transition hover:bg-ball-bright"
           >
             Review booking
             <ArrowRight className="size-4" aria-hidden />

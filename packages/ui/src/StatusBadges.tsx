@@ -4,12 +4,12 @@ import { cn } from "./cn";
 // Every status pairs color with a shape or line style so it reads without color.
 
 const bookingStyles: Record<BookingStatus, { label: string; className: string }> = {
-  pending: { label: "Pending", className: "border-dashed border-signal-amber text-signal-amber" },
-  confirmed: { label: "Confirmed", className: "border-line/60 text-line" },
-  completed: { label: "Completed", className: "border-line-faint text-line-dim" },
-  cancelled: { label: "Cancelled", className: "border-line-faint text-line-dim line-through" },
-  expired: { label: "Expired", className: "border-line-faint text-line-dim line-through" },
-  no_show: { label: "No-show", className: "border-signal-red/70 text-signal-red" },
+  pending: { label: "Pending", className: "border-dashed border-signal-amber/60 bg-signal-amber/10 text-signal-amber" },
+  confirmed: { label: "Confirmed", className: "border-info/45 bg-info/10 text-info" },
+  completed: { label: "Completed", className: "border-field/40 bg-field/10 text-field" },
+  cancelled: { label: "Cancelled", className: "border-line-faint bg-court-raised/60 text-line-dim line-through" },
+  expired: { label: "Expired", className: "border-line-faint bg-court-raised/60 text-line-dim line-through" },
+  no_show: { label: "No-show", className: "border-signal-red/50 bg-signal-red/10 text-signal-red" },
 };
 
 export function BookingStatusBadge({ status, className }: { status: BookingStatus; className?: string }) {
@@ -39,7 +39,7 @@ export const paymentStatusLabels: Record<PaymentStatus, string> = {
 export function PaymentDot({ status, className }: { status: PaymentStatus; className?: string }) {
   return (
     <svg viewBox="0 0 12 12" aria-hidden className={cn("size-3 shrink-0", className)}>
-      {status === "paid" && <circle cx="6" cy="6" r="5" fill="var(--color-court-outer-bright)" />}
+      {status === "paid" && <circle cx="6" cy="6" r="5" fill="var(--color-success)" />}
       {status === "partially_paid" && (
         <>
           <circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--color-signal-amber)" strokeWidth="1.5" />

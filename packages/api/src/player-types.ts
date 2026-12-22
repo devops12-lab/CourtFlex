@@ -57,8 +57,8 @@ export interface PlayerProfile {
 
 export interface ProfileInput {
   display_name: string;
-  gender?: UserGender | null;
-  avatar_style?: AvatarStyle | null;
+  /** Required: the server derives the default avatar from it. */
+  gender: UserGender;
   avatar_frame?: AvatarFrame | null;
   skill_level: SkillLevel;
   bio: string;
@@ -71,7 +71,7 @@ export interface RegisterInput {
   name: string;
   email: string;
   phone: string;
-  gender?: UserGender | null;
+  gender: UserGender;
   password: string;
   password_confirmation: string;
   accept_terms: boolean;
@@ -82,7 +82,7 @@ export interface RegisterStartInput {
   name: string;
   email: string;
   phone: string;
-  gender?: UserGender | null;
+  gender: UserGender;
   password: string;
   password_confirmation: string;
 }

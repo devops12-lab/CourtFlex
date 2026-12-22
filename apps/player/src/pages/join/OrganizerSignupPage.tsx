@@ -393,7 +393,7 @@ export function OrganizerSignupPage() {
                 type="checkbox"
                 checked={f.accept_terms}
                 onChange={(e) => set("accept_terms", e.target.checked)}
-                className="mt-0.5 size-4 shrink-0 accent-[var(--color-ball,#fcbf0e)]"
+                className="mt-0.5 size-4 shrink-0 accent-[var(--color-ball,#059669)]"
               />
               <span className="text-sm leading-relaxed text-line/90">
                 I agree to the CourtFlex organizer terms: honest listings, fair play and the rules of the

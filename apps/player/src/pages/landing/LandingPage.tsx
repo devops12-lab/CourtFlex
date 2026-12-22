@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   CalendarClock,
   Check,
+  ChevronDown,
   Download,
   CircleCheck,
   MapPin,
@@ -58,7 +59,7 @@ const nav = [
 const press =
   "transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out active:scale-[0.97]";
 const gold = cn(
-  "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ball px-6 font-bold text-ball-ink shadow-[0_12px_32px_-14px_rgb(252_191_14/0.7)] hover:bg-ball-bright hover:shadow-[0_16px_38px_-14px_rgb(252_191_14/0.8)]",
+  "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ball px-6 font-bold text-ball-ink shadow-[0_12px_32px_-14px_rgb(5_150_105/0.7)] hover:bg-ball-bright hover:shadow-[0_16px_38px_-14px_rgb(5_150_105/0.8)]",
   press,
 );
 const outline = cn(
@@ -208,7 +209,7 @@ export function SiteHeader() {
               <Link
                 to={account.href}
                 className={cn(
-                  "inline-flex h-11 items-center rounded-full bg-ball px-4 text-sm font-bold whitespace-nowrap text-ball-ink hover:bg-ball-bright hover:shadow-[0_10px_30px_-10px_rgb(252_191_14/0.6)] sm:px-5",
+                  "inline-flex h-11 items-center rounded-full bg-ball px-4 text-sm font-bold whitespace-nowrap text-ball-ink hover:bg-ball-bright hover:shadow-[0_10px_30px_-10px_rgb(5_150_105/0.6)] sm:px-5",
                   press,
                 )}
               >
@@ -225,7 +226,7 @@ export function SiteHeader() {
                 <Link
                   to="/join"
                   className={cn(
-                    "inline-flex h-11 items-center rounded-full bg-ball px-4 text-sm font-bold whitespace-nowrap text-ball-ink hover:bg-ball-bright hover:shadow-[0_10px_30px_-10px_rgb(252_191_14/0.6)] sm:px-5",
+                    "inline-flex h-11 items-center gap-1 rounded-full bg-ball px-4 text-sm font-bold whitespace-nowrap text-ball-ink hover:bg-ball-bright hover:shadow-[0_10px_30px_-10px_rgb(5_150_105/0.6)] sm:px-5",
                     press,
                   )}
                 >
@@ -323,8 +324,8 @@ function Hero() {
     <section className="relative isolate overflow-hidden">
       {/* Floodlight glow in the logo's green and gold, over a faint court grid. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -top-48 right-[-12%] size-[44rem] rounded-full bg-[radial-gradient(closest-side,rgb(18_213_156/0.14),transparent)] blur-2xl" />
-        <div className="absolute top-44 left-[-18%] size-[38rem] rounded-full bg-[radial-gradient(closest-side,rgb(252_191_14/0.08),transparent)] blur-2xl" />
+        <div className="absolute -top-48 right-[-12%] size-[44rem] rounded-full bg-[radial-gradient(closest-side,rgb(13_148_136/0.14),transparent)] blur-2xl" />
+        <div className="absolute top-44 left-[-18%] size-[38rem] rounded-full bg-[radial-gradient(closest-side,rgb(5_150_105/0.08),transparent)] blur-2xl" />
         <div className="absolute inset-0 bg-[linear-gradient(rgb(151_168_191/0.055)_1px,transparent_1px),linear-gradient(90deg,rgb(151_168_191/0.055)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_58%_28%,black,transparent_72%)] bg-[size:56px_56px]" />
         <div className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-court-deep to-transparent" />
       </div>
@@ -347,26 +348,31 @@ function Hero() {
             See which courts are free, pick your time, and show one code at the door. Open play, clubs and
             tournaments are here too.
           </p>
-          <div {...rise(320)} className="rise mt-8 flex flex-col gap-3 sm:flex-row">
+          <div {...rise(320)} className="rise mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link to="/courts" className={cn(gold, "w-full sm:w-auto")}>
               <Search className="size-4" aria-hidden />
               Find a court
             </Link>
-            <Link to="/register" className={cn(outline, "w-full sm:w-auto")}>
-              Create a free account
-              <ArrowRight className="size-4" aria-hidden />
-            </Link>
-            {!installed && (
-              <button
-                type="button"
-                onClick={handleInstall}
-                disabled={installing}
-                className={cn(outline, "w-full disabled:opacity-70 sm:w-auto")}
-              >
-                <Download className="size-4" aria-hidden />
-                {installing ? "Opening install…" : "Install app"}
-              </button>
-            )}
+            <div className={cn("grid gap-2.5 sm:contents", !installed && "grid-cols-2")}>
+              <Link to="/register" className={cn(outline, "w-full px-4 text-sm sm:w-auto sm:px-6 sm:text-base")}>
+                <span className="truncate">Free account</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden />
+              </Link>
+              {!installed && (
+                <button
+                  type="button"
+                  onClick={handleInstall}
+                  disabled={installing}
+                  className={cn(
+                    outline,
+                    "w-full px-4 text-sm disabled:opacity-70 sm:w-auto sm:px-6 sm:text-base",
+                  )}
+                >
+                  <Download className="size-4 shrink-0" aria-hidden />
+                  <span className="truncate">{installing ? "Installing…" : "Install app"}</span>
+                </button>
+              )}
+            </div>
           </div>
           <Sheet
             open={guideOpen}
@@ -409,6 +415,52 @@ function Hero() {
         </div>
         <div {...rise(280)} className="rise min-w-0">
           <HeroBoard />
+        </div>
+      </div>
+
+      {/* Role-focused quick-jump strip so players, organizers, and venue owners find their workflow in one tap. */}
+      <div className="mx-auto max-w-6xl px-5 pb-12 sm:px-8">
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          {[
+            {
+              href: "#how",
+              eyebrow: "For players",
+              title: "Book courts & join open play",
+              icon: MapPinned,
+            },
+            {
+              href: "#open-play",
+              eyebrow: "For clubs & organizers",
+              title: "Auto-queues, live scoring & brackets",
+              icon: Trophy,
+            },
+            {
+              href: "#owners",
+              eyebrow: "For venue owners",
+              title: "One-screen desk & daily collections",
+              icon: BarChart3,
+            },
+          ].map(({ href, eyebrow, title, icon: Icon }) => (
+            <a
+              key={href}
+              href={href}
+              className="group flex items-center gap-3.5 rounded-2xl border border-line/10 bg-court-surface/55 px-4 py-3.5 transition-[border-color,background-color,transform] duration-200 hover:border-ball/35 hover:bg-court-surface/85"
+            >
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line/12 bg-court-raised/55 text-accent transition-colors group-hover:border-ball/30 group-hover:bg-ball/12">
+                <Icon className="size-4" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[0.65rem] font-bold tracking-[0.14em] text-accent uppercase">
+                  {eyebrow}
+                </span>
+                <span className="mt-0.5 block truncate text-sm font-semibold text-line">{title}</span>
+              </span>
+              <ArrowRight
+                className="size-4 shrink-0 text-line-dim transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-line"
+                aria-hidden
+              />
+            </a>
+          ))}
         </div>
       </div>
     </section>
@@ -506,7 +558,7 @@ function OpenPlay() {
         <div className="mt-10 grid gap-4 md:grid-cols-2">
           <Reveal as="article" className="app-hero flex flex-col p-6 sm:p-8">
             <div className="flex items-start justify-between gap-4">
-              <span className="grid size-11 place-items-center rounded-2xl bg-ball text-ball-ink shadow-[0_10px_26px_-12px_rgb(252_191_14/0.75)]">
+              <span className="grid size-11 place-items-center rounded-2xl bg-ball text-ball-ink shadow-[0_10px_26px_-12px_rgb(5_150_105/0.75)]">
                 <Trophy className="size-5" aria-hidden />
               </span>
               <span className="rounded-full border border-field/25 bg-court-deep/25 px-3 py-1 text-[0.68rem] font-semibold text-success">
@@ -645,7 +697,7 @@ function PublicRankings() {
       <div className="app-panel relative grid gap-8 overflow-hidden p-6 sm:p-10 lg:grid-cols-[1fr_20rem] lg:items-center lg:gap-14 lg:p-12">
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-24 right-10 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(252_191_14/0.1),transparent)]"
+          className="pointer-events-none absolute -top-24 right-10 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(5_150_105/0.1),transparent)]"
         />
         <div className="relative">
           <p className="app-eyebrow">
@@ -826,7 +878,7 @@ function Owners() {
                     <Icon className="size-4" aria-hidden />
                   </span>
                   <p className="mt-3 text-sm font-semibold">{title}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-line/55">{body}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-line-dim">{body}</p>
                 </li>
               ))}
             </ul>
@@ -842,7 +894,7 @@ function Owners() {
                 Owner sign in
               </Link>
             </div>
-            <p className="mt-3 text-xs text-line/50">
+            <p className="mt-3 text-xs text-line-dim">
               {settings.trial_days}-day free trial · Set up while you wait for approval
             </p>
           </div>
@@ -932,14 +984,26 @@ function FaqSection() {
         title={<span id="faq-h">Everything you need to know.</span>}
         body="Straightforward answers on booking courts, joining open play, tracking rankings, and running venues or tournaments on CourtFlex."
       />
-      <dl className="mt-10 grid gap-4 md:grid-cols-2">
-        {LANDING_FAQS.map((item) => (
-          <div key={item.question} className="app-card flex flex-col gap-2 p-5 sm:p-6">
-            <dt className="text-base font-bold tracking-[-0.015em] text-line">{item.question}</dt>
-            <dd className="text-sm leading-6 text-line-dim">{item.answer}</dd>
-          </div>
+      <div className="mt-10 grid gap-3 md:grid-cols-2 md:items-start">
+        {LANDING_FAQS.map((item, index) => (
+          <details
+            key={item.question}
+            open={index === 0}
+            className="app-card group overflow-hidden transition-colors open:border-ball/25"
+          >
+            <summary className="flex min-h-14 list-none items-center justify-between gap-4 px-5 py-4 text-left text-base font-bold tracking-[-0.015em] text-line transition-colors hover:bg-court-raised/35 sm:px-6 [&::-webkit-details-marker]:hidden">
+              <span>{item.question}</span>
+              <ChevronDown
+                className="size-4 shrink-0 text-line-dim transition-transform duration-200 group-open:rotate-180 group-open:text-accent"
+                aria-hidden
+              />
+            </summary>
+            <p className="border-t border-line/8 px-5 pt-3.5 pb-5 text-sm leading-6 text-line-dim sm:px-6">
+              {item.answer}
+            </p>
+          </details>
         ))}
-      </dl>
+      </div>
     </section>
   );
 }
@@ -950,7 +1014,7 @@ function Closing() {
       <div className="app-panel relative isolate overflow-hidden px-6 py-12 text-center sm:px-12 sm:py-16">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(28rem_18rem_at_50%_0%,rgb(252_191_14/0.12),transparent_70%)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(28rem_18rem_at_50%_0%,rgb(5_150_105/0.12),transparent_70%)]"
         />
         <p className="app-eyebrow justify-center">The night is young</p>
         <h2

@@ -17,7 +17,6 @@ import {
   AppSidebar,
   cn,
   ErrorState,
-  MenuButton,
   OfflineBanner,
   PageLoader,
   SidebarFooter,
@@ -94,7 +93,7 @@ function organizerSectionTitle(pathname: string, search = ""): string {
   if (pathname.startsWith("/organizer/tournaments")) return "Tournaments";
   if (pathname.startsWith("/organizer/payments")) return "Payments";
   if (pathname.startsWith("/organizer/profile")) return "Profile";
-  return "Organizer";
+  return "Dashboard";
 }
 
 function organizerBreadcrumbs(pathname: string, search = ""): BreadcrumbCrumb[] {
@@ -142,9 +141,15 @@ const initials = (name: string | undefined) =>
  * the same sessions and tournaments at its own addresses, so point them there.
  */
 const organizerLink = (link: string) => {
-  const session = /^\/open-play\/(\d+)/.exec(link);
-  if (session) return `/organizer/sessions/${session[1]}/run`;
-  if (link.startsWith("/tournaments/")) return `/organizer${link}`;
+  const bareSession = /^\/open-play\/(\d+)$/.exec(link);
+  if (bareSession) return `/organizer/sessions/${bareSession[1]}/run`;
+  if (
+    link.startsWith("/matches/") ||
+    link.startsWith("/open-play/") ||
+    link.startsWith("/tournaments/")
+  ) {
+    return `/organizer${link}`;
+  }
   return link;
 };
 
@@ -333,12 +338,7 @@ function OrganizerShell() {
                 />
               </Link>
             }
-            actions={
-              <>
-                <SyncStatusIndicator compact />
-                <NotificationBell />
-              </>
-            }
+            actions={<NotificationBell />}
             meta={
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-0.5 text-[0.63rem] font-bold tracking-[0.14em] text-accent uppercase">
@@ -410,7 +410,9 @@ function OrganizerShell() {
           <SidebarFooter collapsed={sidebarCollapsed}>
             {sidebarCollapsed ? (
               <div className="flex flex-col items-center gap-2">
+                <InstallAppButton compact className="size-9" />
                 <ThemeToggle variant="icon" className="size-9" />
+                <SyncStatusIndicator compact className="size-9" />
                 <Link
                   to="/organizer/profile"
                   aria-label="Profile"
@@ -435,8 +437,11 @@ function OrganizerShell() {
               </div>
             ) : (
               <>
-                <InstallAppButton className="mb-2" />
-                <ThemeToggle labels={false} className="mb-2.5 w-full justify-between" />
+                <div className="mb-2.5 flex w-full items-center gap-2.5">
+                  <InstallAppButton compact className="h-10 w-auto flex-1 rounded-2xl" />
+                  <ThemeToggle variant="icon" className="h-10 w-auto flex-1 rounded-2xl" />
+                  <SyncStatusIndicator compact className="h-10 w-auto flex-1 rounded-2xl" />
+                </div>
                 <div className="rounded-2xl border border-line/10 bg-court-deep/35 p-2.5">
                   <div className="flex items-center gap-2">
                     <Link
@@ -477,7 +482,7 @@ function OrganizerShell() {
           <header className="sticky top-0 z-30 px-2 pt-[env(safe-area-inset-top)] md:hidden">
             <div
               className={cn(
-                "flex h-16 items-center justify-between gap-3 rounded-2xl border px-3 transition-[background-color,border-color,box-shadow] duration-300",
+                "flex h-14 items-center justify-between gap-2 rounded-2xl border px-3 transition-[background-color,border-color,box-shadow] duration-300",
                 scrolled
                   ? "app-topbar border-line/15 shadow-[0_18px_45px_-28px_rgb(0_0_0/0.95)]"
                   : "border-transparent",
@@ -486,7 +491,7 @@ function OrganizerShell() {
               <Link to="/organizer" className="flex min-h-11 min-w-0 items-center gap-2.5">
                 <Wordmark compact className="size-8 shrink-0" />
                 <span className="min-w-0">
-                  <span className="block text-[0.6rem] font-bold tracking-[0.16em] text-accent uppercase">
+                  <span className="block text-[0.58rem] font-bold tracking-[0.16em] text-accent uppercase">
                     Organizer
                   </span>
                   <span className="block truncate text-sm leading-tight font-semibold">
@@ -495,27 +500,8 @@ function OrganizerShell() {
                 </span>
               </Link>
               <div className="flex shrink-0 items-center gap-2">
-                <QuickJumpTrigger compact />
                 <NotificationBell />
-                <NavLink
-                  to="/organizer/profile"
-                  aria-label="Profile"
-                  className={({ isActive }) =>
-                    cn(
-                      "grid size-10 place-items-center overflow-hidden rounded-full border text-xs font-bold transition-colors",
-                      isActive
-                        ? "border-ball/40 bg-ball/10 text-accent"
-                        : "border-line/15 bg-court-raised/50 text-line-dim hover:text-line",
-                    )
-                  }
-                >
-                  {me.data.avatar_url ? (
-                    <img src={me.data.avatar_url} alt="" className="size-full object-cover" />
-                  ) : (
-                    initials(me.data.name)
-                  )}
-                </NavLink>
-                <MenuButton expanded={moreOpen} onClick={() => setMoreOpen(true)} label="organizer menu" />
+                <ThemeToggle variant="icon" className="size-10" />
               </div>
             </div>
           </header>
@@ -544,7 +530,7 @@ function OrganizerShell() {
               data-tour={tourId}
               className={({ isActive }) =>
                 cn(
-                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-colors min-[360px]:text-[0.63rem]",
+                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-[color,transform] duration-150 active:scale-95 min-[360px]:text-[0.63rem]",
                   isActive ? "text-accent" : "text-line-dim",
                 )
               }
@@ -553,8 +539,8 @@ function OrganizerShell() {
                 <>
                   <span
                     className={cn(
-                      "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",
-                      isActive ? "bg-ball/14" : "",
+                      "grid h-7 min-w-10 place-items-center rounded-full px-2 transition-colors",
+                      isActive ? "bg-ball/18 ring-1 ring-ball/25" : "",
                     )}
                   >
                     <Icon className="size-[1.15rem]" aria-hidden />

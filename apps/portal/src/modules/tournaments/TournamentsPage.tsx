@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { TournamentSummary } from "@courtflex/api";
 import { formatDateShort, formatTime, useVenueTournaments } from "@courtflex/api";
-import { ArrowRight, Award, ClipboardList, MapPin, Radio, Trophy, Users } from "lucide-react";
-import { cn, ErrorState, Skeleton, Tabs } from "@courtflex/ui";
+import { ArrowRight, Award, ClipboardList, MapPin, Radio, Search, Trophy, Users, X } from "lucide-react";
+import { cn, ErrorState, Input, PaginationBar, Skeleton, Tabs, usePagination } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
 import { PortalPage, portalPrimaryLink } from "../../shared/PageChrome";
 
@@ -53,18 +53,32 @@ export function TournamentsPage() {
   const q = useVenueTournaments(club.id);
   const rows = q.data ?? [];
   const [filter, setFilter] = useState<Filter>("all");
+  const [search, setSearch] = useState("");
 
-  const open = rows.filter((t) => t.status === "registration").length;
-  const playing = rows.filter((t) => t.status === "in_progress").length;
-  const past = rows.filter((t) => t.status === "completed" || t.status === "cancelled").length;
+  const searchedRows = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return rows;
+    return rows.filter((t) =>
+      [t.name, t.venue?.name, t.host?.name, t.format, t.status, t.match_type]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(term),
+    );
+  }, [rows, search]);
+
+  const open = searchedRows.filter((t) => t.status === "registration").length;
+  const playing = searchedRows.filter((t) => t.status === "in_progress").length;
+  const past = searchedRows.filter((t) => t.status === "completed" || t.status === "cancelled").length;
   const entries = rows.reduce((total, t) => total + t.entries_count, 0);
 
   const visible =
     filter === "all"
-      ? rows
+      ? searchedRows
       : filter === "past"
-        ? rows.filter((t) => t.status === "completed" || t.status === "cancelled")
-        : rows.filter((t) => t.status === filter);
+        ? searchedRows.filter((t) => t.status === "completed" || t.status === "cancelled")
+        : searchedRows.filter((t) => t.status === filter);
+  const pagination = usePagination(visible, 10);
 
   return (
     <PortalPage>
@@ -127,32 +141,86 @@ export function TournamentsPage() {
           </div>
         </div>
       ) : (
-        <Tabs<Filter>
-          className="mt-5 sm:mt-6"
-          label="Tournament status"
-          value={filter}
-          onChange={setFilter}
-          items={[
-            { value: "all", label: "All", count: rows.length },
-            { value: "registration", label: "Entries open", count: open },
-            { value: "in_progress", label: "Live", count: playing },
-            { value: "past", label: "Past", count: past },
-          ]}
-        >
-          {() =>
-            visible.length === 0 ? (
-              <FilterEmpty filter={filter} />
-            ) : (
-              <ul className="grid gap-3 xl:grid-cols-2">
-                {visible.map((t) => (
-                  <li key={t.id} className="min-w-0">
-                    <TournamentCard t={t} timeZone={club.timezone} />
-                  </li>
-                ))}
-              </ul>
-            )
-          }
-        </Tabs>
+        <>
+          <div className="mt-5 flex flex-col gap-2 sm:mt-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full sm:max-w-md">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                aria-label="Search tournaments"
+                placeholder="Live search tournaments by name, venue, or format..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-11 pr-10 pl-10"
+              />
+              {search.trim().length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full text-line-dim transition hover:bg-court-raised hover:text-line"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <span className="text-xs font-medium text-line-dim tabular-nums">
+              Latest first · {visible.length} {visible.length === 1 ? "tournament" : "tournaments"}
+            </span>
+          </div>
+
+          <Tabs<Filter>
+            className="mt-4"
+            label="Tournament status"
+            value={filter}
+            onChange={setFilter}
+            items={[
+              { value: "all", label: "All", count: searchedRows.length },
+              { value: "registration", label: "Entries open", count: open },
+              { value: "in_progress", label: "Live", count: playing },
+              { value: "past", label: "Past", count: past },
+            ]}
+          >
+            {() =>
+              visible.length === 0 ? (
+                search.trim().length > 0 ? (
+                  <div className="app-panel flex flex-col items-start gap-2 p-5 text-sm text-line-dim">
+                    <p className="font-semibold text-line">No tournaments matched "{search.trim()}"</p>
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      className="text-xs font-semibold text-accent hover:underline"
+                    >
+                      Clear search
+                    </button>
+                  </div>
+                ) : (
+                  <FilterEmpty filter={filter} />
+                )
+              ) : (
+                <>
+                  <ul className="grid gap-3 xl:grid-cols-2">
+                    {(pagination.pageItems ?? []).map((t) => (
+                      <li key={t.id} className="min-w-0">
+                        <TournamentCard t={t} timeZone={club.timezone} />
+                      </li>
+                    ))}
+                  </ul>
+                  <PaginationBar
+                    page={pagination.page}
+                    totalItems={pagination.totalItems}
+                    pageSize={pagination.pageSize}
+                    onPageChange={pagination.setPage}
+                    itemLabel="tournaments"
+                  />
+                </>
+              )
+            }
+          </Tabs>
+        </>
       )}
     </PortalPage>
   );

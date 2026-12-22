@@ -280,7 +280,7 @@ function Booker({
               >
                 <span
                   className={cn(
-                    "grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold shadow-[0_0_0_4px_#07233a] sm:size-8",
+                    "grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold shadow-[0_0_0_4px_#1e293b] sm:size-8",
                     i < stepIndex && "border-field bg-field text-court-deep",
                     i === stepIndex && "border-ball bg-ball text-ball-ink",
                     i > stepIndex && "border-line-faint bg-court-raised text-line-dim",
@@ -632,7 +632,7 @@ function Schedule({
                   className={cn(
                     "flex h-[4.5rem] w-[4.15rem] shrink-0 flex-col items-center justify-center rounded-2xl border py-2 transition-[border-color,background-color,transform] active:scale-[0.98]",
                     on
-                      ? "border-ball bg-ball text-ball-ink shadow-[0_10px_24px_-14px_rgb(252_191_14/0.7)]"
+                      ? "border-ball bg-ball text-ball-ink shadow-[0_10px_24px_-14px_rgb(5_150_105/0.7)]"
                       : "border-line-faint hover:border-line-dim",
                   )}
                 >
@@ -772,7 +772,7 @@ function Schedule({
                           className={cn(
                             "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border text-sm transition-[border-color,background-color,color,transform] active:scale-[0.98]",
                             on
-                              ? "border-ball bg-ball text-ball-ink shadow-[0_8px_22px_-12px_rgb(252_191_14/0.75)]"
+                              ? "border-ball bg-ball text-ball-ink shadow-[0_8px_22px_-12px_rgb(5_150_105/0.75)]"
                               : "border-field/20 bg-field/7 text-success hover:border-field/40 hover:bg-field/12",
                           )}
                         >

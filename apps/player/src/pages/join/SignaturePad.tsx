@@ -117,7 +117,7 @@ export function SignaturePad({
           </button>
         </div>
       </div>
-      <div className="relative overflow-hidden bg-[radial-gradient(30rem_14rem_at_50%_120%,rgb(0_210_154/0.07),transparent_70%)]">
+      <div className="relative overflow-hidden bg-[radial-gradient(30rem_14rem_at_50%_120%,rgb(13_148_136/0.07),transparent_70%)]">
         <canvas
           ref={canvas}
           role="img"

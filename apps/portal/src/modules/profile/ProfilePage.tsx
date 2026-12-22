@@ -222,9 +222,7 @@ export function ProfilePage() {
             name={person.name}
             phone={person.phone}
             gender={person.gender ?? null}
-            showGender={
-              !person.global_roles.includes("admin") && !person.global_roles.includes("sysadmin")
-            }
+            showGender={!person.global_roles.includes("admin") && !person.global_roles.includes("sysadmin")}
             email={person.email}
             emailVerified={person.email_verified}
           />
@@ -322,9 +320,7 @@ export function ProfilePage() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold">{venueName}</span>
-                        <span className="block truncate text-xs text-line-dim">
-                          {membershipRoleLabel(m)}
-                        </span>
+                        <span className="block truncate text-xs text-line-dim">{membershipRoleLabel(m)}</span>
                       </span>
                       {current ? (
                         <span className="shrink-0 rounded-full bg-field/10 px-2.5 py-1 text-[0.68rem] font-semibold text-success">
@@ -392,7 +388,7 @@ function ProfileAvatar({ name, src, onOpen }: { name: string; src: string | null
     >
       <span
         aria-hidden
-        className="absolute inset-0 rounded-full bg-[conic-gradient(from_150deg,rgb(252_191_14/0.55),rgb(0_210_154/0.35),transparent_70%)] opacity-70 blur-[1px]"
+        className="absolute inset-0 rounded-full bg-[conic-gradient(from_150deg,rgb(5_150_105/0.55),rgb(13_148_136/0.35),transparent_70%)] opacity-70 blur-[1px]"
       />
       <span className="relative grid size-[calc(100%-5px)] place-items-center overflow-hidden rounded-full border border-line/25 bg-linear-to-br from-court-raised to-court-outer text-2xl font-extrabold tracking-tight sm:text-3xl">
         {src ? (
@@ -456,7 +452,11 @@ function PersonalDetails({
             {
               name: nameValue.trim(),
               phone: phoneValue.trim() || null,
-              ...(showGender ? { gender: genderValue || null } : {}),
+              // Only send a real choice: the server never clears a gender, so
+              // "Not specified" just leaves the saved one untouched.
+              ...(showGender && (genderValue === "male" || genderValue === "female")
+                ? { gender: genderValue }
+                : {}),
             },
             {
               onSuccess: () => {

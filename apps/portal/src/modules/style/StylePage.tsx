@@ -40,18 +40,19 @@ const sections = [
 ] as const;
 
 const colors = [
-  ["court-deep", "#001321", "App background, the night court"],
-  ["court-surface", "#07233a", "Sidebars, panels, sheets"],
-  ["court-raised", "#12395a", "Bookings on the board, hover, menus"],
+  ["court-deep", "#0f172a", "App background, the night court"],
+  ["court-surface", "#1e293b", "Sidebars, panels, sheets"],
+  ["court-raised", "#334155", "Bookings on the board, hover, menus"],
   ["court-outer", "#1e4d45", "Open play and other green-court surfaces"],
   ["court-outer-bright", "#2e7366", "Borders on paid and active badges"],
-  ["line", "#e9eef4", "Text and court lines"],
-  ["line-dim", "#97a8bf", "Secondary text"],
-  ["line-faint", "#1d4466", "Thin dividers, input borders"],
-  ["ball", "#fcbf0e", "Logo gold: now, your selection, the one main action"],
-  ["field", "#00d29a", "Logo green: confirmed, paid, active, done"],
-  ["signal-amber", "#ff9440", "Pending, part paid, offline"],
-  ["signal-red", "#ff6b5b", "Errors, no-shows, cancelling"],
+  ["line", "#f8fafc", "Headings and primary text"],
+  ["line-dim", "#94a3b8", "Muted and secondary text"],
+  ["line-faint", "#334155", "Borders and dividers"],
+  ["ball", "#059669", "Primary Emerald: brand identity, primary actions, active states"],
+  ["field", "#0d9488", "Secondary Teal: complementary accents, completed states"],
+  ["info", "#2563eb", "Information / Reserved / Team B"],
+  ["signal-amber", "#b45309", "Warning, pending, match point"],
+  ["signal-red", "#dc2626", "Errors, occupied, cancelled"],
 ] as const;
 
 export function StylePage() {

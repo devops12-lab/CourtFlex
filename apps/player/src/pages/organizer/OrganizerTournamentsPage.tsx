@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, Award, ClipboardList, MapPin, Plus, Radio, Trophy, Users } from "lucide-react";
+import { ArrowRight, Award, ClipboardList, MapPin, Plus, Radio, Search, Trophy, Users, X } from "lucide-react";
 import type { TournamentStatus, TournamentSummary } from "@courtflex/api";
 import { formatDateShort, formatTime, useHostedTournaments, useMe } from "@courtflex/api";
-import { cn, ErrorState, Skeleton, Tabs } from "@courtflex/ui";
+import { cn, ErrorState, Input, PaginationBar, Skeleton, Tabs, usePagination } from "@courtflex/ui";
 import { PageBack } from "../../components/PageBack";
 
 const TZ = "Asia/Manila";
@@ -51,18 +51,32 @@ export function OrganizerTournamentsPage() {
   const canOrganize = !!me.data?.can_organize;
   const rows = tournaments.data ?? [];
   const [filter, setFilter] = useState<Filter>("all");
+  const [search, setSearch] = useState("");
 
-  const open = rows.filter((t) => t.status === "registration").length;
-  const playing = rows.filter((t) => t.status === "in_progress").length;
-  const past = rows.filter((t) => t.status === "completed" || t.status === "cancelled").length;
+  const searchedRows = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return rows;
+    return rows.filter((t) =>
+      [t.name, t.venue?.name, t.host?.name, t.format, t.status, t.match_type]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(term),
+    );
+  }, [rows, search]);
+
+  const open = searchedRows.filter((t) => t.status === "registration").length;
+  const playing = searchedRows.filter((t) => t.status === "in_progress").length;
+  const past = searchedRows.filter((t) => t.status === "completed" || t.status === "cancelled").length;
   const entries = rows.reduce((total, t) => total + t.entries_count, 0);
 
   const visible =
     filter === "all"
-      ? rows
+      ? searchedRows
       : filter === "past"
-        ? rows.filter((t) => t.status === "completed" || t.status === "cancelled")
-        : rows.filter((t) => t.status === filter);
+        ? searchedRows.filter((t) => t.status === "completed" || t.status === "cancelled")
+        : searchedRows.filter((t) => t.status === filter);
+  const pagination = usePagination(visible, 10);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col">
@@ -72,15 +86,27 @@ export function OrganizerTournamentsPage() {
 
       <section className="app-hero mt-3" aria-labelledby="organizer-tournaments-h">
         <div className="relative z-10 p-5 sm:p-7">
-          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
-              <Award className="size-3.5" aria-hidden />
-              Tournaments
-            </span>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
+                <Award className="size-3.5" aria-hidden />
+                Tournaments
+              </span>
+              <h1
+                id="organizer-tournaments-h"
+                className="mt-3 text-2xl leading-[1.06] font-extrabold tracking-[-0.035em] sm:text-4xl"
+              >
+                Tournaments you run
+              </h1>
+              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-line-dim">
+                Only the tournaments your account created or hosts show here. Open one to manage entries, the
+                draw, and live scoring.
+              </p>
+            </div>
             {canOrganize && (
               <Link
                 to="/organizer/tournaments/new"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105 active:scale-[0.98] sm:w-auto"
+                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_24px_-12px_rgb(5_150_105/0.55)] transition hover:bg-ball-bright active:scale-[0.98] sm:w-auto"
               >
                 <Plus className="size-4" aria-hidden />
                 New tournament
@@ -88,19 +114,8 @@ export function OrganizerTournamentsPage() {
             )}
           </div>
 
-          <h1
-            id="organizer-tournaments-h"
-            className="mt-4 text-3xl leading-[1.04] font-extrabold tracking-[-0.04em] sm:text-4xl"
-          >
-            Tournaments you run
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-line/75">
-            Only the tournaments your account created or hosts show here. Open one to manage entries, the
-            draw, and live scoring.
-          </p>
-
           {canOrganize && rows.length > 0 && (
-            <dl className="mt-6 grid grid-cols-3 gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2">
+            <dl className="mt-5 grid grid-cols-3 gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2">
               <HeroStat icon={ClipboardList} label="Taking entries" value={open} />
               <HeroStat icon={Radio} label="Being played" value={playing} live={playing > 0} />
               <HeroStat icon={Users} label="Entries" value={entries} />
@@ -144,32 +159,86 @@ export function OrganizerTournamentsPage() {
           </Link>
         </div>
       ) : (
-        <Tabs<Filter>
-          className="mt-5 sm:mt-6"
-          label="Tournament status"
-          value={filter}
-          onChange={setFilter}
-          items={[
-            { value: "all", label: "All", count: rows.length },
-            { value: "registration", label: "Entries open", count: open },
-            { value: "in_progress", label: "Live", count: playing },
-            { value: "past", label: "Past", count: past },
-          ]}
-        >
-          {() =>
-            visible.length === 0 ? (
-              <FilterEmpty filter={filter} />
-            ) : (
-              <ul className="grid gap-3 xl:grid-cols-2">
-                {visible.map((t) => (
-                  <li key={t.id} className="min-w-0">
-                    <TournamentCard t={t} />
-                  </li>
-                ))}
-              </ul>
-            )
-          }
-        </Tabs>
+        <>
+          <div className="mt-5 flex flex-col gap-2 sm:mt-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full sm:max-w-md">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                aria-label="Search hosted tournaments"
+                placeholder="Live search tournaments by name, venue, or format..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-11 pr-10 pl-10"
+              />
+              {search.trim().length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full text-line-dim transition hover:bg-court-raised hover:text-line"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <span className="text-xs font-medium text-line-dim tabular-nums">
+              Latest first · {visible.length} {visible.length === 1 ? "tournament" : "tournaments"}
+            </span>
+          </div>
+
+          <Tabs<Filter>
+            className="mt-4"
+            label="Tournament status"
+            value={filter}
+            onChange={setFilter}
+            items={[
+              { value: "all", label: "All", count: searchedRows.length },
+              { value: "registration", label: "Entries open", count: open },
+              { value: "in_progress", label: "Live", count: playing },
+              { value: "past", label: "Past", count: past },
+            ]}
+          >
+            {() =>
+              visible.length === 0 ? (
+                search.trim().length > 0 ? (
+                  <div className="app-panel flex flex-col items-start gap-2 p-5 text-sm text-line-dim">
+                    <p className="font-semibold text-line">No tournaments matched "{search.trim()}"</p>
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      className="text-xs font-semibold text-accent hover:underline"
+                    >
+                      Clear search
+                    </button>
+                  </div>
+                ) : (
+                  <FilterEmpty filter={filter} />
+                )
+              ) : (
+                <>
+                  <ul className="grid gap-3 xl:grid-cols-2">
+                    {(pagination.pageItems ?? []).map((t) => (
+                      <li key={t.id} className="min-w-0">
+                        <TournamentCard t={t} />
+                      </li>
+                    ))}
+                  </ul>
+                  <PaginationBar
+                    page={pagination.page}
+                    totalItems={pagination.totalItems}
+                    pageSize={pagination.pageSize}
+                    onPageChange={pagination.setPage}
+                    itemLabel="tournaments"
+                  />
+                </>
+              )
+            }
+          </Tabs>
+        </>
       )}
     </div>
   );

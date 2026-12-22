@@ -31,7 +31,7 @@ export function OrganizerClubsPage() {
             {canStart && (
               <Link
                 to="/organizer/clubs/new"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105 active:scale-[0.98] sm:w-auto"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(5_150_105/0.6)] transition hover:brightness-105 active:scale-[0.98] sm:w-auto"
               >
                 <Plus className="size-4" aria-hidden />
                 Start a club

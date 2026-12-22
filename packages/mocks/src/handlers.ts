@@ -77,7 +77,7 @@ import {
 import { setupHandlers } from "./handlers-setup";
 import { openPlayHandlers } from "./handlers-open-play";
 import { playerHandlers } from "./handlers-player";
-import { passwordOf, passwords } from "./player-db";
+import { passwordOf, passwords, profiles } from "./player-db";
 import { createBooking, holdMinutes, overlapMessage, timeProblem } from "./booking-service";
 import { playerBookingHandlers } from "./handlers-bookings";
 
@@ -139,16 +139,40 @@ const bookingHandlers = [
     await latency();
     const user = sessionUser();
     if (!user) return fail(401, "Unauthenticated.");
-    const body = (await request.json()) as { name?: string; phone?: string | null };
+    const body = (await request.json()) as { name?: string; phone?: string | null; gender?: string };
     const name = body.name?.trim() ?? "";
     const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+    const gender = body.gender;
     const errors: Record<string, string[]> = {};
     if (name.length < 2) errors.name = ["Enter your full name."];
     else if (name.length > 80) errors.name = ["Keep your name under 80 characters."];
     if (phone && !/^[0-9+()\-\s]{7,20}$/.test(phone)) errors.phone = ["Use digits only, like 0917 123 4567."];
+    // Gender is correctable but never clearable, and admins never carry one.
+    if ("gender" in body && gender !== "male" && gender !== "female") {
+      errors.gender = ["Choose male or female."];
+    }
     if (Object.keys(errors).length) return invalid(errors);
     user.name = name;
     user.phone = phone || null;
+    if (gender === "male" || gender === "female") {
+      user.gender = gender;
+      const p = profiles[user.id];
+      if (p) p.avatar_style = gender;
+    }
+    return ok(meFor(user.id));
+  }),
+
+  // The one-time male/female choice; the default avatar is derived from it.
+  http.patch(`${API}/account/gender`, async ({ request }) => {
+    await latency();
+    const user = sessionUser();
+    if (!user) return fail(401, "Unauthenticated.");
+    if (user.super_admin) return fail(403, "Platform admin accounts do not have a gender.");
+    const { gender } = (await request.json()) as { gender?: string };
+    if (gender !== "male" && gender !== "female") return invalid({ gender: ["Choose male or female."] });
+    user.gender = gender;
+    const p = profiles[user.id];
+    if (p) p.avatar_style = gender;
     return ok(meFor(user.id));
   }),
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { LocateFixed } from "lucide-react";
-import type { PlayFormat, PlayTime, PlayerProfile, SkillLevel } from "@courtflex/api";
+import type { PlayFormat, PlayTime, PlayerProfile, SkillLevel, UserGender } from "@courtflex/api";
 import { ApiError, useMe, useReverseGeo, useSaveLocation, useSaveProfile } from "@courtflex/api";
 import { Button, cn, Field, Input, Segmented, Skeleton, useOnline } from "@courtflex/ui";
 import { skillLabels } from "@courtflex/features";
@@ -44,10 +44,22 @@ export function OnboardingPage() {
 
   if (me.isPending) return <Skeleton className="m-6 h-40" />;
   if (!me.data) return <Navigate to="/login" replace />;
-  if (!me.data.email_verified) return <Navigate to="/verify" replace />;
-  if (!me.data.needs_onboarding) return <Navigate to={next ?? "/home"} replace />;
+  const meData = me.data;
+  if (!meData.email_verified) return <Navigate to="/verify" replace />;
+  // The one-time gender choice comes first: the profile save needs it.
+  if (meData.needs_gender) {
+    return (
+      <Navigate
+        to={`/welcome/gender?next=${encodeURIComponent(`/onboarding?next=${encodeURIComponent(next ?? "/home")}`)}`}
+        replace
+      />
+    );
+  }
+  if (!meData.needs_onboarding) return <Navigate to={next ?? "/home"} replace />;
 
-  const displayName = name || me.data.name;
+  const displayName = name || meData.name;
+  // The gate above guarantees the gender is saved before onboarding starts.
+  const savedGender = meData.gender as UserGender;
   const error = saveProfile.error ?? saveLocation.error;
   const err = (f: string) => (error instanceof ApiError ? error.field(f) : undefined);
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -55,6 +67,7 @@ export function OnboardingPage() {
     saveProfile.mutate(
       {
         display_name: displayName,
+        gender: savedGender,
         skill_level: skill!,
         bio: "",
         play_formats: formats,
@@ -156,7 +169,8 @@ export function OnboardingPage() {
             <Button
               size="sm"
               onClick={() => {
-                if (!("geolocation" in navigator)) return setGeoError("This browser can't share your location.");
+                if (!("geolocation" in navigator))
+                  return setGeoError("This browser can't share your location.");
                 setGeoLocating(true);
                 setGeoError(null);
                 navigator.geolocation.getCurrentPosition(
@@ -183,7 +197,9 @@ export function OnboardingPage() {
             </p>
           )}
           {(geoError || reverseGeo.isError) && (
-            <p className="text-sm text-signal-red">{geoError ?? "Couldn't match a barangay. Choose manually."}</p>
+            <p className="text-sm text-signal-red">
+              {geoError ?? "Couldn't match a barangay. Choose manually."}
+            </p>
           )}
           <LocationPicker
             value={barangay}

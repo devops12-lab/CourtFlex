@@ -1,33 +1,29 @@
 import { useSyncExternalStore } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { cn } from "./cn";
 
 /**
- * The appearance preference: the night court by default, with light or
- * follow-the-device available on request.
+ * The appearance preference: Dark Mode by default, with Light Mode available
+ * via explicit toggle. Does not depend on the OS/device system theme.
  *
  * Kept as a module store rather than a React context so any app can drop the
  * toggle in without wrapping its tree, and so the choice survives a reload.
  * `data-theme` on <html> is what theme.css keys off; the inline boot script in
  * each index.html sets it before the first paint, so there is no flash.
  */
-export type ThemeMode = "system" | "light" | "dark";
+export type ThemeMode = "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "cf-theme-mode";
 /** Key used before the palette work; dropped on sight so an old saved choice cannot override the default. */
 const LEGACY_STORAGE_KEY = "cf-theme";
 
-const modes: ThemeMode[] = ["system", "light", "dark"];
-
-function prefersLight(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
-}
+const modes: ThemeMode[] = ["light", "dark"];
 
 function readStoredMode(): ThemeMode {
   if (typeof window === "undefined") return "dark";
   try {
-    // Retire the pre-light-mode key so old "system"/"light" picks do not win.
+    // Retire the pre-light-mode key so old saved picks do not win.
     window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
     return modes.includes(stored as ThemeMode) ? (stored as ThemeMode) : "dark";
@@ -37,11 +33,10 @@ function readStoredMode(): ThemeMode {
 }
 
 export function resolveTheme(mode: ThemeMode): ResolvedTheme {
-  if (mode === "system") return prefersLight() ? "light" : "dark";
-  return mode;
+  return mode === "light" ? "light" : "dark";
 }
 
-/** Paint the theme: the class theme.css reads, plus the browser chrome color. */
+/** Paint the theme: the attribute theme.css reads, plus the browser chrome color. */
 export function applyTheme(mode: ThemeMode): ResolvedTheme {
   const resolved = resolveTheme(mode);
   if (typeof document === "undefined") return resolved;
@@ -49,7 +44,7 @@ export function applyTheme(mode: ThemeMode): ResolvedTheme {
   root.dataset.theme = resolved;
   root.style.colorScheme = resolved;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", resolved === "light" ? "#f4f6f9" : "#001321");
+  if (meta) meta.setAttribute("content", resolved === "light" ? "#f8fafc" : "#0f172a");
   return resolved;
 }
 
@@ -71,9 +66,9 @@ function subscribe(listener: () => void): () => void {
 }
 
 export function setThemeMode(next: ThemeMode) {
-  mode = next;
+  mode = resolveTheme(next);
   try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    window.localStorage.setItem(THEME_STORAGE_KEY, mode);
   } catch {
     // A blocked storage (private mode) just means the choice lasts this session.
   }
@@ -82,15 +77,9 @@ export function setThemeMode(next: ThemeMode) {
 }
 
 // Apply once on import (the boot script already did it; this keeps them in sync
-// when the script is skipped, e.g. in tests) and follow the device afterwards.
+// when the script is skipped, e.g. in tests).
 if (typeof window !== "undefined") {
   resolved = applyTheme(mode);
-  const media = window.matchMedia("(prefers-color-scheme: light)");
-  media.addEventListener("change", () => {
-    if (mode !== "system") return;
-    resolved = applyTheme(mode);
-    emit();
-  });
 }
 
 export function useTheme(): { mode: ThemeMode; resolved: ResolvedTheme; setMode: (m: ThemeMode) => void } {
@@ -99,39 +88,35 @@ export function useTheme(): { mode: ThemeMode; resolved: ResolvedTheme; setMode:
   return { mode: currentMode, resolved: currentResolved, setMode: setThemeMode };
 }
 
-const options: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
-  { value: "system", label: "Match device", icon: Monitor },
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-];
-
 /**
- * A three-way appearance switch. `segmented` is the settings control; `icon`
- * is the compact version for a top bar, which flips light/dark directly and
- * returns to "match device" on a long press via the title.
+ * One-click Light / Dark appearance toggle.
+ * `icon` is the compact circular button for top bars & collapsed sidebars;
+ * default (`segmented` / `button`) is a sleek one-click pill showing the mode icon + label.
  */
 export function ThemeToggle({
   variant = "segmented",
   className,
   labels = true,
 }: {
-  variant?: "segmented" | "icon";
+  variant?: "segmented" | "button" | "icon";
   className?: string;
   labels?: boolean;
 }) {
-  const { mode, resolved, setMode } = useTheme();
+  const { resolved, setMode } = useTheme();
+  const isDark = resolved === "dark";
+  const next: ThemeMode = isDark ? "light" : "dark";
+  const Icon = isDark ? Sun : Moon;
+  const actionLabel = isDark ? "Switch to light mode" : "Switch to dark mode";
 
   if (variant === "icon") {
-    const next = resolved === "dark" ? "light" : "dark";
-    const Icon = resolved === "dark" ? Sun : Moon;
     return (
       <button
         type="button"
         onClick={() => setMode(next)}
-        aria-label={resolved === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-        title={mode === "system" ? "Following your device — click to pin" : `Theme: ${mode}`}
+        aria-label={actionLabel}
+        title={actionLabel}
         className={cn(
-          "grid size-10 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/40 text-line-dim transition-colors hover:border-line/30 hover:bg-court-raised hover:text-line",
+          "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line/15 bg-court-raised/40 text-line-dim transition-colors hover:border-line/30 hover:bg-court-raised hover:text-line sm:size-10",
           className,
         )}
       >
@@ -141,36 +126,18 @@ export function ThemeToggle({
   }
 
   return (
-    <div
-      role="group"
-      aria-label="Appearance"
+    <button
+      type="button"
+      onClick={() => setMode(next)}
+      aria-label={actionLabel}
+      title={actionLabel}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-line/12 bg-court-raised/45 p-1",
+        "inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-line/15 bg-court-raised/45 px-3.5 text-xs font-semibold text-line transition-colors hover:border-line/30 hover:bg-court-raised",
         className,
       )}
     >
-      {options.map((option) => {
-        const active = mode === option.value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => setMode(option.value)}
-            aria-pressed={active}
-            title={option.label}
-            className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors",
-              active
-                ? "bg-ball/18 text-accent shadow-[inset_0_0_0_1px_rgb(252_191_14/0.35)]"
-                : "text-line-dim hover:text-line",
-            )}
-          >
-            <option.icon className="size-4" aria-hidden />
-            {labels && <span>{option.label}</span>}
-            {labels ? null : <span className="sr-only">{option.label}</span>}
-          </button>
-        );
-      })}
-    </div>
+      <Icon className="size-4 shrink-0 text-accent" aria-hidden />
+      {labels ? <span>{isDark ? "Light mode" : "Dark mode"}</span> : <span className="sr-only">{actionLabel}</span>}
+    </button>
   );
 }

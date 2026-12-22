@@ -321,7 +321,7 @@ function ProfileAvatar({ name, src, onOpen }: { name: string; src: string | null
     >
       <span
         aria-hidden
-        className="absolute inset-0 rounded-full bg-[conic-gradient(from_150deg,rgb(252_191_14/0.55),rgb(0_210_154/0.35),transparent_70%)] opacity-70 blur-[1px]"
+        className="absolute inset-0 rounded-full bg-[conic-gradient(from_150deg,rgb(5_150_105/0.55),rgb(13_148_136/0.35),transparent_70%)] opacity-70 blur-[1px]"
       />
       <span className="relative grid size-[calc(100%-5px)] place-items-center overflow-hidden rounded-full border border-line/25 bg-linear-to-br from-court-raised to-court-outer text-2xl font-extrabold tracking-tight sm:text-3xl">
         {src ? (

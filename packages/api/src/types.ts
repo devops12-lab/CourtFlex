@@ -172,6 +172,11 @@ export interface Me {
   /** True until the player has a profile and a home barangay. */
   needs_onboarding: boolean;
   /**
+   * A player-only account still owes its one-time male/female choice. The
+   * server derives the default avatar from it, so the app gates on it.
+   */
+  needs_gender: boolean;
+  /**
    * A Google venue-owner sign-up that still has to submit its venue. The account
    * already exists, but it is not a player account and has no venue yet.
    */
@@ -183,7 +188,8 @@ export interface Me {
 export interface AccountInput {
   name: string;
   phone: string | null;
-  gender?: UserGender | null;
+  /** Correctable, never clearable: the server rejects a blank gender. */
+  gender?: UserGender;
 }
 
 /** The password form: the current one proves it's the person, not a borrowed session. */

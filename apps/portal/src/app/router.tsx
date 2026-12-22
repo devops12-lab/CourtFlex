@@ -1,5 +1,5 @@
-import { createBrowserRouter, Outlet } from "react-router";
-import { ScrollToTop } from "@courtflex/features";
+import { createBrowserRouter, Outlet, useParams } from "react-router";
+import { CourtScorerRedirect, ScrollToTop } from "@courtflex/features";
 import { RequirePermission, RequireSession, HomeRedirect, SignInRedirect } from "./guards";
 import { portalBase } from "./portal-base";
 import { ClubLayout } from "../layouts/ClubLayout";
@@ -24,6 +24,16 @@ import { MatchPage } from "../modules/matches/MatchPage";
 import { TournamentsPage } from "../modules/tournaments/TournamentsPage";
 import { NewTournamentPage } from "../modules/tournaments/NewTournamentPage";
 import { TournamentPage } from "../modules/tournaments/TournamentPage";
+
+function PortalCourtScorerRedirect() {
+  const { clubSlug = "" } = useParams();
+  return (
+    <CourtScorerRedirect
+      basePrefix={`/v/${clubSlug}`}
+      sessionPath={(sid) => `/v/${clubSlug}/open-play/${sid}`}
+    />
+  );
+}
 
 /**
  * The same routes at both bases: /owner for owners and managers, /staff for the rest of a
@@ -51,6 +61,7 @@ export const router = createBrowserRouter(
               element: <ClubLayout />,
               children: [
                 { index: true, element: <TodayPage /> },
+                { path: "open-play/:sessionId/courts/:courtId/score", element: <PortalCourtScorerRedirect /> },
                 {
                   element: <RequirePermission anyOf={["viewBookings"]} />,
                   children: [

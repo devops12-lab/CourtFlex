@@ -22,7 +22,7 @@ export function HeroBoard() {
     >
       <div
         aria-hidden
-        className="absolute -inset-8 -z-10 rounded-full bg-[radial-gradient(closest-side,rgb(252_191_14/0.12),transparent)] blur-2xl"
+        className="absolute -inset-8 -z-10 rounded-full bg-[radial-gradient(closest-side,rgb(5_150_105/0.12),transparent)] blur-2xl"
       />
 
       <div className="app-card relative min-w-0 rounded-[30px] p-4 shadow-[0_40px_100px_-42px_rgb(0_0_0/0.95)] sm:p-5">
@@ -49,32 +49,32 @@ export function HeroBoard() {
           <svg viewBox="0 0 320 158" className="block w-full" aria-hidden>
             <defs>
               <linearGradient id="hero-court" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#1f5c55" />
-                <stop offset="1" stopColor="#123c43" />
+                <stop offset="0" stopColor="#065f46" />
+                <stop offset="1" stopColor="#0f172a" />
               </linearGradient>
               <radialGradient id="hero-light" cx="0.7" cy="0.2" r="0.8">
-                <stop offset="0" stopColor="#fcbf0e" stopOpacity="0.16" />
-                <stop offset="1" stopColor="#fcbf0e" stopOpacity="0" />
+                <stop offset="0" stopColor="#34d399" stopOpacity="0.2" />
+                <stop offset="1" stopColor="#34d399" stopOpacity="0" />
               </radialGradient>
             </defs>
             <rect width="320" height="158" fill="url(#hero-court)" />
             <rect width="320" height="158" fill="url(#hero-light)" />
-            <g fill="none" stroke="#e9eef4" strokeOpacity="0.78" strokeWidth="1.6">
+            <g fill="none" stroke="#f8fafc" strokeOpacity="0.8" strokeWidth="1.6">
               <rect x="16" y="14" width="288" height="130" rx="3" />
               <rect x="30" y="14" width="260" height="130" />
               <path d="M108 14v130M212 14v130" />
               <path d="M30 52h78M212 52h78M30 106h78M212 106h78" />
             </g>
-            <path d="M160 8v142" stroke="#e9eef4" strokeOpacity="0.92" strokeWidth="3" />
-            <path d="M160 8v142" stroke="#fcbf0e" strokeOpacity="0.35" strokeWidth="9" />
-            <circle cx="249" cy="40" r="5" fill="#fcbf0e" />
-            <circle cx="249" cy="40" r="11" fill="none" stroke="#fcbf0e" strokeOpacity="0.18" />
-            <rect x="230" y="52" width="58" height="23" rx="7" fill="#fcbf0e" fillOpacity="0.92" />
+            <path d="M160 8v142" stroke="#f8fafc" strokeOpacity="0.92" strokeWidth="3" />
+            <path d="M160 8v142" stroke="#2dd4bf" strokeOpacity="0.35" strokeWidth="9" />
+            <circle cx="249" cy="40" r="5" fill="#34d399" />
+            <circle cx="249" cy="40" r="11" fill="none" stroke="#34d399" strokeOpacity="0.25" />
+            <rect x="230" y="52" width="58" height="23" rx="7" fill="#059669" fillOpacity="0.96" />
             <text
               x="259"
               y="67.5"
               textAnchor="middle"
-              fill="#001321"
+              fill="#ffffff"
               fontSize="9"
               fontWeight="800"
               letterSpacing="0.08em"
@@ -103,7 +103,7 @@ export function HeroBoard() {
               className={cn(
                 "flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm",
                 s.state === "yours" &&
-                  "hero-yours border-ball bg-ball font-bold text-ball-ink shadow-[0_10px_24px_-12px_rgb(252_191_14/0.7)]",
+                  "hero-yours border-ball bg-ball font-bold text-ball-ink shadow-[0_10px_24px_-12px_rgb(5_150_105/0.7)]",
                 s.state === "open" && "border-line/14 bg-court-deep/25",
                 s.state === "taken" && "border-transparent bg-court-deep/15 text-line-dim line-through",
               )}

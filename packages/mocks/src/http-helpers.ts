@@ -55,6 +55,7 @@ export function meFor(userId: string): Me {
     name: u.name,
     email: u.email,
     phone: u.phone,
+    gender: u.super_admin ? null : (u.gender ?? null),
     avatar_url: u.avatar ?? null,
     auth_provider: u.auth_provider,
     global_roles: u.super_admin ? ["admin"] : [],
@@ -77,9 +78,9 @@ export function meFor(userId: string): Me {
     has_player_profile: u.has_player_profile,
     email_verified: !unverified.has(u.id),
     needs_onboarding:
-      isApprovedOrganizer(u.email) || isStaffOnly(u.id, u.has_player_profile)
-        ? false
-        : needsOnboarding(u.id),
+      isApprovedOrganizer(u.email) || isStaffOnly(u.id, u.has_player_profile) ? false : needsOnboarding(u.id),
+    // Platform admins never carry a gender; player-only accounts must choose one once.
+    needs_gender: !u.super_admin && u.gender == null,
     pending_owner: pendingOwners.has(u.id),
     memberships: memberships
       .filter((m) => m.user_id === u.id && m.status === "active")

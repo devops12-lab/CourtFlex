@@ -70,6 +70,7 @@ export function RegisterPage() {
   const [emailError, setEmailError] = useState<string>();
   const [passwordError, setPasswordError] = useState<string>();
   const [confirmationError, setConfirmationError] = useState<string>();
+  const [genderError, setGenderError] = useState<string>();
   const [codeError, setCodeError] = useState<string>();
   const [termsError, setTermsError] = useState<string>();
   const [formError, setFormError] = useState<string>();
@@ -111,8 +112,15 @@ export function RegisterPage() {
     setEmailError(emailLooksValid(cleanEmail) ? undefined : "That doesn't look like a valid email address.");
     setPasswordError(passwordReady ? undefined : "Use at least 8 characters with a letter and a number.");
     setConfirmationError(password === confirmation ? undefined : "The passwords don't match.");
+    setGenderError(gender ? undefined : "Choose male or female.");
 
-    if (cleanName.length < 2 || !emailLooksValid(cleanEmail) || !passwordReady || password !== confirmation) {
+    if (
+      cleanName.length < 2 ||
+      !emailLooksValid(cleanEmail) ||
+      !passwordReady ||
+      password !== confirmation ||
+      !gender
+    ) {
       return;
     }
 
@@ -131,7 +139,7 @@ export function RegisterPage() {
         name: cleanName,
         email: cleanEmail,
         phone: "",
-        gender: gender || null,
+        gender,
         password,
         password_confirmation: confirmation,
       });
@@ -249,7 +257,7 @@ export function RegisterPage() {
                 key={index}
                 style={{
                   left: `${(index * 37) % 100}%`,
-                  backgroundColor: ["#fcbf0e", "#00d29a", "#e9eef4", "#ff9440"][index % 4],
+                  backgroundColor: ["#059669", "#0d9488", "#34d399", "#2563eb"][index % 4],
                   animationDelay: `${(index % 9) * 120}ms`,
                   animationDuration: `${2200 + (index % 6) * 180}ms`,
                   ["--cf-drift" as string]: `${(index % 2 === 0 ? 1 : -1) * (18 + (index % 5) * 12)}px`,
@@ -302,7 +310,7 @@ export function RegisterPage() {
 
           <Link
             to={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
-            className="mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ball px-5 font-semibold text-ball-ink transition-[background-color,box-shadow,transform] duration-200 hover:bg-ball-bright hover:shadow-[0_14px_36px_-12px_rgb(252_191_14/0.6)] active:scale-[0.98]"
+            className="mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ball px-5 font-semibold text-ball-ink transition-[background-color,box-shadow,transform] duration-200 hover:bg-ball-bright hover:shadow-[0_14px_36px_-12px_rgb(5_150_105/0.6)] active:scale-[0.98]"
           >
             Sign in
             <ArrowRight className="size-4" aria-hidden />
@@ -430,16 +438,26 @@ export function RegisterPage() {
               </AuthField>
 
               <div className="sm:col-span-2">
-                <AuthField label="Gender" icon={UserRound} hint="Optional.">
+                <AuthField
+                  label="Gender"
+                  icon={UserRound}
+                  hint="Sets your default avatar. You can change it later."
+                  error={genderError}
+                >
                   {(p) => (
                     <select
                       {...p}
                       value={gender}
                       disabled={busy}
-                      onChange={(event) => setGender(event.target.value as UserGender | "")}
+                      onChange={(event) => {
+                        setGender(event.target.value as UserGender | "");
+                        setGenderError(undefined);
+                      }}
                       className="h-12 w-full rounded-xl border border-line/16 bg-court-deep/75 px-3.5 text-sm text-line transition focus:border-ball/60 focus:ring-2 focus:ring-ball/20 focus:outline-none disabled:opacity-50"
                     >
-                      <option value="">Not specified</option>
+                      <option value="" disabled>
+                        Choose male or female
+                      </option>
                       <option value="male">Male</option>
                       <option value="female">Female</option>
                     </select>
@@ -603,6 +621,10 @@ export function RegisterPage() {
               <div className="flex items-center justify-between gap-4">
                 <dt className="text-xs font-semibold tracking-wide text-line-dim uppercase">Name</dt>
                 <dd className="min-w-0 text-right text-sm font-semibold break-words">{name}</dd>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-4">
+                <dt className="text-xs font-semibold tracking-wide text-line-dim uppercase">Gender</dt>
+                <dd className="text-sm font-semibold capitalize">{gender}</dd>
               </div>
               {/* The address gets its own line on phones so it is never cut off. */}
               <div className="mt-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">

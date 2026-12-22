@@ -67,6 +67,7 @@ import type {
   StaffRole,
   SubscriptionPaymentChannel,
   UUID,
+  UserGender,
   WalkInBookingInput,
 } from "./types";
 
@@ -105,7 +106,9 @@ export function useMe() {
       try {
         const me = await api<Me>("/me", { schema: meSchema });
         if (isOfflineSyncEnabled()) {
-          void offlineManager.cacheAuthenticatedUser(me as unknown as Record<string, unknown> & { id: string });
+          void offlineManager.cacheAuthenticatedUser(
+            me as unknown as Record<string, unknown> & { id: string },
+          );
           void touchOfflineSession(me.id);
         }
         return me;
@@ -161,6 +164,27 @@ export function useUpdateAccount() {
     mutationFn: (input: AccountInput) =>
       api<Me>("/account", { method: "PATCH", body: input, schema: meSchema }),
     onSuccess: (me) => qc.setQueryData(queryKeys.me, me),
+  });
+}
+
+/**
+ * The one-time male/female choice (`needs_gender` on Me). The server derives
+ * the default avatar from it, so every avatar query refreshes afterwards.
+ */
+export function useSetGender() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { gender: UserGender }) =>
+      api<Me>("/account/gender", { method: "PATCH", body: input, schema: meSchema }),
+    onSuccess: (me) => qc.setQueryData(queryKeys.me, me),
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["me"] }),
+        qc.invalidateQueries({ queryKey: ["player"] }),
+        qc.invalidateQueries({ queryKey: ["players"] }),
+        qc.invalidateQueries({ queryKey: ["rankings"] }),
+        qc.invalidateQueries({ queryKey: ["matches"] }),
+      ]),
   });
 }
 

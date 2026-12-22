@@ -38,6 +38,8 @@ const newAccount = (overrides: Record<string, unknown> = {}) => ({
   email: `lea.${Math.random().toString(36).slice(2, 8)}@example.test`,
   // Phones are unique per account, so each test account gets its own.
   phone: `0917${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`,
+  // Gender is required at sign-up; it derives the default avatar.
+  gender: "female",
   password: "dinkdink9",
   password_confirmation: "dinkdink9",
   accept_terms: true,
@@ -62,6 +64,12 @@ describe("registration and verification", () => {
     expect(err.field("phone")).toMatch(/mobile number/);
     expect(err.field("password")).toMatch(/at least 8/);
     expect(err.field("accept_terms")).toBeTruthy();
+
+    const noGender = await expectApiError(
+      api("/auth/register", { method: "POST", body: newAccount({ gender: "" }) }),
+      422,
+    );
+    expect(noGender.field("gender")).toBeTruthy();
   });
 
   test("a new account is signed in, unverified, and needs onboarding", async () => {
@@ -115,6 +123,7 @@ describe("onboarding", () => {
       method: "PATCH",
       body: {
         display_name: "Lea R.",
+        gender: "female",
         skill_level: "novice",
         bio: "",
         play_formats: ["doubles"],

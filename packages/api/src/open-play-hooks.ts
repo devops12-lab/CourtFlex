@@ -18,12 +18,14 @@ import {
   withOfflineQueryCache,
 } from "./offline";
 import type {
+  AutomationMode,
   ClubListing,
   ClubMember,
   ClubMemberDetail,
   ClubProfile,
   CommunityInput,
   DashboardState,
+  FeasibilityReport,
   FeePaymentInput,
   FeeRefundInput,
   JoinClubInput,
@@ -32,6 +34,7 @@ import type {
   LeaderboardSort,
   LedgerEntry,
   LedgerKind,
+  MatchmakingFormat,
   MembershipPlan,
   MembershipReceiptInput,
   MemberStatus,
@@ -42,7 +45,11 @@ import type {
   OrganizerType,
   PaymentReview,
   PlanInput,
+  PlayoffBracketPayload,
+  PlayoffConfig,
+  PlayoffPairingStrategy,
   PublicLiveBoard,
+  QualifyingStatusSummary,
   QueueState,
   RevenueReport,
   SessionDetail,
@@ -1059,6 +1066,188 @@ export function usePublicLiveBoard(slug: string, live: boolean, token?: string |
       api<PublicLiveBoard>(
         `/public/open-play/${slug}/live${token ? `?token=${encodeURIComponent(token)}` : ""}`,
       ),
+    staleTime: 0,
+    refetchInterval: live ? 6_000 : false,
+  });
+}
+
+/** Search registered users eligible to be assigned as Live Scorer (player/owner/staff/organizer/admin). */
+export function useEligibleScorers(sessionId: UUID, search: string, enabled = true) {
+  return useQuery({
+    queryKey: [...OP, "eligible-scorers", sessionId, search],
+    queryFn: () =>
+      api<Array<{ id: string; name: string; role_label: string; avatar_url?: string | null }>>(
+        `/open-play/${sessionId}/eligible-scorers`,
+        { query: { search: search.trim() || undefined } },
+      ),
+    enabled: enabled && !!sessionId,
+    staleTime: 30_000,
+  });
+}
+
+/** Assign court-level default scoring mode (manual tag or live_scorer registered user). */
+export function useAssignCourtScorer(sessionId: UUID) {
+  return useOpMutation(
+    ({
+      courtId,
+      scoring_mode,
+      scorer_user_id,
+      scorer_tag,
+    }: {
+      courtId: UUID;
+      scoring_mode: "manual" | "live_scorer";
+      scorer_user_id?: string | null;
+      scorer_tag?: string | null;
+    }) =>
+      api<Record<string, unknown>>(`/open-play/${sessionId}/courts/${courtId}/scorer`, {
+        method: "PATCH",
+        body: {
+          scoring_mode,
+          scorer_user_id: scorer_user_id ? Number(scorer_user_id) : null,
+          scorer_tag: scorer_tag ?? null,
+        },
+      }),
+  );
+}
+
+/** Assign or override scoring mode and scorer for a single Open Play match. */
+export function useAssignMatchScorer(sessionId: UUID) {
+  return useOpMutation(
+    ({
+      matchId,
+      scoring_mode,
+      scorer_user_id,
+      scorer_tag,
+    }: {
+      matchId: UUID;
+      scoring_mode: "manual" | "live_scorer";
+      scorer_user_id?: string | null;
+      scorer_tag?: string | null;
+    }) =>
+      api<Record<string, unknown>>(`/open-play/${sessionId}/matches/${matchId}/scorer`, {
+        method: "PATCH",
+        body: {
+          scoring_mode,
+          scorer_user_id: scorer_user_id ? Number(scorer_user_id) : null,
+          scorer_tag: scorer_tag ?? null,
+        },
+      }),
+  );
+}
+
+export interface CourtLiveMatchInfo {
+  session_id: string;
+  session_title: string;
+  court_id: string;
+  court_name: string;
+  scoring_mode: "manual" | "live_scorer";
+  scorer_user_id: string | null;
+  open_play_match_id: string | null;
+  match_status: string | null;
+  game_match_id: string | null;
+  live_url: string | null;
+}
+
+/** Resolve the current live scoring match for a specific court in an Open Play session. */
+export function useCourtLiveMatch(sessionId: UUID | undefined, courtId: UUID | undefined) {
+  return useQuery({
+    queryKey: [...OP, "court-live-match", sessionId, courtId],
+    queryFn: () => api<CourtLiveMatchInfo>(`/open-play/${sessionId}/courts/${courtId}/live-match`),
+    enabled: !!sessionId && !!courtId,
+    staleTime: 0,
+    refetchInterval: (query) => (query.state.data?.game_match_id ? false : 3_000),
+  });
+}
+
+// ── Automation, Qualifying & Playoffs ─────────────────────
+
+export function useValidateOpenPlayConfig() {
+  return useMutation({
+    mutationFn: (payload: Record<string, unknown>) =>
+      api<FeasibilityReport>("/open-play/validate-config", {
+        method: "POST",
+        body: payload,
+      }),
+  });
+}
+
+export function useUpdateAutomation(sessionId: UUID) {
+  return useOpMutation(
+    (payload: {
+      automation_mode?: AutomationMode;
+      automation_paused?: boolean;
+      match_format?: MatchmakingFormat;
+      min_qualifying_games?: number | null;
+      max_qualifying_games?: number | null;
+      max_consecutive_games?: number | null;
+      min_rest_minutes?: number | null;
+      playoff_config?: PlayoffConfig | null;
+    }) =>
+      api<Record<string, unknown>>(`/open-play/${sessionId}/automation`, {
+        method: "PATCH",
+        body: payload,
+      }),
+  );
+}
+
+export function useApproveRecommendation(sessionId: UUID) {
+  return useOpMutation(({ matchId, courtId }: { matchId: UUID; courtId?: UUID | null }) =>
+    api<Record<string, unknown>>(`/open-play/${sessionId}/recommendations/${matchId}/approve`, {
+      method: "POST",
+      body: courtId ? { court_id: Number(courtId) } : {},
+    }),
+  );
+}
+
+export function useDismissRecommendation(sessionId: UUID) {
+  return useOpMutation(({ matchId }: { matchId: UUID }) =>
+    api<Record<string, unknown>>(`/open-play/${sessionId}/recommendations/${matchId}/dismiss`, {
+      method: "POST",
+    }),
+  );
+}
+
+export function useQualifyingStatus(sessionId: UUID | undefined, enabled = true) {
+  return useQuery<{ status: QualifyingStatusSummary; standings: Array<Record<string, unknown>> }>({
+    queryKey: [...OP, "qualifying", sessionId],
+    queryFn: () => api(`/open-play/${sessionId}/qualifying-status`),
+    enabled: enabled && !!sessionId,
+    staleTime: 5_000,
+  });
+}
+
+export function useFreezeQualifying(sessionId: UUID) {
+  return useOpMutation((payload?: { qualify_count?: number; force?: boolean }) =>
+    api<Record<string, unknown>>(`/open-play/${sessionId}/freeze-qualifying`, {
+      method: "POST",
+      body: payload ?? {},
+    }),
+  );
+}
+
+export function useGeneratePlayoffTeams(sessionId: UUID) {
+  return useOpMutation((payload?: { pairing_strategy?: PlayoffPairingStrategy; qualify_count?: number }) =>
+    api<Record<string, unknown>>(`/open-play/${sessionId}/playoffs/teams`, {
+      method: "POST",
+      body: payload ?? {},
+    }),
+  );
+}
+
+export function useGeneratePlayoffBracket(sessionId: UUID) {
+  return useOpMutation((payload?: { pairing_strategy?: PlayoffPairingStrategy; qualify_count?: number }) =>
+    api<PlayoffBracketPayload>(`/open-play/${sessionId}/playoffs/bracket`, {
+      method: "POST",
+      body: payload ?? {},
+    }),
+  );
+}
+
+export function usePlayoffBracket(sessionId: UUID | undefined, live = false) {
+  return useQuery<PlayoffBracketPayload>({
+    queryKey: [...OP, "playoffs", "bracket", sessionId],
+    queryFn: () => api<PlayoffBracketPayload>(`/open-play/${sessionId}/playoffs/bracket`),
+    enabled: !!sessionId,
     staleTime: 0,
     refetchInterval: live ? 6_000 : false,
   });

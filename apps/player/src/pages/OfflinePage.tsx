@@ -28,7 +28,7 @@ export function OfflinePage({ onRetry }: { onRetry?: () => void }) {
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden px-5 py-12">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(38rem_28rem_at_50%_-10%,rgb(252_191_14/0.1),transparent_70%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(38rem_28rem_at_50%_-10%,rgb(5_150_105/0.1),transparent_70%)]"
       />
       <section
         aria-labelledby="offline-h"

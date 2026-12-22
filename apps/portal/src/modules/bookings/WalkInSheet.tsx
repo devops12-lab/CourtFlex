@@ -287,7 +287,7 @@ function WalkInForm({ preset, onCreated }: { preset: WalkInPreset; onCreated: (b
                             !isSel &&
                             "cursor-pointer border-line/15 bg-court-deep/45 hover:border-line/35 active:scale-[0.98]",
                           isSel &&
-                            "border-ball bg-linear-to-b from-ball-bright to-ball text-ball-ink shadow-[0_8px_22px_-14px_rgb(252_191_14/0.8)]",
+                            "border-ball bg-linear-to-b from-ball-bright to-ball text-ball-ink shadow-[0_8px_22px_-14px_rgb(5_150_105/0.8)]",
                         )}
                       >
                         <input

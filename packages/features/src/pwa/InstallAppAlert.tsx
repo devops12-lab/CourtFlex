@@ -144,7 +144,7 @@ export function InstallAppAlert({ registerSw = false }: { registerSw?: boolean }
             type="button"
             onClick={dismiss}
             aria-label="Dismiss install alert"
-            className="grid size-8 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-surface hover:text-line"
+            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-line-dim transition-colors hover:bg-court-surface hover:text-line"
           >
             <X className="size-4" aria-hidden />
           </button>

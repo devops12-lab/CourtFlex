@@ -26,7 +26,7 @@ export function Segmented<T extends string>({
           <label
             key={o.value}
             className={cn(
-              "relative flex h-9 min-w-16 flex-1 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors",
+              "relative flex min-h-10 min-w-16 flex-1 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors sm:h-9",
               "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
               value === o.value ? "bg-line text-court-deep" : "text-line-dim hover:text-line",
               o.disabled && "cursor-not-allowed opacity-40",

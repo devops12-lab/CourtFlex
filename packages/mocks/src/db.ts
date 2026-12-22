@@ -22,6 +22,7 @@ import type {
   StaffRole,
   SubscriptionInvoice,
   SubscriptionStatus,
+  UserGender,
   Weekday,
 } from "@courtflex/api";
 import { formatTimeRange, shiftDate, todayIn } from "@courtflex/api";
@@ -60,9 +61,11 @@ export interface MockUser {
   phone: string | null;
   avatar?: string | null;
   auth_provider?: "password" | "google";
+  /** The one-time male/female choice; the default avatar follows it. */
+  gender?: UserGender | null;
 }
 
-const player = (id: string, name: string, email: string, city: string): MockUser => ({
+const player = (id: string, name: string, email: string, city: string, gender: UserGender): MockUser => ({
   id,
   name,
   email,
@@ -70,6 +73,7 @@ const player = (id: string, name: string, email: string, city: string): MockUser
   has_player_profile: true,
   home_city: city,
   phone: `0917123${id.slice(2).padStart(4, "0")}`,
+  gender,
 });
 
 export const users: MockUser[] = [
@@ -82,19 +86,19 @@ export const users: MockUser[] = [
     home_city: null,
     phone: null,
   },
-  player("u-002", "Alex Venue Owner", "owner@example.test", "Mauban"),
-  player("u-003", "Jamie Player", "player1@example.test", "Mauban"),
-  player("u-004", "Sam Player", "player2@example.test", "Lucena"),
-  player("u-005", "Taylor Staff", "staff@example.test", "Mauban"),
-  player("u-006", "Andrea Santos", "andrea@example.test", "Mauban"),
-  player("u-007", "Miguel Reyes", "miguel@example.test", "Sampaloc"),
-  player("u-008", "Carla Dizon", "carla@example.test", "Lucena"),
-  player("u-009", "Paolo Villanueva", "paolo@example.test", "Mauban"),
-  player("u-010", "Bea Mendoza", "bea@example.test", "Tayabas"),
-  player("u-011", "Rico Bautista", "rico@example.test", "Mauban"),
-  player("u-012", "Joy Navarro", "joy@example.test", "Lucban"),
-  player("u-013", "Dana Cruz", "manager@example.test", "Mauban"),
-  player("u-014", "Kim Aquino", "kim@example.test", "Mauban"),
+  player("u-002", "Alex Venue Owner", "owner@example.test", "Mauban", "male"),
+  player("u-003", "Jamie Player", "player1@example.test", "Mauban", "female"),
+  player("u-004", "Sam Player", "player2@example.test", "Lucena", "male"),
+  player("u-005", "Taylor Staff", "staff@example.test", "Mauban", "female"),
+  player("u-006", "Andrea Santos", "andrea@example.test", "Mauban", "female"),
+  player("u-007", "Miguel Reyes", "miguel@example.test", "Sampaloc", "male"),
+  player("u-008", "Carla Dizon", "carla@example.test", "Lucena", "female"),
+  player("u-009", "Paolo Villanueva", "paolo@example.test", "Mauban", "male"),
+  player("u-010", "Bea Mendoza", "bea@example.test", "Tayabas", "female"),
+  player("u-011", "Rico Bautista", "rico@example.test", "Mauban", "male"),
+  player("u-012", "Joy Navarro", "joy@example.test", "Lucban", "female"),
+  player("u-013", "Dana Cruz", "manager@example.test", "Mauban", "female"),
+  player("u-014", "Kim Aquino", "kim@example.test", "Mauban", "male"),
 ];
 
 export const person = (id: string): PersonRef => {
@@ -125,13 +129,7 @@ export const rolePermissions: Record<ClubRole, Permission[]> = {
     "viewClubReports",
     "manageClubSubscription",
   ],
-  organizer: [
-    "viewClub",
-    "viewBookings",
-    "manageOpenPlay",
-    "approvePlayerOpenPlay",
-    "checkInOpenPlay",
-  ],
+  organizer: ["viewClub", "viewBookings", "manageOpenPlay", "approvePlayerOpenPlay", "checkInOpenPlay"],
   staff: [
     "viewClub",
     "viewBookings",

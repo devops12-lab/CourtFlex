@@ -43,10 +43,10 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
       }}
       aria-labelledby={titleId}
       className={cn(
-        "m-0 max-w-none overflow-hidden bg-court-surface p-0 text-line backdrop:bg-scrim/75 backdrop:backdrop-blur-sm open:flex open:flex-col",
-        "fixed inset-x-0 top-auto bottom-0 max-h-[88dvh] w-full rounded-t-[1.75rem] border-t border-line/25 shadow-[0_-24px_70px_-20px_rgb(0_0_0/0.92)]",
+        "cf-sheet-enter m-0 max-w-none overflow-hidden bg-court-surface p-0 text-line backdrop:bg-scrim/75 backdrop:backdrop-blur-sm open:flex open:flex-col",
+        "fixed inset-x-0 top-auto bottom-0 max-h-[90dvh] w-full rounded-t-[1.75rem] border-t border-line/20 shadow-[0_-24px_70px_-20px_rgb(0_0_0/0.92)]",
         "[background:var(--panel-bg)]",
-        "sm:inset-y-0 sm:right-0 sm:left-auto sm:h-dvh sm:max-h-dvh sm:rounded-none sm:border-t-0 sm:border-l sm:border-line/25",
+        "sm:inset-y-0 sm:right-0 sm:left-auto sm:h-dvh sm:max-h-dvh sm:rounded-none sm:border-t-0 sm:border-l sm:border-line/20",
         wide ? "sm:w-[min(56rem,100vw)]" : "sm:w-[30rem]",
       )}
     >
@@ -66,7 +66,7 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
             <button
               type="button"
               onClick={onClose}
-              className="-mr-1.5 grid size-9 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-raised hover:text-line"
+              className="-mr-1.5 grid size-11 shrink-0 place-items-center rounded-full text-line-dim transition-colors hover:bg-court-raised hover:text-line sm:size-9"
               aria-label="Close"
             >
               <X className="size-5" aria-hidden />

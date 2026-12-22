@@ -169,7 +169,7 @@ function ClubView({ club }: { club: ClubProfile }) {
             {isVenue && (
               <Link
                 to={`/venues/${club.slug}/book`}
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.65)] transition hover:brightness-105 sm:h-11 sm:w-auto"
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(5_150_105/0.65)] transition hover:brightness-105 sm:h-11 sm:w-auto"
               >
                 Book a court
                 <ArrowRight className="size-4" aria-hidden />
@@ -654,7 +654,7 @@ function MembershipAction({ club }: { club: ClubProfile }) {
   return (
     <Link
       to={`/clubs/community/${club.slug}/join`}
-      className="inline-flex h-12 w-full items-center justify-center rounded-full bg-ball px-6 font-bold text-ball-ink shadow-[0_10px_28px_-10px_rgb(252_191_14/0.65)] hover:bg-ball-bright sm:w-auto"
+      className="inline-flex h-12 w-full items-center justify-center rounded-full bg-ball px-6 font-bold text-ball-ink shadow-[0_10px_28px_-10px_rgb(5_150_105/0.65)] hover:bg-ball-bright sm:w-auto"
     >
       {club.join_policy === "approval" ? "Apply to join" : "Join club"}
     </Link>

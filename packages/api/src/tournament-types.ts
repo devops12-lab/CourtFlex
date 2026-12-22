@@ -106,6 +106,21 @@ export interface TournamentSummary {
   can_manage: boolean;
 }
 
+export interface TournamentLeaderboardEntry {
+  rank: number;
+  entry_id: UUID;
+  name: string;
+  seed: number | null;
+  played: number;
+  wins: number;
+  losses: number;
+  points_for: number;
+  points_against: number;
+  point_diff: number;
+  win_pct: number;
+  is_champion: boolean;
+}
+
 export interface TournamentDetail extends TournamentSummary {
   /** Channels the organizer accepts for the entry fee; the venue's while they have none. */
   payment_channels: ClubPaymentMethod[];
@@ -117,6 +132,8 @@ export interface TournamentDetail extends TournamentSummary {
   matches: TournamentMatchView[];
   /** Round robin: one table; pool play: one per pool. */
   standings: Array<{ pool: string | null; rows: Array<StandingRow & { entry: EntryRef }> }>;
+  /** Unified ranked leaderboard across all formats (Single Elimination, Round Robin, Pool + Knockout). */
+  leaderboard?: TournamentLeaderboardEntry[];
   /** Finished tournaments: champion then 1st, 2nd and 3rd runner-up. */
   podium: TournamentPlacement[];
   my_entry_id: UUID | null;

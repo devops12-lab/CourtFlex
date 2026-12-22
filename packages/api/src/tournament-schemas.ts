@@ -128,6 +128,24 @@ export const tournamentDetailSchema: z.ZodType<TournamentDetail> = z.object({
       ),
     }),
   ),
+  leaderboard: z
+    .array(
+      z.object({
+        rank: z.number().int().positive(),
+        entry_id: z.string(),
+        name: z.string(),
+        seed: z.number().int().nullable(),
+        played: z.number().int().nonnegative(),
+        wins: z.number().int().nonnegative(),
+        losses: z.number().int().nonnegative(),
+        points_for: z.number().int(),
+        points_against: z.number().int(),
+        point_diff: z.number().int(),
+        win_pct: z.number(),
+        is_champion: z.boolean(),
+      }),
+    )
+    .optional(),
   podium: z.array(tournamentPlacementSchema),
   my_entry_id: z.string().nullable(),
   can_manage: z.boolean(),

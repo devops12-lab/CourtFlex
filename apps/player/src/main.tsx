@@ -1,7 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { configureApi, installErrorReporter, prefetchAdvertisements } from "@courtflex/api";
-import { hideSplash } from "@courtflex/ui";
 // Register the install listener before the app renders: Chrome fires
 // `beforeinstallprompt` once, and a late listener would miss it.
 import "./app/install";
@@ -24,4 +23,3 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
-hideSplash();

@@ -1,5 +1,5 @@
 import { breadcrumbSchema, sportsEventSchema, useSeo } from "@courtflex/features";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import {
@@ -14,9 +14,11 @@ import {
   Megaphone,
   Play,
   Plus,
+  Search,
   SlidersHorizontal,
   Trophy,
   Users,
+  X,
 } from "lucide-react";
 import type {
   PersonRef,
@@ -40,7 +42,7 @@ import {
   useTournaments,
   useWithdrawTournament,
 } from "@courtflex/api";
-import { Button, cn, ErrorState, PageHeader, Sheet, Skeleton, Tabs, useToast } from "@courtflex/ui";
+import { Button, cn, ErrorState, Input, PageHeader, PaginationBar, Sheet, Skeleton, Tabs, usePagination, useToast } from "@courtflex/ui";
 import { announceCall, TournamentOrganizerActions } from "@courtflex/features";
 import { PageBack } from "../../components/PageBack";
 import { FeePaymentSheet } from "../../components/FeePaymentSheet";
@@ -70,29 +72,47 @@ const statusLabels: Record<TournamentSummary["status"], string> = {
 
 // ── List ──────────────────────────────────────────────────
 
+type PublicTournamentFilter = "all" | "in_progress" | "registration" | "completed";
+
 export function TournamentsPage() {
   const me = useMe();
   const q = useTournaments();
   const hosts = useTournamentHosts(!!me.data);
-  const groups: Array<[string, TournamentSummary[]]> = [
-    ["Being played", q.data?.filter((t) => t.status === "in_progress") ?? []],
-    ["Taking entries", q.data?.filter((t) => t.status === "registration") ?? []],
-    ["Finished", q.data?.filter((t) => t.status === "completed") ?? []],
-  ];
-  const live = groups[0]![1].length;
-  const open = groups[1]![1].length;
-  const finished = groups[2]![1].length;
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<PublicTournamentFilter>("all");
+
+  const rows = q.data ?? [];
+  const searched = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return rows;
+    return rows.filter((t) =>
+      [t.name, t.venue?.name, t.host?.name, t.format, t.status, t.match_type]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(term),
+    );
+  }, [rows, search]);
+
+  const live = searched.filter((t) => t.status === "in_progress").length;
+  const open = searched.filter((t) => t.status === "registration").length;
+  const finished = searched.filter((t) => t.status === "completed").length;
+
+  const visible =
+    statusFilter === "all" ? searched : searched.filter((t) => t.status === statusFilter);
+  const pagination = usePagination(visible, 10);
+
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-7">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         eyebrow="Show up. Stand out."
         title="Tournaments"
-        description="Run by venues and clubs. Results count for your rating, like any competitive match."
+        description="Run by venues and clubs, sorted newest first. Results count for your rating, like any competitive match."
         actions={
           hosts.data?.length ? (
             <Link
               to={me.data?.is_organizer ? "/organizer/tournaments/new" : "/tournaments/new"}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(252_191_14/0.6)] transition hover:brightness-105"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(5_150_105/0.6)] transition hover:brightness-105"
             >
               <Plus className="size-4" aria-hidden />
               Run a tournament
@@ -107,25 +127,88 @@ export function TournamentsPage() {
         <Skeleton className="h-64 rounded-2xl" />
       ) : q.error ? (
         <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
-      ) : q.data.length === 0 ? (
+      ) : rows.length === 0 ? (
         <div className="app-card p-6 text-line-dim">No tournaments yet.</div>
       ) : (
-        groups
-          .filter(([, list]) => list.length > 0)
-          .map(([title, list]) => (
-            <section key={title} aria-labelledby={`${title.toLowerCase().replace(/\W+/g, "-")}-h`}>
-              <h2 id={`${title.toLowerCase().replace(/\W+/g, "-")}-h`} className="text-xl font-expanded">
-                {title}
-              </h2>
-              <ul className="mt-3 grid gap-4 md:grid-cols-2">
-                {list.map((t) => (
-                  <li key={t.id} className="min-w-0">
-                    <TournamentCard t={t} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))
+        <>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full sm:max-w-md">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                aria-label="Search tournaments"
+                placeholder="Live search tournaments by name, venue, or format..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-11 pr-10 pl-10"
+              />
+              {search.trim().length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full text-line-dim transition hover:bg-court-raised hover:text-line"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <span className="text-xs font-medium text-line-dim tabular-nums">
+              Latest first · {visible.length} {visible.length === 1 ? "tournament" : "tournaments"}
+            </span>
+          </div>
+
+          <Tabs<PublicTournamentFilter>
+            label="Filter tournaments"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            items={[
+              { value: "all", label: "All", count: searched.length },
+              { value: "in_progress", label: "Being played", count: live },
+              { value: "registration", label: "Taking entries", count: open },
+              { value: "completed", label: "Finished", count: finished },
+            ]}
+          >
+            {() =>
+              visible.length === 0 ? (
+                <div className="app-card flex flex-col items-start gap-2 p-6 text-sm text-line-dim">
+                  <p className="font-semibold text-line">
+                    {search.trim() ? `No tournaments matched "${search.trim()}"` : "No tournaments in this group yet."}
+                  </p>
+                  {search.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      className="text-xs font-semibold text-accent hover:underline"
+                    >
+                      Clear search
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <ul className="grid gap-4 md:grid-cols-2">
+                    {(pagination.pageItems ?? []).map((t) => (
+                      <li key={t.id} className="min-w-0">
+                        <TournamentCard t={t} />
+                      </li>
+                    ))}
+                  </ul>
+                  <PaginationBar
+                    page={pagination.page}
+                    totalItems={pagination.totalItems}
+                    pageSize={pagination.pageSize}
+                    onPageChange={pagination.setPage}
+                    itemLabel="tournaments"
+                  />
+                </>
+              )
+            }
+          </Tabs>
+        </>
       )}
     </div>
   );
@@ -297,7 +380,7 @@ export function TournamentPage() {
   return <Tournament key={q.data.status} t={q.data} />;
 }
 
-type View = "draw" | "matches" | "entries";
+type View = "draw" | "matches" | "leaderboard" | "entries";
 
 function Tournament({ t }: { t: TournamentDetail }) {
   const [view, setView] = useState<View>(t.status === "registration" ? "entries" : "draw");
@@ -441,6 +524,10 @@ function Tournament({ t }: { t: TournamentDetail }) {
         </div>
       )}
 
+      {t.my_entry_id &&
+        (t.status === "in_progress" || t.status === "completed") &&
+        (t.leaderboard?.length ?? 0) > 0 && <MyTournamentStats t={t} />}
+
       <div className="mt-5 grid items-start gap-5 sm:mt-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
           <Tabs<View>
@@ -455,6 +542,12 @@ function Tournament({ t }: { t: TournamentDetail }) {
                 count: t.matches.length,
                 disabled: t.matches.length === 0,
               },
+              {
+                value: "leaderboard",
+                label: "Leaderboard",
+                count: t.leaderboard?.length ?? 0,
+                disabled: t.status === "registration" || (t.leaderboard?.length ?? 0) === 0,
+              },
               { value: "entries", label: "Entries", count: t.entries.length },
             ]}
           >
@@ -463,6 +556,8 @@ function Tournament({ t }: { t: TournamentDetail }) {
                 <Entries t={t} />
               ) : v === "matches" ? (
                 <Matches t={t} />
+              ) : v === "leaderboard" ? (
+                <TournamentLeaderboard t={t} />
               ) : (
                 <Draw t={t} knockout={knockout} />
               )
@@ -476,6 +571,139 @@ function Tournament({ t }: { t: TournamentDetail }) {
         </aside>
       </div>
     </div>
+  );
+}
+
+/** A key value inside the hero, with an optional micro-detail (progress, note). */
+function MyTournamentStats({ t }: { t: TournamentDetail }) {
+  const mine = (t.leaderboard ?? []).find((row) => row.entry_id === t.my_entry_id);
+  if (!mine) return null;
+
+  return (
+    <section aria-label="Your tournament stats" className="app-panel mt-4 border-ball/30 p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="app-eyebrow">
+            <Trophy className="size-3.5" aria-hidden />
+            Your Tournament Stats
+          </p>
+          <h2 className="mt-1 text-lg font-extrabold tracking-[-0.02em]">
+            Rank #{mine.rank} · {mine.name}
+          </h2>
+        </div>
+        {mine.is_champion && (
+          <span className="rounded-full border border-ball/40 bg-ball/15 px-3 py-1 text-xs font-bold text-accent">
+            Champion
+          </span>
+        )}
+      </div>
+      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
+          <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Played</dt>
+          <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums">{mine.played}</dd>
+        </div>
+        <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
+          <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">W–L</dt>
+          <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums text-accent">
+            {mine.wins}–{mine.losses}
+          </dd>
+        </div>
+        <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
+          <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Win %</dt>
+          <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums">{mine.win_pct}%</dd>
+        </div>
+        <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
+          <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Pts For</dt>
+          <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums">{mine.points_for}</dd>
+        </div>
+        <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
+          <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Pt Diff</dt>
+          <dd
+            className={cn(
+              "mt-0.5 text-xl font-extrabold font-condensed tabular-nums",
+              mine.point_diff > 0 ? "text-success" : mine.point_diff < 0 ? "text-signal-red" : "",
+            )}
+          >
+            {mine.point_diff > 0 ? `+${mine.point_diff}` : mine.point_diff}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
+function TournamentLeaderboard({ t }: { t: TournamentDetail }) {
+  const rows = t.leaderboard ?? [];
+  if (rows.length === 0) {
+    return (
+      <div className="app-panel p-6 text-center text-sm text-line-dim">
+        Leaderboard standings will appear once matches are played.
+      </div>
+    );
+  }
+
+  return (
+    <section aria-label="Tournament leaderboard" className="app-panel overflow-hidden">
+      <header className="flex items-center justify-between gap-3 border-b border-line/10 px-5 py-4">
+        <div className="flex items-center gap-2">
+          <Trophy className="size-4 text-accent" aria-hidden />
+          <h2 className="text-base font-bold tracking-[-0.02em]">Tournament Leaderboard</h2>
+        </div>
+        <span className="text-xs font-semibold text-line-dim tabular-nums">
+          {rows.length} {t.match_type === "doubles" ? "teams" : "players"}
+        </span>
+      </header>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">Tournament leaderboard</caption>
+          <thead>
+            <tr className="border-b border-line/10 text-left text-[0.66rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+              <th scope="col" className="py-2.5 pl-5 pr-2">Rank</th>
+              <th scope="col" className="py-2.5 pr-3">Entry</th>
+              <th scope="col" className="py-2.5 px-2 text-right">P</th>
+              <th scope="col" className="py-2.5 px-2 text-right">W–L</th>
+              <th scope="col" className="hidden py-2.5 px-2 text-right sm:table-cell">Win %</th>
+              <th scope="col" className="py-2.5 pl-2 pr-5 text-right">Diff</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line/8">
+            {rows.map((row) => {
+              const isMe = t.my_entry_id === row.entry_id;
+              return (
+                <tr key={row.entry_id} className={cn(isMe && "bg-ball/10")}>
+                  <td className="py-2.5 pl-5 pr-2 font-condensed font-bold tabular-nums">#{row.rank}</td>
+                  <td className="py-2.5 pr-3">
+                    <span className={cn("font-semibold", isMe && "text-accent")}>{row.name}</span>
+                    {isMe && (
+                      <span className="ml-2 rounded-full bg-ball/20 px-2 py-0.5 text-[0.6rem] font-bold text-accent uppercase">
+                        You
+                      </span>
+                    )}
+                    {row.is_champion && (
+                      <span className="ml-2 rounded-full bg-field/20 px-2 py-0.5 text-[0.6rem] font-bold text-success uppercase">
+                        Champion
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2.5 px-2 text-right font-condensed tabular-nums text-line-dim">
+                    {row.played}
+                  </td>
+                  <td className="py-2.5 px-2 text-right font-condensed font-bold tabular-nums">
+                    {row.wins}–{row.losses}
+                  </td>
+                  <td className="hidden py-2.5 px-2 text-right font-condensed text-line-dim tabular-nums sm:table-cell">
+                    {row.win_pct}%
+                  </td>
+                  <td className="py-2.5 pl-2 pr-5 text-right font-condensed tabular-nums text-line-dim">
+                    {row.point_diff > 0 ? `+${row.point_diff}` : row.point_diff}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 

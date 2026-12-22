@@ -1,8 +1,9 @@
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { MatchSummary, PersonRef } from "@courtflex/api";
 import { formatDateShort, useVenueMatches } from "@courtflex/api";
-import { ArrowRight, MapPin, Swords } from "lucide-react";
-import { cn, EmptyState, ErrorState, PageHeader, Skeleton } from "@courtflex/ui";
+import { ArrowRight, MapPin, Search, Swords, X } from "lucide-react";
+import { cn, EmptyState, ErrorState, Input, PageHeader, PaginationBar, Skeleton, usePagination } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
 import { PortalEyebrow, PortalPage, portalPrimaryLink } from "../../shared/PageChrome";
 
@@ -35,16 +36,45 @@ export function MatchesPage() {
   const { club } = useClubContext();
   const q = useVenueMatches(club.id);
   const rows = q.data ?? [];
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "in_progress" | "awaiting_confirmation" | "completed">("all");
+
+  const searchedRows = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return rows;
+    return rows.filter((m) =>
+      [
+        ...m.teams[0].map((p) => p.name),
+        ...m.teams[1].map((p) => p.name),
+        m.court?.name,
+        m.session?.title,
+        m.tournament?.name,
+        m.scorer?.name,
+        m.match_type,
+        m.category,
+        m.score,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(term),
+    );
+  }, [rows, search]);
+
   const live = rows.filter((m) => m.status === "in_progress").length;
   const waiting = rows.filter((m) => m.status === "awaiting_confirmation").length;
   const finished = rows.filter((m) => m.status === "completed").length;
+
+  const visible =
+    statusFilter === "all" ? searchedRows : searchedRows.filter((m) => m.status === statusFilter);
+  const pagination = usePagination(visible, 12);
 
   return (
     <PortalPage>
       <PageHeader
         eyebrow={<PortalEyebrow icon={Swords}>Live from your courts</PortalEyebrow>}
         title="Matches"
-        description="Games scored on your courts. To score an open play game, use 'Score this game' on its court in the session."
+        description="Games scored on your courts, sorted newest first. To score an open play game, use 'Score this game' on its court in the session."
         actions={
           <Link to="new" className={portalPrimaryLink}>
             <Swords className="size-4" aria-hidden />
@@ -61,7 +91,60 @@ export function MatchesPage() {
         </div>
       )}
 
-      <div className="mt-5 sm:mt-6">
+      {q.data && rows.length > 0 && (
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-md">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              aria-label="Search venue matches"
+              placeholder="Live search by player, court, session, or scorer..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-11 pr-10 pl-10"
+            />
+            {search.trim().length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full text-line-dim transition hover:bg-court-raised hover:text-line"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter matches by status">
+            {(
+              [
+                { value: "all", label: "All" },
+                { value: "in_progress", label: "Live" },
+                { value: "awaiting_confirmation", label: "Awaiting" },
+                { value: "completed", label: "Final" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setStatusFilter(opt.value)}
+                className={cn(
+                  "h-9 rounded-full border px-3 text-xs font-semibold transition",
+                  statusFilter === opt.value
+                    ? "border-ball/45 bg-ball/12 text-accent"
+                    : "border-line/15 text-line-dim hover:border-line/30 hover:text-line",
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-5">
         {q.isPending ? (
           <div className="grid gap-3 xl:grid-cols-2">
             {[0, 1, 2, 3].map((i) => (
@@ -75,14 +158,39 @@ export function MatchesPage() {
             title="No matches on your courts yet"
             body="When a game is scored on one of your courts, it shows here, live."
           />
+        ) : visible.length === 0 ? (
+          <div className="app-panel flex flex-col items-start gap-2 p-5 text-sm text-line-dim">
+            <p className="font-semibold text-line">
+              {search.trim() ? `No matches matched "${search.trim()}"` : "No matches in this filter."}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("all");
+              }}
+              className="text-xs font-semibold text-accent hover:underline"
+            >
+              Reset filters
+            </button>
+          </div>
         ) : (
-          <ul className="grid gap-3 xl:grid-cols-2">
-            {rows.map((m) => (
-              <li key={m.id} className="min-w-0">
-                <MatchCard m={m} timeZone={club.timezone} />
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="grid gap-3 xl:grid-cols-2">
+              {(pagination.pageItems ?? []).map((m) => (
+                <li key={m.id} className="min-w-0">
+                  <MatchCard m={m} timeZone={club.timezone} />
+                </li>
+              ))}
+            </ul>
+            <PaginationBar
+              page={pagination.page}
+              totalItems={pagination.totalItems}
+              pageSize={pagination.pageSize}
+              onPageChange={pagination.setPage}
+              itemLabel="matches"
+            />
+          </>
         )}
       </div>
     </PortalPage>

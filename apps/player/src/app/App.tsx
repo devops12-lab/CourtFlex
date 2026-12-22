@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useParams } from "react-router";
 import { ApiError, isOfflineSyncEnabled } from "@courtflex/api";
-import { InstallAppAlert, ScrollToTop } from "@courtflex/features";
+import { CourtScorerRedirect, InstallAppAlert, ScrollToTop } from "@courtflex/features";
 import { ErrorBoundary, ImageLightboxProvider, PageLoader, ToastProvider } from "@courtflex/ui";
 import { PlayerLayout, PublicOrPlayer, RequireOrganizer, RequirePlayerReady, RequireSession } from "./layout";
 import { OrganizerLayout } from "./organizer-layout";
@@ -73,6 +73,7 @@ const ResetPasswordPage = lazy(() =>
 const OnboardingPage = lazy(() =>
   import("../pages/OnboardingPage").then((m) => ({ default: m.OnboardingPage })),
 );
+const GenderPage = lazy(() => import("../pages/GenderPage").then((m) => ({ default: m.GenderPage })));
 const HomePage = lazy(() => import("../pages/HomePage").then((m) => ({ default: m.HomePage })));
 const CourtsPage = lazy(() => import("../pages/CourtsPage").then((m) => ({ default: m.CourtsPage })));
 const CourtPage = lazy(() => import("../pages/CourtPage").then((m) => ({ default: m.CourtPage })));
@@ -210,6 +211,8 @@ const router = createBrowserRouter([
           { path: "/matches/:matchId", element: <MatchPage /> },
           // Open Play matches keep the open-play prefix in the live scorer URL.
           { path: "/open-play/:sessionId/matches/:matchId", element: <MatchPage /> },
+          // Court-level umpire/scorer notifications resolve to the court's live match.
+          { path: "/open-play/:sessionId/courts/:courtId/score", element: <CourtScorerRedirect /> },
           { path: "/sessions", element: <SessionsPage /> },
           { path: "/sessions/:sessionId", element: <SessionPage /> },
           { path: "/rankings", element: <RankingsPage /> },
@@ -227,6 +230,7 @@ const router = createBrowserRouter([
         children: [
           { path: "/verify", element: <VerifyPage /> },
           { path: "/onboarding", element: <OnboardingPage /> },
+          { path: "/welcome/gender", element: <GenderPage /> },
           {
             element: <RequirePlayerReady />,
             children: [
@@ -251,6 +255,15 @@ const router = createBrowserRouter([
                       { path: "/organizer/matches/:matchId", element: <MatchPage /> },
                       // Open Play matches keep the open-play prefix inside the organizer shell.
                       { path: "/organizer/open-play/:sessionId/matches/:matchId", element: <MatchPage /> },
+                      {
+                        path: "/organizer/open-play/:sessionId/courts/:courtId/score",
+                        element: (
+                          <CourtScorerRedirect
+                            basePrefix="/organizer"
+                            sessionPath={(sid) => `/organizer/sessions/${sid}/run`}
+                          />
+                        ),
+                      },
                       { path: "/organizer/clubs", element: <OrganizerClubsPage /> },
                       { path: "/organizer/clubs/new", element: <StartClubPage /> },
                       { path: "/organizer/clubs/:type/:slug/manage", element: <ManageClubPage /> },
