@@ -106,11 +106,21 @@ export async function getOrCreateDeviceId(): Promise<string> {
   const db = getOfflineDb();
   const existing = await db.local_settings.get("device_id");
   if (typeof existing?.value === "string" && existing.value.length > 0) {
+    // Keep the mirror the API client reads in step, for installs from before it existed.
+    try {
+      if (
+        typeof localStorage !== "undefined" &&
+        localStorage.getItem("courtflex_device_id") !== existing.value
+      ) {
+        localStorage.setItem("courtflex_device_id", existing.value);
+      }
+    } catch {
+      // Ignore private-mode storage restrictions.
+    }
     return existing.value;
   }
 
-  const fallback =
-    typeof localStorage !== "undefined" ? localStorage.getItem("courtflex_device_id") : null;
+  const fallback = typeof localStorage !== "undefined" ? localStorage.getItem("courtflex_device_id") : null;
   const deviceId =
     fallback ||
     (typeof crypto !== "undefined" && "randomUUID" in crypto

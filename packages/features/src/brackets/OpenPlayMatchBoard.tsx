@@ -40,10 +40,10 @@ export function OpenPlayMatchBoard({
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-line/12 bg-court-surface p-4 sm:p-5">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-ball/25 bg-ball/10 px-2.5 py-0.5 text-[0.68rem] font-bold tracking-wider text-accent uppercase">
+            <span className="rounded-full border border-ball/25 bg-ball/10 px-2.5 py-0.5 text-2xs font-bold tracking-wider text-accent uppercase">
               {data.session.match_format.replace(/_/g, " ")}
             </span>
-            <span className="rounded-full border border-line/15 px-2.5 py-0.5 text-[0.68rem] font-semibold text-line-dim uppercase">
+            <span className="rounded-full border border-line/15 px-2.5 py-0.5 text-2xs font-semibold text-line-dim uppercase">
               {data.session.play_mode}
             </span>
           </div>
@@ -108,7 +108,7 @@ export function OpenPlayMatchBoard({
                     )}
                     {m.court?.name ?? `Court ${m.court_tier}`}
                     {isKingOfCourt && (
-                      <span className="rounded bg-ball/12 px-1.5 py-0.5 text-[0.65rem] text-accent">
+                      <span className="rounded bg-ball/12 px-1.5 py-0.5 text-2xs text-accent">
                         {m.court_tier === 1 ? "King Court" : `Tier ${m.court_tier}`}
                       </span>
                     )}
@@ -122,7 +122,7 @@ export function OpenPlayMatchBoard({
                   <div className="font-semibold">
                     {m.team_a.map((p) => p.name).join(" / ")}
                   </div>
-                  <span className="rounded-full bg-court-raised px-2 py-0.5 text-[0.65rem] font-bold text-line-dim">
+                  <span className="rounded-full bg-court-raised px-2 py-0.5 text-2xs font-bold text-line-dim">
                     VS
                   </span>
                   <div className="text-right font-semibold">

@@ -51,7 +51,7 @@ export function CourtGrid({
           <div className="sticky left-0 z-10 flex w-16 shrink-0 items-center justify-center border-r border-line/25 bg-court-surface">
             <span className="flex flex-col items-center gap-0.5 text-line-dim">
               <Clock3 className="size-3.5" aria-hidden />
-              <span className="text-[0.55rem] font-bold tracking-[0.12em] uppercase">Time</span>
+              <span className="text-2xs font-bold tracking-[0.12em] uppercase">Time</span>
             </span>
           </div>
           {day.courts.map((c) => (
@@ -59,7 +59,7 @@ export function CourtGrid({
               <div className="truncate text-[0.95rem] font-bold font-condensed tracking-[-0.01em]">
                 {c.name}
               </div>
-              <div className="mt-0.5 truncate text-[0.68rem] text-line-dim capitalize">
+              <div className="mt-0.5 truncate text-2xs text-line-dim capitalize">
                 {c.indoor_outdoor}
                 <span aria-hidden>{" · "}</span>
                 {c.surface_type.toLowerCase()}

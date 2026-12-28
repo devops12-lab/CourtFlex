@@ -1,11 +1,10 @@
 import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useParams } from "react-router";
-import { ApiError, isOfflineSyncEnabled } from "@courtflex/api";
-import { CourtScorerRedirect, InstallAppAlert, ScrollToTop } from "@courtflex/features";
+import { ApiError, isOfflineSyncEnabled, useMe } from "@courtflex/api";
+import { CourtScorerRedirect, InstallAppAlert, ScrollToTop, UmpireDashboard } from "@courtflex/features";
 import { ErrorBoundary, ImageLightboxProvider, PageLoader, ToastProvider } from "@courtflex/ui";
 import { PlayerLayout, PublicOrPlayer, RequireOrganizer, RequirePlayerReady, RequireSession } from "./layout";
-import { OrganizerLayout } from "./organizer-layout";
 import { LoginPage } from "../pages/LoginPage";
 import { NotFound } from "../pages/NotFound";
 import { LandingPage } from "../pages/landing/LandingPage";
@@ -15,8 +14,17 @@ import { UpdatePrompt } from "./pwa";
 // The landing page and sign-in stay in the entry chunk; every other screen loads
 // when it is first visited. Layout still imports the public header/footer from the
 // landing module, so that shared chrome is available on the first paint.
+/** The Admin portal is its own app, so this is a full page load. */
+function AdminLoginRedirect() {
+  window.location.replace("/admin/login");
+  return <PageLoader />;
+}
+
 const SessionsPage = lazy(() => import("../pages/SessionsPage").then((m) => ({ default: m.SessionsPage })));
 const SessionPage = lazy(() => import("../pages/SessionPage").then((m) => ({ default: m.SessionPage })));
+const OrganizerLayout = lazy(() =>
+  import("./organizer-layout").then((m) => ({ default: m.OrganizerLayout })),
+);
 const RunSessionPage = lazy(() =>
   import("../pages/RunSessionPage").then((m) => ({ default: m.RunSessionPage })),
 );
@@ -106,6 +114,9 @@ const PlayerStatsPage = lazy(() =>
 const RankingsPage = lazy(() =>
   import("../pages/matches/RankingsPage").then((m) => ({ default: m.RankingsPage })),
 );
+const EventReportPage = lazy(() =>
+  import("../pages/EventReportPage").then((m) => ({ default: m.EventReportPage })),
+);
 const TournamentsPage = lazy(() =>
   import("../pages/tournaments/TournamentsPages").then((m) => ({ default: m.TournamentsPage })),
 );
@@ -139,8 +150,27 @@ const BookingPage = lazy(() =>
 const MyBookingsPage = lazy(() =>
   import("../pages/bookings/MyBookingsPage").then((m) => ({ default: m.MyBookingsPage })),
 );
+const MyPaymentsPage = lazy(() =>
+  import("../pages/MyPaymentsPage").then((m) => ({ default: m.MyPaymentsPage })),
+);
 const JoinClubPage = lazy(() =>
   import("../pages/join/JoinClubPage").then((m) => ({ default: m.JoinClubPage })),
+);
+const PrivacyPolicyPage = lazy(() => import("../pages/LegalPage").then((m) => ({ default: m.LegalPage })));
+// Same component, distinct lazy chunk name per route for clarity in builds.
+const TermsPage = PrivacyPolicyPage;
+const CommunityFeedPage = lazy(() =>
+  import("../pages/CommunityFeedPages").then((m) => ({ default: m.CommunityFeedPage })),
+);
+const FeedPostPage = lazy(() =>
+  import("../pages/CommunityFeedPages").then((m) => ({ default: m.FeedPostPage })),
+);
+const FeedbackPage = lazy(() => import("../pages/FeedbackPage").then((m) => ({ default: m.FeedbackPage })));
+const NotificationSettingsPage = lazy(() =>
+  import("../pages/FeedbackPage").then((m) => ({ default: m.NotificationSettingsPage })),
+);
+const OrganizerFeedbackPage = lazy(() =>
+  import("../pages/FeedbackPage").then((m) => ({ default: m.OrganizerFeedbackPage })),
 );
 const MembershipPage = lazy(() =>
   import("../pages/join/MembershipPage").then((m) => ({ default: m.MembershipPage })),
@@ -168,6 +198,14 @@ function OrganizerRedirect({ to }: { to: "manage" | "edit" | "run" }) {
   );
 }
 
+/** Organizers run sessions in the organizer area. A co-host without one runs it here. */
+function RunSession() {
+  const me = useMe();
+  if (!me.data) return <PageLoader />;
+  if (me.data.is_organizer || me.data.can_organize) return <OrganizerRedirect to="run" />;
+  return <RunSessionPage />;
+}
+
 /** Shared with main.tsx so the home's banner feed can be warmed at boot. */
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -176,6 +214,9 @@ export const queryClient = new QueryClient({
       retry: (count, error) =>
         !(error instanceof ApiError && error.status > 0 && error.status < 500) && count < 2,
     },
+    // Changes never wait silently for a connection: the ones that work offline save on the
+    // device, the others say at once that they need the internet.
+    mutations: { networkMode: isOfflineSyncEnabled() ? "always" : "online" },
   },
 });
 
@@ -192,8 +233,14 @@ const router = createBrowserRouter([
       { path: "/", element: <LandingPage /> },
       { path: "/login", element: <LoginPage /> },
       { path: "/register", element: <RegisterPage /> },
+      // Other names people use for the same pages.
+      { path: "/roles/register", element: <Navigate to="/join" replace /> },
+      { path: "/courtflex/admin/login", element: <AdminLoginRedirect /> },
       { path: "/forgot-password", element: <ForgotPasswordPage /> },
       { path: "/reset-password", element: <ResetPasswordPage /> },
+      // Published legal documents: open to everyone, no account needed.
+      { path: "/privacy-policy", element: <PrivacyPolicyPage type="privacy_policy" /> },
+      { path: "/terms-and-conditions", element: <TermsPage type="terms_and_conditions" /> },
       // Open to visitors: explore courts and venues without an account. Booking asks them to sign in.
       {
         element: <PublicOrPlayer />,
@@ -215,10 +262,15 @@ const router = createBrowserRouter([
           { path: "/open-play/:sessionId/courts/:courtId/score", element: <CourtScorerRedirect /> },
           { path: "/sessions", element: <SessionsPage /> },
           { path: "/sessions/:sessionId", element: <SessionPage /> },
+          { path: "/sessions/:sessionId/report", element: <EventReportPage type="open_play" /> },
           { path: "/rankings", element: <RankingsPage /> },
+          { path: "/feed", element: <CommunityFeedPage /> },
+          { path: "/feed/:postId", element: <FeedPostPage /> },
+          { path: "/feedback", element: <FeedbackPage /> },
           { path: "/tournaments", element: <TournamentsPage /> },
           { path: "/tournaments/:slug/bracket", element: <PublicTournamentBracketPage /> },
           { path: "/tournaments/:slug", element: <TournamentPage /> },
+          { path: "/tournaments/:slug/report", element: <EventReportPage type="tournament" /> },
           { path: "/open-play/:slug/matches", element: <PublicOpenPlayMatchesPage /> },
           { path: "/live/:slug", element: <PublicLiveBoardPage /> },
           // Old address for booking one court: opens the venue booking page with that court picked.
@@ -267,7 +319,14 @@ const router = createBrowserRouter([
                       { path: "/organizer/clubs", element: <OrganizerClubsPage /> },
                       { path: "/organizer/clubs/new", element: <StartClubPage /> },
                       { path: "/organizer/clubs/:type/:slug/manage", element: <ManageClubPage /> },
+                      { path: "/organizer/feed", element: <CommunityFeedPage basePath="/organizer/feed" /> },
+                      {
+                        path: "/organizer/feed/:postId",
+                        element: <FeedPostPage basePath="/organizer/feed" />,
+                      },
                       { path: "/organizer/payments", element: <OrganizerPaymentsPage /> },
+                      { path: "/organizer/feedback", element: <OrganizerFeedbackPage /> },
+                      { path: "/organizer/notifications", element: <NotificationSettingsPage /> },
                       { path: "/organizer/profile", element: <OrganizerProfilePage /> },
                     ],
                   },
@@ -279,13 +338,17 @@ const router = createBrowserRouter([
                   { path: "/home", element: <HomePage /> },
                   { path: "/bookings", element: <MyBookingsPage /> },
                   { path: "/bookings/:bookingId", element: <BookingPage /> },
+                  { path: "/me/payments", element: <MyPaymentsPage /> },
                   { path: "/me/profile", element: <EditProfilePage /> },
+                  { path: "/me/notifications", element: <NotificationSettingsPage /> },
                   { path: "/matches", element: <MatchesPage /> },
+                  // An umpire's courts: current, next and finished matches.
+                  { path: "/umpire", element: <UmpireDashboard /> },
                   { path: "/matches/new", element: <NewMatchPage /> },
                   { path: "/players/:playerId", element: <PlayerStatsPage /> },
                   { path: "/tournaments/new", element: <Navigate to="/organizer/tournaments/new" replace /> },
                   { path: "/sessions/new", element: <Navigate to="/organizer/sessions/new" replace /> },
-                  { path: "/sessions/:sessionId/run", element: <OrganizerRedirect to="run" /> },
+                  { path: "/sessions/:sessionId/run", element: <RunSession /> },
                   { path: "/sessions/:sessionId/edit", element: <OrganizerRedirect to="edit" /> },
                   { path: "/clubs", element: <ClubsPage /> },
                   { path: "/clubs/new", element: <Navigate to="/organizer/clubs/new" replace /> },

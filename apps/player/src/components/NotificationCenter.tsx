@@ -292,7 +292,7 @@ export function NotificationCenterProvider({ children }: { children: ReactNode }
                 aria-pressed={filter === option.key}
                 onClick={() => setFilter(option.key)}
                 className={cn(
-                  "inline-flex h-11 shrink-0 items-center rounded-full border px-3 text-[0.68rem] font-semibold transition",
+                  "inline-flex h-11 shrink-0 items-center rounded-full border px-3 text-2xs font-semibold transition",
                   filter === option.key
                     ? "border-ball/40 bg-ball/12 text-accent"
                     : "border-line/12 bg-court-deep/20 text-line-dim hover:border-line/25 hover:text-line",
@@ -370,14 +370,14 @@ export function NotificationCenterProvider({ children }: { children: ReactNode }
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                               <span
                                 className={cn(
-                                  "text-[0.6rem] font-bold tracking-[0.1em] uppercase",
+                                  "text-2xs font-bold tracking-[0.1em] uppercase",
                                   warning ? "text-signal-amber" : "text-line-dim",
                                 )}
                               >
                                 {warning ? "Important" : meta.label}
                               </span>
                               <span className="size-0.5 rounded-full bg-line-dim/60" aria-hidden />
-                              <time className="text-[0.68rem] text-line-dim" dateTime={item.createdAt}>
+                              <time className="text-2xs text-line-dim" dateTime={item.createdAt}>
                                 {timeAgo(item.createdAt)}
                               </time>
                               {!item.read && <span className="sr-only">Unread.</span>}
@@ -439,7 +439,7 @@ export function NotificationBell({ className }: { className?: string }) {
     >
       <Bell className="size-[1.15rem]" aria-hidden />
       {unread > 0 && (
-        <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-ball px-1 text-[0.62rem] font-extrabold text-ball-ink ring-2 ring-court-surface">
+        <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-ball px-1 text-2xs font-extrabold text-ball-ink ring-2 ring-court-surface">
           {unread > 9 ? "9+" : unread}
         </span>
       )}

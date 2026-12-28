@@ -10,6 +10,8 @@ const PERMANENT_ERROR_CODES = new Set([
   "invalid_tournament_status",
   "court_unavailable",
   "not_found",
+  "not_allowed",
+  "result_required",
   "idempotency_key_conflict",
 ]);
 
@@ -17,7 +19,13 @@ export function isPermanentSyncError(errorCode?: string | null, httpStatus?: num
   if (errorCode && PERMANENT_ERROR_CODES.has(errorCode)) {
     return true;
   }
-  if (httpStatus !== undefined && httpStatus >= 400 && httpStatus < 500 && httpStatus !== 408 && httpStatus !== 429) {
+  if (
+    httpStatus !== undefined &&
+    httpStatus >= 400 &&
+    httpStatus < 500 &&
+    httpStatus !== 408 &&
+    httpStatus !== 429
+  ) {
     return true;
   }
   return false;
@@ -33,7 +41,11 @@ export function computeNextRetryDelayMs(retryCount: number, randomFn: () => numb
   return Math.round(base * jitterFactor);
 }
 
-export function computeNextRetryIso(retryCount: number, nowMs = Date.now(), randomFn: () => number = Math.random): string {
+export function computeNextRetryIso(
+  retryCount: number,
+  nowMs = Date.now(),
+  randomFn: () => number = Math.random,
+): string {
   return new Date(nowMs + computeNextRetryDelayMs(retryCount, randomFn)).toISOString();
 }
 

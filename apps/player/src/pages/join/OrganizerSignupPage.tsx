@@ -176,12 +176,12 @@ export function OrganizerSignupPage() {
         <section className="app-panel min-w-0 overflow-hidden">
           <div className="flex items-center justify-between gap-4 border-b border-line/10 bg-court-deep/35 px-5 py-4 sm:px-7">
             <div>
-              <p className="text-[0.6rem] font-bold tracking-[0.16em] text-line-dim uppercase">
+              <p className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">
                 Your account
               </p>
               <p className="mt-1 text-sm font-semibold text-line">Three minutes, one form</p>
             </div>
-            <span className="hidden items-center gap-1.5 rounded-full border border-ball/20 bg-ball/[0.06] px-2.5 py-1 text-[0.65rem] font-semibold text-accent sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full border border-ball/20 bg-ball/[0.06] px-2.5 py-1 text-2xs font-semibold text-accent sm:inline-flex">
               <Clock3 className="size-3" aria-hidden />
               Reviewed first
             </span>
@@ -434,7 +434,7 @@ export function OrganizerSignupPage() {
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
           <section aria-labelledby="check-h" className="app-panel p-4 sm:p-5">
-            <h2 id="check-h" className="text-[0.65rem] font-bold tracking-[0.16em] text-line-dim uppercase">
+            <h2 id="check-h" className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">
               What we check
             </h2>
             <ul className="mt-3 flex flex-col gap-3">
@@ -455,7 +455,7 @@ export function OrganizerSignupPage() {
           </section>
 
           <section aria-labelledby="after-h" className="app-card p-4 sm:p-5">
-            <h2 id="after-h" className="text-[0.65rem] font-bold tracking-[0.16em] text-line-dim uppercase">
+            <h2 id="after-h" className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">
               After you send it
             </h2>
             <ol className="mt-3 flex flex-col gap-3">
@@ -467,7 +467,7 @@ export function OrganizerSignupPage() {
                 const ItemIcon = Icon as LucideIcon;
                 return (
                   <li key={title as string} className="flex gap-2.5">
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/40 text-[0.65rem] font-bold text-line-dim tabular-nums">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/40 text-2xs font-bold text-line-dim tabular-nums">
                       {i + 1}
                     </span>
                     <div className="min-w-0">
@@ -517,7 +517,7 @@ function Sent({ result }: { result: OrganizerSignupResult }) {
 
       <section className="app-hero mt-3 overflow-hidden">
         <div className="relative z-10 p-5 sm:p-8">
-          <span className="inline-flex items-center gap-2 rounded-full border border-field/30 bg-field/10 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.14em] text-success uppercase">
+          <span className="inline-flex items-center gap-2 rounded-full border border-field/30 bg-field/10 px-3 py-1.5 text-2xs font-bold tracking-[0.14em] text-success uppercase">
             <Clock3 className="size-3.5" aria-hidden />
             Waiting for review
           </span>
@@ -546,7 +546,7 @@ function Sent({ result }: { result: OrganizerSignupResult }) {
               ["Sign in and set up", "Start your club, host a session and invite your players."],
             ].map(([title, body], i) => (
               <li key={title} className="flex gap-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/40 text-[0.65rem] font-bold text-line-dim tabular-nums">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/40 text-2xs font-bold text-line-dim tabular-nums">
                   {i + 1}
                 </span>
                 <div>
@@ -575,7 +575,7 @@ function Sent({ result }: { result: OrganizerSignupResult }) {
         </section>
 
         <aside className="app-card h-fit p-4 sm:p-5">
-          <h2 className="text-[0.65rem] font-bold tracking-[0.16em] text-line-dim uppercase">
+          <h2 className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">
             Check your status
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-line-dim">

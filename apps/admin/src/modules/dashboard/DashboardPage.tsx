@@ -92,7 +92,7 @@ export function DashboardPage() {
             items={q.data.review}
             total={q.data.counts.venues_pending + q.data.counts.clubs_pending}
           />
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-9">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-9">
             <TrialsEnding d={q.data} />
             <RecentActivity d={q.data} />
           </div>
@@ -110,7 +110,7 @@ function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-7 sm:gap-9" aria-busy="true">
       <div className="admin-stage rounded-[26px] border border-ball/20 p-5 sm:p-7 lg:p-8">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.85fr)] lg:items-center lg:gap-10">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.85fr)] lg:items-center lg:gap-10">
           <div className="flex flex-col gap-3">
             <Skeleton className="h-3 w-44 rounded-full" />
             <Skeleton className="h-11 w-56 rounded-xl" />
@@ -143,7 +143,7 @@ function DashboardSkeleton() {
           ))}
         </div>
       </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <Skeleton className="h-[22rem] rounded-md" />
         <Skeleton className="h-[22rem] rounded-md" />
       </div>
@@ -153,7 +153,7 @@ function DashboardSkeleton() {
           <Skeleton key={i} className="h-[4.75rem] rounded-md" />
         ))}
       </div>
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <Skeleton className="h-44 rounded-md" />
         <Skeleton className="h-44 rounded-md" />
       </div>
@@ -217,7 +217,7 @@ function RevenueStage({ d, revenue }: { d: AdminDashboard; revenue?: AdminRevenu
 
           {collected !== null && (
             <div className="mt-5 max-w-sm">
-              <div className="flex items-baseline justify-between gap-3 text-[0.68rem] font-semibold">
+              <div className="flex items-baseline justify-between gap-3 text-2xs font-semibold">
                 <span className="text-line-dim">Subscription invoices this month</span>
                 <span className="shrink-0 font-condensed text-line tabular-nums">{collected}% collected</span>
               </div>
@@ -229,7 +229,7 @@ function RevenueStage({ d, revenue }: { d: AdminDashboard; revenue?: AdminRevenu
                 <span className="h-full rounded-full bg-field" style={{ width: `${collected}%` }} />
                 {unpaid > 0 && <span className="h-full flex-1 bg-signal-amber/70" />}
               </div>
-              <p className="mt-2 text-[0.68rem] text-line-dim">
+              <p className="mt-2 text-2xs text-line-dim">
                 {unpaid > 0
                   ? "Green is collected. The amber share is still to collect."
                   : "Every subscription invoice this month is paid."}
@@ -287,7 +287,7 @@ function MoneyRow({
           <Icon className="size-3.5 shrink-0 text-line-dim" aria-hidden />
           {label}
         </span>
-        <span className="mt-0.5 block text-[0.67rem] leading-snug text-line-dim/80">{note}</span>
+        <span className="mt-0.5 block text-2xs leading-snug text-line-dim">{note}</span>
       </dt>
       <dd
         className={cn(
@@ -522,7 +522,7 @@ function OperatingScale({ d, revenue }: { d: AdminDashboard; revenue?: AdminReve
               >
                 <Icon className="size-3.5" aria-hidden />
               </span>
-              <span className="text-[0.6rem] font-bold tracking-[0.13em] text-line-dim uppercase">
+              <span className="text-2xs font-bold tracking-[0.13em] text-line-dim uppercase">
                 {label}
               </span>
             </dt>
@@ -583,10 +583,10 @@ function VenueLifecycle({ d }: { d: AdminDashboard }) {
           </Link>
         }
       />
-      <dl className="grid grid-cols-2 gap-2.5 rounded-2xl border border-line/12 bg-court-raised/20 p-3 sm:grid-cols-4 sm:gap-3 sm:p-4 lg:grid-cols-7">
+      <dl className="grid grid-cols-2 gap-2.5 rounded-2xl border border-line/12 bg-court-raised/20 p-3 sm:grid-cols-4 sm:gap-3 sm:p-4 xl:grid-cols-7">
         {rows.map((row) => (
           <div key={row.label} className="rounded-xl bg-court-deep/25 px-3 py-2.5">
-            <dt className="flex items-center gap-1.5 text-[0.6rem] font-bold tracking-[0.1em] text-line-dim uppercase">
+            <dt className="flex items-center gap-1.5 text-2xs font-bold tracking-[0.1em] text-line-dim uppercase">
               <span
                 className={cn(
                   "size-1.5 shrink-0 rounded-full",
@@ -636,7 +636,7 @@ function GrowthStage({ revenue }: { revenue: ReturnType<typeof useAdminRevenue> 
         }
       />
       {revenue.isPending ? (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <Skeleton className="h-[22rem] rounded-md" />
           <Skeleton className="h-[22rem] rounded-md" />
         </div>
@@ -649,7 +649,7 @@ function GrowthStage({ revenue }: { revenue: ReturnType<typeof useAdminRevenue> 
           No revenue history yet. Once a subscription invoice is paid, the months fill in here.
         </p>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <RevenueChart r={revenue.data} />
           <Insights r={revenue.data} />
         </div>
@@ -723,7 +723,7 @@ function RevenueChart({ r }: { r: AdminRevenue }) {
             </div>
             <span
               className={cn(
-                "text-[0.62rem] font-semibold",
+                "text-2xs font-semibold",
                 m.month === latest.month ? "text-accent" : "text-line-dim",
               )}
             >
@@ -742,7 +742,7 @@ function RevenueChart({ r }: { r: AdminRevenue }) {
         ))}
       </ul>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.68rem] text-line-dim">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-2xs text-line-dim">
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2 rounded-[2px] bg-ball" aria-hidden />
           Subscriptions
@@ -751,18 +751,18 @@ function RevenueChart({ r }: { r: AdminRevenue }) {
           <span className="size-2 rounded-[2px] bg-line/30" aria-hidden />
           Venue bookings
         </span>
-        <span className="text-line-dim/70">This month is still running.</span>
+        <span className="text-line-dim">This month is still running.</span>
       </div>
 
-      <dl className="grid grid-cols-2 gap-4 border-t border-line/10 pt-4 sm:grid-cols-3">
+      <dl className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-4 border-t border-line/10 pt-4 sm:grid-cols-3">
         <div>
-          <dt className="text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">6-month total</dt>{" "}
+          <dt className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">6-month total</dt>{" "}
           <dd className="mt-1 text-lg font-extrabold font-condensed tabular-nums">
             {formatMoney(String(total))}
           </dd>
         </div>
         <div>
-          <dt className="text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">Peak month</dt>
+          <dt className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">Peak month</dt>
           <dd className="mt-1 text-sm font-semibold">
             <span className="text-lg font-extrabold font-condensed tabular-nums">
               {formatMoney(peak.subscriptions_paid)}
@@ -771,7 +771,7 @@ function RevenueChart({ r }: { r: AdminRevenue }) {
           </dd>
         </div>
         <div className="col-span-2 sm:col-span-1">
-          <dt className="text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+          <dt className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
             Venue bookings
           </dt>
           <dd className="mt-1 text-lg font-extrabold font-condensed text-line-dim tabular-nums">
@@ -817,7 +817,7 @@ function Insights({ r }: { r: AdminRevenue }) {
       </ul>
       {r.by_plan.length > 0 && (
         <div className="border-t border-line/10 pt-4">
-          <p className="text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">Plan mix</p>
+          <p className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">Plan mix</p>
           <ul className="mt-2.5 flex flex-col gap-2.5">
             {r.by_plan.map((p) => {
               const share = Number(r.mrr) > 0 ? Math.round((Number(p.mrr) / Number(r.mrr)) * 100) : 0;
@@ -860,7 +860,7 @@ function InsightRow({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[0.72rem] font-semibold">{label}</p>
-        <p className="mt-0.5 text-[0.68rem] leading-snug text-line-dim">{note}</p>
+        <p className="mt-0.5 text-2xs leading-snug text-line-dim">{note}</p>
       </div>
       <p className="shrink-0 text-right text-base font-extrabold font-condensed tabular-nums">{value}</p>
     </li>
@@ -924,7 +924,7 @@ function ReviewQueue({ items, total }: { items: ReviewItem[]; total: number }) {
                       <span className="truncate font-semibold transition-colors group-hover:text-accent">
                         {r.name}
                       </span>
-                      <span className="shrink-0 rounded-full border border-signal-amber/25 bg-signal-amber/10 px-2 py-0.5 text-[0.58rem] font-bold tracking-[0.1em] text-signal-amber uppercase">
+                      <span className="shrink-0 rounded-full border border-signal-amber/25 bg-signal-amber/10 px-2 py-0.5 text-2xs font-bold tracking-[0.1em] text-signal-amber uppercase">
                         New {kind}
                       </span>
                     </span>
@@ -985,13 +985,13 @@ function TrialsEnding({ d }: { d: AdminDashboard }) {
                       urgent ? "border-signal-amber/30" : "border-line/12",
                     )}
                   >
-                    <span className="text-[0.52rem] font-bold tracking-[0.12em] text-accent uppercase">
+                    <span className="text-2xs font-bold tracking-[0.12em] text-accent uppercase">
                       {weekdayShort.format(ends)}
                     </span>
                     <span className="text-base leading-tight font-extrabold font-condensed">
                       {dayNumber.format(ends)}
                     </span>
-                    <span className="text-[0.5rem] font-semibold tracking-[0.1em] text-line-dim uppercase">
+                    <span className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">
                       {monthShort.format(ends)}
                     </span>
                   </span>

@@ -21,7 +21,7 @@ export function RunSessionPage() {
         {session.isPending && <Skeleton className="h-96" />}
         {session.error && <ErrorState message={session.error.message} onRetry={() => session.refetch()} />}
         {session.data && !session.data.can_manage && (
-          <NotFound message="Only the session's host and club admins can run it." />
+          <NotFound message="Only the session's host, co-hosts and club admins can run it." />
         )}
         {session.data?.can_manage && (
           <SessionConsole
@@ -35,6 +35,7 @@ export function RunSessionPage() {
             session={session.data}
             canRefund={session.data.organizer.type === "community"}
             canEdit
+            openSession={(id) => navigate(`/organizer/sessions/${id}/run`)}
             onDeleted={() => navigate(inOrganizer ? "/organizer/sessions" : "/sessions")}
             editLink={
               <Link

@@ -233,3 +233,45 @@
   width: 40px;
   height: 40px;
 }
+
+/* Published legal documents (privacy policy / terms): the HTML is
+   server-sanitized, so these rules only style the allowlisted tags. */
+.legal-content {
+  max-width: 70ch;
+}
+
+.legal-content h2 {
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.legal-content p,
+.legal-content li {
+  margin-top: 0.65rem;
+  line-height: 1.7;
+  color: var(--color-line-dim, rgb(from currentcolor r g b / 0.75));
+}
+
+.legal-content ul,
+.legal-content ol {
+  margin-top: 0.65rem;
+  padding-left: 1.4rem;
+  list-style: disc;
+}
+
+.legal-content ol {
+  list-style: decimal;
+}
+
+.legal-content li + li {
+  margin-top: 0.35rem;
+}
+
+.legal-content a {
+  color: var(--color-ball);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -148,7 +148,7 @@ function CourtFlexImageModal({
           <header className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-line/10 px-4 py-3.5 sm:px-5 sm:py-4">
             <Wordmark size="sm" />
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/10 px-2.5 py-1 text-[0.62rem] font-bold tracking-[0.14em] text-accent uppercase">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/10 px-2.5 py-1 text-2xs font-bold tracking-[0.14em] text-accent uppercase">
                 <span className="size-1.5 rounded-full bg-ball" aria-hidden />
                 {item.label ?? "Photo"}
               </span>
@@ -231,7 +231,7 @@ function CourtFlexImageModal({
               <h2 id={titleId} className="text-base leading-tight font-bold tracking-[-0.015em] sm:text-lg">
                 {item.alt || item.label || "CourtFlex"}
               </h2>
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-deep/40 px-3 py-1 text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-deep/40 px-3 py-1 text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
                 <CourtMark className="h-2.5 text-accent/85" />
                 CourtFlex Official Frame
               </p>

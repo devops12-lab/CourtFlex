@@ -10,18 +10,26 @@ import {
   Wifi,
 } from "lucide-react";
 import {
+  connectivityManager,
   discardQueuedOperation,
+  fetchAndStoreConflicts,
   getAllQueuedOperationsForUser,
   getStorageQuota,
   listLocalConflicts,
+  listPreparedEvents,
+  subscribePreparedEvents,
   manualRetryOperation,
   syncEngine,
+  type EventReadiness,
+  type PreparedEvent,
   type StorageQuotaInfo,
   type SyncConflictRecord,
   type SyncOperation,
 } from "@courtflex/api";
 import { Button, cn, Sheet } from "@courtflex/ui";
 import { ConflictResolutionPanel } from "./ConflictResolutionPanel";
+import { READINESS_TEXT } from "./PrepareOffline";
+import { describeOperation, describeStatus } from "./plain-words";
 import { useSyncStatus } from "./useSyncStatus";
 
 function formatBytes(bytes: number): string {
@@ -43,10 +51,27 @@ export function SyncPanelSheet({
   const [tab, setTab] = useState<"queue" | "conflicts">("queue");
   const [operations, setOperations] = useState<SyncOperation[]>([]);
   const [conflicts, setConflicts] = useState<SyncConflictRecord[]>([]);
+  const [discarding, setDiscarding] = useState<SyncOperation | null>(null);
   const [quota, setQuota] = useState<StorageQuotaInfo | null>(null);
+  const [prepared, setPrepared] = useState<Array<PreparedEvent & EventReadiness>>([]);
+
+  // What's saved for offline use, kept current while the panel is open.
+  useEffect(() => {
+    if (!open || !userId) return;
+    let active = true;
+    const load = () => void listPreparedEvents(userId).then((list) => active && setPrepared(list));
+    load();
+    const stop = subscribePreparedEvents(load);
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [open, userId, status.pendingCount, status.lastSyncedAt]);
 
   const loadDetails = useCallback(async () => {
     if (!userId) return;
+    // Conflicts from other devices too: the venue's and the events this person runs.
+    if (connectivityManager.isBrowserOnline()) await fetchAndStoreConflicts(userId).catch(() => undefined);
     const [ops, openConflicts, storageInfo] = await Promise.all([
       getAllQueuedOperationsForUser(userId),
       listLocalConflicts(userId, true),
@@ -60,16 +85,24 @@ export function SyncPanelSheet({
   useEffect(() => {
     if (!open || !userId) return;
     let active = true;
-    void Promise.all([
-      getAllQueuedOperationsForUser(userId),
-      listLocalConflicts(userId, true),
-      getStorageQuota(),
-    ]).then(([ops, openConflicts, storageInfo]) => {
-      if (!active) return;
-      setOperations(ops);
-      setConflicts(openConflicts);
-      setQuota(storageInfo);
-    });
+    void (
+      connectivityManager.isBrowserOnline()
+        ? fetchAndStoreConflicts(userId).catch(() => undefined)
+        : Promise.resolve()
+    )
+      .then(() =>
+        Promise.all([
+          getAllQueuedOperationsForUser(userId),
+          listLocalConflicts(userId, true),
+          getStorageQuota(),
+        ]),
+      )
+      .then(([ops, openConflicts, storageInfo]) => {
+        if (!active) return;
+        setOperations(ops);
+        setConflicts(openConflicts);
+        setQuota(storageInfo);
+      });
     return () => {
       active = false;
     };
@@ -98,14 +131,14 @@ export function SyncPanelSheet({
       open={open}
       onClose={onClose}
       wide
-      title="Offline & Synchronization"
-      description="Local device persistence, pending queue, and server conflict resolution."
+      title="Offline changes"
+      description="Changes made on this device, and whether they've been saved."
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-line-dim">
             {status.lastSyncedAt
-              ? `Last synced ${new Date(status.lastSyncedAt).toLocaleString()}`
-              : "Not yet synchronized on this device"}
+              ? `Last updated ${new Date(status.lastSyncedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`
+              : "Nothing saved for offline use yet"}
           </p>
           <Button
             size="sm"
@@ -114,16 +147,16 @@ export function SyncPanelSheet({
             onClick={() => void handleManualSync()}
           >
             <RefreshCw className={cn("size-3.5", status.syncing && "animate-spin")} aria-hidden />
-            {status.syncing ? "Synchronizing…" : "Sync now"}
+            {status.syncing ? "Saving…" : "Send now"}
           </Button>
         </div>
       }
     >
       <div className="flex flex-col gap-4">
         {/* Status summary cards */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
           <div className="rounded-xl border border-line/12 bg-court-deep/35 p-3">
-            <p className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Connection</p>
+            <p className="text-2xs font-bold tracking-wider text-line-dim uppercase">Connection</p>
             <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
               {status.backendReachable ? (
                 <>
@@ -139,27 +172,79 @@ export function SyncPanelSheet({
             </p>
           </div>
           <div className="rounded-xl border border-line/12 bg-court-deep/35 p-3">
-            <p className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Pending</p>
+            <p className="text-2xs font-bold tracking-wider text-line-dim uppercase">Waiting</p>
             <p className="mt-1 text-lg font-bold">{status.pendingCount}</p>
           </div>
           <div className="rounded-xl border border-line/12 bg-court-deep/35 p-3">
-            <p className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Failed</p>
+            <p className="text-2xs font-bold tracking-wider text-line-dim uppercase">Sent</p>
+            <p className="mt-1 text-lg font-bold">
+              {operations.filter((op) => op.status === "synced").length}
+            </p>
+          </div>
+          <div className="rounded-xl border border-line/12 bg-court-deep/35 p-3">
+            <p className="text-2xs font-bold tracking-wider text-line-dim uppercase">Not saved</p>
             <p className={cn("mt-1 text-lg font-bold", status.failedCount > 0 && "text-signal-red")}>
               {status.failedCount}
             </p>
           </div>
           <div className="rounded-xl border border-line/12 bg-court-deep/35 p-3">
-            <p className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Conflicts</p>
+            <p className="text-2xs font-bold tracking-wider text-line-dim uppercase">Your choice</p>
             <p className={cn("mt-1 text-lg font-bold", status.conflictCount > 0 && "text-signal-red")}>
               {status.conflictCount}
             </p>
           </div>
         </div>
 
+        <section
+          aria-label="Saved for offline use"
+          className="rounded-xl border border-line/12 bg-court-deep/25 p-3"
+        >
+          <h3 className="text-2xs font-bold tracking-wider text-line-dim uppercase">Saved for offline use</h3>
+          {prepared.length === 0 ? (
+            <p className="mt-1.5 text-xs leading-5 text-line-dim">
+              Nothing yet. Open a session you run, a tournament, your courts as an umpire, or your venue's
+              Today page, and choose Prepare for offline use.
+            </p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {prepared.map((event) => (
+                <li
+                  key={`${event.kind}:${event.id}`}
+                  className="flex items-center justify-between gap-2 text-sm"
+                >
+                  <span className="min-w-0 truncate">
+                    <span className="font-semibold">{event.title}</span>{" "}
+                    <span className="text-xs text-line-dim">
+                      {event.kind === "venue"
+                        ? "Venue"
+                        : event.kind === "tournament"
+                          ? "Tournament"
+                          : "Open play"}{" "}
+                      ·{" "}
+                      {new Date(event.preparedAt).toLocaleString([], {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </span>
+                  </span>
+                  <span
+                    className={cn(
+                      "inline-flex h-6 shrink-0 items-center rounded-full border px-2 text-2xs font-bold",
+                      READINESS_TEXT[event.state].tone,
+                    )}
+                  >
+                    {READINESS_TEXT[event.state].label}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         {status.progress && (
           <div className="rounded-xl border border-ball/30 bg-ball/8 p-3 text-xs">
             <div className="flex justify-between font-semibold">
-              <span>Synchronizing pending changes…</span>
+              <span>Sending your changes…</span>
               <span>
                 {status.progress.completed} / {status.progress.total}
               </span>
@@ -176,20 +261,54 @@ export function SyncPanelSheet({
         )}
 
         {status.authRequired && (
-          <div role="alert" className="rounded-xl border border-signal-red/40 bg-signal-red/10 p-3 text-xs text-signal-red">
-            Your session expired. Sign in online to resume synchronization — your pending changes are preserved on this device.
+          <div
+            role="alert"
+            className="rounded-xl border border-signal-red/40 bg-signal-red/10 p-3 text-xs text-signal-red"
+          >
+            Your session expired. Sign in again to send your changes. They are still on this device.
           </div>
         )}
 
         {status.provisioningState === "downloading" && (
           <div className="rounded-xl border border-ball/30 bg-ball/8 p-3 text-xs font-medium">
-            Downloading authorized records for offline use…
+            Saving your information so you can view it offline…
           </div>
         )}
 
         {status.lastError && (
-          <div role="alert" className="rounded-xl border border-signal-red/40 bg-signal-red/10 p-3 text-xs text-signal-red">
+          <div
+            role="alert"
+            className="rounded-xl border border-signal-red/40 bg-signal-red/10 p-3 text-xs text-signal-red"
+          >
             {status.lastError}
+          </div>
+        )}
+
+        {discarding && (
+          <div
+            role="alertdialog"
+            aria-label="Delete this change?"
+            className="rounded-xl border border-signal-red/40 bg-signal-red/10 p-3"
+          >
+            <p className="text-sm font-semibold">
+              Delete this change? It was never saved, and you can't get it back.
+            </p>
+            <p className="mt-1 text-xs text-line-dim">{describeOperation(discarding)}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={() => setDiscarding(null)}>
+                Keep it
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => {
+                  setDiscarding(null);
+                  void handleDiscardOp(discarding.id);
+                }}
+              >
+                Delete change
+              </Button>
+            </div>
           </div>
         )}
 
@@ -203,7 +322,7 @@ export function SyncPanelSheet({
               tab === "queue" ? "bg-ball/15 text-accent" : "text-line-dim hover:text-line",
             )}
           >
-            Operation Queue ({operations.filter((o) => o.status !== "synced").length})
+            Changes ({operations.filter((o) => o.status !== "synced").length})
           </button>
           <button
             type="button"
@@ -213,7 +332,7 @@ export function SyncPanelSheet({
               tab === "conflicts" ? "bg-signal-red/15 text-signal-red" : "text-line-dim hover:text-line",
             )}
           >
-            Conflicts ({conflicts.length})
+            Your choice ({conflicts.length})
           </button>
         </div>
 
@@ -221,7 +340,7 @@ export function SyncPanelSheet({
           operations.length === 0 ? (
             <div className="flex items-center gap-2.5 rounded-xl border border-line/12 bg-court-deep/30 p-4 text-sm text-line-dim">
               <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden />
-              All local changes are synchronized with CourtFlex.
+              Everything on this device is saved to CourtFlex.
             </div>
           ) : (
             <div className="flex flex-col gap-2">
@@ -231,13 +350,10 @@ export function SyncPanelSheet({
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/12 bg-court-surface p-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold capitalize">
-                      {op.operation} {op.entityType.replace(/_/g, " ")}
-                    </p>
+                    <p className="truncate text-sm font-semibold">{describeOperation(op)}</p>
                     <p className="text-xs text-line-dim">
-                      Status: <span className="font-semibold">{op.status}</span>
-                      {op.retryCount > 0 && ` · Retries: ${op.retryCount}`}
-                      {op.lastError && ` · ${op.lastError}`}
+                      <span className="font-semibold">{describeStatus(op.status)}</span>
+                      {op.lastError && `. ${op.lastError}`}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -245,13 +361,13 @@ export function SyncPanelSheet({
                       <>
                         <Button size="sm" variant="secondary" onClick={() => void handleRetryOp(op.id)}>
                           <RotateCcw className="size-3.5" aria-hidden />
-                          Retry
+                          Try again
                         </Button>
                         <Button
                           size="sm"
                           variant="ghost"
-                          aria-label="Discard failed operation"
-                          onClick={() => void handleDiscardOp(op.id)}
+                          aria-label={`Delete this change: ${describeOperation(op)}`}
+                          onClick={() => setDiscarding(op)}
                         >
                           <Trash2 className="size-3.5 text-signal-red" aria-hidden />
                         </Button>
@@ -276,9 +392,8 @@ export function SyncPanelSheet({
           <div className="flex items-center justify-between rounded-xl border border-line/10 bg-court-deep/25 px-3 py-2 text-xs text-line-dim">
             <span className="flex items-center gap-1.5">
               <HardDrive className="size-3.5" aria-hidden />
-              Local storage: {formatBytes(quota.usageBytes)} / {formatBytes(quota.quotaBytes)} ({quota.percentUsed}%)
+              Space used on this device: {formatBytes(quota.usageBytes)}
             </span>
-            <span>{quota.persisted ? "Persistent" : "Best-effort"}</span>
           </div>
         )}
       </div>

@@ -67,6 +67,12 @@ export function MyBookingsPage() {
           <MapPin className="size-3.5 text-success" aria-hidden />
           Venue details at a glance
         </span>
+        <Link
+          to="/me/payments"
+          className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4 sm:ml-auto"
+        >
+          My payments
+        </Link>
       </div>
 
       <Tabs
@@ -158,13 +164,13 @@ function BookingRow({ booking: b }: { booking: PlayerBooking }) {
             : "border-ball/25 text-line shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]",
         )}
       >
-        <span className="text-[0.68rem] font-semibold tracking-[0.08em] text-line-dim uppercase">
+        <span className="text-2xs font-semibold tracking-[0.08em] text-line-dim uppercase">
           {part({ weekday: "short" })}
         </span>
         <span className="text-2xl leading-none font-extrabold font-condensed">
           {part({ day: "numeric" })}
         </span>
-        <span className="text-[0.68rem] text-line-dim">{part({ month: "short" })}</span>
+        <span className="text-2xs text-line-dim">{part({ month: "short" })}</span>
       </span>
 
       <span className="min-w-0">
@@ -177,7 +183,7 @@ function BookingRow({ booking: b }: { booking: PlayerBooking }) {
           >
             {formatTimeRange(b.starts_at, b.ends_at, TZ)}
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-line/15 bg-court-raised/35 px-2 py-0.5 text-[0.62rem] font-semibold tracking-[0.06em] text-line-dim">
+          <span className="inline-flex items-center gap-1 rounded-full border border-line/15 bg-court-raised/35 px-2 py-0.5 text-2xs font-semibold tracking-[0.06em] text-line-dim">
             <Ticket className="size-2.5 text-accent" aria-hidden />
             {b.booking_code}
           </span>

@@ -435,7 +435,10 @@ export interface RatingAdjustment {
 
 export interface RatingRulesInput {
   initial: number;
+  /** How many rated matches use the faster K-factor. */
   provisional_matches: number;
+  /** Rated matches before a player's rating moves and they're ranked. Missing from older servers. */
+  minimum_matches?: number;
   k_provisional: number;
   k_established: number;
 }

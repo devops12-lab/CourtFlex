@@ -56,6 +56,7 @@ export function Wordmark({
         <img
           src={logoPng}
           alt="CourtFlex"
+          loading="lazy"
           width={1200}
           height={215}
           draggable={false}
@@ -67,6 +68,7 @@ export function Wordmark({
         <img
           src={logoLightPng}
           alt=""
+          loading="lazy"
           aria-hidden
           width={1200}
           height={215}

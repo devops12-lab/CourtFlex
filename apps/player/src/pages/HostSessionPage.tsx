@@ -1,15 +1,8 @@
 import { Link, useNavigate, useParams } from "react-router";
 import { Clock3, MapPin, Users } from "lucide-react";
-import {
-  useClubDirectory,
-  useCreateSession,
-  useMe,
-  useOrganizerClubs,
-  useSession,
-  useUpdateSession,
-} from "@courtflex/api";
-import { ErrorState, Skeleton, useToast } from "@courtflex/ui";
-import { SessionForm } from "@courtflex/features";
+import { useClubDirectory, useMe, useOrganizerClubs, useSession } from "@courtflex/api";
+import { ErrorState, Skeleton } from "@courtflex/ui";
+import { SessionEditor } from "@courtflex/features";
 import { PageBack } from "../components/PageBack";
 
 /** Community hosts create sessions at a venue. The venue may approve them first. */
@@ -20,11 +13,7 @@ export function HostSessionPage() {
   const me = useMe();
   const myClubs = useOrganizerClubs();
   const venues = useClubDirectory({ type: "venue" });
-  const create = useCreateSession();
-  const update = useUpdateSession(sessionId ?? "");
-  const mutation = editing ? update : create;
   const navigate = useNavigate();
-  const toast = useToast();
 
   const clubHosts = (myClubs.data ?? [])
     .filter((c) => c.can_host)
@@ -45,7 +34,7 @@ export function HostSessionPage() {
 
       <section className="app-hero mt-3" aria-labelledby="host-session-h">
         <div className="relative z-10 p-5 sm:p-7">
-          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
+          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-2xs font-bold tracking-[0.12em] text-accent uppercase">
             <Clock3 className="size-3.5" aria-hidden />
             Open play
           </span>
@@ -58,12 +47,12 @@ export function HostSessionPage() {
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-line/75">
             {editing
               ? "Update the details, courts or fees. Changes are checked against the venue's schedule when you save."
-              : "Set up open play at a venue that takes outside sessions. Courts are held as soon as you save."}
+              : "Set up open play at a CourtFlex venue or anywhere else. Players pay you directly."}
           </p>
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-surface/35 px-2.5 py-1 text-line-dim">
               <MapPin className="size-3.5 text-success" aria-hidden />
-              Court fee paid at the venue
+              No court booking needed
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-surface/35 px-2.5 py-1 text-line-dim">
               <Users className="size-3.5 text-success" aria-hidden />
@@ -111,31 +100,20 @@ export function HostSessionPage() {
           </section>
         )}
 
-        {!loading && !error && (hosts.length > 0 || editing) && (
-          <SessionForm
+        {!loading && !error && editing && existing.data?.can_edit === false && (
+          <ErrorState message="Only the host can edit this session." />
+        )}
+
+        {!loading && !error && (hosts.length > 0 || editing) && existing.data?.can_edit !== false && (
+          <SessionEditor
             key={existing.data?.id ?? "new"}
             hosts={editing && existing.data ? [{ ...existing.data.organizer }] : hosts}
             venues={venues.data ?? []}
             existing={existing.data}
-            pending={mutation.isPending}
-            error={mutation.error}
-            submitLabel={editing ? "Save changes" : "Create session"}
-            onSubmit={(input) =>
-              mutation.mutate(input, {
-                onSuccess: (s) => {
-                  toast({
-                    tone: "success",
-                    message:
-                      s.status === "pending_approval"
-                        ? `Saved. ${s.venue.name} approves sessions before they go public; you'll see it here once they do.`
-                        : editing
-                          ? "Session saved."
-                          : `${s.title} is open for registration.`,
-                  });
-                  navigate(`/organizer/sessions/${s.id}/run`);
-                },
-              })
+            onCancel={() =>
+              navigate(editing ? `/organizer/sessions/${sessionId}/run` : "/organizer/sessions")
             }
+            onDone={(s) => navigate(`/organizer/sessions/${s.id}/run`)}
           />
         )}
       </div>

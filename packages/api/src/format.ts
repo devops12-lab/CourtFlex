@@ -78,3 +78,8 @@ export const paymentMethodLabels: Record<PaymentMethod, string> = {
   card_at_venue: "Card at venue",
   other: "Other",
 };
+
+/** "Court Road, Pasig, Metro Manila", leaving out the parts a venue or club never filled in. */
+export function formatPlace(...parts: Array<string | null | undefined>): string {
+  return parts.map((part) => part?.trim()).filter(Boolean).join(", ");
+}

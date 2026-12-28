@@ -1,7 +1,7 @@
 // Matches and the Live Scorer (Phase 5, M1; blueprint §5.2 F, §9.6, §13.4).
 import type { MatchFormat, ScoreState, Side } from "./scoring";
-import type { AvatarFrame, AvatarStyle, ISODateTime, PersonRef, UUID } from "./types";
-import type { PlayerRank } from "./ranking-types";
+import type { AvatarFrame, AvatarStyle, ISODateTime, PersonRef, PersonWithAvatar, UUID } from "./types";
+import type { PlayerRank, RankingStatus } from "./ranking-types";
 
 export type MatchType = "singles" | "doubles";
 export type PlayCategory = "casual" | "competitive" | "tournament";
@@ -33,7 +33,7 @@ export interface MatchSummary {
   category: PlayCategory;
   status: MatchStatus;
   format: MatchFormat;
-  teams: [PersonRef[], PersonRef[]];
+  teams: [PersonWithAvatar[], PersonWithAvatar[]];
   /** "11-7" or "11-7, 9-11, 11-4" from side A's view, once points are scored. */
   score: string;
   /** The side that won, once the match is over. */
@@ -52,12 +52,29 @@ export interface MatchSummary {
   ended_at: ISODateTime | null;
 }
 
+/** One tap on the scorer's board, as the server recorded it. */
+export interface MatchTap {
+  uuid: string;
+  seq: number;
+  type: "rally" | "undo";
+  winner: Side | null;
+}
+
 export interface MatchDetail extends MatchSummary {
   first_serving: Side;
   /** The official score, from the server. */
   state: ScoreState;
   /** Increases with every score event: screens poll and compare. */
   version: number;
+  /** Every tap so far, for whoever can score: lets the scorer's device keep scoring offline. */
+  events?: MatchTap[];
+  /**
+   * Taps made on this device that haven't reached CourtFlex yet. Set only on this device.
+   * The score on screen already includes them.
+   */
+  unsent_taps?: number;
+  /** A result saved on this device while offline: provisional until CourtFlex accepts it. */
+  pending_result?: { winner: Side | null; score: string } | null;
   /** What the viewer can do. */
   can_score: boolean;
   can_manage: boolean;
@@ -67,6 +84,8 @@ export interface MatchDetail extends MatchSummary {
   can_dispute: boolean;
   /** An organizer who isn't playing (or the Super Admin), while the result isn't final. */
   can_verify: boolean;
+  /** Where a player or the scorer reports a wrong open play result; null when they can't. */
+  report?: { session_id: UUID; match_id: UUID; pending: boolean } | null;
   /** Once a result is submitted. */
   result: MatchResultView | null;
   /** Rating changes, once a competitive result is verified. */
@@ -106,6 +125,23 @@ export interface RatingSummary {
   losses: number;
   /** Rated matches still needed before the player is ranked. */
   matches_to_rank: number;
+  /** Missing from older servers; read `provisional` there. */
+  status?: RankingStatus;
+  /** Rated matches needed to be ranked. */
+  minimum_matches?: number;
+}
+
+/** One step of a player's rating history. Older servers send only `at` and `rating`. */
+export interface RatingHistoryPoint {
+  at: ISODateTime;
+  rating: number;
+  match_id?: string;
+  change?: number;
+  /** `match` when the result was added, `reversal` when it was undone. */
+  kind?: string;
+  result?: "win" | "loss" | null;
+  /** rated, qualifying (a first match: counted, no change), voided or corrected. */
+  reason?: string | null;
 }
 
 export interface PlayerStats {
@@ -124,8 +160,8 @@ export interface PlayerStats {
   form: Array<"W" | "L">;
   /** Rating after each rated match, oldest first. */
   history: {
-    singles: Array<{ at: ISODateTime; rating: number }>;
-    doubles: Array<{ at: ISODateTime; rating: number }>;
+    singles: RatingHistoryPoint[];
+    doubles: RatingHistoryPoint[];
   };
   recent: MatchSummary[];
   /** Where the player is ranked in their home areas (ranked formats only). */

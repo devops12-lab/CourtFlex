@@ -1,21 +1,21 @@
 import { useState } from "react";
+import { Check, Clock, Megaphone, Play, Radio, Share2, Tag, Users, X } from "lucide-react";
+import type { DashboardCourt, DashboardGroup, ScoringMode } from "@courtflex/api";
 import {
-  Check,
-  Clock,
-  Megaphone,
-  Play,
-  Radio,
-  Search,
-  Share2,
-  Tag,
-  UserCheck,
-  Users,
-  X,
-} from "lucide-react";
-import type { DashboardCourt, ScoringMode } from "@courtflex/api";
-import { useAssignCourtScorer, useEligibleScorers, useMatchAction } from "@courtflex/api";
-import { Button, cn, Input, Sheet, useToast } from "@courtflex/ui";
+  matchResultProblems,
+  umpireOverlapMessage,
+  useAssignCourtScorer,
+  useEligibleScorers,
+  useMatchAction,
+  useSessionUmpires,
+} from "@courtflex/api";
+import { Button, cn, Input, Sheet, useOnline, useToast, ConfirmSheet } from "@courtflex/ui";
+import { courtHold, courtHoldLabel, CourtStatusSheet } from "./CourtStatusSheet";
+import { gameRules } from "./live/MatchClock";
+import { AdvanceTeamSheet } from "./ResultReviews";
+import { UmpireHistory, UmpireOverlapNotice, UmpirePicker } from "./UmpirePicker";
 import { announceCall } from "./useCallChime";
+import { AvatarStack } from "./avatar/AvatarStack";
 
 const minutesSince = (iso: string, now: number) =>
   Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
@@ -26,14 +26,15 @@ const courtStatusLabel: Record<DashboardCourt["status"], string> = {
   assigned: "Assigned",
   in_play: "In Play",
   transitioning: "Switching",
-  maintenance: "Maintenance",
+  ...courtHoldLabel,
 };
 
 export function LiveCourtGrid({
   courts,
   manage,
   sessionId,
-  waitingCount,
+  groups,
+  waitingFor,
   playersPerMatch,
   openMatch,
   onPickPlayers,
@@ -42,7 +43,9 @@ export function LiveCourtGrid({
   courts: DashboardCourt[];
   manage: boolean;
   sessionId: string;
-  waitingCount: number;
+  groups: DashboardGroup[];
+  /** Players who can go on this court next. */
+  waitingFor: (court: DashboardCourt) => number;
   playersPerMatch: number;
   openMatch?: (matchId: string) => void;
   onPickPlayers?: (courtId: string) => void;
@@ -56,7 +59,8 @@ export function LiveCourtGrid({
           court={c}
           manage={manage}
           sessionId={sessionId}
-          waitingCount={waitingCount}
+          groupName={groups.find((g) => g.id === c.group_id)?.name}
+          waitingCount={waitingFor(c)}
           playersPerMatch={playersPerMatch}
           openMatch={openMatch}
           onPickPlayers={onPickPlayers}
@@ -71,6 +75,7 @@ function CourtCard({
   court,
   manage,
   sessionId,
+  groupName,
   waitingCount,
   playersPerMatch,
   openMatch,
@@ -80,6 +85,7 @@ function CourtCard({
   court: DashboardCourt;
   manage: boolean;
   sessionId: string;
+  groupName?: string;
   waitingCount: number;
   playersPerMatch: number;
   openMatch?: (matchId: string) => void;
@@ -90,12 +96,20 @@ function CourtCard({
   const gameMatchId = match?.game_match_id ?? null;
   const matchAction = useMatchAction(sessionId);
   const toast = useToast();
+  const online = useOnline();
   const [scorerSheetOpen, setScorerSheetOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [advancing, setAdvancing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [manualScoreA, setManualScoreA] = useState("");
   const [manualScoreB, setManualScoreB] = useState("");
 
   const inPlay = court.status === "in_play" && match;
+  const hold = courtHold(court);
+  const canAssign = hold === null && waitingCount >= playersPerMatch;
   const scoringMode: ScoringMode = match?.scoring_mode ?? court.scoring_mode ?? "live_scorer";
+  // A match started offline has no live scorer to open yet, so its score is typed here.
+  const entersScoreHere = scoringMode === "manual" || (!online && !gameMatchId);
   const scorerTag = match?.scorer_tag ?? court.scorer_tag ?? null;
   const assignedScorer = match?.scorer ?? court.scorer ?? null;
   const teamALabel = match?.team_a.map((p) => p.name.split(" ")[0]).join(" & ") || "Side A";
@@ -114,7 +128,18 @@ function CourtCard({
     parsedB <= 99 &&
     parsedA !== parsedB;
   const manualScoresTied =
-    parsedA !== null && parsedB !== null && Number.isInteger(parsedA) && Number.isInteger(parsedB) && parsedA === parsedB;
+    parsedA !== null &&
+    parsedB !== null &&
+    Number.isInteger(parsedA) &&
+    Number.isInteger(parsedB) &&
+    parsedA === parsedB;
+
+  // The result counted, but something after it needs the host's attention.
+  const warnAbout = (response: Record<string, unknown>) => {
+    const problems = matchResultProblems(response);
+    if (problems.length > 0) toast({ tone: "error", message: problems.join(" ") });
+    return problems.length > 0;
+  };
 
   const submitManualScores = () => {
     if (!match || !manualScoresValid || parsedA === null || parsedB === null) return;
@@ -128,10 +153,14 @@ function CourtCard({
         winner_side: parsedA > parsedB ? 0 : 1,
       },
       {
-        onSuccess: () => {
+        onSuccess: (r) => {
           setManualScoreA("");
           setManualScoreB("");
-          toast({ tone: "success", message: `Result ${parsedA}–${parsedB} recorded on ${court.court_name}.` });
+          if (warnAbout(r)) return;
+          toast({
+            tone: "success",
+            message: `Result ${parsedA}–${parsedB} recorded on ${court.court_name}.`,
+          });
         },
         onError: (e) => toast({ tone: "error", message: e.message }),
       },
@@ -148,22 +177,29 @@ function CourtCard({
         winner_side: match.winner_side ?? undefined,
       },
       {
-        onSuccess: () =>
+        onSuccess: (r) => {
+          if (warnAbout(r)) return;
           toast({
             tone: "success",
-            message: `Result ${match.score ?? ""} recorded to leaderboard.`,
-          }),
+            message: `Result ${match.score ?? ""} recorded. The standings are updated.`,
+          });
+        },
         onError: (e) => toast({ tone: "error", message: e.message }),
       },
     );
   };
 
-  const act = (action: string) =>
+  const act = (action: string, onSettled?: () => void) =>
     match &&
     matchAction.mutate(
       { matchId: match.id, action },
-      { onError: (e) => toast({ tone: "error", message: e.message }) },
+      { onError: (e) => toast({ tone: "error", message: e.message }), onSettled },
     );
+
+  // The bracket needs a winner from every playoff match.
+  const isPlayoff = match?.stage === "playoff";
+  const cancelMatch = () => (isPlayoff ? setAdvancing(true) : setCancelling(true));
+  const cancelLabel = isPlayoff ? "A team can't play" : "Cancel match";
 
   const startCourtMatch = () => {
     if (!match) return;
@@ -204,6 +240,9 @@ function CourtCard({
   };
 
   const minutes = match?.started_at ? minutesSince(match.started_at, now) : 0;
+  const limit = match?.rules?.time_limit_minutes;
+  const timeIsUp = !!inPlay && !!match?.started_at && !!limit && minutes >= limit;
+  const round = match?.round_name ?? (match?.round_number ? `Round ${match.round_number}` : null);
 
   return (
     <article
@@ -232,20 +271,34 @@ function CourtCard({
           />
           <h3 className="text-base font-expanded font-bold tracking-[-0.02em]">
             {court.court_name}
+            {groupName && (
+              <span className="block text-xs font-normal tracking-normal text-line-dim">
+                {groupName}
+                {match && match.group_id === null && " · This match isn't from one group"}
+              </span>
+            )}
           </h3>
         </div>
         <span
           className={cn(
-            "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[0.68rem] font-bold",
-            inPlay
-              ? "border-field/30 bg-field/8 text-success"
-              : match?.status === "called"
-                ? "border-signal-amber/30 bg-signal-amber/8 text-signal-amber"
-                : "border-line/15 bg-court-deep/25 text-line-dim",
+            "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-2xs font-bold whitespace-nowrap",
+            timeIsUp
+              ? "border-signal-amber/30 bg-signal-amber/8 text-signal-amber"
+              : inPlay
+                ? "border-field/30 bg-field/8 text-success"
+                : match?.status === "called"
+                  ? "border-signal-amber/30 bg-signal-amber/8 text-signal-amber"
+                  : "border-line/15 bg-court-deep/25 text-line-dim",
           )}
         >
           {inPlay && <Clock className="size-3" aria-hidden />}
-          {match ? `${minutes} min` : courtStatusLabel[court.status]}
+          {!match
+            ? courtStatusLabel[court.status]
+            : timeIsUp
+              ? `Time's up · ${minutes} min`
+              : limit && inPlay
+                ? `${minutes} of ${limit} min`
+                : `${minutes} min`}
         </span>
       </header>
 
@@ -256,10 +309,7 @@ function CourtCard({
             <>
               <Tag className="size-3.5 shrink-0 text-signal-amber" aria-hidden />
               <span className="truncate font-medium text-line-dim">
-                Manual ·{" "}
-                <span className="font-semibold text-line">
-                  {scorerTag || "No referee tag"}
-                </span>
+                Manual · <span className="font-semibold text-line">{scorerTag || "No referee tag"}</span>
               </span>
             </>
           ) : (
@@ -267,23 +317,45 @@ function CourtCard({
               <Radio className="size-3.5 shrink-0 text-accent" aria-hidden />
               <span className="truncate font-medium text-line-dim">
                 Live Scorer ·{" "}
-                <span className="font-semibold text-line">
-                  {assignedScorer?.name || "Host"}
-                </span>
+                <span className="font-semibold text-line">{assignedScorer?.name || "Host"}</span>
               </span>
             </>
           )}
         </div>
         {manage && (
-          <button
-            type="button"
-            onClick={() => setScorerSheetOpen(true)}
-            className="shrink-0 rounded-full border border-line/15 bg-court-raised/50 px-2.5 py-0.5 text-[0.68rem] font-semibold text-accent transition-colors hover:border-ball/40 hover:bg-court-raised"
-          >
-            Assign
-          </button>
+          <span className="flex shrink-0 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setScorerSheetOpen(true)}
+              className="rounded-full border border-line/15 bg-court-raised/50 px-2.5 py-0.5 text-2xs font-semibold text-accent transition-colors hover:border-ball/40 hover:bg-court-raised"
+            >
+              Assign
+            </button>
+            {/* The server moves waiting matches when a court stops, so this needs a connection. */}
+            {online && (
+              <button
+                type="button"
+                onClick={() => setStatusOpen(true)}
+                aria-label={`Change the status of ${court.court_name}`}
+                className="rounded-full border border-line/15 bg-court-raised/50 px-2.5 py-0.5 text-2xs font-semibold text-accent transition-colors hover:border-ball/40 hover:bg-court-raised"
+              >
+                Status
+              </button>
+            )}
+          </span>
         )}
       </div>
+
+      {(round || match?.rules) && (
+        <p className="mx-4 mb-2 text-xs text-line-dim sm:mx-5">
+          {[round, match?.rules && `Played ${gameRules(match.rules)}`].filter(Boolean).join(" · ")}
+        </p>
+      )}
+      {match && hold && (
+        <p className="mx-3 mb-2 rounded-xl border border-signal-amber/40 bg-signal-amber/8 px-3 py-2 text-xs sm:mx-4">
+          <strong>{courtHoldLabel[hold]} after this match.</strong> {court.hold_reason}
+        </p>
+      )}
 
       {/* ── Court surface ────────────────────────────── */}
       {match ? (
@@ -313,9 +385,12 @@ function CourtCard({
                   {team.map((p) => (
                     <span
                       key={p.id}
-                      className="truncate text-[0.94rem] leading-tight font-bold tracking-[-0.01em] sm:text-lg"
+                      className={cn("flex min-w-0 items-center gap-2", side === "b" && "flex-row-reverse")}
                     >
-                      {p.name}
+                      <AvatarStack players={[p]} />
+                      <span className="truncate text-[0.94rem] leading-tight font-bold tracking-[-0.01em] sm:text-lg">
+                        {p.name}
+                      </span>
                     </span>
                   ))}
                 </div>
@@ -326,7 +401,7 @@ function CourtCard({
           {/* Score bar */}
           {match.score && (
             <div className="border-t border-line/10 bg-court-deep/60 py-1.5 text-center sm:py-2">
-              <span className="text-xl font-extrabold font-condensed tabular-nums tracking-tight sm:text-2xl">
+              <span className="text-xl font-extrabold font-condensed tracking-tight tabular-nums sm:text-2xl">
                 {match.score}
               </span>
             </div>
@@ -334,7 +409,7 @@ function CourtCard({
 
           {/* Called overlay badge */}
           {match.status === "called" && (
-            <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-signal-amber/90 px-2 py-0.5 text-[0.6rem] font-bold tracking-wide text-ball-ink uppercase">
+            <div className="absolute top-1.5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-signal-amber px-2 py-0.5 text-2xs font-bold tracking-wide text-ball-ink uppercase">
               <Megaphone className="size-2.5" aria-hidden />
               Called
             </div>
@@ -344,29 +419,34 @@ function CourtCard({
         <button
           type="button"
           onClick={() => {
-            if (manage && waitingCount >= playersPerMatch) onPickPlayers?.(court.court_id);
+            if (manage && canAssign) onPickPlayers?.(court.court_id);
           }}
-          disabled={!manage || waitingCount < playersPerMatch}
+          disabled={!manage || !canAssign}
           className={cn(
             "group mx-3 grid min-h-[5.5rem] place-items-center rounded-[12px] border border-dashed px-4 py-4 text-center transition-colors sm:mx-4 sm:min-h-[6.5rem]",
-            manage && waitingCount >= playersPerMatch
+            manage && canAssign
               ? "cursor-pointer border-ball/30 bg-ball/[0.03] hover:border-ball/50 hover:bg-ball/[0.06]"
               : "cursor-default border-line-faint bg-court-deep/40",
           )}
         >
           <div>
-            {waitingCount >= playersPerMatch ? (
+            {hold ? (
+              <>
+                <p className="text-sm font-semibold">{courtHoldLabel[hold]}</p>
+                <p className="mt-0.5 text-xs text-line-dim">
+                  {court.hold_reason || "No matches here for now"}
+                </p>
+              </>
+            ) : waitingCount >= playersPerMatch ? (
               <>
                 <Users className="mx-auto mb-1.5 size-5 text-accent opacity-70" aria-hidden />
                 <p className="text-sm font-semibold text-line-dim">Ready for the next match</p>
-                {manage && (
-                  <p className="mt-0.5 text-xs font-medium text-accent/70">Tap to assign players</p>
-                )}
+                {manage && <p className="mt-0.5 text-xs font-medium text-accent/70">Tap to assign players</p>}
               </>
             ) : (
               <>
                 <p className="text-sm font-semibold text-line-dim">Waiting for players</p>
-                <p className="mt-0.5 text-xs text-line-dim/70">
+                <p className="mt-0.5 text-xs text-line-dim">
                   {waitingCount} in line, {playersPerMatch} needed
                 </p>
               </>
@@ -426,7 +506,7 @@ function CourtCard({
                     <Play className="size-3.5" aria-hidden />
                     Start Match
                   </Button>
-                  <Button variant="ghost" onClick={() => act("cancel")} aria-label="Cancel match">
+                  <Button variant="ghost" onClick={cancelMatch} aria-label={cancelLabel}>
                     <X className="size-3.5" aria-hidden />
                   </Button>
                 </div>
@@ -458,7 +538,7 @@ function CourtCard({
                     <Play className="size-3.5" aria-hidden />
                     Start Match
                   </Button>
-                  <Button variant="ghost" onClick={() => act("cancel")} aria-label="Cancel match">
+                  <Button variant="ghost" onClick={cancelMatch} aria-label={cancelLabel}>
                     <X className="size-3.5" aria-hidden />
                   </Button>
                 </div>
@@ -482,10 +562,10 @@ function CourtCard({
               /* ── Live Scorer submitted scores; waiting for Host to confirm & record ── */
               <div className="flex flex-col gap-2">
                 <div className="rounded-xl border border-ball/40 bg-ball/10 px-3 py-2.5 text-center">
-                  <p className="text-[0.65rem] font-bold tracking-[0.12em] text-accent uppercase">
+                  <p className="text-2xs font-bold tracking-[0.12em] text-accent uppercase">
                     Score Submitted · Pending Host Record
                   </p>
-                  <p className="mt-1 text-xl font-extrabold font-condensed tabular-nums text-line">
+                  <p className="mt-1 text-xl font-extrabold font-condensed text-line tabular-nums">
                     {match.score ?? "—"}
                   </p>
                   <p className="mt-0.5 text-xs text-line-dim">
@@ -515,16 +595,14 @@ function CourtCard({
                   </span>
                 </div>
 
-                {scoringMode === "manual" ? (
+                {entersScoreHere ? (
                   <div className="flex flex-col gap-2 rounded-xl border border-line/12 bg-court-deep/35 p-2.5">
-                    <p className="text-center text-[0.65rem] font-bold tracking-[0.1em] text-line-dim uppercase">
+                    <p className="text-center text-2xs font-bold tracking-[0.1em] text-line-dim uppercase">
                       Enter Final Scores
                     </p>
                     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
                       <label className="flex flex-col gap-1">
-                        <span className="truncate text-[0.68rem] font-semibold text-line-dim">
-                          {teamALabel}
-                        </span>
+                        <span className="truncate text-2xs font-semibold text-line-dim">{teamALabel}</span>
                         <Input
                           type="number"
                           inputMode="numeric"
@@ -534,16 +612,14 @@ function CourtCard({
                           aria-label={`${teamALabel} score`}
                           value={manualScoreA}
                           onChange={(e) => setManualScoreA(e.target.value)}
-                          className="h-9 text-center font-condensed text-base font-bold tabular-nums"
+                          className="h-9 text-center text-base font-bold font-condensed tabular-nums"
                         />
                       </label>
                       <span className="mt-4 text-sm font-bold text-line-dim" aria-hidden>
                         –
                       </span>
                       <label className="flex flex-col gap-1 text-right">
-                        <span className="truncate text-[0.68rem] font-semibold text-line-dim">
-                          {teamBLabel}
-                        </span>
+                        <span className="truncate text-2xs font-semibold text-line-dim">{teamBLabel}</span>
                         <Input
                           type="number"
                           inputMode="numeric"
@@ -553,12 +629,12 @@ function CourtCard({
                           aria-label={`${teamBLabel} score`}
                           value={manualScoreB}
                           onChange={(e) => setManualScoreB(e.target.value)}
-                          className="h-9 text-center font-condensed text-base font-bold tabular-nums"
+                          className="h-9 text-center text-base font-bold font-condensed tabular-nums"
                         />
                       </label>
                     </div>
                     {manualScoresTied && (
-                      <p className="text-center text-[0.68rem] font-medium text-signal-amber">
+                      <p className="text-center text-2xs font-medium text-signal-amber">
                         Scores cannot be tied.
                       </p>
                     )}
@@ -580,6 +656,12 @@ function CourtCard({
                   </p>
                 )}
 
+                {isPlayoff && (
+                  <Button size="sm" variant="ghost" className="w-full" onClick={cancelMatch}>
+                    {cancelLabel}
+                  </Button>
+                )}
+
                 <div className="flex gap-2">
                   {scoringMode === "live_scorer" && openMatch && gameMatchId && (
                     <Button
@@ -595,7 +677,7 @@ function CourtCard({
                     size="sm"
                     variant="ghost"
                     className="flex-1"
-                    disabled={waitingCount < playersPerMatch}
+                    disabled={!canAssign}
                     onClick={() => onPickPlayers?.(court.court_id)}
                   >
                     <Users className="size-3.5" aria-hidden />
@@ -608,11 +690,15 @@ function CourtCard({
                 Clear Court
               </Button>
             )
+          ) : hold ? (
+            <Button className="w-full" disabled={!online} onClick={() => setStatusOpen(true)}>
+              Change status
+            </Button>
           ) : (
             <Button
               variant="primary"
               className="w-full"
-              disabled={waitingCount < playersPerMatch}
+              disabled={!canAssign}
               onClick={() => onPickPlayers?.(court.court_id)}
             >
               <Users className="size-3.5" aria-hidden />
@@ -625,6 +711,25 @@ function CourtCard({
       {/* Bottom spacing when no actions */}
       {!manage && <div className="h-3" />}
 
+      {manage && match && cancelling && (
+        <ConfirmSheet
+          open
+          onClose={() => setCancelling(false)}
+          title="Cancel this match?"
+          body={"Any score so far is not counted, and the players go back in the queue."}
+          confirmLabel="Cancel match"
+          keepLabel="Keep match"
+          pending={matchAction.isPending}
+          onConfirm={() => act("cancel", () => setCancelling(false))}
+        />
+      )}
+      {manage && match && advancing && (
+        <AdvanceTeamSheet sessionId={sessionId} match={match} onClose={() => setAdvancing(false)} />
+      )}
+
+      {manage && statusOpen && (
+        <CourtStatusSheet sessionId={sessionId} court={court} onClose={() => setStatusOpen(false)} />
+      )}
       {manage && (
         <AssignCourtScorerSheet
           open={scorerSheetOpen}
@@ -663,7 +768,9 @@ function AssignCourtScorerSheet({
   const [selectedUserId, setSelectedUserId] = useState<string | null>(initialScorerId);
 
   const eligible = useEligibleScorers(sessionId, search, open && mode === "live_scorer");
+  const history = useSessionUmpires(sessionId, open);
   const assign = useAssignCourtScorer(sessionId);
+  const overlap = umpireOverlapMessage(assign.error);
   const toast = useToast();
 
   const save = () => {
@@ -673,13 +780,16 @@ function AssignCourtScorerSheet({
         scoring_mode: mode,
         scorer_tag: mode === "manual" ? tag.trim() || null : null,
         scorer_user_id: mode === "live_scorer" ? selectedUserId : null,
+        allow_overlap: overlap !== null,
       },
       {
         onSuccess: () => {
           toast({ tone: "success", message: `${court.court_name} scorer assignment updated.` });
           onClose();
         },
-        onError: (e) => toast({ tone: "error", message: e.message }),
+        onError: (e) => {
+          if (umpireOverlapMessage(e) === null) toast({ tone: "error", message: e.message });
+        },
       },
     );
   };
@@ -689,14 +799,14 @@ function AssignCourtScorerSheet({
       open={open}
       onClose={onClose}
       title={`${court.court_name} · Referee / Scorer`}
-      description="Applies to the current match and every upcoming match on this court."
+      description="Applies to the current match and every upcoming match on this court, until the session ends."
       footer={
         <div className="flex w-full justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
           <Button variant="primary" loading={assign.isPending} onClick={save}>
-            Save assignment
+            {overlap ? "Assign anyway" : "Save assignment"}
           </Button>
         </div>
       }
@@ -718,7 +828,7 @@ function AssignCourtScorerSheet({
               <Radio className="size-3.5 text-accent" aria-hidden />
               Live Scorer
             </span>
-            <span className="text-[0.68rem] leading-snug text-line-dim">
+            <span className="text-2xs leading-snug text-line-dim">
               Assign a registered user. Submitting auto-records the match.
             </span>
           </button>
@@ -737,7 +847,7 @@ function AssignCourtScorerSheet({
               <Tag className="size-3.5 text-signal-amber" aria-hidden />
               Manual Scoring
             </span>
-            <span className="text-[0.68rem] leading-snug text-line-dim">
+            <span className="text-2xs leading-snug text-line-dim">
               Add a referee/umpire tag for this court and record winners manually.
             </span>
           </button>
@@ -760,75 +870,23 @@ function AssignCourtScorerSheet({
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-2.5">
-            <label htmlFor={`scorer-search-${court.court_id}`} className="text-xs font-semibold text-line">
-              Assign Registered User (Player, Owner, Staff, Organizer, or Admin)
-            </label>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-line-dim"
-                aria-hidden
-              />
-              <Input
-                id={`scorer-search-${court.court_id}`}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name or email…"
-                className="pl-9"
-              />
-            </div>
-
-            <div className="max-h-56 overflow-y-auto rounded-xl border border-line/12 bg-court-deep/25 p-1">
-              <button
-                type="button"
-                onClick={() => setSelectedUserId(null)}
-                className={cn(
-                  "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors",
-                  selectedUserId === null
-                    ? "bg-ball/12 font-semibold text-line"
-                    : "text-line-dim hover:bg-court-raised/40",
-                )}
-              >
-                <span>Host (default)</span>
-                {selectedUserId === null && <Check className="size-3.5 text-accent" aria-hidden />}
-              </button>
-
-              {eligible.isPending ? (
-                <p className="px-3 py-3 text-center text-xs text-line-dim">Loading registered users…</p>
-              ) : (eligible.data ?? []).length === 0 ? (
-                <p className="px-3 py-3 text-center text-xs text-line-dim">No eligible users found.</p>
-              ) : (
-                (eligible.data ?? []).map((u) => {
-                  const selected = selectedUserId === u.id;
-                  return (
-                    <button
-                      key={u.id}
-                      type="button"
-                      onClick={() => setSelectedUserId(u.id)}
-                      className={cn(
-                        "flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors",
-                        selected
-                          ? "bg-ball/12 font-semibold text-line"
-                          : "text-line/85 hover:bg-court-raised/40",
-                      )}
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <UserCheck className="size-3.5 shrink-0 text-accent" aria-hidden />
-                        <span className="truncate">{u.name}</span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1.5">
-                        <span className="rounded-full border border-line/15 bg-court-raised/50 px-2 py-0.5 text-[0.62rem] font-semibold text-line-dim">
-                          {u.role_label}
-                        </span>
-                        {selected && <Check className="size-3.5 text-accent" aria-hidden />}
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
+          <UmpirePicker
+            inputId={`scorer-search-${court.court_id}`}
+            search={search}
+            onSearch={setSearch}
+            candidates={eligible.data ?? []}
+            pending={eligible.isPending}
+            error={eligible.error?.message}
+            selectedId={selectedUserId}
+            onSelect={(id) => {
+              assign.reset();
+              setSelectedUserId(id);
+            }}
+            defaultLabel="Host (default)"
+          />
         )}
+        {overlap && <UmpireOverlapNotice message={overlap} />}
+        <UmpireHistory entries={(history.data ?? []).filter((h) => h.court_id === court.court_id)} />
       </div>
     </Sheet>
   );

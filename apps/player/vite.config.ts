@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import type { ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -23,7 +24,7 @@ function screenshotUrl(file: string): string {
 
 /**
  * `/icons/` is served with a one-year immutable cache in nginx, so append a
- * content hash to every manifest icon URL; updating `logo/icon/app_icon.png`
+ * content hash to every manifest icon URL; regenerating from `logo/courtflexnew/courtflex-app-icon.webp`
  * immediately busts stale OS/browser icon caches.
  */
 function iconUrl(file: string): string {
@@ -90,12 +91,36 @@ function revalidatedWorker(): Plugin {
   };
 }
 
+/**
+ * `/owner`, `/staff` and `/admin` without the trailing slash: the portal dev
+ * servers only answer under `/owner/` and so on, so send people there, as
+ * production nginx does (`deploy/nginx/default.conf`).
+ */
+function portalTrailingSlash(): Plugin {
+  const redirect = (req: { url?: string }, res: ServerResponse, next: () => void) => {
+    const [path, query] = (req.url ?? "").split("?");
+    if (path === "/owner" || path === "/staff" || path === "/admin") {
+      res.statusCode = 301;
+      res.setHeader("Location", `${path}/${query ? `?${query}` : ""}`);
+      res.end();
+      return;
+    }
+    next();
+  };
+  return {
+    name: "courtflex-portal-trailing-slash",
+    configureServer: (server) => void server.middlewares.use(redirect),
+    configurePreviewServer: (server) => void server.middlewares.use(redirect),
+  };
+}
+
 export default defineConfig({
   envDir: "../..",
   plugins: [
     react(),
     tailwindcss(),
     revalidatedWorker(),
+    portalTrailingSlash(),
     // Blueprint §10.2.5–10.2.6: installable, but never required; caches the app shell only.
     VitePWA({
       registerType: "prompt",
@@ -228,8 +253,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             urlPattern: ({ url, request }) =>
-              request.mode === "navigate" &&
-              /^\/(owner|staff|admin)(\/|$)/.test(url.pathname),
+              request.mode === "navigate" && /^\/(owner|staff|admin)(\/|$)/.test(url.pathname),
             handler: "NetworkFirst",
             options: {
               cacheName: "courtflex-portal-shells-v1",
@@ -238,11 +262,26 @@ export default defineConfig({
                 maxEntries: 20,
                 maxAgeSeconds: 14 * 24 * 60 * 60,
               },
+              plugins: [
+                {
+                  // Each portal is one app: a page never opened online still opens offline from
+                  // any saved page of the same portal, and the app shows the right screen itself.
+                  // Runs inside the service worker, so it can only use what is written here.
+                  handlerDidError: async ({ request }: { request: Request }) => {
+                    const portal = new URL(request.url).pathname.split("/")[1];
+                    const cache = await caches.open("courtflex-portal-shells-v1");
+                    const saved = (await cache.keys()).find((key) => {
+                      const path = new URL(key.url).pathname;
+                      return path === `/${portal}` || path.startsWith(`/${portal}/`);
+                    });
+                    return saved ? cache.match(saved) : undefined;
+                  },
+                },
+              ],
             },
           },
           {
-            urlPattern: ({ url }) =>
-              /^\/(owner|staff|admin)\/assets\//.test(url.pathname),
+            urlPattern: ({ url }) => /^\/(owner|staff|admin)\/assets\//.test(url.pathname),
             handler: "CacheFirst",
             options: {
               cacheName: "courtflex-portal-assets-v1",

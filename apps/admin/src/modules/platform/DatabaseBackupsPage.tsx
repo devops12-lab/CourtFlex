@@ -186,7 +186,7 @@ function SectionHead({
         <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-[-0.02em] sm:text-xl">
           {title}
           {typeof count === "number" && count > 0 && (
-            <span className="rounded-full border border-field/25 bg-field/10 px-2 py-0.5 text-[0.68rem] font-bold text-success tabular-nums">
+            <span className="rounded-full border border-field/25 bg-field/10 px-2 py-0.5 text-2xs font-bold text-success tabular-nums">
               {count}
             </span>
           )}
@@ -503,13 +503,13 @@ function BackupCard({ backup, onRestore }: { backup: DatabaseBackupRow; onRestor
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-1.5 py-0 text-[0.6rem] font-bold tracking-wide uppercase",
+                "inline-flex items-center gap-1 rounded-full border px-1.5 py-0 text-2xs font-bold tracking-wide uppercase",
                 meta.badge,
               )}
             >
               {backup.status_label}
             </span>
-            <span className="rounded-full border border-line/15 bg-court-raised/35 px-1.5 py-0 text-[0.6rem] font-bold tracking-wide text-line-dim uppercase">
+            <span className="rounded-full border border-line/15 bg-court-raised/35 px-1.5 py-0 text-2xs font-bold tracking-wide text-line-dim uppercase">
               {backup.backup_type_label}
             </span>
           </div>
@@ -706,7 +706,7 @@ function RestoreCard({ restore }: { restore: DatabaseRestoreRow }) {
         </div>
         <span
           className={cn(
-            "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.65rem] font-bold tracking-wide uppercase",
+            "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs font-bold tracking-wide uppercase",
             meta.badge,
           )}
         >
@@ -771,7 +771,7 @@ function ScheduleCard({ schedule }: { schedule: BackupSchedule }) {
         </div>
         <span
           className={cn(
-            "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.65rem] font-bold tracking-wide uppercase",
+            "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs font-bold tracking-wide uppercase",
             !enabled || overdue
               ? "border-signal-amber/25 bg-signal-amber/10 text-signal-amber"
               : "border-field/25 bg-field/10 text-success",
@@ -785,7 +785,7 @@ function ScheduleCard({ schedule }: { schedule: BackupSchedule }) {
       </div>
 
       <div className="mt-4 rounded-xl border border-line/10 bg-court-deep/35 p-3.5">
-        <p className="text-[0.62rem] font-semibold tracking-[0.1em] text-line-dim uppercase">Next run</p>
+        <p className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">Next run</p>
         <p className="mt-1 text-sm font-semibold text-line">
           {enabled ? stampIn(schedule.next_run_at, schedule.timezone) : "Paused"}
         </p>
@@ -800,17 +800,17 @@ function ScheduleCard({ schedule }: { schedule: BackupSchedule }) {
 
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
         <div>
-          <dt className="text-[0.62rem] font-semibold tracking-[0.1em] text-line-dim uppercase">Runs at</dt>
+          <dt className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">Runs at</dt>
           <dd className="mt-1 font-medium text-line">
             {schedule.execution_time} <span className="text-line-dim">{schedule.timezone}</span>
           </dd>
         </div>
         <div>
-          <dt className="text-[0.62rem] font-semibold tracking-[0.1em] text-line-dim uppercase">Keeps</dt>
+          <dt className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">Keeps</dt>
           <dd className="mt-1 font-medium text-line tabular-nums">Newest {schedule.retention_count}</dd>
         </div>
         <div className="col-span-2">
-          <dt className="text-[0.62rem] font-semibold tracking-[0.1em] text-line-dim uppercase">Last run</dt>
+          <dt className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">Last run</dt>
           <dd className="mt-1 font-medium text-line">{stampIn(schedule.last_run_at, schedule.timezone)}</dd>
         </div>
       </dl>
@@ -940,7 +940,7 @@ function RestoreForm({ backup, onDone }: { backup: DatabaseBackupRow; onDone: ()
         </div>
       </div>
       <div className="rounded-xl border border-line/10 bg-court-deep/35 px-4 py-3">
-        <p className="text-[0.62rem] font-semibold tracking-[0.1em] text-line-dim uppercase">Restoring</p>
+        <p className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">Restoring</p>
         <p className="mt-1 truncate text-sm font-semibold">{backup.filename}</p>
         <p className="mt-0.5 text-xs text-line-dim">
           {bytes(backup.file_size)} · {stamp(backup.completed_at)}

@@ -263,6 +263,8 @@ export function OwnerSignupPage() {
           window.scrollTo({ top: 0 });
         },
         onError: (err) => {
+          // An earlier try went through but its answer was lost: the venue exists, nothing to redo.
+          if (err instanceof ApiError && err.field("already_created")) localStorage.removeItem(DRAFT);
           if (!(err instanceof ApiError) || err.status !== 422) return;
           // The server checks everything again: show its messages and go back to the first step with a problem.
           const found: Errors = {};
@@ -431,6 +433,14 @@ export function OwnerSignupPage() {
         {signup.error && !(signup.error instanceof ApiError && signup.error.status === 422) && (
           <p role="alert" className="mt-6 border-l-2 border-signal-red pl-3 text-sm">
             {signup.error.message}
+            {signup.error instanceof ApiError && signup.error.field("already_created") && (
+              <>
+                {" "}
+                <Link to="/login?next=/owner/" className="font-semibold text-accent underline underline-offset-4">
+                  Sign in
+                </Link>
+              </>
+            )}
           </p>
         )}
 

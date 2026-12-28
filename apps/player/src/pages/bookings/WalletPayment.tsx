@@ -107,19 +107,19 @@ function AccountCard({ booking: b }: { booking: PlayerBooking }) {
           <div className="min-w-0">
             <dl className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-8">
               <div>
-                <dt className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+                <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
                   Account name
                 </dt>
                 <dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{account.account_name}</dd>
               </div>
               <div className="sm:text-right">
-                <dt className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">Amount</dt>
+                <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Amount</dt>
                 <dd className="mt-1 text-xl font-extrabold font-condensed text-accent">{pesos(b.total)}</dd>
               </div>
             </dl>
 
             <div className="mt-5">
-              <p className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+              <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
                 {method} number
               </p>
               <div className="mt-1.5 flex flex-wrap items-center gap-3">
@@ -159,7 +159,7 @@ function AccountCard({ booking: b }: { booking: PlayerBooking }) {
                 decoding="async"
                 className="size-36 rounded-xl object-contain"
               />
-              <figcaption className="py-1.5 text-center text-[0.62rem] font-bold tracking-wide text-[#4a5562] uppercase">
+              <figcaption className="py-1.5 text-center text-2xs font-bold tracking-wide text-[#4a5562] uppercase">
                 Scan to pay
               </figcaption>
             </figure>
@@ -169,7 +169,7 @@ function AccountCard({ booking: b }: { booking: PlayerBooking }) {
                 <Smartphone className="size-6" aria-hidden />
               </span>
               <p className="mt-3 text-sm font-bold">{method}</p>
-              <p className="mt-1 text-[0.65rem] leading-relaxed text-line-dim">
+              <p className="mt-1 text-2xs leading-relaxed text-line-dim">
                 Send to the number on the left
               </p>
             </div>
@@ -353,7 +353,7 @@ function ReceiptReview({
         <div className="min-w-0">
           <dl className="grid gap-3 sm:grid-cols-2">
             <div>
-              <dt className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+              <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
                 Reference
               </dt>
               <dd className="mt-1 font-semibold font-condensed [overflow-wrap:anywhere]">
@@ -361,15 +361,15 @@ function ReceiptReview({
               </dd>
             </div>
             <div>
-              <dt className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">Sent</dt>
+              <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Sent</dt>
               <dd className="mt-1">{formatTime(r.submitted_at, TZ)}</dd>
             </div>
             <div>
-              <dt className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">Amount</dt>
+              <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Amount</dt>
               <dd className="mt-1 font-semibold font-condensed text-accent">{pesos(b.total)}</dd>
             </div>
             <div>
-              <dt className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">Payment</dt>
+              <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Payment</dt>
               <dd className="mt-1">{label(b.payment_method)}</dd>
             </div>
           </dl>
@@ -410,7 +410,7 @@ function ReceiptSteps() {
           <span className="flex items-center gap-1.5">
             <span
               className={cn(
-                "grid size-5 shrink-0 place-items-center rounded-full text-[0.58rem] font-bold",
+                "grid size-5 shrink-0 place-items-center rounded-full text-2xs font-bold",
                 step.state === "done"
                   ? "bg-field text-court-deep"
                   : step.state === "current"
@@ -432,7 +432,7 @@ function ReceiptSteps() {
             </span>
             <span
               className={cn(
-                "truncate text-[0.65rem] font-semibold",
+                "truncate text-2xs font-semibold",
                 step.state === "done"
                   ? "text-success"
                   : step.state === "current"

@@ -90,7 +90,7 @@ export function board(type: MatchType, scope: RankingScope, areaId: string, view
   const then = order(
     members
       .map((u) => ({ id: u.id, name: u.name, ...asOf(u.id, type, weekAgo) }))
-      .filter((r) => r.games >= ratingRules.provisional_matches),
+      .filter((r) => r.games >= ratingRules.minimum_matches),
   );
   const rankThen = new Map(then.map((r, i) => [r.id, i + 1]));
 
@@ -110,6 +110,7 @@ export function board(type: MatchType, scope: RankingScope, areaId: string, view
     wins: r.p.wins,
     losses: r.p.losses,
     provisional: rank === null,
+    status: rank === null ? "provisional" : "ranked",
     movement: rank !== null && rankThen.has(r.u.id) ? rankThen.get(r.u.id)! - rank : null,
   });
   return {

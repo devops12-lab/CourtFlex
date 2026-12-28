@@ -1,4 +1,4 @@
-# CourtFlex PWA — Production Hardening Plan
+﻿# CourtFlex PWA — Production Hardening Plan
 
 **Objective:** take the existing CourtFlex player app to a production-ready, installable,
 mobile-first Progressive Web App without rebuilding or replacing any existing feature,
@@ -140,6 +140,24 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done and verified.
 - [x] Keep the prompt; make "Later" non-permanent (re-prompt on next launch/focus)
 - [x] Provide a clear "Update now" path that reloads into the new version safely
 - [x] Verify: serve an old build, deploy a new one, confirm the prompt appears and updates
+- [x] **Offline-safe update gate**: "Update now" first checks the offline queue
+      (offlineManager.checkBeforeLogout). With unsynced mutations it kicks
+      syncEngine.syncNow("update_gate"), shows a "Saving your offline changes..." progress
+      state, and only reloads once the queue drains (poll 1.5 s, 20 s cap). If the queue
+      doesn't drain in time the dialog says what is still on the device and offers an
+      explicit "Update anyway" - SW updates never touch IndexedDB, so pending
+      bookings/scores/queue changes stay queued either way.
+- [x] **Update progress states**: Saving -> Updating (spinner) -> the reload itself is the
+      success signal; no fake success screen is shown after the reload.
+- [x] **Honest icon note**: the dialog carries one line of truth - launcher icons update on
+      the OS's own schedule; if a device keeps the old icon, remove and re-add the app.
+      CourtFlex never claims to have reinstalled itself.
+- [x] **Branding updates**: manifest icons/screenshots use content-hashed URLs
+      (iconUrl()/screenshotUrl() in vite.config.ts), so new brand assets get new URLs
+      immediately, the manifest changes (which triggers the update prompt), and stale
+      OS/browser icon caches are busted without touching the stable manifest id "/".
+      Re-running scripts/generate-app-icons.py + pnpm pwa:assets + pnpm build is the whole
+      branding release.
 
 ### Phase 5 — Mobile-first UX audit
 - [x] Check every core player page at 320, 360, 390, 768, 1024, 1280 and 1440 px

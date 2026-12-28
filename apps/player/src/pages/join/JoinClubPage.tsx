@@ -627,7 +627,7 @@ function ProfileStep({ d, set, errors }: StepProps) {
                       <Check className="size-3" aria-hidden />
                     </span>
                   </span>
-                  <span className="mt-1 text-[0.65rem] font-bold tracking-wide text-accent">
+                  <span className="mt-1 text-2xs font-bold tracking-wide text-accent">
                     Rating {info.rating}
                   </span>
                   <span className="mt-1.5 text-xs leading-relaxed text-line-dim">{info.about}</span>
@@ -832,7 +832,7 @@ function PlanStep({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-bold">{payMethodLabels[m]}</span>
-                          <span className="mt-0.5 block text-[0.68rem] leading-relaxed text-line-dim">
+                          <span className="mt-0.5 block text-2xs leading-relaxed text-line-dim">
                             {m === "in_person"
                               ? "Hand it to a club admin at a session."
                               : "Send the money, then upload the receipt."}
@@ -889,7 +889,7 @@ function PlanCard({
       )}
     >
       {p.recommended && (
-        <span className="absolute -top-2.5 left-4 rounded-full border border-ball/35 bg-ball px-2.5 py-0.5 text-[0.6rem] font-bold whitespace-nowrap text-ball-ink shadow-[0_6px_18px_-10px_rgb(5_150_105/0.8)]">
+        <span className="absolute -top-2.5 left-4 rounded-full border border-ball/35 bg-ball px-2.5 py-0.5 text-2xs font-bold whitespace-nowrap text-ball-ink shadow-[0_6px_18px_-10px_rgb(5_150_105/0.8)]">
           Recommended
         </span>
       )}
@@ -915,7 +915,7 @@ function PlanCard({
         {!free && <span className="text-xs text-line-dim">{perLabel(p.duration_days)}</span>}
       </span>
       {p.session_discount_percent > 0 && (
-        <span className="mt-2 inline-flex w-fit items-center gap-1 rounded-full border border-field/20 bg-field/[0.07] px-2 py-0.5 text-[0.62rem] font-semibold text-success">
+        <span className="mt-2 inline-flex w-fit items-center gap-1 rounded-full border border-field/20 bg-field/[0.07] px-2 py-0.5 text-2xs font-semibold text-success">
           <Sparkles className="size-3" aria-hidden />
           {p.session_discount_percent}% off sessions
         </span>
@@ -928,7 +928,7 @@ function PlanCard({
               {perk.included ? (
                 <Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-label="Included" />
               ) : (
-                <X className="mt-0.5 size-3.5 shrink-0 text-line-dim/70" aria-label="Not included" />
+                <X className="mt-0.5 size-3.5 shrink-0 text-line-dim" aria-label="Not included" />
               )}
               <span className={cn(!perk.included && "line-through decoration-line-dim/40")}>{perk.text}</span>
             </li>
@@ -963,7 +963,7 @@ function AgreementStep({ d, set, errors, club }: StepProps & { club: ClubProfile
             <FileText className="size-3.5 text-accent" aria-hidden />
             Membership agreement
           </span>
-          <span className="text-[0.62rem] text-line-dim">Scroll to read</span>
+          <span className="text-2xs text-line-dim">Scroll to read</span>
         </div>
         <div
           role="region"

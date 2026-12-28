@@ -249,6 +249,8 @@ export interface NotificationInboxConfig {
    * area's `/organizer/sessions/2/run` for a `/open-play/2` alert.
    */
   resolveLink?: (link: string) => string;
+  /** Read the person's own inbox in the platform shell, for a System Admin without the Admin role. */
+  personalInbox?: boolean;
 }
 
 function useNotificationInbox() {
@@ -271,10 +273,10 @@ export function NotificationInboxProvider({
   config: NotificationInboxConfig;
   children: ReactNode;
 }) {
-  const { scope, pathPrefix = "", audience, resolveLink } = config;
+  const { scope, pathPrefix = "", audience, resolveLink, personalInbox = false } = config;
   const navigate = useNavigate();
   const toast = useToast();
-  const admin = scope === "platform";
+  const admin = scope === "platform" && !personalInbox;
   const inbox = useNotifications({ admin });
   const invoices = useAdminInvoices({ q: "", status: "" }, { enabled: admin, refetchInterval: 30_000 });
   const announcements = useAnnouncements(audience ?? "players", !!audience);
@@ -425,7 +427,7 @@ export function NotificationInboxProvider({
     if (item.link) {
       setOpen(false);
       // Platform admin app does not mount player live-scoring routes; open them in the main app.
-      if (scope === "platform" && /^\/(matches|open-play|sessions)\//.test(item.link)) {
+      if (scope === "platform" && /^\/(matches|open-play|sessions|feed)\/|^\/umpire$/.test(item.link)) {
         window.location.assign(item.link);
         return;
       }
@@ -508,7 +510,7 @@ export function NotificationInboxProvider({
                 aria-pressed={filter === option.key}
                 onClick={() => setFilter(option.key)}
                 className={cn(
-                  "inline-flex h-11 shrink-0 items-center rounded-full border px-3 text-[0.68rem] font-semibold transition",
+                  "inline-flex h-11 shrink-0 items-center rounded-full border px-3 text-2xs font-semibold transition",
                   filter === option.key
                     ? "border-ball/40 bg-ball/12 text-accent"
                     : "border-line/12 bg-court-deep/20 text-line-dim hover:border-line/25 hover:text-line",
@@ -579,14 +581,14 @@ export function NotificationInboxProvider({
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span
                               className={cn(
-                                "text-[0.6rem] font-bold tracking-[0.1em] uppercase",
+                                "text-2xs font-bold tracking-[0.1em] uppercase",
                                 warning ? "text-signal-amber" : "text-line-dim",
                               )}
                             >
                               {warning ? "Important" : meta.label}
                             </span>
                             <span className="size-0.5 rounded-full bg-line-dim/60" aria-hidden />
-                            <time className="text-[0.68rem] text-line-dim" dateTime={item.createdAt}>
+                            <time className="text-2xs text-line-dim" dateTime={item.createdAt}>
                               {timeAgo(item.createdAt)}
                             </time>
                             {!item.read && <span className="sr-only">Unread.</span>}
@@ -647,7 +649,7 @@ export function NotificationBell({ className }: { className?: string }) {
     >
       <Bell className="size-[1.15rem]" aria-hidden />
       {unread > 0 && (
-        <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-ball px-1 text-[0.62rem] font-extrabold text-ball-ink ring-2 ring-court-surface">
+        <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-ball px-1 text-2xs font-extrabold text-ball-ink ring-2 ring-court-surface">
           {unread > 9 ? "9+" : unread}
         </span>
       )}

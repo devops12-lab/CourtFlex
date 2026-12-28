@@ -19,6 +19,25 @@ export const SESSION_KEY = "courtflex-mock-session";
 
 export const ok = <T>(data: T, status = 200) => HttpResponse.json({ data }, { status });
 
+/** `ok` with a pagination/summary envelope, mirroring the Laravel meta shape. */
+export const okWithMeta = <T>(data: T, meta: Record<string, unknown>, status = 200) =>
+  HttpResponse.json({ data, meta }, { status });
+
+/** A list, or one page of it when the request asks for a page, as the API answers. */
+export function okList<T>(request: Request, rows: T[], meta: Record<string, unknown> = {}) {
+  const params = new URL(request.url).searchParams;
+  if (!params.has("page")) return ok(rows);
+  const page = Number(params.get("page"));
+  const size = Number(params.get("per_page") ?? 12);
+  return okWithMeta(rows.slice((page - 1) * size, page * size), {
+    page,
+    per_page: size,
+    last_page: Math.max(1, Math.ceil(rows.length / size)),
+    total: rows.length,
+    ...meta,
+  });
+}
+
 export const noContent = () => new HttpResponse(null, { status: 204 });
 
 export const fail = (status: number, message: string, errors?: Record<string, string[]>) =>

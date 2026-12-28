@@ -6,13 +6,7 @@
  */
 
 export type SyncRecordStatus =
-  | "synced"
-  | "pending_create"
-  | "pending_update"
-  | "pending_delete"
-  | "syncing"
-  | "failed"
-  | "conflict";
+  "synced" | "pending_create" | "pending_update" | "pending_delete" | "syncing" | "failed" | "conflict";
 
 export type SyncOperationType = "CREATE" | "UPDATE" | "DELETE";
 
@@ -21,7 +15,9 @@ export type SyncOperationStatus =
   | "processing"
   | "synced"
   | "failed"
-  | "conflict";
+  | "conflict"
+  /** Reviewed on CourtFlex (tried again, or closed with what the server has). Kept, never sent again. */
+  | "resolved";
 
 export interface BaseCachedRecord<T = Record<string, unknown>> {
   localId: string;
@@ -122,7 +118,26 @@ export interface SyncConflictRecord {
   createdAt: string;
   resolvedAt?: string | null;
   resolutionNotes?: string | null;
+  /** What the review screen shows, as CourtFlex describes it. */
+  review?: ConflictReview;
 }
+
+/** One conflict as the review screen shows it. */
+export interface ConflictReview {
+  summary: string;
+  reasonText: string;
+  message: string | null;
+  madeBy: { id: string; name: string } | null;
+  device: { id: string | null; name: string | null; platform: string | null };
+  madeAt: string | null;
+  clientOperationId: string | null;
+  waiting: Array<{ clientOperationId: string; entityType: string; summary: string }>;
+  actions: ConflictAction[];
+  needsNote: boolean;
+  resolvedBy: { id: string; name: string } | null;
+}
+
+export type ConflictAction = "retry" | "keep_server" | "dismiss" | "apply_local";
 
 export interface SyncMetadataRecord {
   key: string;
@@ -189,5 +204,33 @@ export function isOfflineSyncEnabled(): boolean {
     return env?.VITE_OFFLINE_SYNC_ENABLED === "true";
   } catch {
     return false;
+  }
+}
+
+/** The offline actions each release phase added; each can be turned off on its own. */
+export type OfflineFeature = "scoring" | "console" | "tournament" | "desk";
+
+let runtimeFeaturesOff: OfflineFeature[] | null = null;
+
+/** Tests only: turn features off at runtime (null goes back to the build setting). */
+export function setOfflineFeaturesOff(features: OfflineFeature[] | null): void {
+  runtimeFeaturesOff = features;
+}
+
+/**
+ * Whether a phase's new offline actions are offered. Off when offline sync is off, or when
+ * the build lists it in `VITE_OFFLINE_FEATURES_OFF` (comma separated, for example
+ * "desk,tournament"). Turning a feature off only stops new offline work of that kind:
+ * changes already saved on a device stay there and still sync.
+ */
+export function isOfflineFeatureEnabled(feature: OfflineFeature): boolean {
+  if (!isOfflineSyncEnabled()) return false;
+  if (runtimeFeaturesOff !== null) return !runtimeFeaturesOff.includes(feature);
+  try {
+    const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+    const off = (env?.VITE_OFFLINE_FEATURES_OFF ?? "").split(",").map((f) => f.trim());
+    return !off.includes(feature);
+  } catch {
+    return true;
   }
 }

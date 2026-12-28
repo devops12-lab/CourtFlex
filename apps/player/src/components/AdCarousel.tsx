@@ -172,7 +172,7 @@ export function AdCarousel() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-[0.6rem] font-bold tracking-[0.16em] text-line-dim/80 uppercase">
+              <span className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">
                 Sponsored
               </span>
               <button
@@ -242,7 +242,7 @@ function Slide({ ad }: { ad: AdvertisementBanner; first: boolean }) {
         className="absolute inset-0 bg-linear-to-t from-court-deep via-court-deep/70 to-court-deep/10 sm:bg-linear-to-r sm:from-court-deep sm:via-court-deep/80 sm:to-transparent"
       />
       <div className="relative z-10 flex h-full flex-col justify-end gap-1.5 p-4 sm:justify-center sm:gap-2.5 sm:p-7 xl:p-8">
-        <p className="inline-flex items-center gap-1.5 text-[0.58rem] font-bold tracking-[0.18em] text-accent uppercase">
+        <p className="inline-flex items-center gap-1.5 text-2xs font-bold tracking-[0.18em] text-accent uppercase">
           <span className="size-1.5 rounded-full bg-ball" aria-hidden />
           {ad.advertiser ?? "Advertisement"}
         </p>

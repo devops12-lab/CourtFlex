@@ -149,7 +149,7 @@ function Entry({ entry }: { entry: AuditEntry }) {
         <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-line-dim">
           <span className="font-medium text-line/80">{entry.actor.name}</span>
           {entry.actor.role && (
-            <span className="rounded-full border border-line/15 bg-court-raised/40 px-1.5 py-0.5 text-[0.63rem] font-semibold text-line-dim">
+            <span className="rounded-full border border-line/15 bg-court-raised/40 px-1.5 py-0.5 text-2xs font-semibold text-line-dim">
               {entry.actor.role}
             </span>
           )}
@@ -330,10 +330,10 @@ export function AuditLogPage() {
         <ol className="flex flex-col gap-6">
           {days.map((day) => (
             <li key={day.key}>
-              <h2 className="mb-2 flex items-center gap-2 px-1 text-[0.62rem] font-semibold tracking-[0.1em] text-line-dim uppercase">
+              <h2 className="mb-2 flex items-center gap-2 px-1 text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">
                 {day.label}
                 <span aria-hidden className="h-px flex-1 bg-line/10" />
-                <span className="text-[0.62rem] font-medium tracking-normal normal-case">
+                <span className="text-2xs font-medium tracking-normal normal-case">
                   {day.entries.length} {day.entries.length === 1 ? "entry" : "entries"}
                 </span>
               </h2>

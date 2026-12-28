@@ -47,11 +47,10 @@ function SessionView({ session }: { session: SessionDetail }) {
           session={session}
           canRefund={can("adjustOnsitePayment")}
           actions={actions}
-          openMatch={(matchId) =>
-            navigate(`/v/${clubSlug}/open-play/${session.id}/matches/${matchId}`)
-          }
+          openMatch={(matchId) => navigate(`/v/${clubSlug}/open-play/${session.id}/matches/${matchId}`)}
           canEdit={venueOwn && can("manageOpenPlay") && !club.read_only}
           onDeleted={() => navigate("/open-play")}
+          openSession={(id) => navigate(`/v/${clubSlug}/open-play/${id}`)}
           editLink={
             <Link
               to="edit"

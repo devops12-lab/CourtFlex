@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ImagePlus, ShieldAlert, Star, Trash2, X } from "lucide-react";
 import type { CourtDetail, CourtImage } from "@courtflex/api";
 import { useAddCourtImages, useDeleteCourtImage, useReorderCourtImages } from "@courtflex/api";
-import { Button, useOnline, useToast } from "@courtflex/ui";
+import { Button, useOnline, useToast, ConfirmSheet } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
 import { FormError } from "../../shared/FormFeedback";
 
@@ -103,13 +103,29 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
     });
   };
 
+  const [dropping, setDropping] = useState<CourtImage | null>(null);
+
   const drop = (image: CourtImage) =>
     remove.mutate(image.id, {
       onSuccess: () => toast({ tone: "success", message: "Photo removed." }),
+      onError: (e) => toast({ tone: "error", message: e.message }),
+      onSettled: () => setDropping(null),
     });
 
   return (
     <section className="app-card flex flex-col gap-5 p-5 sm:p-6">
+      {dropping && (
+        <ConfirmSheet
+          open
+          onClose={() => setDropping(null)}
+          title="Remove this photo?"
+          body="Players won't see it anymore. To bring it back you'd have to upload it again."
+          confirmLabel="Remove photo"
+          keepLabel="Keep photo"
+          pending={remove.isPending}
+          onConfirm={() => drop(dropping)}
+        />
+      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold tracking-[-0.02em]">Court photos</h2>
@@ -142,7 +158,7 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
                   className="size-full cursor-zoom-in object-cover"
                 />
                 {index === 0 && (
-                  <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-ball px-2.5 py-0.5 text-[0.65rem] font-bold tracking-wide text-ball-ink uppercase shadow-sm">
+                  <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-ball px-2.5 py-0.5 text-2xs font-bold tracking-wide text-ball-ink uppercase shadow-sm">
                     <Star className="size-3" fill="currentColor" aria-hidden />
                     Cover
                   </span>
@@ -191,7 +207,7 @@ export function CourtPhotosTab({ court }: { court: CourtDetail }) {
                   aria-label={`Remove photo ${index + 1}`}
                   title="Remove photo"
                   disabled={disabled || busy}
-                  onClick={() => drop(image)}
+                  onClick={() => setDropping(image)}
                 >
                   <Trash2 className="size-4 text-signal-red/85" aria-hidden />
                 </Button>

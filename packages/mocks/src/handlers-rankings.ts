@@ -43,7 +43,7 @@ export const rankingHandlers = [
       ranked: b.ranked.slice(0, 100),
       provisional: b.provisional,
       me,
-      minimum_matches: ratingRules.provisional_matches,
+      minimum_matches: ratingRules.minimum_matches,
       my_areas: mine,
     };
     return ok(result);

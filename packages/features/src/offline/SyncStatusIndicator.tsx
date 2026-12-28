@@ -37,8 +37,8 @@ export function SyncStatusIndicator({ className, compact }: { className?: string
     <button
       type="button"
       onClick={openPanel}
-      aria-label={`Sync status: ${status.label}${badgeCount > 0 ? ` (${badgeCount})` : ""}`}
-      title={`${status.label} — click to open synchronization panel`}
+      aria-label={`Offline changes: ${status.label}${badgeCount > 0 ? ` (${badgeCount})` : ""}`}
+      title={`${status.label}. Open offline changes`}
       className={cn(
         "inline-flex cursor-pointer items-center justify-center rounded-full border text-xs font-semibold transition-colors hover:brightness-110",
         compact && badgeCount === 0 ? "size-10 shrink-0 p-0" : "min-h-10 gap-1.5 px-3 py-1",
@@ -52,7 +52,7 @@ export function SyncStatusIndicator({ className, compact }: { className?: string
       />
       {!compact && <span className="truncate">{status.label}</span>}
       {badgeCount > 0 && (
-        <span className="grid min-w-4 place-items-center rounded-full bg-current/20 px-1 text-[0.65rem] font-bold">
+        <span className="grid min-w-4 place-items-center rounded-full bg-current/20 px-1 text-2xs font-bold">
           {badgeCount}
         </span>
       )}

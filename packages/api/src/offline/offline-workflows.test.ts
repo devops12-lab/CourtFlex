@@ -54,9 +54,7 @@ describe("Offline-First Workflows (Court Availability, Entity Readers, Offline M
             status: "active",
             is_active: true,
             hourly_rate: "500.00",
-            operating_hours: [
-              { day_of_week: 2, open_time: "06:00", close_time: "22:00", is_closed: false },
-            ],
+            operating_hours: [{ day_of_week: 2, open_time: "06:00", close_time: "22:00", is_closed: false }],
             blocked_schedules: [],
           },
           {
@@ -67,9 +65,7 @@ describe("Offline-First Workflows (Court Availability, Entity Readers, Offline M
             status: "active",
             is_active: true,
             hourly_rate: "400.00",
-            operating_hours: [
-              { day_of_week: 2, open_time: "06:00", close_time: "22:00", is_closed: false },
-            ],
+            operating_hours: [{ day_of_week: 2, open_time: "06:00", close_time: "22:00", is_closed: false }],
             blocked_schedules: [
               {
                 starts_at: `${tomorrow}T10:30:00.000Z`,
@@ -177,10 +173,7 @@ describe("Offline-First Workflows (Court Availability, Entity Readers, Offline M
       userId: "user-1",
       matchType: "singles",
       category: "casual",
-      teams: [
-        [{ id: "p-1", name: "Alex Rivera" }],
-        [{ id: "p-2", name: "Jamie Santos" }],
-      ],
+      teams: [[{ id: "p-1", name: "Alex Rivera" }], [{ id: "p-2", name: "Jamie Santos" }]],
       format: defaultFormat as unknown as Record<string, unknown>,
       firstServing: 0,
     });

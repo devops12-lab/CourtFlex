@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { AdminUserDetail, AdminUserRow } from "./admin-users";
 import { auditEntrySchema } from "./admin-schemas";
 import { avatarShape } from "./schemas";
+import { userActivitySchema } from "./admin-directory";
 
 const iso = z.iso.datetime({ offset: true });
 const person = z.object({ id: z.string(), name: z.string() });
@@ -30,4 +31,5 @@ export const adminUserDetailSchema: z.ZodType<AdminUserDetail> = z.object({
   bookings: z.object({ upcoming: z.number().int().nonnegative(), total: z.number().int().nonnegative() }),
   suspension: z.object({ at: iso, by: person, reason: z.string() }).nullable(),
   history: z.array(auditEntrySchema),
+  activity: userActivitySchema.optional(),
 });

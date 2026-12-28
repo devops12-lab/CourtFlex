@@ -44,6 +44,7 @@ test("a player logs a singles match and scores it to the end", async ({ page }) 
   await jamie.click();
   await expect(page.getByText("Jamie Player win 11-0.")).toBeVisible();
   await page.getByRole("button", { name: "Submit result" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Submit result" }).click();
   await expect(page.getByText("Result submitted.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Result" })).toContainText("Jamie Player won 11-0");
 

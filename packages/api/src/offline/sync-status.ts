@@ -1,11 +1,5 @@
 export type GlobalSyncIndicatorState =
-  | "online"
-  | "offline"
-  | "syncing"
-  | "pending"
-  | "failed"
-  | "conflict"
-  | "auth_required";
+  "online" | "offline" | "syncing" | "pending" | "failed" | "conflict" | "auth_required";
 
 export type ProvisioningState = "idle" | "downloading" | "ready" | "error";
 
@@ -29,12 +23,12 @@ export interface SyncStatusSnapshot {
 
 const LABELS: Record<GlobalSyncIndicatorState, string> = {
   online: "Connected",
-  offline: "Offline Mode",
-  syncing: "Synchronizing",
-  pending: "Changes Pending",
-  failed: "Sync Failed",
-  conflict: "Requires Attention",
-  auth_required: "Sign-In Required",
+  offline: "Offline",
+  syncing: "Saving changes",
+  pending: "Waiting to send",
+  failed: "Not saved",
+  conflict: "Needs your choice",
+  auth_required: "Sign in again",
 };
 
 export function computeIndicatorState(input: {

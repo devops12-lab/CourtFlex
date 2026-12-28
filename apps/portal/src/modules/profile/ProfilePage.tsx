@@ -110,7 +110,7 @@ export function ProfilePage() {
     <PortalPage>
       {/* The same top-right sign-out as the player portal's account page. */}
       <div className="mb-3 flex items-center justify-between gap-3">
-        <span className="text-[0.68rem] font-bold tracking-[0.16em] text-line-dim/70 uppercase">Account</span>
+        <span className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">Account</span>
         <Button
           variant="ghost"
           size="md"
@@ -184,7 +184,7 @@ export function ProfilePage() {
             </p>
             <h1
               id="profile-name"
-              className="mt-2 truncate text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl"
+              className="mt-2 text-3xl leading-tight font-extrabold [overflow-wrap:anywhere] tracking-[-0.04em] sm:text-4xl"
             >
               {person.name}
             </h1>
@@ -249,7 +249,7 @@ export function ProfilePage() {
           <PortalSection icon={Mail} title="Sign-in">
             <dl className="flex flex-col gap-4">
               <div>
-                <dt className="text-[0.68rem] font-bold tracking-[0.14em] text-line-dim uppercase">Email</dt>
+                <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Email</dt>
                 <dd className="mt-1 flex items-center gap-2 text-sm break-all">
                   <span className="min-w-0">{person.email}</span>
                   {person.email_verified && (
@@ -258,13 +258,13 @@ export function ProfilePage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[0.68rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+                <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
                   Sign-in method
                 </dt>
                 <dd className="mt-1 text-sm font-medium text-line">{providerLabel}</dd>
               </div>
               <div>
-                <dt className="text-[0.68rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+                <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
                   Password
                 </dt>
                 <dd className="mt-1.5">
@@ -310,7 +310,7 @@ export function ProfilePage() {
                     >
                       <span
                         className={cn(
-                          "grid size-9 shrink-0 place-items-center rounded-xl border text-[0.65rem] font-extrabold tracking-wide",
+                          "grid size-9 shrink-0 place-items-center rounded-xl border text-2xs font-extrabold tracking-wide",
                           current
                             ? "border-ball/30 bg-ball/12 text-accent"
                             : "border-line/15 bg-court-deep/40 text-line-dim",
@@ -323,7 +323,7 @@ export function ProfilePage() {
                         <span className="block truncate text-xs text-line-dim">{membershipRoleLabel(m)}</span>
                       </span>
                       {current ? (
-                        <span className="shrink-0 rounded-full bg-field/10 px-2.5 py-1 text-[0.68rem] font-semibold text-success">
+                        <span className="shrink-0 rounded-full bg-field/10 px-2.5 py-1 text-2xs font-semibold text-success">
                           Here
                         </span>
                       ) : (

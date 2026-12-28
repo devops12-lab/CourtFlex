@@ -21,6 +21,7 @@ import {
   Textarea,
   useOnline,
   useToast,
+  ConfirmSheet,
 } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
 import { FormError, fieldError } from "../../shared/FormFeedback";
@@ -39,6 +40,7 @@ export function ClosuresSection() {
   const toast = useToast();
   const online = useOnline();
   const [adding, setAdding] = useState(false);
+  const [reopening, setReopening] = useState<{ id: string; court: string } | null>(null);
   const canEdit = can("manageCourtSchedules") && !club.read_only;
   const courtName = (id: string) => courts.data?.find((c) => c.id === id)?.name ?? "Court";
 
@@ -95,16 +97,7 @@ export function ClosuresSection() {
                   size="sm"
                   variant="ghost"
                   disabled={!online || remove.isPending}
-                  onClick={() =>
-                    remove.mutate(c.id, {
-                      onSuccess: () =>
-                        toast({
-                          tone: "success",
-                          message: `Closure removed. ${courtName(c.court_id)} can be booked again then.`,
-                        }),
-                      onError: (e) => toast({ tone: "error", message: e.message }),
-                    })
-                  }
+                  onClick={() => setReopening({ id: c.id, court: courtName(c.court_id) })}
                 >
                   Remove
                 </Button>
@@ -114,6 +107,28 @@ export function ClosuresSection() {
         </ul>
       )}
 
+      {reopening && (
+        <ConfirmSheet
+          open
+          onClose={() => setReopening(null)}
+          title="Remove this closure?"
+          body={`Players can book ${reopening.court} at that time right away.`}
+          confirmLabel="Remove closure"
+          keepLabel="Keep it closed"
+          pending={remove.isPending}
+          onConfirm={() =>
+            remove.mutate(reopening.id, {
+              onSuccess: () =>
+                toast({
+                  tone: "success",
+                  message: `Closure removed. ${reopening.court} can be booked again then.`,
+                }),
+              onError: (e) => toast({ tone: "error", message: e.message }),
+              onSettled: () => setReopening(null),
+            })
+          }
+        />
+      )}
       <AddClosureSheet open={adding} onClose={() => setAdding(false)} />
     </PortalSection>
   );

@@ -88,7 +88,10 @@ export function sortOperationsByDependency(ops: SyncOperation[]): SyncOperation[
   return ordered;
 }
 
-export async function getEligiblePendingOperations(userId: string, nowMs = Date.now()): Promise<SyncOperation[]> {
+export async function getEligiblePendingOperations(
+  userId: string,
+  nowMs = Date.now(),
+): Promise<SyncOperation[]> {
   const db = getOfflineDb();
   const rows = await db.sync_queue
     .where("userId")
@@ -108,7 +111,9 @@ export async function getAllQueuedOperationsForUser(userId: string): Promise<Syn
 export async function markOperationStatus(
   id: string,
   status: SyncOperation["status"],
-  patch: Partial<Pick<SyncOperation, "lastError" | "errorCode" | "retryCount" | "nextRetryAt" | "entityId">> = {},
+  patch: Partial<
+    Pick<SyncOperation, "lastError" | "errorCode" | "retryCount" | "nextRetryAt" | "entityId">
+  > = {},
 ): Promise<void> {
   const db = getOfflineDb();
   await db.sync_queue.update(id, {
@@ -118,7 +123,11 @@ export async function markOperationStatus(
   });
 }
 
-export async function scheduleOperationRetry(id: string, errorMessage: string, errorCode?: string): Promise<void> {
+export async function scheduleOperationRetry(
+  id: string,
+  errorMessage: string,
+  errorCode?: string,
+): Promise<void> {
   const db = getOfflineDb();
   const op = await db.sync_queue.get(id);
   if (!op) return;

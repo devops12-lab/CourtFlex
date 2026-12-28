@@ -53,7 +53,7 @@ export function ClubsPage() {
       <section aria-labelledby="find-club-h" className="app-card mt-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[0.64rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+            <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
               Club directory
             </p>
             <h2 id="find-club-h" className="mt-1 text-lg font-bold tracking-[-0.02em]">
@@ -146,7 +146,7 @@ export function ClubsPage() {
               <p className="text-sm text-line-dim">
                 {clubs.data.length} {clubs.data.length === 1 ? "club" : "clubs"} found
               </p>
-              <span className="rounded-full border border-line/15 px-2.5 py-1 text-[0.65rem] font-semibold text-line-dim">
+              <span className="rounded-full border border-line/15 px-2.5 py-1 text-2xs font-semibold text-line-dim">
                 Community clubs
               </span>
             </div>

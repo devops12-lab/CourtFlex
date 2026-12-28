@@ -1,6 +1,8 @@
 import { upsertCachedRecords } from "./cache-manager";
+import { getOfflineDb } from "./database";
 import { isOfflineSyncEnabled } from "./database-schema";
 import { offlineManager } from "./offline-manager";
+import { enqueueSyncOperation } from "./sync-queue";
 
 function tempId(prefix: string): string {
   const rand =
@@ -24,7 +26,7 @@ export async function queueProvisionalBooking(input: {
   notes?: string;
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline booking queue is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
   const localId = tempId("booking");
@@ -83,7 +85,7 @@ export async function queueBookingCancellation(input: {
   reason?: string;
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline sync is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
   return offlineManager.queueMutation({
@@ -115,48 +117,55 @@ export async function queueOfflineScoreEvent(input: {
   dependsOnOperationId?: string;
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline scoring queue is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
-  await upsertCachedRecords("cached_scores", [
-    {
-      localId: input.eventUuid,
-      serverId: null,
-      version: input.baseVersion,
+  // The tap and its place in the queue are written together: a crash in between can
+  // never leave a tap on screen that would never be sent, or a send with no tap.
+  const db = getOfflineDb();
+  const op = await db.transaction("rw", [db.cached_scores, db.sync_queue, db.sync_logs], async () => {
+    await upsertCachedRecords("cached_scores", [
+      {
+        localId: input.eventUuid,
+        serverId: null,
+        version: input.baseVersion,
+        userId: input.userId,
+        clubId: input.clubId ?? null,
+        syncStatus: "pending_create",
+        data: {
+          match_id: input.matchId,
+          event_uuid: input.eventUuid,
+          type: input.type,
+          winner: input.winner ?? null,
+          seq: input.seq,
+        },
+        extra: {
+          matchId: input.matchId,
+          eventUuid: input.eventUuid,
+          seq: input.seq,
+        },
+      },
+    ]);
+
+    return enqueueSyncOperation({
+      entityType: "match_score_event",
+      entityId: input.matchId,
+      idempotencyKey: input.eventUuid,
+      dependsOnOperationId: input.dependsOnOperationId,
+      operation: "CREATE",
+      baseVersion: input.baseVersion,
       userId: input.userId,
       clubId: input.clubId ?? null,
-      syncStatus: "pending_create",
-      data: {
+      payload: {
         match_id: input.matchId,
         event_uuid: input.eventUuid,
         type: input.type,
         winner: input.winner ?? null,
-        seq: input.seq,
       },
-      extra: {
-        matchId: input.matchId,
-        eventUuid: input.eventUuid,
-        seq: input.seq,
-      },
-    },
-  ]);
-
-  return offlineManager.queueMutation({
-    entityType: "match_score_event",
-    entityId: input.matchId,
-    idempotencyKey: input.eventUuid,
-    dependsOnOperationId: input.dependsOnOperationId,
-    operation: "CREATE",
-    baseVersion: input.baseVersion,
-    userId: input.userId,
-    clubId: input.clubId ?? null,
-    payload: {
-      match_id: input.matchId,
-      event_uuid: input.eventUuid,
-      type: input.type,
-      winner: input.winner ?? null,
-    },
+    });
   });
+  await offlineManager.afterQueued();
+  return op;
 }
 
 /**
@@ -172,7 +181,7 @@ export async function queueOpenPlayParticipation(input: {
   checkInStatus?: string;
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline sync is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
   const entityId = input.participantId ?? tempId("participant");
@@ -203,7 +212,7 @@ export async function queueTournamentMatchUpdate(input: {
   status: "scheduled" | "in_progress" | "completed";
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline sync is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
   return offlineManager.queueMutation({
@@ -233,7 +242,7 @@ export async function queueOrganizerParticipantAction(input: {
   status?: "registered" | "waitlisted" | "withdrawn";
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline sync is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
   return offlineManager.queueMutation({
@@ -267,7 +276,7 @@ export async function queueOrganizerOpenPlayMatchAction(input: {
   winnerSide?: 0 | 1;
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline sync is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
   return offlineManager.queueMutation({
@@ -299,7 +308,7 @@ export async function queueOrganizerSessionUpdate(input: {
   status?: "draft" | "open" | "in_progress" | "paused" | "completed" | "cancelled";
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline sync is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
   return offlineManager.queueMutation({
@@ -326,7 +335,7 @@ export async function queuePlayerProfileUpdate(input: {
   bio?: string | null;
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline sync is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
   return offlineManager.queueMutation({
@@ -365,9 +374,12 @@ export async function queueOfflineOpenPlaySessionCreate(input: {
   membersOnly: boolean;
   playMode?: "singles" | "doubles";
   teamMode?: "ad_hoc" | "fixed_partners";
+  isRanked?: boolean;
+  /** The rest of the form. The server applies it when the session is sent. */
+  setup?: Record<string, unknown>;
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline sync is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
   const localId = tempId("session");
@@ -384,6 +396,7 @@ export async function queueOfflineOpenPlaySessionCreate(input: {
     skill_level: input.skillLevel,
     play_mode: input.playMode ?? "doubles",
     team_mode: input.teamMode ?? "ad_hoc",
+    is_ranked: input.isRanked ?? false,
     starts_at: input.startsAt,
     ends_at: input.endsAt,
     registration_deadline: input.registrationDeadline,
@@ -419,6 +432,7 @@ export async function queueOfflineOpenPlaySessionCreate(input: {
     userId: input.userId,
     clubId: input.venueId,
     payload: {
+      ...input.setup,
       organizer_type: input.organizerType,
       organizer_id: input.organizerId,
       venue_id: input.venueId,
@@ -436,6 +450,7 @@ export async function queueOfflineOpenPlaySessionCreate(input: {
       members_only: input.membersOnly,
       play_mode: input.playMode ?? "doubles",
       team_mode: input.teamMode ?? "ad_hoc",
+      is_ranked: input.isRanked ?? false,
     },
   });
 
@@ -457,7 +472,7 @@ export async function queueOfflineMatchCreate(input: {
   scorerId?: string | null;
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline sync is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
   const localId = tempId("match");
@@ -505,10 +520,7 @@ export async function queueOfflineMatchCreate(input: {
       court_id: input.courtId ?? null,
       match_type: input.matchType,
       category: input.category,
-      teams: [
-        input.teams[0].map((p) => p.id),
-        input.teams[1].map((p) => p.id),
-      ],
+      teams: [input.teams[0].map((p) => p.id), input.teams[1].map((p) => p.id)],
       format: input.format,
       first_serving: input.firstServing,
       scorer_id: input.scorerId ?? input.userId,
@@ -530,7 +542,7 @@ export async function queueOfflineMatchResult(input: {
   baseVersion?: number;
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline sync is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
   return offlineManager.queueMutation({
@@ -563,16 +575,24 @@ export async function queueOfflineTournamentCreate(input: {
   registrationDeadline?: string;
   capacity: number;
   entryFee: string;
+  courtIds?: string[];
+  game?: object;
+  pools?: number | null;
+  grandFinalReset?: boolean;
+  divisions?: object[];
+  courtRules?: object[];
 }) {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline sync is disabled.");
+    throw new Error("This can't be saved offline. Connect to the internet and try again.");
   }
 
   const localId = tempId("tournament");
-  const slug = `${input.name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "") || "tournament"}-${localId.slice(-6)}`;
+  const slug = `${
+    input.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "tournament"
+  }-${localId.slice(-6)}`;
   const now = new Date().toISOString();
   const record = {
     id: localId,
@@ -624,6 +644,12 @@ export async function queueOfflineTournamentCreate(input: {
       format: input.format,
       match_type: input.matchType,
       starts_at: input.startsAt,
+      court_ids: input.courtIds ?? [],
+      ...(input.game ? { game: input.game } : {}),
+      ...(input.pools ? { pools: input.pools } : {}),
+      ...(input.grandFinalReset === undefined ? {} : { grand_final_reset: input.grandFinalReset }),
+      ...(input.divisions?.length ? { divisions: input.divisions } : {}),
+      ...(input.courtRules?.length ? { court_rules: input.courtRules } : {}),
       registration_deadline: input.registrationDeadline ?? input.startsAt,
       capacity: input.capacity,
       entry_fee: input.entryFee,

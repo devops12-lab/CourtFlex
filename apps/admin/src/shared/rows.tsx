@@ -8,7 +8,7 @@ import { initials } from "./org";
 export function RowAside({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <span className="block text-[0.62rem] font-semibold tracking-[0.1em] text-line-dim uppercase">
+      <span className="block text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">
         {label}
       </span>
       <span className="mt-1 block truncate text-sm font-semibold capitalize">{children}</span>
@@ -68,7 +68,7 @@ export function ListRow({
           {badge}
         </span>
         <span className="mt-1 block truncate text-xs text-line-dim">{meta}</span>
-        <span className="mt-0.5 block truncate text-xs text-line-dim/80">{sub}</span>
+        <span className="mt-0.5 block truncate text-xs text-line-dim">{sub}</span>
       </span>
       {aside && <span className="hidden w-32 shrink-0 text-right md:block">{aside}</span>}
       <ChevronRight

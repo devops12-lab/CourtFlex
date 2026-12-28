@@ -30,10 +30,10 @@ export function ManageClubPage() {
       </PageBack>
       <section className="app-hero mt-3" aria-labelledby="manage-club-h">
         <div className="relative z-10 flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-          <div className="flex min-w-0 items-center gap-4">
+          <div className="flex min-w-0 items-center gap-4 max-sm:flex-col max-sm:items-start">
             <ClubLogo name={club.name} url={club.logo_url} />
             <div className="min-w-0">
-              <span className="inline-flex h-6 items-center rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
+              <span className="inline-flex h-6 items-center rounded-full border border-ball/25 bg-ball/8 px-2.5 text-2xs font-bold tracking-[0.12em] text-accent uppercase">
                 Club workspace
               </span>
               <h1
@@ -83,7 +83,7 @@ export function ManageClubPage() {
           ) : t === "plans" ? (
             <PlansEditor type="community" id={club.id} readOnly={false} />
           ) : t === "payments" ? (
-            <LedgerPanel type="community" id={club.id} kinds={["session_fee", "membership_dues"]} />
+            <LedgerPanel type="community" id={club.id} kinds={["session_fee", "tournament_fee", "membership_dues"]} />
           ) : (
             <DetailsTab club={club} />
           )

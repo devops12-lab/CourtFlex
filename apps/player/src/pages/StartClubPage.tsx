@@ -104,7 +104,7 @@ export function StartClubPage() {
         </div>
       </header>
 
-      <div className="mt-6 flex flex-col-reverse gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+      <div className="mt-6 flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start">
         <div className="min-w-0">
           <section className="app-panel min-w-0 overflow-hidden">
             <StepProgress steps={steps} step={step} badge="New club" />
@@ -188,7 +188,7 @@ export function StartClubPage() {
           </section>
         </div>
 
-        <aside className="flex flex-col gap-4 lg:self-start">
+        <aside className="flex flex-col gap-4 xl:self-start">
           <ClubPreview draft={draft} venueName={venueName} />
           <WhatHappensNext />
         </aside>
@@ -215,11 +215,11 @@ function ClubPreview({ draft, venueName }: { draft: CommunityInput; venueName: s
       <div className="flex items-center justify-between gap-3 border-b border-line/10 px-4 py-3">
         <h2
           id="club-preview-h"
-          className="text-[0.65rem] font-bold tracking-[0.16em] text-line-dim uppercase"
+          className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase"
         >
           Your club card
         </h2>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-field/30 bg-field/10 px-2 py-0.5 text-[0.62rem] font-bold text-success">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-field/30 bg-field/10 px-2 py-0.5 text-2xs font-bold text-success">
           <span className="size-1.5 animate-pulse rounded-full bg-field" aria-hidden />
           Live
         </span>
@@ -246,10 +246,10 @@ function ClubPreview({ draft, venueName }: { draft: CommunityInput; venueName: s
         {venueName && <p className="mt-0.5 truncate pl-5 text-sm text-line-dim">Plays at {venueName}</p>}
 
         <div className="mt-3 flex flex-wrap gap-1.5">
-          <span className="rounded-full border border-line/20 bg-court-raised/60 px-2.5 py-1 text-[0.65rem] font-semibold text-line-dim">
+          <span className="rounded-full border border-line/20 bg-court-raised/60 px-2.5 py-1 text-2xs font-semibold text-line-dim">
             {draft.join_policy === "open" ? "Anyone can join" : "Approval to join"}
           </span>
-          <span className="rounded-full border border-signal-amber/30 bg-signal-amber/10 px-2.5 py-1 text-[0.65rem] font-semibold text-signal-amber">
+          <span className="rounded-full border border-signal-amber/30 bg-signal-amber/10 px-2.5 py-1 text-2xs font-semibold text-signal-amber">
             Waiting for review
           </span>
         </div>
@@ -276,13 +276,13 @@ function WhatHappensNext() {
   ];
   return (
     <section aria-labelledby="next-h" className="app-panel p-4 sm:p-5">
-      <h2 id="next-h" className="text-[0.65rem] font-bold tracking-[0.16em] text-line-dim uppercase">
+      <h2 id="next-h" className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">
         What happens next
       </h2>
       <ol className="mt-3 flex flex-col gap-3">
         {steps.map((s, i) => (
           <li key={s.title} className="flex gap-3">
-            <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/50 text-[0.65rem] font-bold text-line-dim tabular-nums">
+            <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/50 text-2xs font-bold text-line-dim tabular-nums">
               {i + 1}
             </span>
             <div className="min-w-0">

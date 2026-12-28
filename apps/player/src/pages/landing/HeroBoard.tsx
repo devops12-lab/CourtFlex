@@ -39,9 +39,9 @@ export function HeroBoard() {
               </p>
             </div>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-field/30 bg-field/8 px-2.5 py-1 text-[0.62rem] font-semibold text-success">
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-field/30 bg-field/8 px-2.5 py-1 text-2xs font-semibold text-success">
             <span aria-hidden className="size-1.5 rounded-full bg-field" />
-            Live
+            Example
           </span>
         </div>
 
@@ -83,10 +83,10 @@ export function HeroBoard() {
             </text>
           </svg>
           <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between gap-3">
-            <span className="rounded-full border border-line/15 bg-court-deep/70 px-2.5 py-1 text-[0.62rem] font-semibold backdrop-blur">
+            <span className="rounded-full border border-line/15 bg-court-deep/70 px-2.5 py-1 text-2xs font-semibold backdrop-blur">
               7:00 – 8:00 PM
             </span>
-            <span className="rounded-full border border-ball/25 bg-court-deep/70 px-2.5 py-1 text-[0.62rem] font-bold text-accent backdrop-blur">
+            <span className="rounded-full border border-ball/25 bg-court-deep/70 px-2.5 py-1 text-2xs font-bold text-accent backdrop-blur">
               ₱400
             </span>
           </div>
@@ -94,7 +94,7 @@ export function HeroBoard() {
 
         <div className="mt-4 flex items-center justify-between gap-3">
           <p className="text-xs font-semibold tracking-[0.08em] text-line-dim uppercase">Pick a start time</p>
-          <p className="text-[0.65rem] text-line-dim">4 slots tonight</p>
+          <p className="text-2xs text-line-dim">4 slots tonight</p>
         </div>
         <ul className="mt-2 grid grid-cols-2 gap-2">
           {slots.map((s) => (
@@ -124,8 +124,8 @@ export function HeroBoard() {
         </ul>
 
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-line/8 pt-3">
-          <span className="text-[0.65rem] text-line-dim">Pay at the front desk</span>
-          <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-line">
+          <span className="text-2xs text-line-dim">Pay at the front desk</span>
+          <span className="inline-flex items-center gap-1 text-2xs font-semibold text-line">
             View booking
             <span aria-hidden>→</span>
           </span>
@@ -134,9 +134,9 @@ export function HeroBoard() {
 
       {/* The booking code, pinned to the board like a ticket stub. */}
       <div className="hero-ticket relative z-10 -mt-3 ml-4 w-fit rounded-2xl border border-ball/35 bg-court-deep/95 px-4 py-3 shadow-[0_20px_50px_-24px_rgb(0_0_0/0.95)] backdrop-blur sm:-ml-7">
-        <p className="text-[0.62rem] font-semibold tracking-[0.12em] text-line-dim uppercase">Booking code</p>
+        <p className="text-2xs font-semibold tracking-[0.12em] text-line-dim uppercase">Booking code</p>
         <p className="mt-0.5 text-xl font-extrabold tracking-[0.12em] text-accent">CF-4127</p>
-        <p className="mt-0.5 text-[0.65rem] text-line-dim">7:00 PM · ₱400 at the venue</p>
+        <p className="mt-0.5 text-2xs text-line-dim">7:00 PM · ₱400 at the venue</p>
       </div>
     </figure>
   );

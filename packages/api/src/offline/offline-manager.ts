@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import {
   checkUnsyncedWorkForUser,
+  claimOfflineData,
   clearSensitiveCacheOnLogout,
   getCachedRecord,
   listCachedRecords,
@@ -10,10 +11,7 @@ import {
 import { connectivityManager } from "./connectivity-manager";
 import { isOfflineSyncEnabled } from "./database-schema";
 import { syncEngine } from "./sync-engine";
-import {
-  enqueueSyncOperation,
-  type EnqueueOperationInput,
-} from "./sync-queue";
+import { enqueueSyncOperation, type EnqueueOperationInput } from "./sync-queue";
 import { syncWorker } from "./sync-worker";
 
 /**
@@ -56,6 +54,12 @@ class OfflineManager {
    */
   async queueMutation(input: EnqueueOperationInput) {
     const op = await enqueueSyncOperation(input);
+    await this.afterQueued();
+    return op;
+  }
+
+  /** After something was queued: update the counters, and send it now when online. */
+  async afterQueued(): Promise<void> {
     await syncEngine.refreshCounters();
 
     if (connectivityManager.isBrowserOnline()) {
@@ -63,13 +67,13 @@ class OfflineManager {
     } else {
       void syncWorker.registerBackgroundSyncTag();
     }
-
-    return op;
   }
 
   /** Cache sanitized user session (`Me`) for cold offline boot (never stores passwords/secrets). */
   async cacheAuthenticatedUser(me: Record<string, unknown> & { id: string }): Promise<void> {
     if (!isOfflineSyncEnabled()) return;
+    // Someone else used this device before: clear their saved copy, set their unsent work aside.
+    await claimOfflineData(me.id);
     await upsertCachedRecords("cached_users", [
       {
         localId: "current_me",
@@ -87,7 +91,9 @@ class OfflineManager {
     return record?.data ?? null;
   }
 
-  async getCachedBookings<T = Record<string, unknown>>(userId?: string): Promise<Array<T & { _syncStatus: string }>> {
+  async getCachedBookings<T = Record<string, unknown>>(
+    userId?: string,
+  ): Promise<Array<T & { _syncStatus: string }>> {
     if (!isOfflineSyncEnabled()) return [];
     const rows = await listCachedRecords<T>("cached_bookings", userId ? { userId } : undefined);
     return rows.map((r) => ({ ...r.data, _syncStatus: r.syncStatus }));

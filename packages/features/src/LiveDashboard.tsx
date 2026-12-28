@@ -1,6 +1,27 @@
+import { useRunsSessionOffline } from "./offline/useRunsSessionOffline";
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, ChevronUp, Pause, Play, Sparkles, Square, Timer, Trophy, Users, X } from "lucide-react";
-import type { AutomationMode, DashboardState, MatchRecommendation, SessionDetail, SessionTimer } from "@courtflex/api";
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  CloudOff,
+  Pause,
+  Play,
+  Sparkles,
+  Square,
+  Timer,
+  Trophy,
+  Users,
+  X,
+} from "lucide-react";
+import type {
+  AutomationMode,
+  DashboardGroup,
+  DashboardState,
+  MatchRecommendation,
+  SessionDetail,
+  SessionTimer,
+} from "@courtflex/api";
 import {
   useApproveRecommendation,
   useCreateManualMatch,
@@ -11,11 +32,16 @@ import {
   useUpdateAutomation,
 } from "@courtflex/api";
 import { Button, cn, ErrorState, Sheet, Skeleton, useMinuteTick, useOnline, useToast } from "@courtflex/ui";
+import { EndSessionSheet } from "./events/EndSessionSheet";
+import { GroupLines } from "./GroupLines";
+import { ScheduleProgress } from "./ScheduleRounds";
 import { LiveCourtGrid } from "./LiveCourtGrid";
 import { UpNextPanel } from "./UpNextPanel";
 import { QueueButton, QueueSheet } from "./QueuePanel";
+import { CorrectResultSheet, ResultReviewPanel } from "./ResultReviews";
 import { LeaderboardButton, LeaderboardSheet } from "./StandingsPanel";
 import { forgetQueuedCall, queuedCallIds, speakCall } from "./useCallChime";
+import { AvatarStack } from "./avatar/AvatarStack";
 
 const minutesSince = (iso: string, now: number) =>
   Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
@@ -64,6 +90,9 @@ export function LiveDashboard({
     }
   }, [courts]);
 
+  // Courts, matches and the queue also run offline, on the device holding the session.
+  const runsOffline = useRunsSessionOffline(session.id);
+
   if (dash.isPending) {
     return (
       <div className="flex flex-col gap-4 sm:gap-5">
@@ -88,11 +117,40 @@ export function LiveDashboard({
 
   const d = dash.data;
   const manage = session.can_manage && online && session.status !== "completed";
+  const runManage = session.can_manage && (online || runsOffline) && session.status !== "completed";
+  // A wrong score is often noticed after the session ended.
+  const canCorrect = session.can_manage && online;
+  const groups = d.groups ?? [];
+  const ungrouped = groups.length
+    ? d.queue.participants.filter((p) => p.state === "waiting" && !p.group_id).length
+    : 0;
   const playersPerMatch = d.session.players_per_match ?? (d.session.play_mode === "singles" ? 2 : 4);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5 lg:gap-6">
       <SessionBar dashboard={d} session={session} manage={manage} now={now} />
+
+      {!online && session.can_manage && session.status !== "completed" && (
+        <p
+          role="status"
+          className="flex items-start gap-2 rounded-2xl border border-signal-amber/60 bg-signal-amber/10 p-3 text-sm"
+        >
+          <CloudOff className="mt-0.5 size-4 shrink-0 text-signal-amber" aria-hidden />
+          {runsOffline
+            ? `You're offline, and this device runs the session. Check-ins, matches, courts, umpires and results are saved here and sent when you're back online. ${
+                d.schedules?.some((line) => line.plan)
+                  ? "Matches follow the schedule"
+                  : "Suggested lineups use the fair queue (longest-waiting players first)"
+              }${
+                d.session.rotation_strategy_label && !d.schedules?.some((line) => line.plan)
+                  ? `; ${d.session.rotation_strategy_label} and playoffs resume once you're online`
+                  : "; playoffs resume once you're online"
+              }.`
+            : "You're offline. Another device runs this session, or it wasn't prepared here, so it's view-only on this device until you're back online."}
+        </p>
+      )}
+
+      {canCorrect && <ResultReviewPanel sessionId={session.id} reviews={d.result_reviews ?? []} />}
 
       {/* ── Automation Mode & Qualifying Control Bar ── */}
       {manage && (
@@ -123,7 +181,8 @@ export function LiveDashboard({
                       updateAutomation.mutate(
                         { automation_mode: opt.value },
                         {
-                          onSuccess: () => toast({ tone: "success", message: `Automation set to ${opt.label}.` }),
+                          onSuccess: () =>
+                            toast({ tone: "success", message: `Automation set to ${opt.label}.` }),
                           onError: (e) => toast({ tone: "error", message: e.message }),
                         },
                       )
@@ -191,10 +250,7 @@ export function LiveDashboard({
 
       {/* ── Semi-Auto Recommended Matchups ── */}
       {manage && (d.recommendations?.length ?? 0) > 0 && (
-        <section
-          aria-label="Recommended matchups"
-          className="app-panel border-ball/35 bg-ball/8 p-4"
-        >
+        <section aria-label="Recommended matchups" className="app-panel border-ball/35 bg-ball/8 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-line">
               Recommended Matchups ({d.recommendations!.length})
@@ -214,9 +270,15 @@ export function LiveDashboard({
                   </span>
                 </div>
                 <div className="text-xs text-line">
-                  <p className="font-semibold">{rec.team_a.map((p) => p.name).join(" & ")}</p>
+                  <p className="flex items-center gap-2 font-semibold">
+                    <AvatarStack players={rec.team_a} />
+                    <span className="min-w-0">{rec.team_a.map((p) => p.name).join(" & ")}</span>
+                  </p>
                   <p className="my-0.5 text-[11px] font-semibold text-line-dim">vs</p>
-                  <p className="font-semibold">{rec.team_b.map((p) => p.name).join(" & ")}</p>
+                  <p className="flex items-center gap-2 font-semibold">
+                    <AvatarStack players={rec.team_b} />
+                    <span className="min-w-0">{rec.team_b.map((p) => p.name).join(" & ")}</span>
+                  </p>
                 </div>
                 <div className="flex items-center gap-2 pt-1">
                   <Button
@@ -227,7 +289,8 @@ export function LiveDashboard({
                       approveRec.mutate(
                         { matchId: rec.id, courtId: rec.court_id },
                         {
-                          onSuccess: () => toast({ tone: "success", message: "Match approved and players called." }),
+                          onSuccess: () =>
+                            toast({ tone: "success", message: "Match approved and players called." }),
                           onError: (e) => toast({ tone: "error", message: e.message }),
                         },
                       )
@@ -244,7 +307,7 @@ export function LiveDashboard({
                       dismissRec.mutate(
                         { matchId: rec.id },
                         {
-                          onSuccess: () => toast({ tone: "success", message: "Recommendation dismissed." }),
+                          onSuccess: () => toast({ tone: "success", message: "Suggested match skipped." }),
                           onError: (e) => toast({ tone: "error", message: e.message }),
                         },
                       )
@@ -274,7 +337,11 @@ export function LiveDashboard({
           label="Waiting"
           value={String(d.queue.total_waiting)}
           detail={
-            d.queue.avg_wait_minutes > 0 ? `~${Math.round(d.queue.avg_wait_minutes)} min avg` : "in queue"
+            d.queue.estimated_wait_minutes
+              ? `~${d.queue.estimated_wait_minutes} min to join now`
+              : d.queue.avg_wait_minutes > 0
+                ? `~${Math.round(d.queue.avg_wait_minutes)} min avg`
+                : "in queue"
           }
         />
         <StatTile
@@ -303,13 +370,28 @@ export function LiveDashboard({
         <LeaderboardButton total={d.standings.length} onOpen={() => setPanel("leaderboard")} />
       </div>
 
+      {groups.length > 0 && (
+        <GroupLines groups={groups} courtNames={new Map(d.courts.map((c) => [c.court_id, c.court_name]))} />
+      )}
+      {(d.schedules?.length ?? 0) > 0 && <ScheduleProgress schedules={d.schedules!} manage={manage} />}
+      {manage && ungrouped > 0 && (
+        <p role="status" className="rounded-2xl border border-signal-amber/60 bg-signal-amber/10 p-3 text-sm">
+          {ungrouped} checked-in {ungrouped === 1 ? "player has" : "players have"} no group and won't be put
+          in matches. Place them in the Groups tab.
+        </p>
+      )}
+
       {/* ── Courts + up next ── */}
       <div className="flex flex-col gap-4 sm:gap-5 lg:gap-6">
         <LiveCourtGrid
           courts={d.courts}
-          manage={manage}
+          manage={runManage}
           sessionId={session.id}
-          waitingCount={d.queue.total_waiting}
+          groups={groups}
+          waitingFor={(court) => {
+            const group = d.allow_mixed ? undefined : groups.find((g) => g.id === court.group_id);
+            return group ? group.waiting : d.queue.total_waiting;
+          }}
           playersPerMatch={playersPerMatch}
           openMatch={openMatch}
           onPickPlayers={setPickingCourtId}
@@ -318,13 +400,17 @@ export function LiveDashboard({
 
         <UpNextPanel
           matches={d.up_next}
-          manage={manage}
+          manage={runManage}
           sessionId={session.id}
           courts={d.courts}
           isPlayoffs={d.session.competition_stage === "playoffs"}
           onAddMatch={() => setPlanningUpcoming(true)}
           onAutoMatch={
-            d.queue.total_waiting >= playersPerMatch
+            (
+              groups.length
+                ? groups.some((g) => g.auto_match && g.waiting >= playersPerMatch)
+                : d.queue.total_waiting >= playersPerMatch
+            )
               ? () =>
                   matchmake.mutate(undefined, {
                     onSuccess: (r) =>
@@ -333,7 +419,9 @@ export function LiveDashboard({
                         message:
                           r.count > 0
                             ? `${r.count} matchup${r.count === 1 ? "" : "s"} generated.`
-                            : "No free courts or enough waiting players right now.",
+                            : d.schedules?.length
+                              ? "The next scheduled matches are waiting for their players or a court."
+                              : "No free courts or enough waiting players right now.",
                       }),
                     onError: (e) => toast({ tone: "error", message: e.message }),
                   })
@@ -343,12 +431,15 @@ export function LiveDashboard({
         />
       </div>
 
-      {d.recent_matches.length > 0 && <RecentMatchesSection matches={d.recent_matches} />}
+      {d.recent_matches.length > 0 && (
+        <RecentMatchesSection matches={d.recent_matches} manage={canCorrect} sessionId={session.id} />
+      )}
 
       {/* ── Right sidebar: queue and leaderboard ── */}
       <QueueSheet
         queue={d.queue}
-        manage={manage}
+        groups={groups}
+        manage={runManage}
         sessionId={session.id}
         now={now}
         playersPerMatch={playersPerMatch}
@@ -366,6 +457,8 @@ export function LiveDashboard({
         queue={d.queue}
         courts={d.courts}
         upNext={d.up_next}
+        groups={groups}
+        allowMixed={d.allow_mixed ?? true}
         open={pickingCourtId !== null || planningUpcoming}
         courtId={pickingCourtId}
         playersPerMatch={playersPerMatch}
@@ -424,9 +517,9 @@ function StatTile({
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0">
-        <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">{label}</p>
+        <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">{label}</p>
         <p className="mt-0.5 text-lg leading-none font-extrabold font-condensed">{value}</p>
-        <p className="mt-0.5 truncate text-[0.68rem] text-line-dim">{detail}</p>
+        <p className="mt-0.5 truncate text-2xs text-line-dim">{detail}</p>
       </div>
     </div>
   );
@@ -530,36 +623,7 @@ function SessionBar({
             </>
           )}
 
-          <Sheet
-            open={confirmEnd}
-            onClose={() => setConfirmEnd(false)}
-            title="End this session?"
-            description="All active matches will be marked as completed. Players can no longer join or be called."
-            footer={
-              <div className="flex justify-end gap-2">
-                <Button onClick={() => setConfirmEnd(false)}>Keep playing</Button>
-                <Button
-                  variant="danger"
-                  loading={control.isPending}
-                  onClick={() =>
-                    control.mutate("complete", {
-                      onSuccess: () => {
-                        toast({ tone: "success", message: "Session ended. Great games!" });
-                        setConfirmEnd(false);
-                      },
-                      onError: (e) => toast({ tone: "error", message: e.message }),
-                    })
-                  }
-                >
-                  End session
-                </Button>
-              </div>
-            }
-          >
-            <p className="text-sm text-line-dim">
-              This will wrap up all active courts and finalize standings.
-            </p>
-          </Sheet>
+          <EndSessionSheet sessionId={session.id} open={confirmEnd} onClose={() => setConfirmEnd(false)} />
         </div>
       )}
     </div>
@@ -576,7 +640,7 @@ function TimerDisplay({ timer, now, startsAt }: { timer: SessionTimer; now: numb
   const remaining = timer.remaining_minutes;
 
   return (
-    <div className="flex items-baseline gap-1.5">
+    <div className="flex flex-wrap items-baseline gap-x-1.5">
       <span className="text-xl font-extrabold font-condensed tabular-nums">{elapsed}</span>
       <span className="text-xs font-bold tracking-[0.08em] text-line-dim uppercase">min played</span>
       {remaining != null && (
@@ -595,8 +659,18 @@ function TimerDisplay({ timer, now, startsAt }: { timer: SessionTimer; now: numb
 /* ═══════════════════════════════════════════════════════════════════════
    RecentMatchesSection
    ═══════════════════════════════════════════════════════════════════════ */
-function RecentMatchesSection({ matches }: { matches: DashboardState["recent_matches"] }) {
+function RecentMatchesSection({
+  matches,
+  manage,
+  sessionId,
+}: {
+  matches: DashboardState["recent_matches"];
+  manage: boolean;
+  sessionId: string;
+}) {
   const [open, setOpen] = useState(false);
+  const [correctingId, setCorrectingId] = useState<string | null>(null);
+  const correcting = matches.find((m) => m.id === correctingId);
 
   return (
     <section aria-labelledby="recent-h" className="app-card overflow-hidden">
@@ -632,12 +706,13 @@ function RecentMatchesSection({ matches }: { matches: DashboardState["recent_mat
                   new Date(m.ended_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                <AvatarStack players={m.team_a} />
                 <span
                   className={cn("min-w-0 flex-1 truncate", m.winner_side === 0 && "font-bold text-accent")}
                 >
                   {m.team_a.map((p) => p.name).join(" & ")}
                 </span>
-                <span className="shrink-0 text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+                <span className="shrink-0 text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
                   vs
                 </span>
                 <span
@@ -648,15 +723,34 @@ function RecentMatchesSection({ matches }: { matches: DashboardState["recent_mat
                 >
                   {m.team_b.map((p) => p.name).join(" & ")}
                 </span>
+                <AvatarStack players={m.team_b} />
               </span>
               {m.score && (
                 <span className="shrink-0 text-base font-bold font-condensed text-line-dim tabular-nums">
                   {m.score}
                 </span>
               )}
+              {m.under_review && (
+                <span className="shrink-0 self-start rounded-full bg-signal-amber/15 px-2 py-0.5 text-xs font-semibold text-signal-amber sm:self-auto">
+                  Under review
+                </span>
+              )}
+              {manage && (
+                <Button size="sm" variant="ghost" className="shrink-0" onClick={() => setCorrectingId(m.id)}>
+                  Correct result
+                </Button>
+              )}
             </li>
           ))}
         </ul>
+      )}
+      {manage && correcting && (
+        <CorrectResultSheet
+          key={correcting.id}
+          sessionId={sessionId}
+          match={correcting}
+          onClose={() => setCorrectingId(null)}
+        />
       )}
     </section>
   );
@@ -669,6 +763,8 @@ function PickPlayersSheet({
   queue,
   courts,
   upNext,
+  groups,
+  allowMixed,
   open,
   courtId,
   playersPerMatch,
@@ -679,6 +775,9 @@ function PickPlayersSheet({
   queue: DashboardState["queue"];
   courts: DashboardState["courts"];
   upNext: DashboardState["up_next"];
+  groups: DashboardGroup[];
+  /** Whether the host lets one match mix groups. */
+  allowMixed: boolean;
   open: boolean;
   courtId: string | null;
   playersPerMatch: number;
@@ -688,11 +787,8 @@ function PickPlayersSheet({
 }) {
   const [picked, setPicked] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (!open) {
-      setPicked([]);
-    }
-  }, [open]);
+  // Closing the sheet starts the next pick from empty.
+  if (!open && picked.length > 0) setPicked([]);
 
   // Collect IDs of players already in upcoming matches or on court
   const busyIds = new Set<string>();
@@ -705,16 +801,26 @@ function PickPlayersSheet({
     }
   }
 
+  const court = courts.find((c) => c.court_id === courtId);
+  const groupName = new Map(groups.map((g) => [g.id, g.name]));
+  // A match stays in one group: the court's, or that of the first player picked.
+  const onlyGroup =
+    groups.length === 0 || allowMixed
+      ? undefined
+      : (court?.group_id ?? queue.participants.find((p) => p.participant_id === picked[0])?.group_id);
+
   const pool = queue.participants
     .filter((p) => (p.state === "waiting" || !p.state) && !busyIds.has(p.player.id))
+    .filter((p) => groups.length === 0 || allowMixed || p.group_id)
+    .filter((p) => !onlyGroup || p.group_id === onlyGroup)
     .map((p) => ({
+      group: p.group_id ? groupName.get(p.group_id) : undefined,
       id: p.participant_id,
       name: p.player.name,
       position: p.position,
       gamesPlayed: p.games_played,
     }));
 
-  const court = courts.find((c) => c.court_id === courtId);
   const courtName = court?.court_name ?? "the court";
   const isUpcoming = courtId === null;
   const targetName = isUpcoming ? "the next free court" : courtName;
@@ -752,7 +858,7 @@ function PickPlayersSheet({
               {isDoubles ? (
                 <div className="flex items-center gap-2 text-sm">
                   <div className="min-w-0 flex-1">
-                    <p className="mb-0.5 text-[0.6rem] font-bold tracking-[0.12em] text-accent uppercase">
+                    <p className="mb-0.5 text-2xs font-bold tracking-[0.12em] text-accent uppercase">
                       Team A
                     </p>
                     <p className="truncate font-semibold">
@@ -760,11 +866,11 @@ function PickPlayersSheet({
                       {pickedPlayers[3] ? ` & ${pickedPlayers[3]}` : ""}
                     </p>
                   </div>
-                  <span className="shrink-0 text-[0.56rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+                  <span className="shrink-0 text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
                     vs
                   </span>
                   <div className="min-w-0 flex-1 text-right">
-                    <p className="mb-0.5 text-[0.6rem] font-bold tracking-[0.12em] text-accent uppercase">
+                    <p className="mb-0.5 text-2xs font-bold tracking-[0.12em] text-accent uppercase">
                       Team B
                     </p>
                     <p className="truncate font-semibold">
@@ -776,7 +882,7 @@ function PickPlayersSheet({
               ) : (
                 <div className="flex items-center gap-2 text-sm">
                   <span className="min-w-0 flex-1 truncate font-semibold">{pickedPlayers[0] ?? "..."}</span>
-                  <span className="shrink-0 text-[0.56rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+                  <span className="shrink-0 text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
                     vs
                   </span>
                   <span className="min-w-0 flex-1 truncate text-right font-semibold">
@@ -850,6 +956,7 @@ function PickPlayersSheet({
                     <p className="truncate leading-tight font-semibold">{p.name}</p>
                     <p className="mt-0.5 text-xs text-line-dim">
                       {p.position > 0 ? `#${p.position} in line` : "Waiting"}
+                      {p.group && ` · ${p.group}`}
                       {p.gamesPlayed > 0 && (
                         <span>
                           {" "}
@@ -859,7 +966,7 @@ function PickPlayersSheet({
                     </p>
                   </div>
                   {isSelected && (
-                    <span className="shrink-0 text-[0.6rem] font-bold tracking-[0.08em] text-accent uppercase">
+                    <span className="shrink-0 text-2xs font-bold tracking-[0.08em] text-accent uppercase">
                       {isDoubles ? (n === 0 || n === 3 ? "Team A" : "Team B") : n === 0 ? "Left" : "Right"}
                     </span>
                   )}

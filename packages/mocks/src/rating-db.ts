@@ -47,7 +47,7 @@ export function profileOf(playerId: string, type: MatchType): RatingProfile {
   });
 }
 
-export const isProvisional = (p: RatingProfile) => p.games < ratingRules.provisional_matches;
+export const isProvisional = (p: RatingProfile) => p.games < ratingRules.minimum_matches;
 
 /**
  * Rates a verified competitive match. Safe to call twice: a match already in

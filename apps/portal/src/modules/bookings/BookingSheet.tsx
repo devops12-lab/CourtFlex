@@ -6,6 +6,7 @@ import {
   formatMoney,
   formatTime,
   formatTimeRange,
+  isOfflineFeatureEnabled,
   paymentMethodLabels,
   todayIn,
   useBooking,
@@ -82,9 +83,9 @@ export function BookingSheet({
             size="lg"
             className="flex-1"
             onClick={() => setMode("pay")}
-            disabled={!online}
+            disabled={!online && !isOfflineFeatureEnabled("desk")}
           >
-            Record payment
+            {online ? "Record payment" : "Record cash"}
           </Button>
         )}
         {canCancel && (
@@ -175,6 +176,19 @@ function BookingDetails({
           <BookingStatusBadge status={b.status} />
           <PaymentStatusBadge status={b.payment_status} />
         </div>
+        {b.status === "pending" && (
+          <p className="mt-3 text-sm text-signal-amber">
+            {b.offline_pending
+              ? "Saved on this device while offline, and waiting for confirmation. When you're back online, CourtFlex checks the court is still free and books it; if the time was taken, it's kept for you to review."
+              : "Waiting for confirmation. The court is held, but this isn't a confirmed booking yet."}
+          </p>
+        )}
+        {!!b.offline_cash && (
+          <p className="mt-2 text-sm text-line-dim">
+            {formatMoney(String(b.offline_cash))} in cash saved on this device, not sent yet. It's recorded
+            once when you're back online.
+          </p>
+        )}
       </section>
 
       {(b.payment_method === "gcash" || b.payment_method === "maya") && b.status === "pending" && (

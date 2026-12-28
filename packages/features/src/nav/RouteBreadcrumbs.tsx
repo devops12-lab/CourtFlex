@@ -75,7 +75,7 @@ export function RouteBreadcrumbs({
   if (crumbs.length < 2) return null;
 
   return (
-    <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-line-dim">
+    <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap items-center gap-1.5 text-xs lg:mb-4 text-line-dim">
       {crumbs.map((crumb, index) => {
         const isLast = index === crumbs.length - 1;
         const displayLabel = isLast && shouldResolve && resolvedHeading ? resolvedHeading : crumb.label;
@@ -90,7 +90,7 @@ export function RouteBreadcrumbs({
                 {displayLabel}
               </span>
             ) : (
-              <Link to={crumb.to} className="shrink-0 transition-colors hover:text-accent">
+              <Link to={crumb.to} className="tap shrink-0 transition-colors hover:text-accent">
                 {displayLabel}
               </Link>
             )}

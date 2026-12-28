@@ -3,7 +3,20 @@
    Follows 60-30-10 visual balance, WCAG 2.2 AA contrast, and restrained SaaS craft. */
 @import "@fontsource-variable/inter";
 
+/* Shown for the moment before Inter loads. Stretched to Inter's size, so lines don't rewrap when it arrives. */
+@font-face {
+  font-family: "Inter Stand-in";
+  src: local("Arial"), local("Roboto");
+  size-adjust: 107.12%;
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+}
+
 @theme {
+  /* ── Type floor: the smallest label size, readable on a phone ──────── */
+  --text-2xs: 0.6875rem;
+
   /* ── Brand Palette ─────────────────────────────────────────────────── */
   --color-brand-emerald: #059669;
   --color-brand-emerald-hover: #047857;
@@ -60,7 +73,7 @@
   --color-court-completed: #2dd4bf;
 
   /* ── Typography & Geometry ─────────────────────────────────────────── */
-  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter Stand-in", "Inter", system-ui, sans-serif;
 
   --text-xs: 0.8rem;
   --text-sm: 0.875rem;
@@ -316,7 +329,7 @@
     align-items: center;
     gap: 0.45rem;
     color: var(--color-accent);
-    font-size: 0.68rem;
+    font-size: var(--text-2xs);
     font-weight: 700;
     letter-spacing: 0.16em;
     line-height: 1;
@@ -821,5 +834,23 @@ html[data-theme="light"] .cf-logo-night {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
+  }
+}
+
+/* Phones zoom the whole page when a field smaller than 16px takes focus. Unlayered,
+   so it also wins over text-size utilities on individual fields. */
+@media (width < 64rem) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+/* While someone keeps score on a phone, the floating bars step aside so a rally
+   tap can't open another page. The page's own back link still leaves. */
+@media (width < 48rem) {
+  body:has([data-live-scorer]) :is(.app-dock, [data-install-alert], nav[aria-label="Breadcrumb"]) {
+    display: none;
   }
 }

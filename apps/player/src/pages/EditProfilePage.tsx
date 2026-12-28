@@ -242,7 +242,7 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
                   Pick a signature frame for your player card, stats, and rankings.
                 </p>
               </div>
-              <span className="rounded-full border border-ball/25 bg-ball/10 px-2.5 py-0.5 text-[0.65rem] font-bold tracking-[0.08em] text-accent uppercase">
+              <span className="rounded-full border border-ball/25 bg-ball/10 px-2.5 py-0.5 text-2xs font-bold tracking-[0.08em] text-accent uppercase">
                 5 designs
               </span>
             </div>
@@ -283,7 +283,7 @@ function ProfileEditor({ profile }: { profile: PlayerProfile }) {
                       <span className={cn("block text-xs font-bold", active ? "text-accent" : "text-line")}>
                         {option.label}
                       </span>
-                      <span className="mt-0.5 block text-[0.65rem] leading-tight text-line-dim">
+                      <span className="mt-0.5 block text-2xs leading-tight text-line-dim">
                         {option.tagline}
                       </span>
                     </span>
@@ -494,7 +494,7 @@ function ProfilePreview({
               <Eye className="size-3.5" aria-hidden />
               Live preview
             </p>
-            <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line/15 bg-court-deep/35 px-2.5 text-[0.62rem] font-bold tracking-[0.08em] text-line-dim uppercase">
+            <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line/15 bg-court-deep/35 px-2.5 text-2xs font-bold tracking-[0.08em] text-line-dim uppercase">
               <VisibilityIcon className="size-3" aria-hidden />
               {meta.label}
             </span>
@@ -517,7 +517,7 @@ function ProfilePreview({
               />
             </button>
             <div className="min-w-0">
-              <p className="text-[0.6rem] font-bold tracking-[0.13em] text-line-dim uppercase">
+              <p className="text-2xs font-bold tracking-[0.13em] text-line-dim uppercase">
                 CourtFlex player
               </p>
               <h2 className="mt-1 truncate text-xl font-extrabold tracking-[-0.03em]">

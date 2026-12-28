@@ -16,7 +16,10 @@ import {
   formatDateShort,
   formatMoney,
   formatTime,
+  isOfflineFeatureEnabled,
   paymentMethodLabels,
+  prefetchVenueForOffline,
+  shiftDate,
   todayIn,
   useCalendar,
   useDailySummary,
@@ -34,18 +37,25 @@ import { CourtTimeline } from "../bookings/CourtTimeline";
 import { useBookingSheets } from "../bookings/BookingSheets";
 import { useNow } from "../bookings/use-now";
 import { useOrganizerSessions, useReceiptsToCheck } from "@courtflex/api";
-import { CapacityPips } from "@courtflex/features";
+import { CapacityPips, PrepareOffline } from "@courtflex/features";
 
 export function TodayPage() {
   const { club, can } = useClubContext();
   const tz = club.timezone;
   const today = todayIn(tz);
   const calendar = useCalendar(club.id, today);
-  const summary = useDailySummary(club.id, today);
+  // Takings are for the owner and managers; other staff never ask for them.
+  const canSeeTakings = can("viewClubReports");
+  const summary = useDailySummary(club.id, today, canSeeTakings);
   const { openBooking, openWalkIn, sheets } = useBookingSheets();
   const online = useOnline();
   const now = useNow();
-  const canWalkIn = can("createWalkInBooking") && !club.read_only && club.settings.allow_walk_ins && online;
+  // Walk-ins work offline too: they wait on this device for confirmation.
+  const canWalkIn =
+    can("createWalkInBooking") &&
+    !club.read_only &&
+    club.settings.allow_walk_ins &&
+    (online || isOfflineFeatureEnabled("desk"));
   const presence = calendar.data ? courtPresence(calendar.data, now) : null;
 
   return (
@@ -59,6 +69,15 @@ export function TodayPage() {
         timeZone={tz}
         canWalkIn={canWalkIn}
         onWalkIn={() => openWalkIn({ date: today })}
+      />
+
+      {/* Saves the venue's screens on this device, so the desk keeps working if the internet drops. */}
+      <PrepareOffline
+        kind="venue"
+        id={club.id}
+        title={club.name}
+        className="mt-4 sm:mt-6"
+        extra={(qc) => prefetchVenueForOffline(qc, club.id, [today, shiftDate(today, 1)], can)}
       />
 
       <ReceiptsToCheck onOpen={openBooking} />
@@ -104,7 +123,12 @@ export function TodayPage() {
 
       <OpenPlayToday />
 
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:mt-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-5">
+      <div
+        className={cn(
+          "mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:mt-6 lg:gap-5",
+          canSeeTakings && "lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]",
+        )}
+      >
         <PortalSection
           title="Up next"
           description="The next games on your courts."
@@ -127,16 +151,20 @@ export function TodayPage() {
           )}
         </PortalSection>
 
-        <PortalSection
-          title="Collected today"
-          description="What the desk has taken so far."
-          icon={Wallet}
-          bodyClassName="p-4 sm:p-5"
-        >
-          {summary.isPending && <Skeleton className="h-48" />}
-          {summary.error && <ErrorState message={summary.error.message} onRetry={() => summary.refetch()} />}
-          {summary.data && <Ledger summary={summary.data} />}
-        </PortalSection>
+        {canSeeTakings && (
+          <PortalSection
+            title="Collected today"
+            description="What the desk has taken so far."
+            icon={Wallet}
+            bodyClassName="p-4 sm:p-5"
+          >
+            {summary.isPending && <Skeleton className="h-48" />}
+            {summary.error && (
+              <ErrorState message={summary.error.message} onRetry={() => summary.refetch()} />
+            )}
+            {summary.data && <Ledger summary={summary.data} />}
+          </PortalSection>
+        )}
       </div>
       {sheets}
     </PortalPage>
@@ -215,7 +243,7 @@ function TodayHero({
           {day && (
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.66rem] font-bold tracking-[0.12em] uppercase",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs font-bold tracking-[0.12em] uppercase",
                 isOpen
                   ? "border-field/35 bg-field/10 text-success"
                   : "border-line/20 bg-court-raised/40 text-line-dim",
@@ -290,7 +318,7 @@ function HeroMetric({ label, value, detail }: { label: string; value: string; de
   return (
     <div className="min-w-0 px-2.5 first:pl-0 last:pr-0 sm:px-3">
       {/* One line even on 320px phones, so the three figures stay level. */}
-      <dt className="text-[0.6rem] font-bold tracking-[0.08em] whitespace-nowrap text-line-dim uppercase">
+      <dt className="text-2xs font-bold tracking-[0.08em] whitespace-nowrap text-line-dim uppercase">
         {label}
       </dt>
       <dd className="mt-1.5 text-xl leading-none font-extrabold font-condensed tabular-nums sm:text-2xl">
@@ -438,12 +466,17 @@ function GlanceTile({
   return (
     <div className="app-card p-3.5 sm:p-4">
       <div className="flex items-start justify-between gap-2">
-        <dt className="text-[0.63rem] font-bold tracking-[0.12em] text-line-dim uppercase">{label}</dt>
+        <dt className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">{label}</dt>
         <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border", t.icon)}>
           <Icon className="size-3.5" aria-hidden />
         </span>
       </div>
-      <dd className={cn("mt-2.5 text-xl leading-none font-extrabold font-condensed tabular-nums", t.value)}>
+      <dd
+        className={cn(
+          "mt-2.5 text-lg leading-none font-extrabold font-condensed tabular-nums min-[24rem]:text-xl",
+          t.value,
+        )}
+      >
         {value}
       </dd>
       <dd className="mt-1.5 text-[0.7rem] text-line-dim">{detail}</dd>
@@ -513,7 +546,7 @@ function UpNext({
               )}
             >
               <span className="text-sm leading-none font-bold font-condensed">{time}</span>
-              <span className="mt-0.5 text-[0.6rem] font-bold tracking-wide text-line-dim uppercase">
+              <span className="mt-0.5 text-2xs font-bold tracking-wide text-line-dim uppercase">
                 {meridiem}
               </span>
             </span>
@@ -561,7 +594,7 @@ function Ledger({ summary }: { summary: DailySummary }) {
   return (
     <div>
       <div className="rounded-2xl border border-field/20 bg-[linear-gradient(150deg,rgb(13_148_136/0.1),transparent_65%)] p-4">
-        <p className="text-[0.62rem] font-bold tracking-[0.14em] text-success/80 uppercase">
+        <p className="text-2xs font-bold tracking-[0.14em] text-success/80 uppercase">
           Recorded at the venue
         </p>
         <p className="mt-2 text-[2.1rem] leading-none font-extrabold font-condensed tracking-[-0.03em]">
@@ -640,7 +673,7 @@ function OpenPlayToday() {
               <span className="w-36 shrink-0 text-lg font-bold font-condensed">
                 {formatTime(s.starts_at, club.timezone)}
                 {s.status === "live" && (
-                  <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-ball px-2 py-0.5 text-[0.62rem] font-bold text-ball-ink uppercase">
+                  <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-ball px-2 py-0.5 text-2xs font-bold text-ball-ink uppercase">
                     <span className="size-1.5 animate-pulse rounded-full bg-ball-ink" aria-hidden />
                     Live
                   </span>

@@ -9,6 +9,9 @@ import {
   MapPinned,
   Medal,
   Megaphone,
+  MessageSquareHeart,
+  MessagesSquare,
+  ShieldCheck,
   Sparkles,
   Swords,
   Trophy,
@@ -54,14 +57,16 @@ import {
   RouteBreadcrumbs,
   RouteMemory,
   SyncStatusIndicator,
+  TabCountBadge,
+  useFeedBadge,
   type BreadcrumbCrumb,
   type QuickJumpItem,
 } from "@courtflex/features";
-import { SiteFooter, SiteHeader } from "../pages/landing/LandingPage";
+import { SiteFooter, SiteHeader, SkipLink } from "../pages/landing/SiteChrome";
 import { OfflinePage } from "../pages/OfflinePage";
 import { NotificationBell, NotificationCenterProvider } from "../components/NotificationCenter";
 import { PlayerAvatar } from "../components/PlayerAvatar";
-import { portalEntry } from "./portal";
+import { portalEntry, workspaceFor } from "./portal";
 
 /**
  * Venue staff and owners work in the venue portal, not the player app, so a player
@@ -72,13 +77,7 @@ function LeaveForPortal({ to }: { to: string }) {
   return <PageLoader />;
 }
 
-const venuePortal = (me: Me | undefined) => {
-  if (!me) return null;
-  if (me.global_roles.includes("sysadmin")) return "/sysadmin/panel";
-  if (me.global_roles.includes("admin")) return "/admin/";
-  if (!me.is_organizer && me.memberships.length > 0) return portalEntry(me.memberships).href;
-  return null;
-};
+const venuePortal = (me: Me | undefined) => workspaceFor(me)?.href ?? null;
 
 /** A Google venue-owner sign-up still has to submit its venue before the account is an owner. */
 const PENDING_OWNER_PATH = "/join/owner?google=1";
@@ -145,9 +144,10 @@ export function PublicOrPlayer() {
   }
   return (
     <div className="flex min-h-dvh flex-col">
+      <SkipLink />
       <OfflineBanner />
       <SiteHeader />
-      <main className="flex-1 px-4 pt-6 pb-16 sm:px-6">
+      <main id="main-content" className="flex-1 px-4 pt-6 pb-16 sm:px-6">
         <div key={pathname} className={keepFixed ? undefined : "page-enter"}>
           <Outlet />
         </div>
@@ -189,12 +189,13 @@ export function RequireOrganizer() {
   return <Outlet />;
 }
 
-// Blueprint §10.2.4: Home, Courts, bookings, Open play, then clubs and you.
+// Blueprint §10.2.4: Home and the community feed first, then Courts, bookings, Open play, clubs and you.
 const navGroups = [
   {
     label: "Play",
     items: [
       { to: "/home", label: "Home", icon: House, tourId: "player-home" },
+      { to: "/feed", label: "Community feed", icon: MessagesSquare, tourId: "player-feed" },
       { to: "/courts", label: "Find courts", icon: MapPinned, tourId: "player-courts" },
       { to: "/bookings", label: "My bookings", icon: CalendarCheck, tourId: "player-bookings" },
       { to: "/sessions", label: "Open play", icon: Trophy, tourId: "player-sessions" },
@@ -204,6 +205,7 @@ const navGroups = [
     label: "Compete",
     items: [
       { to: "/matches", label: "Matches", icon: Swords, tourId: "player-matches" },
+      { to: "/umpire", label: "Umpire", icon: ShieldCheck, tourId: "player-umpire" },
       { to: "/rankings", label: "Rankings", icon: Medal, tourId: "player-rankings" },
       { to: "/tournaments", label: "Tournaments", icon: Award, tourId: "player-tournaments" },
     ],
@@ -213,18 +215,17 @@ const navGroups = [
     items: [
       { to: "/clubs", label: "Clubs", icon: Users, tourId: "player-clubs" },
       { to: "/me", label: "Profile & games", icon: UserRound, tourId: "player-me" },
+      { to: "/feedback", label: "Feedback", icon: MessageSquareHeart },
     ],
   },
 ];
 const nav = navGroups.flatMap((group) => group.items);
 
-// Phones fit four primary tabs + a grouped "More" sheet that exposes Compete, Clubs, Profile & app settings.
+// Phones fit four primary tabs, the feed right after Home, + a grouped "More" sheet for Open play, Compete, Clubs, Profile & app settings.
+const phoneLabels: Record<string, string> = { "/feed": "Feed", "/bookings": "Bookings", "/courts": "Courts" };
 const phoneNav = nav
-  .filter((n) => ["/home", "/courts", "/bookings", "/sessions"].includes(n.to))
-  .map((n) => ({
-    ...n,
-    label: n.to === "/bookings" ? "Bookings" : n.to === "/courts" ? "Courts" : n.label,
-  }));
+  .filter((n) => ["/home", "/feed", "/courts", "/bookings"].includes(n.to))
+  .map((n) => ({ ...n, label: phoneLabels[n.to] ?? n.label }));
 
 const PLAYER_ROOTS = ["/home"] as const;
 
@@ -237,8 +238,11 @@ function playerSectionTitle(pathname: string, search = ""): string {
   if (pathname.startsWith("/bookings")) return "My bookings";
   if (pathname.startsWith("/sessions")) return "Open play";
   if (pathname.startsWith("/matches")) return "Matches";
+  if (pathname.startsWith("/umpire")) return "Umpire";
   if (pathname.startsWith("/rankings")) return "Rankings";
   if (pathname.startsWith("/tournaments")) return "Tournaments";
+  if (pathname.startsWith("/feedback")) return "Feedback";
+  if (pathname.startsWith("/feed")) return "Community feed";
   if (pathname.startsWith("/clubs")) return "Clubs";
   if (pathname.startsWith("/me/profile")) return "Edit profile";
   if (pathname.startsWith("/me") || pathname.startsWith("/players")) return "Profile & stats";
@@ -292,6 +296,7 @@ function playerBreadcrumbs(pathname: string, state?: unknown, search = ""): Brea
     ];
   }
   if (/^\/clubs\/[^/]+/.test(pathname)) return [{ label: "Clubs", to: "/clubs" }, { label: "Club" }];
+  if (pathname === "/me/payments") return [{ label: "My bookings", to: "/bookings" }, { label: "My payments" }];
   if (pathname === "/me/profile") return [{ label: "Profile & games", to: "/me" }, { label: "Edit profile" }];
   if (/^\/players\/[^/]+/.test(pathname)) {
     const fromClub = (state as ClubOriginState | null)?.fromClub;
@@ -348,7 +353,8 @@ export function PlayerLayout() {
     frame: profile.data?.avatar_frame,
   };
 
-  const moreActive = ["/matches", "/rankings", "/tournaments", "/clubs", "/me", "/players"].some(
+  const feedBadge = useFeedBadge();
+  const moreActive = ["/sessions", "/matches", "/umpire", "/rankings", "/tournaments", "/clubs", "/me", "/players"].some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 
@@ -409,6 +415,15 @@ export function PlayerLayout() {
         keywords: ["log", "score"],
       },
       {
+        id: "umpire",
+        label: "Umpire",
+        description: "Courts you were assigned to score",
+        group: "Compete",
+        icon: ShieldCheck,
+        to: "/umpire",
+        keywords: ["referee", "scorer", "scoreboard", "duty"],
+      },
+      {
         id: "rankings",
         label: "Rankings",
         description: "Doubles and singles leaderboards",
@@ -425,6 +440,15 @@ export function PlayerLayout() {
         icon: Award,
         to: "/tournaments",
         keywords: ["bracket", "events"],
+      },
+      {
+        id: "feed",
+        label: "Community feed",
+        description: "News, games and offers",
+        group: "Community",
+        icon: MessagesSquare,
+        to: "/feed",
+        keywords: ["posts", "news", "announcements", "promo"],
       },
       {
         id: "clubs",
@@ -491,7 +515,7 @@ export function PlayerLayout() {
                 actions={<NotificationBell />}
                 meta={
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-0.5 text-[0.63rem] font-bold tracking-[0.14em] text-accent uppercase">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-0.5 text-2xs font-bold tracking-[0.14em] text-accent uppercase">
                       <span className="size-1.5 rounded-full bg-ball" aria-hidden />
                       Player
                     </span>
@@ -530,6 +554,8 @@ export function PlayerLayout() {
                             label={label}
                             active={isActive}
                             collapsed={sidebarCollapsed}
+                            badge={to === "/feed" ? feedBadge.text : undefined}
+                            badgeLabel={to === "/feed" ? feedBadge.label : undefined}
                           />
                         )}
                       </NavLink>
@@ -644,7 +670,7 @@ export function PlayerLayout() {
                   >
                     <Wordmark compact className="size-8 shrink-0" />
                     <span className="min-w-0">
-                      <span className="block text-[0.58rem] font-bold tracking-[0.16em] text-accent uppercase">
+                      <span className="block text-2xs font-bold tracking-[0.16em] text-accent uppercase">
                         Player
                       </span>
                       <span className="block truncate text-sm leading-tight font-semibold">
@@ -681,7 +707,7 @@ export function PlayerLayout() {
                   data-tour={tourId}
                   className={({ isActive }) =>
                     cn(
-                      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-[color,transform] duration-150 active:scale-95 min-[360px]:text-[0.63rem]",
+                      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-2xs font-semibold transition-[color,transform] duration-150 active:scale-95 min-[360px]:text-2xs",
                       isActive ? "text-accent" : "text-line-dim",
                     )
                   }
@@ -690,11 +716,12 @@ export function PlayerLayout() {
                     <>
                       <span
                         className={cn(
-                          "grid h-7 min-w-10 place-items-center rounded-full px-2 transition-colors",
+                          "relative grid h-7 min-w-10 place-items-center rounded-full px-2 transition-colors",
                           isActive ? "bg-ball/18 ring-1 ring-ball/25" : "",
                         )}
                       >
                         <Icon className="size-[1.15rem]" aria-hidden />
+                        {to === "/feed" && <TabCountBadge {...feedBadge} />}
                       </span>
                       <span className="max-w-full truncate">{label}</span>
                     </>
@@ -706,7 +733,7 @@ export function PlayerLayout() {
                 data-tour="mobile-more"
                 onClick={() => setMoreOpen(true)}
                 className={cn(
-                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.58rem] font-semibold transition-colors min-[360px]:text-[0.62rem]",
+                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-2xs font-semibold transition-colors min-[360px]:text-2xs",
                   moreActive ? "text-accent" : "text-line-dim",
                 )}
               >
@@ -739,6 +766,14 @@ export function PlayerLayout() {
                   items: [
                     { to: "/home", label: "Home", description: "Next game and nearby activity", icon: House },
                     {
+                      to: "/feed",
+                      label: "Community feed",
+                      description: "News, events and offers from CourtFlex",
+                      icon: MessagesSquare,
+                      badge: feedBadge.text,
+                      badgeLabel: feedBadge.label,
+                    },
+                    {
                       to: "/courts",
                       label: "Find courts",
                       description: "Search venues and book a slot",
@@ -762,6 +797,12 @@ export function PlayerLayout() {
                   label: "Compete",
                   items: [
                     { to: "/matches", label: "Matches", description: "Live and recent scores", icon: Swords },
+                    {
+                      to: "/umpire",
+                      label: "Umpire",
+                      description: "Courts you were assigned to score",
+                      icon: ShieldCheck,
+                    },
                     {
                       to: "/rankings",
                       label: "Rankings",
@@ -797,6 +838,16 @@ export function PlayerLayout() {
                       description: "Update photo, frame & skill level",
                       icon: Sparkles,
                     },
+                    ...(me.data?.can_organize
+                      ? [
+                          {
+                            to: "/organizer",
+                            label: "Organizer dashboard",
+                            description: "Run your clubs and sessions",
+                            icon: Megaphone,
+                          },
+                        ]
+                      : []),
                   ],
                 },
               ]}

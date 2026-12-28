@@ -1,7 +1,7 @@
 // Database backup & restore for the Super Admin portal (GitHub Nov 11 work).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { api } from "./client";
+import { api, UPLOAD_TIMEOUT_MS } from "./client";
 
 const backupStatus = z.enum(["pending", "processing", "completed", "failed", "deleted"]);
 const backupType = z.enum(["manual", "daily", "weekly", "monthly", "uploaded"]);
@@ -110,6 +110,8 @@ export function useCreateDatabaseBackup() {
         method: "POST",
         body: { notes: notes || undefined },
         schema: databaseBackupSchema,
+        // Dumping the whole database takes a while.
+        timeoutMs: UPLOAD_TIMEOUT_MS,
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: backupKeys.all }),
   });
@@ -134,6 +136,7 @@ export function useRestoreDatabaseBackup() {
       api<unknown>(`/sysadmin/database-backups/${id}/restore`, {
         method: "POST",
         body: { confirmation, acknowledge: true },
+        timeoutMs: UPLOAD_TIMEOUT_MS,
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: backupKeys.all }),
   });

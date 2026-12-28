@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
-import { getCachedRecord, isOfflineSyncEnabled, offlineManager, upsertCachedRecords } from "./offline";
+import { getCachedRecord, isOfflineSyncEnabled, upsertCachedRecords } from "./offline";
 
 let runtimeBracketsOverride: boolean | null = null;
 
@@ -50,7 +50,8 @@ export interface TournamentBracketMatch {
   id: string;
   match_id: string | null;
   stage: "knockout" | "round_robin" | "pool";
-  bracket_side: "winners" | "losers" | "grand_final";
+  bracket_side: "winners" | "losers" | "grand_final" | "grand_final_reset";
+  division_id?: string | null;
   pool: string | null;
   round: number;
   round_name: string;
@@ -91,10 +92,25 @@ export interface TournamentBracketPayload {
     share_token: string | null;
     version: number;
   };
-  participants: Array<{ id: string; name: string; seed: number | null; status: string }>;
+  participants: Array<{
+    id: string;
+    name: string;
+    seed: number | null;
+    status: string;
+    division_id?: string | null;
+  }>;
   matches: TournamentBracketMatch[];
+  divisions?: Array<{
+    id: string;
+    name: string;
+    format: ExtendedTournamentFormat;
+    match_type: "singles" | "doubles";
+    status: string;
+    podium: Array<{ position: number; label: string; entry: BracketEntryRef }>;
+  }>;
   standings: Array<{
     pool: string | null;
+    division_id?: string | null;
     rows: Array<{
       id: string;
       entry: BracketEntryRef | null;
@@ -155,9 +171,11 @@ export interface OpenPlayBracketPayload {
 
 export const bracketKeys = {
   tournament: (id: string) => ["brackets", "tournament", id] as const,
-  publicTournament: (slug: string, token?: string) => ["brackets", "public", "tournament", slug, token ?? ""] as const,
+  publicTournament: (slug: string, token?: string) =>
+    ["brackets", "public", "tournament", slug, token ?? ""] as const,
   openPlay: (sessionId: string) => ["brackets", "open-play", sessionId] as const,
-  publicOpenPlay: (slug: string, token?: string) => ["brackets", "public", "open-play", slug, token ?? ""] as const,
+  publicOpenPlay: (slug: string, token?: string) =>
+    ["brackets", "public", "open-play", slug, token ?? ""] as const,
 };
 
 export function useTournamentBracket(tournamentId: string | undefined) {
@@ -182,7 +200,10 @@ export function useTournamentBracket(tournamentId: string | undefined) {
         return res;
       } catch (err) {
         if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network" && tournamentId) {
-          const cached = await getCachedRecord<TournamentBracketPayload>("cached_brackets", `t_${tournamentId}`);
+          const cached = await getCachedRecord<TournamentBracketPayload>(
+            "cached_brackets",
+            `t_${tournamentId}`,
+          );
           if (cached) return cached.data;
         }
         throw err;
@@ -245,53 +266,30 @@ export function useUpdateTournamentBracketSettings(tournamentId: string) {
   });
 }
 
-export function useSubmitTournamentMatchResult(tournamentId: string, userId?: string) {
+export function useSubmitTournamentMatchResult(tournamentId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: {
+    mutationFn: (input: {
       matchId: string;
       winner_id: number;
       score?: string;
       walkover?: boolean;
       is_correction?: boolean;
       notes?: string;
-      baseVersion?: number;
     }) => {
-      try {
-        return await api<TournamentBracketPayload>(
-          `/tournaments/${tournamentId}/matches/${input.matchId}/result`,
-          {
-            method: "POST",
-            body: {
-              winner_id: input.winner_id,
-              score: input.score,
-              walkover: input.walkover,
-              is_correction: input.is_correction,
-              notes: input.notes,
-            },
-          },
-        );
-      } catch (err) {
-        if (isOfflineSyncEnabled() && userId && err instanceof ApiError && err.kind === "network") {
-          await offlineManager.queueMutation({
-            entityType: "tournament_match",
-            entityId: input.matchId,
-            operation: "UPDATE",
-            baseVersion: input.baseVersion ?? 1,
-            userId,
-            payload: {
-              status: input.walkover ? "walkover" : "completed",
-              winner_id: input.winner_id,
-              score: input.score ?? null,
-            },
-          });
-          return null;
-        }
-        throw err;
-      }
+      return api<TournamentBracketPayload>(`/tournaments/${tournamentId}/matches/${input.matchId}/result`, {
+        method: "POST",
+        body: {
+          winner_id: input.winner_id,
+          score: input.score,
+          walkover: input.walkover,
+          is_correction: input.is_correction,
+          notes: input.notes,
+        },
+      });
     },
     onSuccess: (data) => {
-      if (data) qc.setQueryData(bracketKeys.tournament(tournamentId), data);
+      qc.setQueryData(bracketKeys.tournament(tournamentId), data);
     },
   });
 }
@@ -381,54 +379,26 @@ export function useGenerateOpenPlayMatches(sessionId: string) {
       match_format?: OpenPlayMatchFormat;
       play_mode?: "singles" | "doubles";
       court_limit?: number;
-    }) =>
-      api<OpenPlayBracketPayload>(`/open-play/${sessionId}/matches/generate`, { method: "POST", body }),
+    }) => api<OpenPlayBracketPayload>(`/open-play/${sessionId}/matches/generate`, { method: "POST", body }),
     onSuccess: (data) => qc.setQueryData(bracketKeys.openPlay(sessionId), data),
   });
 }
 
-export function useSubmitOpenPlayMatchResult(sessionId: string, userId?: string) {
+export function useSubmitOpenPlayMatchResult(sessionId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: {
-      matchId: string;
-      winner_side: 0 | 1;
-      score?: string;
-      is_correction?: boolean;
-      baseVersion?: number;
-    }) => {
-      try {
-        return await api<OpenPlayBracketPayload>(
-          `/open-play/${sessionId}/matches/${input.matchId}/result`,
-          {
-            method: "POST",
-            body: {
-              winner_side: input.winner_side,
-              score: input.score,
-              is_correction: input.is_correction,
-            },
-          },
-        );
-      } catch (err) {
-        if (isOfflineSyncEnabled() && userId && err instanceof ApiError && err.kind === "network") {
-          await offlineManager.queueMutation({
-            entityType: "open_play_match",
-            entityId: input.matchId,
-            operation: "UPDATE",
-            baseVersion: input.baseVersion ?? 1,
-            userId,
-            payload: {
-              winner_side: input.winner_side,
-              score: input.score ?? null,
-            },
-          });
-          return null;
-        }
-        throw err;
-      }
+    mutationFn: (input: { matchId: string; winner_side: 0 | 1; score?: string; is_correction?: boolean }) => {
+      return api<OpenPlayBracketPayload>(`/open-play/${sessionId}/matches/${input.matchId}/result`, {
+        method: "POST",
+        body: {
+          winner_side: input.winner_side,
+          score: input.score,
+          is_correction: input.is_correction,
+        },
+      });
     },
     onSuccess: (data) => {
-      if (data) qc.setQueryData(bracketKeys.openPlay(sessionId), data);
+      qc.setQueryData(bracketKeys.openPlay(sessionId), data);
     },
   });
 }
@@ -454,8 +424,7 @@ export function usePublishOpenPlayBracket(sessionId: string) {
 export function useUnpublishOpenPlayBracket(sessionId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      api<OpenPlayBracketPayload>(`/open-play/${sessionId}/unpublish`, { method: "POST" }),
+    mutationFn: () => api<OpenPlayBracketPayload>(`/open-play/${sessionId}/unpublish`, { method: "POST" }),
     onSuccess: (data) => qc.setQueryData(bracketKeys.openPlay(sessionId), data),
   });
 }

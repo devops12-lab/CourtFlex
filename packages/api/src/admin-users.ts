@@ -6,6 +6,7 @@ import { api } from "./client";
 import { adminUserDetailSchema, adminUserRowSchema } from "./admin-user-schemas";
 import { adminKeys } from "./admin-hooks";
 import type { AuditEntry } from "./admin-types";
+import type { UserActivity } from "./admin-directory";
 import type { AuthProvider, AvatarFields, ClubRole, ISODateTime, PersonRef, UserGender, UUID } from "./types";
 
 /** What someone is on CourtFlex. One account can be several. */
@@ -47,6 +48,8 @@ export interface AdminUserDetail extends AdminUserRow {
   bookings: { upcoming: number; total: number };
   suspension: { at: ISODateTime; by: PersonRef; reason: string } | null;
   history: AuditEntry[];
+  /** What they played, booked, run and pay for. Missing from older servers. */
+  activity?: UserActivity;
 }
 
 export interface UserSearch {

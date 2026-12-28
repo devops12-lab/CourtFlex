@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import {
   Award,
+  Bell,
   CalendarDays,
   Check,
   ChevronDown,
@@ -9,6 +10,8 @@ import {
   Ellipsis,
   LayoutGrid,
   LogOut,
+  MessageSquareHeart,
+  MessagesSquare,
   Receipt,
   Settings,
   Sun,
@@ -17,10 +20,12 @@ import {
   Users,
   Trophy,
   Wallet,
+  ShieldCheck,
 } from "lucide-react";
 import type { Permission } from "@courtflex/api";
 import {
   allPermissions,
+  ApiError,
   formatDateShort,
   useClub,
   offlineManager,
@@ -29,6 +34,7 @@ import {
   type LogoutSafetyCheck,
   useSubscription,
   usePlatformSettings,
+  formatPlace,
 } from "@courtflex/api";
 import {
   AppSidebar,
@@ -60,6 +66,8 @@ import {
   RouteBreadcrumbs,
   RouteMemory,
   SyncStatusIndicator,
+  TabCountBadge,
+  useFeedBadge,
   type BreadcrumbCrumb,
   type MobileNavGroup,
   type QuickJumpItem,
@@ -85,6 +93,13 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     items: [
       { to: "", label: "Today", icon: Sun, anyOf: ["viewBookings"], end: true, tourId: "portal-today" },
       {
+        to: "feed",
+        label: "Community feed",
+        icon: MessagesSquare,
+        anyOf: allPermissions,
+        tourId: "portal-feed",
+      },
+      {
         to: "bookings",
         label: "Bookings",
         icon: CalendarDays,
@@ -104,6 +119,7 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     label: "Competition",
     items: [
       { to: "matches", label: "Matches", icon: Swords, anyOf: ["viewBookings"], tourId: "portal-matches" },
+      { to: "umpire", label: "Umpire", icon: ShieldCheck, anyOf: allPermissions, tourId: "portal-umpire" },
       {
         to: "tournaments",
         label: "Tournaments",
@@ -151,6 +167,8 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     label: "You",
     items: [
       { to: "profile", label: "Profile", icon: UserRound, anyOf: allPermissions, tourId: "portal-profile" },
+      { to: "feedback", label: "Feedback", icon: MessageSquareHeart, anyOf: allPermissions },
+      { to: "notifications", label: "Notifications", icon: Bell, anyOf: allPermissions },
     ],
   },
 ];
@@ -226,6 +244,8 @@ export function ClubLayout() {
     return navEntries;
   }, [items, venueBase]);
 
+  const feedBadge = useFeedBadge();
+
   // The hamburger lists every section this person can open, in one sheet.
   const menuGroups = useMemo<MobileNavGroup[]>(() => {
     const groups = navGroups.map((group) => ({
@@ -237,10 +257,11 @@ export function ClubLayout() {
           label: n.label,
           icon: n.icon,
           end: n.end,
+          ...(n.to === "feed" ? { badge: feedBadge.text, badgeLabel: feedBadge.label } : {}),
         })),
     }));
     return groups.filter((group) => group.items.length > 0);
-  }, [items, venueBase]);
+  }, [items, venueBase, feedBadge]);
 
   const crumbs = useMemo<BreadcrumbCrumb[]>(() => {
     const rel = pathname.startsWith(venueBase) ? pathname.slice(venueBase.length).replace(/^\/+/, "") : "";
@@ -252,7 +273,7 @@ export function ClubLayout() {
     if (!parent) return [];
     const childLabel =
       parts[1] === "new"
-        ? `New ${parent.label.toLowerCase().replace(/s$/, "")}`
+        ? `New ${parent.label.toLowerCase().replace(/(?<=ch)es$|s$/, "")}`
         : parts[2] === "edit"
           ? "Edit"
           : "Details";
@@ -266,7 +287,12 @@ export function ClubLayout() {
     return (
       <div className="mx-auto max-w-lg p-6 pt-24">
         <ErrorState
-          message={club.error?.message ?? "Couldn't load this venue."}
+          message={
+            club.error instanceof ApiError && club.error.kind === "network"
+              ? // The venue is kept on the device after it opens once online; this device never had it.
+                "This venue hasn't been opened on this device while online yet, so it isn't saved for offline use. Connect once to open it, then it works without internet."
+              : (club.error?.message ?? "Couldn't load this venue.")
+          }
           onRetry={() => club.refetch()}
         />
       </div>
@@ -312,7 +338,7 @@ export function ClubLayout() {
                   actions={<NotificationBell />}
                   meta={
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-0.5 text-[0.63rem] font-bold tracking-[0.14em] text-success uppercase">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-field/25 bg-field/8 px-2.5 py-0.5 text-2xs font-bold tracking-[0.14em] text-success uppercase">
                         <span className="size-1.5 rounded-full bg-field" aria-hidden />
                         {isStaffPortal() ? "Venue staff" : "Venue owner"}
                       </span>
@@ -360,6 +386,8 @@ export function ClubLayout() {
                                 label={label}
                                 active={isActive}
                                 collapsed={sidebarCollapsed}
+                                badge={to === "feed" ? feedBadge.text : undefined}
+                                badgeLabel={to === "feed" ? feedBadge.label : undefined}
                               />
                             )}
                           </NavLink>
@@ -454,7 +482,7 @@ export function ClubLayout() {
               </div>
 
               {/* Bottom bar, phones */}
-              <PhoneNav items={items} onOpenMore={() => setMenuOpen(true)} />
+              <PhoneNav items={items} feedBadge={feedBadge} onOpenMore={() => setMenuOpen(true)} />
               <LogoutSyncGuardDialog
                 open={logoutCheck !== null}
                 check={logoutCheck}
@@ -498,15 +526,13 @@ function ClubSwitcher() {
   const label = (
     <span className="flex min-w-0 items-center gap-2.5 text-left">
       {/* On phones the venue name needs this room more than the initials do. */}
-      <span className="hidden size-9 shrink-0 place-items-center rounded-xl border border-line/15 bg-linear-to-br from-court-raised to-court-outer text-[0.65rem] font-extrabold tracking-wide text-line lg:grid">
+      <span className="hidden size-9 shrink-0 place-items-center rounded-xl border border-line/15 bg-linear-to-br from-court-raised to-court-outer text-2xs font-extrabold tracking-wide text-line lg:grid">
         {initials(club.name)}
       </span>
       <span className="min-w-0">
         <span className="block truncate text-sm leading-tight font-bold tracking-[-0.01em]">{club.name}</span>
-        <span className="mt-0.5 flex gap-2 truncate text-[0.68rem] text-line-dim">
-          <span className="truncate">
-            {club.city}, {club.province}
-          </span>
+        <span className="mt-0.5 flex gap-2 truncate text-2xs text-line-dim">
+          <span className="truncate">{formatPlace(club.city, club.province)}</span>
           <span className="hidden shrink-0 border-l court-line pl-2 sm:inline">
             {membershipRoleLabel(membership)}
           </span>
@@ -600,7 +626,7 @@ function UserBlock({ compact }: { compact?: boolean }) {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{me.data?.name}</span>
-            <span className="block truncate text-[0.68rem] text-line-dim">{me.data?.email}</span>
+            <span className="block truncate text-2xs text-line-dim">{me.data?.email}</span>
           </span>
           <ChevronRight className="size-4 shrink-0 text-line-dim" aria-hidden />
         </Link>
@@ -623,7 +649,8 @@ function TrialBanner() {
   const { club, can } = useClubContext();
   const { settings } = usePlatformSettings();
   const canManage = can("manageClubSubscription");
-  const sub = useSubscription(club.id, canManage && club.subscription_status !== "active");
+  // Only a free trial shows details here; asking otherwise only gets "no subscription yet".
+  const sub = useSubscription(club.id, canManage && club.subscription_status === "trialing");
 
   if (club.status === "suspended" || club.status === "rejected") {
     return (
@@ -700,7 +727,15 @@ function TrialBanner() {
   );
 }
 
-function PhoneNav({ items, onOpenMore }: { items: NavItem[]; onOpenMore: () => void }) {
+function PhoneNav({
+  items,
+  feedBadge,
+  onOpenMore,
+}: {
+  items: NavItem[];
+  feedBadge: { text?: string; label?: string };
+  onOpenMore: () => void;
+}) {
   const { pathname } = useLocation();
   const overflow = items.length > PHONE_TABS;
   const tabs = overflow ? items.slice(0, PHONE_TABS - 1) : items;
@@ -708,7 +743,7 @@ function PhoneNav({ items, onOpenMore }: { items: NavItem[]; onOpenMore: () => v
   const restActive = rest.some((i) => pathname.split("/").includes(i.to));
   const tabClass = (active: boolean) =>
     cn(
-      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-[color,transform] duration-150 active:scale-95 min-[360px]:text-[0.63rem]",
+      "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-2xs font-semibold transition-[color,transform] duration-150 active:scale-95 min-[360px]:text-2xs",
       active ? "text-accent" : "text-line-dim",
     );
 
@@ -729,23 +764,19 @@ function PhoneNav({ items, onOpenMore }: { items: NavItem[]; onOpenMore: () => v
             <>
               <span
                 className={cn(
-                  "grid h-7 min-w-10 place-items-center rounded-full px-2 transition-colors",
+                  "relative grid h-7 min-w-10 place-items-center rounded-full px-2 transition-colors",
                   isActive ? "bg-ball/18 ring-1 ring-ball/25" : "",
                 )}
               >
                 <Icon className="size-[1.15rem]" aria-hidden />
+                {to === "feed" && <TabCountBadge {...feedBadge} />}
               </span>
-              <span className="max-w-full truncate">{label}</span>
+              <span className="max-w-full truncate">{to === "feed" ? "Feed" : label}</span>
             </>
           )}
         </NavLink>
       ))}
-      <button
-        type="button"
-        data-tour="mobile-more"
-        className={tabClass(restActive)}
-        onClick={onOpenMore}
-      >
+      <button type="button" data-tour="mobile-more" className={tabClass(restActive)} onClick={onOpenMore}>
         <span
           className={cn(
             "grid h-7 min-w-9 place-items-center rounded-full px-2 transition-colors",

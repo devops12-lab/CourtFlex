@@ -13,7 +13,7 @@ import {
   type SeoConfig,
 } from "@courtflex/features";
 
-function resolveRouteSeo(pathname: string): SeoConfig {
+export function resolveRouteSeo(pathname: string): SeoConfig {
   const path = pathname.replace(/\/+$/, "") || "/";
 
   if (path === "/") {
@@ -99,6 +99,23 @@ function resolveRouteSeo(pathname: string): SeoConfig {
     };
   }
 
+  if (path === "/feed") {
+    const desc =
+      "News, open play, tournaments and court offers from pickleball players, clubs and venues across the Philippines.";
+    return {
+      title: "Pickleball Community Feed",
+      description: desc,
+      canonicalPath: "/feed",
+      jsonLd: [
+        webPageSchema({ name: "Pickleball Community Feed | CourtFlex", description: desc, path: "/feed", type: "CollectionPage" }),
+        breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Community feed", path: "/feed" },
+        ]),
+      ],
+    };
+  }
+
   if (path === "/join") {
     const desc =
       "Bring your pickleball venue or community club to CourtFlex. Manage online court bookings, open play queues, club memberships, and tournaments.";
@@ -152,6 +169,20 @@ function resolveRouteSeo(pathname: string): SeoConfig {
     };
   }
 
+  if (path === "/privacy-policy" || path === "/terms-and-conditions") {
+    const title = path === "/privacy-policy" ? "Privacy Policy" : "Terms & Conditions";
+    const desc =
+      path === "/privacy-policy"
+        ? "How CourtFlex collects, uses and protects the information of players, venues and organizers."
+        : "The terms for using CourtFlex to book courts, join open play and enter tournaments.";
+    return {
+      title,
+      description: desc,
+      canonicalPath: path,
+      jsonLd: [webPageSchema({ name: `${title} | CourtFlex`, description: desc, path })],
+    };
+  }
+
   // Dynamic public routes: provide an indexable baseline until the page fetches its entity.
   if (
     /^\/venues\/[^/]+$/.test(path) ||
@@ -179,6 +210,17 @@ function resolveRouteSeo(pathname: string): SeoConfig {
   if (path.startsWith("/clubs")) return { title: "Clubs", canonicalPath: path, noIndex: true };
   if (path.startsWith("/matches")) return { title: "Matches", canonicalPath: path, noIndex: true };
   if (path.startsWith("/players")) return { title: "Player Profile", canonicalPath: path, noIndex: true };
+  if (path === "/verify") return { title: "Verify Your Email", canonicalPath: path, noIndex: true };
+  if (path === "/onboarding" || path.startsWith("/welcome")) {
+    return { title: "Set Up Your Profile", canonicalPath: path, noIndex: true };
+  }
+  // People can take a post down, so search engines keep the feed and not each post.
+  if (path.startsWith("/feed/")) return { title: "Community Post", canonicalPath: path, noIndex: true };
+  if (path === "/umpire") return { title: "Umpire", canonicalPath: path, noIndex: true };
+  if (path.endsWith("/bracket")) return { title: "Tournament Bracket", canonicalPath: path, noIndex: true };
+  if (path.startsWith("/open-play/")) return { title: "Open Play", canonicalPath: path, noIndex: true };
+  if (path.startsWith("/live/")) return { title: "Live Board", canonicalPath: path, noIndex: true };
+  if (path.endsWith("/book")) return { title: "Book a Court", canonicalPath: path, noIndex: true };
   if (path.startsWith("/me")) return { title: "Profile", canonicalPath: path, noIndex: true };
 
   return {

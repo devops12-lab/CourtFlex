@@ -1129,7 +1129,7 @@ function PlansTab() {
                 ] as const
               ).map(([label, value]) => (
                 <div key={label} className="rounded-xl border border-line/10 bg-court-deep/40 px-3 py-2">
-                  <dt className="text-[0.6rem] font-semibold tracking-[0.09em] text-line-dim uppercase">
+                  <dt className="text-2xs font-semibold tracking-[0.09em] text-line-dim uppercase">
                     {label}
                   </dt>
                   <dd className="mt-1 text-sm font-semibold tabular-nums">{value ?? "No limit"}</dd>

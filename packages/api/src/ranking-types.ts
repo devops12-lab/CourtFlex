@@ -3,6 +3,12 @@
 import type { MatchType } from "./match-types";
 import type { AvatarFrame, AvatarStyle, UUID } from "./types";
 
+/**
+ * Where a player stands in one format: no rated matches yet, fewer than the
+ * minimum (their rating doesn't move yet), or ranked.
+ */
+export type RankingStatus = "unranked" | "provisional" | "ranked";
+
 export type RankingScope = "barangay" | "city" | "province" | "country" | "global";
 
 export interface RankingEntry {
@@ -21,6 +27,8 @@ export interface RankingEntry {
   wins: number;
   losses: number;
   provisional: boolean;
+  /** Missing from older servers; read `provisional` there. */
+  status?: RankingStatus;
   /** Places gained (+) or lost (−) since a week ago; null if not ranked then. */
   movement: number | null;
 }

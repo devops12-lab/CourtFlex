@@ -22,7 +22,6 @@ import type { MatchFormat, PersonRef, Side } from "@courtflex/api";
 import {
   ApiError,
   defaultFormat,
-  isOfflineSyncEnabled,
   useCourts,
   useCreateMatch,
   useMe,
@@ -158,7 +157,7 @@ export function NewMatchPage() {
         className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-6"
         onSubmit={(e) => {
           e.preventDefault();
-          if ((!online && !isOfflineSyncEnabled()) || !complete || create.isPending) return;
+          if (!online || !complete || create.isPending) return;
           create.mutate(
             {
               match_type: type,
@@ -325,7 +324,7 @@ export function NewMatchPage() {
                       )}
                     >
                       <span className="text-xl leading-none font-extrabold font-condensed">{target}</span>
-                      <span className="mt-1 text-[0.62rem] font-bold tracking-[0.1em] text-line-dim uppercase">
+                      <span className="mt-1 text-2xs font-bold tracking-[0.1em] text-line-dim uppercase">
                         points
                       </span>
                     </button>
@@ -460,7 +459,7 @@ function SetupSection({
         <div className="flex items-start gap-3">
           <span
             aria-hidden
-            className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-ball/25 bg-ball/10 text-[0.68rem] font-bold text-accent tabular-nums"
+            className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-ball/25 bg-ball/10 text-2xs font-bold text-accent tabular-nums"
           >
             {step}
           </span>
@@ -671,7 +670,7 @@ function TeamBuilder({
               return (
                 <li
                   key={`empty-${index}`}
-                  className="flex min-h-12 items-center gap-3 rounded-xl border border-dashed border-line/15 px-3 text-sm text-line-dim/80"
+                  className="flex min-h-12 items-center gap-3 rounded-xl border border-dashed border-line/15 px-3 text-sm text-line-dim"
                 >
                   <span className="grid size-8 shrink-0 place-items-center rounded-full border border-line/12 bg-court-deep/30">
                     <UserPlus className="size-4" aria-hidden />
@@ -689,7 +688,7 @@ function TeamBuilder({
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
                   <span className="truncate text-sm font-semibold">{player.name}</span>
                   {player.id === selfId && (
-                    <span className="shrink-0 rounded-full bg-ball/12 px-1.5 py-0.5 text-[0.58rem] font-bold tracking-[0.06em] text-accent uppercase">
+                    <span className="shrink-0 rounded-full bg-ball/12 px-1.5 py-0.5 text-2xs font-bold tracking-[0.06em] text-accent uppercase">
                       You
                     </span>
                   )}
@@ -733,7 +732,7 @@ function TeamBuilder({
               />
             </div>
             {term.length < 2 ? (
-              <p className="mt-1.5 text-[0.68rem] text-line-dim">Type at least 2 letters to search.</p>
+              <p className="mt-1.5 text-2xs text-line-dim">Type at least 2 letters to search.</p>
             ) : (
               <div className="mt-2 overflow-hidden rounded-xl border border-line/15 bg-court-deep/45">
                 {found.error ? (
@@ -789,7 +788,7 @@ function PlayerMark({ name, side }: { name: string; side?: Side }) {
     <span
       aria-hidden
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-full border text-[0.62rem] font-bold",
+        "grid size-8 shrink-0 place-items-center rounded-full border text-2xs font-bold",
         side === 0
           ? "border-field/30 bg-field/10 text-success"
           : side === 1
@@ -848,7 +847,7 @@ function MatchSummary({
           </div>
           <span
             className={cn(
-              "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[0.65rem] font-bold",
+              "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-2xs font-bold",
               complete
                 ? "border-field/35 bg-field/10 text-success"
                 : "border-line/15 bg-court-raised/35 text-line-dim",
@@ -885,7 +884,7 @@ function MatchSummary({
                     <span aria-hidden className={cn("size-2 rounded-full", sideTone[side].dot)} />
                     {sideLabel(side)}
                   </span>
-                  <span className="text-[0.65rem] text-line-dim tabular-nums">
+                  <span className="text-2xs text-line-dim tabular-nums">
                     {team.length}/{size}
                   </span>
                 </div>
@@ -893,7 +892,7 @@ function MatchSummary({
                   {firstNames(team) || (size === 1 ? "Add a player" : "Add two players")}
                 </p>
                 {open > 0 && (
-                  <p className="mt-0.5 text-[0.65rem] text-line-dim">
+                  <p className="mt-0.5 text-2xs text-line-dim">
                     {open} {open === 1 ? "spot" : "spots"} open
                   </p>
                 )}
@@ -964,14 +963,14 @@ function MatchSummary({
           variant="primary"
           size="lg"
           className="w-full"
-          disabled={!complete || (!online && !isOfflineSyncEnabled())}
+          disabled={!complete || !online}
           loading={pending}
         >
           <Play className="size-4" aria-hidden />
-          {!online && isOfflineSyncEnabled() ? "Create match (Offline)" : "Create match"}
+          Create match
         </Button>
         <p className="mt-2 text-center text-xs leading-relaxed text-line-dim">
-          {!online && !isOfflineSyncEnabled()
+          {!online
             ? "Reconnect to create the match."
             : complete
               ? !online
@@ -979,7 +978,7 @@ function MatchSummary({
                 : "You'll go straight to the live scorer."
               : `Add ${missing} more ${missing === 1 ? "player" : "players"} to continue.`}
         </p>
-        <div className="mt-3 flex items-center justify-center gap-1.5 border-t border-line/8 pt-3 text-[0.65rem] text-line-dim">
+        <div className="mt-3 flex items-center justify-center gap-1.5 border-t border-line/8 pt-3 text-2xs text-line-dim">
           <Radio className="size-3.5 shrink-0 text-accent" aria-hidden />
           Anyone with the link can watch.
         </div>

@@ -27,7 +27,7 @@ import {
 } from "./tournament-db";
 import "./tournament-seed";
 import { profileOf } from "./rating-db";
-import { API, authorize, fail, invalid, latency, ok, sessionUser } from "./http-helpers";
+import { API, authorize, fail, invalid, latency, ok, okList, sessionUser } from "./http-helpers";
 
 const isSuperAdmin = (uid?: string) => !!users.find((u) => u.id === uid)?.super_admin;
 
@@ -252,7 +252,8 @@ export const tournamentHandlers = [
     const hosted = params.get("hosted") === "1";
     const uid = sessionUser()?.id;
     const rank = { in_progress: 0, registration: 1, completed: 2, cancelled: 3 };
-    return ok(
+    return okList(
+      request,
       tournaments
         .filter((t) => (hosted ? canManageTournament(t, uid) : true))
         .filter((t) => (status ? t.status === status : t.status !== "cancelled"))

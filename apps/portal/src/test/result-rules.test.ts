@@ -155,14 +155,14 @@ describe("results", () => {
 });
 
 describe("statistics", () => {
-  it("separate singles and doubles ratings, provisional until 5 rated matches, with history and form", async () => {
+  it("separate singles and doubles ratings, provisional until 2 rated matches, with history and form", async () => {
     await login(JAMIE);
     const s = await stats();
     expect(s.ratings.singles.type).toBe("singles");
     expect(s.ratings.doubles.type).toBe("doubles");
     for (const r of [s.ratings.singles, s.ratings.doubles]) {
-      expect(r.provisional).toBe(r.games < 5);
-      expect(r.matches_to_rank).toBe(Math.max(5 - r.games, 0));
+      expect(r.provisional).toBe(r.games < 2);
+      expect(r.matches_to_rank).toBe(Math.max(2 - r.games, 0));
       expect(r.wins + r.losses).toBe(r.games);
     }
     expect(s.history.doubles.length).toBe(s.ratings.doubles.games);

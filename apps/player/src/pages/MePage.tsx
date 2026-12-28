@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   BarChart3,
+  Bell,
   Building2,
   CalendarDays,
   Check,
@@ -106,6 +107,13 @@ export function MePage() {
               <Pencil className="size-4" aria-hidden />
               Edit profile
             </Link>
+            <Link
+              to="/me/notifications"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line/25 bg-court-raised/45 px-5 text-sm font-semibold transition hover:border-line/40 hover:bg-court-raised"
+            >
+              <Bell className="size-4" aria-hidden />
+              Notifications
+            </Link>
             <Button
               variant="ghost"
               onClick={() => logout.mutate(undefined, { onSettled: () => window.location.assign("/") })}
@@ -137,7 +145,7 @@ export function MePage() {
           </button>
           <div className="min-w-0 flex-1">
             <p className="app-eyebrow">CourtFlex player</p>
-            <h2 className="mt-1 truncate text-2xl font-extrabold tracking-[-0.03em]">{me.data?.name}</h2>
+            <h2 className="mt-1 text-2xl leading-tight font-extrabold [overflow-wrap:anywhere] tracking-[-0.03em]">{me.data?.name}</h2>
             <p className="mt-0.5 truncate text-sm text-line-dim">{me.data?.email}</p>
             <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-line-dim">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-field/10 px-2.5 py-1 font-semibold text-success">
@@ -374,7 +382,7 @@ export function MePage() {
 function ProfileStat({ label, value, tone }: { label: string; value: number | string; tone?: "gold" }) {
   return (
     <div className="min-w-0 rounded-xl border border-line/10 bg-court-deep/25 px-3 py-2.5">
-      <dt className="truncate text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">{label}</dt>
+      <dt className="truncate text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">{label}</dt>
       <dd
         className={cn(
           "mt-0.5 text-xl leading-none font-extrabold font-condensed tabular-nums",

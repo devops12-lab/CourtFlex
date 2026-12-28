@@ -53,7 +53,7 @@ function SectionHead({
         <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-[-0.02em]">
           {title}
           {typeof count === "number" && count > 0 && (
-            <span className="rounded-full border border-field/25 bg-field/10 px-2 py-0.5 text-[0.68rem] font-bold text-success tabular-nums">
+            <span className="rounded-full border border-field/25 bg-field/10 px-2 py-0.5 text-2xs font-bold text-success tabular-nums">
               {count}
             </span>
           )}
@@ -263,7 +263,7 @@ export function SubscriptionPaymentsPage() {
                         />
                         <div className="relative flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="truncate text-[0.62rem] font-semibold tracking-[0.1em] text-line-dim uppercase">
+                            <p className="truncate text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">
                               {inv.invoice_number}
                             </p>
                             <h3 className="mt-1 truncate text-base font-bold">{inv.club_name}</h3>

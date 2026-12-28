@@ -5,6 +5,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge<"font-width" | "court-line" | "tabular">({
   extend: {
     classGroups: {
+      "font-size": ["text-2xs"],
       "font-width": ["font-expanded", "font-condensed"],
       "court-line": ["court-line"],
       tabular: ["tabular"],

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { ArrowUp, ChevronRight, Coffee, ListOrdered, RotateCcw, Search, Users } from "lucide-react";
-import type { DashboardQueue } from "@courtflex/api";
+import type { DashboardGroup, DashboardQueue } from "@courtflex/api";
 import { useParticipantControl } from "@courtflex/api";
 import { Button, cn, Sheet, useToast } from "@courtflex/ui";
+import { AvatarStack } from "./avatar/AvatarStack";
 
 const minutesSince = (iso: string, now: number) =>
   Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
@@ -21,9 +22,9 @@ export function QueueButton({ waiting, onOpen }: { waiting: number; onOpen: () =
     <button
       type="button"
       onClick={onOpen}
-      className="app-card flex min-h-12 items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-court-raised/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ball active:scale-[0.99]"
+      className="app-card flex min-h-12 min-w-0 items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-court-raised/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ball active:scale-[0.99] sm:gap-3 sm:px-3.5"
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/45 text-line-dim">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/45 text-line-dim max-[24rem]:hidden">
         <ListOrdered className="size-4" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
@@ -40,6 +41,7 @@ export function QueueButton({ waiting, onOpen }: { waiting: number; onOpen: () =
 /** The queue in the right sidebar: searchable and paged, so 100 players stay usable. */
 export function QueueSheet({
   queue,
+  groups = [],
   manage,
   sessionId,
   now,
@@ -48,6 +50,7 @@ export function QueueSheet({
   onClose,
 }: {
   queue: DashboardQueue;
+  groups?: DashboardGroup[];
   manage: boolean;
   sessionId: string;
   now: number;
@@ -62,12 +65,13 @@ export function QueueSheet({
       title="Queue"
       description={
         queue.total_waiting > 0
-          ? `${queue.total_waiting} waiting${queue.avg_wait_minutes > 0 ? ` · about ${Math.round(queue.avg_wait_minutes)} min average` : ""}. Top ${Math.min(playersPerMatch, queue.total_waiting)} go on next.`
+          ? `${queue.total_waiting} waiting${queue.avg_wait_minutes > 0 ? ` · about ${Math.round(queue.avg_wait_minutes)} min average` : ""}. ${groups.length ? "Each group has its own line." : `Top ${Math.min(playersPerMatch, queue.total_waiting)} go on next.`}`
           : "The line is empty."
       }
     >
       <QueueList
         queue={queue}
+        groups={groups}
         manage={manage}
         sessionId={sessionId}
         now={now}
@@ -104,6 +108,7 @@ export function QueuePanel({
       <div className="px-2 pb-4 sm:px-4">
         <QueueList
           queue={queue}
+          groups={[]}
           manage={manage}
           sessionId={sessionId}
           now={now}
@@ -116,12 +121,14 @@ export function QueuePanel({
 
 function QueueList({
   queue,
+  groups,
   manage,
   sessionId,
   now,
   playersPerMatch,
 }: {
   queue: DashboardQueue;
+  groups: DashboardGroup[];
   manage: boolean;
   sessionId: string;
   now: number;
@@ -135,14 +142,23 @@ function QueueList({
   const term = search.trim().toLowerCase();
   const matchName = (name: string) => term === "" || name.toLowerCase().includes(term);
 
-  const waiting = queue.participants.filter((p) => p.position > 0 && matchName(p.player.name));
+  const [groupId, setGroupId] = useState("");
+  const group = groups.find((g) => g.id === groupId) ?? groups[0];
+  const waiting = queue.participants.filter(
+    (p) => p.position > 0 && (!group || p.group_id === group.id) && matchName(p.player.name),
+  );
   const busy = queue.participants.filter(
     (p) =>
       p.position <= 0 && p.state !== undefined && BUSY_STATES.includes(p.state) && matchName(p.player.name),
   );
+  // Checked in, but in no group: not in any line yet.
+  const ungrouped = queue.participants.filter(
+    (p) => groups.length > 0 && p.position <= 0 && p.state === "waiting" && matchName(p.player.name),
+  );
   const resting = queue.participants.filter(
     (p) =>
       p.position <= 0 &&
+      !ungrouped.includes(p) &&
       !(p.state !== undefined && BUSY_STATES.includes(p.state)) &&
       matchName(p.player.name),
   );
@@ -153,7 +169,11 @@ function QueueList({
     control.mutate(
       { participantId, action },
       {
-        onSuccess: () => msg && toast({ tone: "success", message: msg }),
+        onSuccess: (r) => {
+          if (r.offline === true)
+            toast({ tone: "info", message: "Saved on this device. It'll be sent when you're back online." });
+          else if (msg) toast({ tone: "success", message: msg });
+        },
         onError: (e) => toast({ tone: "error", message: e.message }),
       },
     );
@@ -188,6 +208,37 @@ function QueueList({
         />
       </label>
 
+      {groups.length > 0 && (
+        <div role="group" aria-label="Skill group" className="flex flex-wrap gap-2">
+          {groups.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              aria-pressed={g.id === group?.id}
+              onClick={() => {
+                setGroupId(g.id);
+                setVisible(PAGE_SIZE);
+              }}
+              className={cn(
+                "min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ball",
+                g.id === group?.id
+                  ? "border-ball/60 bg-ball/12 text-accent"
+                  : "border-line/15 text-line-dim hover:border-line/35",
+              )}
+            >
+              {g.name} ({g.waiting})
+            </button>
+          ))}
+        </div>
+      )}
+
+      {ungrouped.length > 0 && (
+        <p className="rounded-xl border border-signal-amber/50 bg-signal-amber/8 p-3 text-xs">
+          <span className="font-semibold">No group yet: </span>
+          {ungrouped.map((p) => p.player.name).join(", ")}
+        </p>
+      )}
+
       {/* Waiting list */}
       {waiting.length === 0 ? (
         <div className="flex flex-col items-start gap-2 py-2">
@@ -208,9 +259,7 @@ function QueueList({
       ) : (
         <div>
           {waiting.length >= playersPerMatch && (
-            <p className="mb-1 px-2 text-[0.62rem] font-bold tracking-[0.14em] text-accent uppercase">
-              Next game
-            </p>
+            <p className="mb-1 px-2 text-2xs font-bold tracking-[0.14em] text-accent uppercase">Next game</p>
           )}
 
           <ol className="divide-y divide-line/5">
@@ -238,6 +287,8 @@ function QueueList({
                   >
                     {w.position}
                   </span>
+
+                  <AvatarStack players={[w.player]} size="sm" />
 
                   {/* Player info */}
                   <div className="min-w-0 flex-1">
@@ -300,7 +351,7 @@ function QueueList({
       {/* On court or called */}
       {busy.length > 0 && (
         <div className="border-t border-line-faint pt-3">
-          <p className="mb-2.5 text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+          <p className="mb-2.5 text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
             On court / called <span className="tabular-nums">({busy.length})</span>
           </p>
           <ul className="flex flex-col gap-1.5">
@@ -311,12 +362,12 @@ function QueueList({
               >
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-semibold">{b.player.name}</span>
-                  <span className="block text-[0.65rem] text-line-dim">
+                  <span className="block text-2xs text-line-dim">
                     {b.games_played} {b.games_played === 1 ? "game" : "games"} played
                     {b.match_status ? ` · ${b.match_status.replace(/_/g, " ")}` : ""}
                   </span>
                 </span>
-                <span className="shrink-0 rounded-full border border-ball/25 bg-ball/10 px-2 py-0.5 text-[0.6rem] font-bold tracking-[0.08em] text-accent uppercase">
+                <span className="shrink-0 rounded-full border border-ball/25 bg-ball/10 px-2 py-0.5 text-2xs font-bold tracking-[0.08em] text-accent uppercase">
                   {b.state_label ?? b.state}
                 </span>
               </li>
@@ -328,7 +379,7 @@ function QueueList({
       {/* Sitting out */}
       {resting.length > 0 && (
         <div className="border-t border-line-faint pt-3">
-          <p className="mb-2.5 text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+          <p className="mb-2.5 text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
             Sitting out <span className="tabular-nums">({resting.length})</span>
           </p>
           <ul className="flex flex-wrap gap-2">

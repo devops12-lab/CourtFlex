@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { BookingDetail, PaymentAdjustment, PaymentRecord } from "@courtflex/api";
-import { formatMoney, paymentMethodLabels, useAdjustPayment } from "@courtflex/api";
+import { formatMoney, newPaymentKey, paymentMethodLabels, useAdjustPayment } from "@courtflex/api";
 import { Button, Field, Input, Segmented, Textarea, useOnline, useToast } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
 import { FormError, fieldError } from "../../shared/FormFeedback";
@@ -39,6 +39,7 @@ export function AdjustmentForm({
   const [amount, setAmount] = useState(held.toFixed(2).replace(/\.00$/, ""));
   const [reason, setReason] = useState("");
   const [step, setStep] = useState<"enter" | "confirm">("enter");
+  const [key] = useState(newPaymentKey);
   const who = booking.player?.name ?? booking.guest_name ?? "the player";
   const amountOk = /^\d+(\.\d{1,2})?$/.test(amount.trim()) && Number(amount) > 0 && Number(amount) <= held;
 
@@ -70,7 +71,7 @@ export function AdjustmentForm({
             disabled={!online}
             onClick={() =>
               adjust.mutate(
-                { paymentId: payment.id, amount: Number(amount).toFixed(2), adjustment_type: kind, reason },
+                { paymentId: payment.id, amount: Number(amount).toFixed(2), adjustment_type: kind, reason, idempotency_key: key },
                 {
                   onSuccess: (a) => {
                     toast({

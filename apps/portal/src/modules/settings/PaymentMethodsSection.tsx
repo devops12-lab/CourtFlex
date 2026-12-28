@@ -102,7 +102,7 @@ function MethodRow({ method, onEdit }: { method: ClubPaymentMethod; onEdit: () =
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2 font-semibold">
           {method.name}
-          <span className="rounded-full border border-line/20 px-2 py-0.5 text-[0.65rem] font-bold tracking-wide text-line-dim uppercase">
+          <span className="rounded-full border border-line/20 px-2 py-0.5 text-2xs font-bold tracking-wide text-line-dim uppercase">
             {method.type_label}
           </span>
           {!method.is_active && <span className="text-xs text-signal-amber">Paused</span>}

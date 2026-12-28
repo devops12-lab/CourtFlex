@@ -101,7 +101,7 @@ export function SignaturePad({
         </span>
         <div className="flex items-center gap-2">
           {inked && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-field/25 bg-field/[0.07] px-2 py-0.5 text-[0.62rem] font-semibold text-success">
+            <span className="inline-flex items-center gap-1 rounded-full border border-field/25 bg-field/[0.07] px-2 py-0.5 text-2xs font-semibold text-success">
               <Check className="size-3" aria-hidden />
               Signed
             </span>
@@ -136,12 +136,12 @@ export function SignaturePad({
           className="pointer-events-none absolute right-6 bottom-11 left-6 border-b border-dashed border-line-dim/50"
         />
         {!inked && (
-          <span aria-hidden className="pointer-events-none absolute bottom-4 left-6 text-xs text-line-dim/80">
+          <span aria-hidden className="pointer-events-none absolute bottom-4 left-6 text-xs text-line-dim">
             Sign above the line
           </span>
         )}
       </div>
-      <p className="border-t border-line/10 px-4 py-2.5 text-[0.65rem] leading-relaxed text-line-dim">
+      <p className="border-t border-line/10 px-4 py-2.5 text-2xs leading-relaxed text-line-dim">
         Use your finger, a pen or your mouse. Your signature is sent with your application.
       </p>
     </div>

@@ -4,8 +4,8 @@ import type { LucideIcon } from "lucide-react";
 /** One number in a page's opening stage: the label above, the figure loud. */
 export function HeroStat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex h-full flex-col justify-between rounded-2xl border border-line/10 bg-court-deep/40 px-3 py-2.5 backdrop-blur-sm">
-      <dt className="text-[0.6rem] leading-tight font-semibold tracking-[0.09em] text-line-dim uppercase">
+    <div className="flex h-full flex-col justify-between rounded-2xl border border-line/10 bg-court-deep/40 px-2 py-2.5 backdrop-blur-sm sm:px-3">
+      <dt className="text-2xs leading-tight font-semibold text-line-dim uppercase max-sm:tracking-tighter sm:tracking-[0.09em]">
         {label}
       </dt>
       <dd className="mt-2 text-lg leading-none font-extrabold font-condensed tabular-nums">{value}</dd>
@@ -29,7 +29,7 @@ export function InfoRow({
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <dt className="text-[0.62rem] font-semibold tracking-[0.1em] text-line-dim uppercase">{label}</dt>
+        <dt className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">{label}</dt>
         <dd className="mt-1 text-sm leading-relaxed break-words">{children}</dd>
       </div>
     </div>

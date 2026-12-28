@@ -160,7 +160,7 @@ export function StaffPage() {
 function StaffCount({ label, value, tone }: { label: string; value: number; tone?: "field" | "amber" }) {
   return (
     <div className="min-w-0 px-3 py-3.5 sm:px-5">
-      <p className="truncate text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">{label}</p>
+      <p className="truncate text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">{label}</p>
       <p
         className={cn(
           "mt-1 text-2xl leading-none font-extrabold font-condensed",
@@ -374,7 +374,7 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[0.62rem] font-bold tracking-[0.16em] text-accent uppercase">
+                <p className="text-2xs font-bold tracking-[0.16em] text-accent uppercase">
                   Front desk access
                 </p>
                 <p className="mt-1 truncate text-base font-bold">{name.trim() || "New team member"}</p>
@@ -382,7 +382,7 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
                   {email.trim() || "Their sign-in email"}
                 </p>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line/15 bg-court-deep/45 px-2.5 py-1 text-[0.62rem] font-bold text-line-dim">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line/15 bg-court-deep/45 px-2.5 py-1 text-2xs font-bold text-line-dim">
                 <Lock className="size-3" aria-hidden />
                 Fixed
               </span>
@@ -391,7 +391,7 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
               {["Walk-ins", "Payments", "Cancellations"].map((ability) => (
                 <li
                   key={ability}
-                  className="inline-flex items-center gap-1 rounded-full border border-line/10 bg-court-deep/30 px-2 py-1 text-[0.62rem] font-semibold text-line-dim"
+                  className="inline-flex items-center gap-1 rounded-full border border-line/10 bg-court-deep/30 px-2 py-1 text-2xs font-semibold text-line-dim"
                 >
                   <Check className="size-3 text-success" aria-hidden />
                   {ability}
@@ -403,7 +403,7 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
           <div className="mt-6 flex items-center gap-3">
             <span className="app-eyebrow">Account details</span>
             <span className="h-px flex-1 bg-line/10" aria-hidden />
-            <span className="text-[0.62rem] text-line-dim">All required</span>
+            <span className="text-2xs text-line-dim">All required</span>
           </div>
 
           <div className="mt-4 flex flex-col gap-4">
@@ -488,7 +488,7 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
                   <span
                     key={check.label}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[0.62rem] font-semibold transition-colors",
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-2xs font-semibold transition-colors",
                       check.met
                         ? "border-field/25 bg-field/10 text-success"
                         : "border-line/10 bg-court-deep/25 text-line-dim",

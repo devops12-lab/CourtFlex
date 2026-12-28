@@ -1,5 +1,5 @@
 import { createBrowserRouter, Outlet, useParams } from "react-router";
-import { CourtScorerRedirect, ScrollToTop } from "@courtflex/features";
+import { CommunityFeedPage, CourtScorerRedirect, FeedPostPage, ScrollToTop, UmpireDashboard } from "@courtflex/features";
 import { RequirePermission, RequireSession, HomeRedirect, SignInRedirect } from "./guards";
 import { portalBase } from "./portal-base";
 import { ClubLayout } from "../layouts/ClubLayout";
@@ -14,6 +14,8 @@ import { CourtDetailPage } from "../modules/courts/CourtDetailPage";
 import { StaffPage } from "../modules/staff/StaffPage";
 import { SettingsPage } from "../modules/settings/SettingsPage";
 import { ProfilePage } from "../modules/profile/ProfilePage";
+import { FeedbackPage } from "../modules/feedback/FeedbackPage";
+import { NotificationSettings } from "@courtflex/features";
 import { OpenPlayPage } from "../modules/open-play/OpenPlayPage";
 import { OpenPlaySessionPage } from "../modules/open-play/OpenPlaySessionPage";
 import { SessionEditorPage } from "../modules/open-play/SessionEditorPage";
@@ -33,6 +35,22 @@ function PortalCourtScorerRedirect() {
       sessionPath={(sid) => `/v/${clubSlug}/open-play/${sid}`}
     />
   );
+}
+
+/** The same feed players see. Its links to courts and events open the player app. */
+function PortalFeedPage() {
+  const { clubSlug = "" } = useParams();
+  return <CommunityFeedPage basePath={`/v/${clubSlug}/feed`} isSeparateApp />;
+}
+
+function PortalFeedPostPage() {
+  const { clubSlug = "" } = useParams();
+  return <FeedPostPage basePath={`/v/${clubSlug}/feed`} isSeparateApp />;
+}
+
+function PortalUmpirePage() {
+  const { clubSlug = "" } = useParams();
+  return <UmpireDashboard basePrefix={`/v/${clubSlug}`} />;
 }
 
 /**
@@ -61,6 +79,9 @@ export const router = createBrowserRouter(
               element: <ClubLayout />,
               children: [
                 { index: true, element: <TodayPage /> },
+                { path: "umpire", element: <PortalUmpirePage /> },
+                { path: "feed", element: <PortalFeedPage /> },
+                { path: "feed/:postId", element: <PortalFeedPostPage /> },
                 { path: "open-play/:sessionId/courts/:courtId/score", element: <PortalCourtScorerRedirect /> },
                 {
                   element: <RequirePermission anyOf={["viewBookings"]} />,
@@ -130,6 +151,8 @@ export const router = createBrowserRouter(
                   children: [{ path: "staff", element: <StaffPage /> }],
                 },
                 { path: "profile", element: <ProfilePage /> },
+                { path: "feedback", element: <FeedbackPage /> },
+                { path: "notifications", element: <NotificationSettings /> },
                 {
                   element: (
                     <RequirePermission

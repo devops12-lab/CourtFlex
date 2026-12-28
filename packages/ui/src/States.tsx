@@ -70,7 +70,7 @@ export function useMinuteTick() {
   return now;
 }
 
-/** Shown whenever the browser is offline. Server actions must also be disabled. */
+/** Shown whenever the browser is offline. Actions that can't be kept on the device must also be disabled. */
 export function OfflineBanner() {
   const online = useOnline();
   if (online) return null;
@@ -81,7 +81,7 @@ export function OfflineBanner() {
     >
       <WifiOff className="size-4 shrink-0" aria-hidden />
       {isOfflineSyncEnabled()
-        ? "Offline Mode — Showing saved data. Supported changes stay on this device and sync automatically when you reconnect."
+        ? "You're offline. Saved pages still work, and what you do on events and the desk prepared here is kept on this device and sent when you're back online. Card, GCash and Maya payments need a connection."
         : "You're offline. Bookings and payments are paused until you reconnect, and what you see may be out of date."}
     </div>
   );

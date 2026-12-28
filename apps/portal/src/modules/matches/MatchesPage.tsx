@@ -200,7 +200,7 @@ export function MatchesPage() {
 function MatchCount({ label, value, live }: { label: string; value: number; live?: boolean }) {
   return (
     <div className="min-w-0 px-3 py-3.5 sm:px-5">
-      <p className="flex items-center gap-1.5 truncate text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+      <p className="flex items-center gap-1.5 truncate text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
         {live && <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-signal-red" aria-hidden />}
         {label}
       </p>
@@ -219,7 +219,7 @@ function MatchCard({ m, timeZone }: { m: MatchSummary; timeZone: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span
           className={cn(
-            "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[0.66rem] font-bold",
+            "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-2xs font-bold",
             statusTone[m.status],
           )}
         >
@@ -239,7 +239,7 @@ function MatchCard({ m, timeZone }: { m: MatchSummary; timeZone: string }) {
           <p className={cn("truncate text-lg font-bold tracking-[-0.02em]", m.winner === 0 && "text-success")}>
             {names(m.teams[0])}
           </p>
-          <p className="text-[0.62rem] font-bold tracking-[0.16em] text-line-dim/70 uppercase">versus</p>
+          <p className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">versus</p>
           <p className={cn("truncate text-lg font-bold tracking-[-0.02em]", m.winner === 1 && "text-accent")}>
             {names(m.teams[1])}
           </p>

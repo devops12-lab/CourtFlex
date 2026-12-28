@@ -45,10 +45,8 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="max-w-md space-y-3">
           <h1 className="text-lg font-semibold">Something went wrong</h1>
           <p className="text-sm opacity-70">
-            The page hit an unexpected error. Your data is safe — try again, or reload the app.
-          </p>
-          <p className="truncate text-xs opacity-50" title={error.message}>
-            {error.message}
+            This page stopped working. Try again, or reload it. If you were saving something, check that it was
+            saved.
           </p>
           <div className="flex justify-center gap-2 pt-1">
             <button type="button" onClick={this.reset} className="rounded-lg border px-3 py-1.5 text-sm">

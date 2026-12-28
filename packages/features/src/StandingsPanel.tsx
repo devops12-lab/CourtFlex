@@ -4,6 +4,7 @@ import type { LeaderboardFilter, LeaderboardSort, StandingsEntry } from "@courtf
 import { useSessionLeaderboard } from "@courtflex/api";
 import { cn, Sheet, Skeleton } from "@courtflex/ui";
 import { PlayerAvatar } from "./avatar/PlayerAvatar";
+import { GroupBoardTable } from "./GroupBoardTable";
 
 /** Gold, silver, bronze — then the plain rank for everyone else. */
 const rankStyle = [
@@ -68,6 +69,7 @@ export function LeaderboardSheet({
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<LeaderboardSort>("rank");
   const [page, setPage] = useState(1);
+  const [boardName, setBoardName] = useState<string | null>(null);
 
   // Typing must not fire a request for every letter.
   const deferredSearch = useDeferredValue(search.trim());
@@ -80,6 +82,8 @@ export function LeaderboardSheet({
 
   const entries = board.data?.entries ?? [];
   const meta = board.data?.meta;
+  const groups = board.data?.groups ?? [];
+  const group = groups.find((g) => g.name === boardName);
 
   const chooseFilter = (value: LeaderboardFilter) => {
     setFilter(value);
@@ -103,7 +107,11 @@ export function LeaderboardSheet({
           : "Every registered player, including those who have not played yet."
       }
     >
-      <div className="flex flex-col gap-3">
+      {groups.length > 0 && (
+        <BoardPicker groups={groups} chosen={group?.name ?? null} onChoose={setBoardName} />
+      )}
+      {group && <GroupBoardTable board={group} />}
+      <div className={cn("flex flex-col gap-3", group && "hidden")}>
         {/* Search */}
         <label className="relative block">
           <span className="sr-only">Search players</span>
@@ -202,7 +210,7 @@ export function LeaderboardSheet({
                       key={col.label}
                       scope="col"
                       className={cn(
-                        "border-b border-line/10 py-2 text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase",
+                        "border-b border-line/10 py-2 text-2xs font-bold tracking-[0.12em] text-line-dim uppercase",
                         col.className,
                       )}
                     >
@@ -248,7 +256,7 @@ export function LeaderboardSheet({
                           style={s.player.avatar_style}
                           frame={s.player.avatar_frame}
                           size="sm"
-                          className="size-7 text-[0.6rem]"
+                          className="size-7 text-2xs"
                         />
                         <span className="min-w-0 flex-1 truncate font-semibold" title={s.player.name}>
                           {s.player.name}
@@ -256,7 +264,7 @@ export function LeaderboardSheet({
                         {s.status && (
                           <span
                             className={cn(
-                              "shrink-0 rounded-full px-1.5 py-0.5 text-[0.6rem] font-bold tracking-[0.04em] uppercase",
+                              "shrink-0 rounded-full px-1.5 py-0.5 text-2xs font-bold tracking-[0.04em] uppercase",
                               statusStyle[s.status] ?? statusStyle.active,
                             )}
                           >
@@ -302,13 +310,13 @@ export function LeaderboardSheet({
                     style={s.player.avatar_style}
                     frame={s.player.avatar_frame}
                     size="sm"
-                    className="size-8 text-[0.6rem]"
+                    className="size-8 text-2xs"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold" title={s.player.name}>
                       {s.player.name}
                     </p>
-                    <p className="mt-0.5 text-[0.68rem] text-line-dim">
+                    <p className="mt-0.5 text-2xs text-line-dim">
                       <span className="tabular-nums">{s.games} GP</span> &middot;{" "}
                       <span className="font-semibold text-success tabular-nums">{s.wins}W</span>{" "}
                       <span className="tabular-nums">{s.losses}L</span>
@@ -350,7 +358,7 @@ export function LeaderboardSheet({
         )}
 
         {meta && meta.last_page > 1 && (
-          <p className="text-center text-[0.68rem] text-line-dim">
+          <p className="text-center text-2xs text-line-dim">
             Showing {(meta.page - 1) * meta.per_page + 1}–{Math.min(meta.page * meta.per_page, meta.total)} of{" "}
             {meta.total}
           </p>
@@ -360,15 +368,49 @@ export function LeaderboardSheet({
   );
 }
 
+/** Everyone together, or one group's own standings. Groups never share a ranking. */
+export function BoardPicker({
+  groups,
+  chosen,
+  onChoose,
+  hideAll = false,
+}: {
+  groups: Array<{ name: string }>;
+  chosen: string | null;
+  onChoose: (name: string | null) => void;
+  hideAll?: boolean;
+}) {
+  return (
+    <div role="group" aria-label="Standings" className="mb-3 flex flex-wrap gap-1.5">
+      {[...(hideAll ? [] : [null]), ...groups.map((g) => g.name)].map((name) => (
+        <button
+          key={name ?? "all"}
+          type="button"
+          aria-pressed={chosen === name}
+          onClick={() => onChoose(name)}
+          className={cn(
+            "min-h-9 rounded-full border px-3 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ball",
+            chosen === name
+              ? "border-ball/60 bg-ball/12 text-accent"
+              : "border-line/15 text-line-dim hover:border-line/35",
+          )}
+        >
+          {name ?? "Whole session"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** The sidebar trigger. The board itself only loads when it opens. */
 export function LeaderboardButton({ total, onOpen }: { total: number; onOpen: () => void }) {
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="app-card flex min-h-12 items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-court-raised/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ball active:scale-[0.99]"
+      className="app-card flex min-h-12 min-w-0 items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-court-raised/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ball active:scale-[0.99] sm:gap-3 sm:px-3.5"
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-full border border-ball/25 bg-ball/10 text-accent">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full border border-ball/25 bg-ball/10 text-accent max-[24rem]:hidden">
         <Trophy className="size-4" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">

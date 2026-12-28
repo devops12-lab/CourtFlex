@@ -155,9 +155,7 @@ export function ImagePicker({
                   <ImageUp className="size-4.5" aria-hidden />
                 </span>
                 {isWide && (
-                  <span className="text-xs font-medium text-line-dim">
-                    Tap or drag a banner image here
-                  </span>
+                  <span className="text-xs font-medium text-line-dim">Tap or drag a banner image here</span>
                 )}
               </div>
             )}
@@ -193,9 +191,7 @@ export function ImagePicker({
                 </button>
               )}
             </div>
-            {hint && !message && (
-              <p className="text-xs leading-relaxed text-line-dim">{hint}</p>
-            )}
+            {hint && !message && <p className="text-xs leading-relaxed text-line-dim">{hint}</p>}
           </div>
         </div>
       </div>

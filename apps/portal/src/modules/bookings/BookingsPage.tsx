@@ -1,7 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Loader2, Plus, ScanLine, Search } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Loader2,
+  Plus,
+  ScanLine,
+  Search,
+} from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { formatDateLong, formatTime, shiftDate, todayIn, useBookingLookup, useCalendar } from "@courtflex/api";
+import {
+  formatDateLong,
+  formatTime,
+  isOfflineFeatureEnabled,
+  shiftDate,
+  todayIn,
+  useBookingLookup,
+  useCalendar,
+} from "@courtflex/api";
 import { Button, ErrorState, Input, PaymentDot, Skeleton, cn, useOnline } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
 import { PortalEyebrow, PortalPage, PortalSection } from "../../shared/PageChrome";
@@ -20,7 +37,6 @@ export function BookingsPage() {
   const calendar = useCalendar(club.id, date);
   const { bookingId } = useParams<{ bookingId?: string }>();
   const { openBooking, openWalkIn, sheets } = useBookingSheets();
-  const online = useOnline();
   const now = useNow();
 
   // Booking code search + scan
@@ -48,7 +64,13 @@ export function BookingsPage() {
     }
   }, [lookup.data, openBooking]);
 
-  const canWalkIn = can("createWalkInBooking") && !club.read_only && club.settings.allow_walk_ins && online;
+  // Walk-ins work offline too: they wait on this device for confirmation.
+  const online = useOnline();
+  const canWalkIn =
+    can("createWalkInBooking") &&
+    !club.read_only &&
+    club.settings.allow_walk_ins &&
+    (online || isOfflineFeatureEnabled("desk"));
 
   const dayNumber = Math.round(
     (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000,
@@ -108,13 +130,16 @@ export function BookingsPage() {
         {/* Booking code search + QR scan */}
         <div className="relative z-10 mt-4 flex items-center gap-2">
           <div className="relative min-w-0 flex-1 sm:max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-line-dim" aria-hidden />
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-line-dim"
+              aria-hidden
+            />
             <Input
               type="search"
               placeholder="Search booking code…"
               value={searchCode}
               onChange={(e) => setSearchCode(e.target.value.toUpperCase())}
-              className="h-10 pl-9 pr-3 text-sm"
+              className="h-10 pr-3 pl-9 text-sm"
             />
           </div>
           <Button
@@ -144,7 +169,7 @@ export function BookingsPage() {
         icon={Clock3}
         action={
           date === today && (
-            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-field/25 bg-field/8 px-3 text-[0.68rem] font-bold tracking-[0.1em] text-success uppercase">
+            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-field/25 bg-field/8 px-3 text-2xs font-bold tracking-[0.1em] text-success uppercase">
               <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-field" />
               <span className="font-condensed tracking-normal">{formatTime(now.toISOString(), tz)}</span>
             </span>

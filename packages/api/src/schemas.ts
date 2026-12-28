@@ -101,15 +101,33 @@ const permission = z.enum([
   "manageClubSubscription",
 ]);
 
+/**
+ * Who is signed in. Sign-in fails outright when this doesn't parse, so fields that don't
+ * decide access take an unknown value as "not set" instead of rejecting the whole account:
+ * one odd stored value must never lock a person out. Unknown roles and permissions are
+ * dropped, so they can never grant anything.
+ */
+const knownOnly = <T extends string>(values: z.ZodEnum<{ [K in T]: K }>) =>
+  z.array(z.string()).transform((list) => list.filter((value): value is T => values.safeParse(value).success));
+
+const membershipSchema = z.object({
+  club_id: z.string(),
+  club_slug: z.string(),
+  club_name: z.string(),
+  role_key: clubRole,
+  staff_role: staffRole.nullable().optional().catch("frontdesk"),
+  permissions: knownOnly(permission),
+});
+
 export const meSchema: z.ZodType<Me> = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
   phone: z.string().nullable(),
-  gender: z.enum(["male", "female"]).nullable().optional(),
+  gender: z.enum(["male", "female"]).nullable().optional().catch(null),
   avatar_url: z.string().nullable(),
-  auth_provider: authProvider.optional(),
-  global_roles: z.array(globalRole),
+  auth_provider: authProvider.optional().catch(undefined),
+  global_roles: knownOnly(globalRole),
   is_organizer: z.boolean(),
   can_start_club: z.boolean(),
   can_organize: z.boolean(),
@@ -118,16 +136,10 @@ export const meSchema: z.ZodType<Me> = z.object({
   needs_onboarding: z.boolean(),
   needs_gender: z.boolean(),
   pending_owner: z.boolean().optional().default(false),
-  memberships: z.array(
-    z.object({
-      club_id: z.string(),
-      club_slug: z.string(),
-      club_name: z.string(),
-      role_key: clubRole,
-      staff_role: staffRole.nullable().optional(),
-      permissions: z.array(permission),
-    }),
-  ),
+  // A membership the apps can't read is left out, not allowed to fail the whole sign-in.
+  memberships: z
+    .array(membershipSchema.nullable().catch(null))
+    .transform((list) => list.filter((m): m is z.infer<typeof membershipSchema> => m !== null)),
 });
 
 export const clubSchema: z.ZodType<Club> = z.object({

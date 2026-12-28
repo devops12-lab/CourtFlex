@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { ArrowRight, MapPin, Search, Settings } from "lucide-react";
 import type { ClubProfile, OrganizerType } from "@courtflex/api";
 import {
@@ -13,6 +13,7 @@ import {
   useOrganizerSessions,
   usePlatformSettings,
   usesClubSlot,
+  formatPlace,
 } from "@courtflex/api";
 import { Button, cn, EmptyState, ErrorState, Input, Skeleton, Tabs, useToast } from "@courtflex/ui";
 import {
@@ -56,6 +57,7 @@ export function ClubPage({ venue }: { venue?: boolean }) {
 function ClubView({ club }: { club: ClubProfile }) {
   const me = useMe();
   const [tab, setTab] = useState<Tab>("sessions");
+  const location = useLocation();
   const [when, setWhen] = useState<"upcoming" | "past">("upcoming");
   const sessions = useOrganizerSessions(club.type, club.id, when);
   // Venues have courts and sessions, but no members: only clubs do.
@@ -120,21 +122,21 @@ function ClubView({ club }: { club: ClubProfile }) {
             className="pointer-events-none absolute inset-0 bg-gradient-to-t from-court-deep via-court-deep/25 to-transparent"
           />
           <div className="absolute top-4 right-4 left-4 flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/30 bg-court-deep/75 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.14em] text-accent uppercase backdrop-blur">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/30 bg-court-deep/75 px-3 py-1.5 text-2xs font-bold tracking-[0.14em] text-accent uppercase backdrop-blur">
               <span className="size-1.5 rounded-full bg-ball" aria-hidden />
               {isVenue ? "Pickleball venue" : "Player club"}
             </span>
             <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line/15 bg-court-deep/65 px-3 py-1.5 text-xs font-semibold backdrop-blur">
               <MapPin className="size-3.5 shrink-0 text-success" aria-hidden />
               <span className="truncate">
-                {club.city}, {club.province}
+                {formatPlace(club.city, club.province) || "Location not set"}
               </span>
             </span>
           </div>
         </div>
 
         <div className="px-5 pt-0 pb-5 sm:px-6 sm:pb-6">
-          <div className="flex items-start gap-4">
+          <div className="flex items-start gap-4 max-sm:flex-col max-sm:gap-0">
             <ClubLogo
               name={club.name}
               url={club.logo_url}
@@ -236,14 +238,30 @@ function ClubView({ club }: { club: ClubProfile }) {
                   </button>
                 ))}
               </div>
-              <SessionGrid
-                sessions={sessions.data}
-                loading={sessions.isPending}
-                error={sessions.error}
-                onRetry={() => sessions.refetch()}
-                linkTo={(s) => `/sessions/${s.id}`}
-                empty={{ title: when === "upcoming" ? "Nothing scheduled yet" : "No past sessions" }}
-              />
+              {sessions.error instanceof ApiError && sessions.error.isUnauthenticated ? (
+                <EmptyState
+                  title="Sign in to see this club's sessions"
+                  body="Club sessions are shown to people with a CourtFlex account. It's free to join."
+                  action={
+                    <Link
+                      to="/login"
+                      state={{ from: location.pathname + location.search }}
+                      className="tap font-semibold text-accent underline underline-offset-4"
+                    >
+                      Sign in
+                    </Link>
+                  }
+                />
+              ) : (
+                <SessionGrid
+                  sessions={sessions.data}
+                  loading={sessions.isPending}
+                  error={sessions.error}
+                  onRetry={() => sessions.refetch()}
+                  linkTo={(s) => `/sessions/${s.id}`}
+                  empty={{ title: when === "upcoming" ? "Nothing scheduled yet" : "No past sessions" }}
+                />
+              )}
             </div>
           ) : t === "members" && canSeeMembers ? (
             <ClubMembersTab club={club} linkProfiles={isPlayerAccount} />
@@ -348,7 +366,7 @@ function ClubMembersTab({ club, linkProfiles }: { club: ClubProfile; linkProfile
                       {m.player.name}
                     </span>
                     {isMe && (
-                      <span className="shrink-0 rounded-full bg-ball/20 px-2 py-0.5 text-[0.6rem] font-bold text-accent uppercase">
+                      <span className="shrink-0 rounded-full bg-ball/20 px-2 py-0.5 text-2xs font-bold text-accent uppercase">
                         You
                       </span>
                     )}
@@ -362,7 +380,7 @@ function ClubMembersTab({ club, linkProfiles }: { club: ClubProfile; linkProfile
                 </div>
                 <span
                   className={cn(
-                    "shrink-0 rounded-full border px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide",
+                    "shrink-0 rounded-full border px-2.5 py-0.5 text-2xs font-bold uppercase tracking-wide",
                     roleBadge(m.role),
                   )}
                 >
@@ -409,7 +427,7 @@ function Stat({ label, value }: { label: string; value: number }) {
 function HeroStat({ label, value }: { label: string; value: number }) {
   return (
     <div className="min-w-0 rounded-xl border border-line/10 bg-court-deep/25 px-3 py-2.5">
-      <dt className="truncate text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">{label}</dt>
+      <dt className="truncate text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">{label}</dt>
       <dd className="mt-0.5 text-xl leading-none font-extrabold font-condensed tabular-nums">{value}</dd>
     </div>
   );
@@ -436,7 +454,7 @@ function About({ club, linkProfiles }: { club: ClubProfile; linkProfiles: boolea
           <span className="truncate font-semibold text-line transition-colors group-hover:text-accent">
             {organizer.name}
           </span>
-          <span className="shrink-0 rounded-full border border-ball/35 bg-ball/15 px-2 py-0.5 text-[0.6rem] font-bold tracking-wide text-accent uppercase">
+          <span className="shrink-0 rounded-full border border-ball/35 bg-ball/15 px-2 py-0.5 text-2xs font-bold tracking-wide text-accent uppercase">
             Organizer
           </span>
         </div>
@@ -586,7 +604,7 @@ function MembershipAction({ club }: { club: ClubProfile }) {
           <Link
             to={statusLink}
             className={cn(
-              "inline-flex h-8 items-center rounded-full border px-3 text-sm font-semibold",
+              "inline-flex h-9 items-center rounded-full border px-3 text-sm font-semibold",
               m.status === "active"
                 ? "border-court-outer-bright text-success"
                 : m.status === "pending"
@@ -628,7 +646,7 @@ function MembershipAction({ club }: { club: ClubProfile }) {
           ) : (
             <button
               type="button"
-              className="text-xs text-line-dim underline underline-offset-4 hover:text-line"
+              className="tap text-xs text-line-dim underline underline-offset-4 hover:text-line"
               onClick={() => setConfirmLeave(true)}
             >
               {m.status === "pending" ? "Withdraw request" : "Leave club"}

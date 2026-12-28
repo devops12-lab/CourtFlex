@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
 import {
   connectivityManager,
@@ -7,6 +7,12 @@ import {
   offlineManager,
   searchOfflinePlayers,
   touchOfflineSession,
+  offlineRead,
+  localBookingDetail,
+  localCalendarDay,
+  offlineWalkInSlots,
+  recordOfflineCash,
+  recordOfflineWalkIn,
 } from "./offline";
 import {
   availabilitySchema,
@@ -32,6 +38,7 @@ import { z } from "zod";
 
 import type {
   AccountInput,
+  Permission,
   AdjustmentInput,
   AvailabilitySlot,
   BookingDetail,
@@ -56,6 +63,7 @@ import type {
   PaySubscriptionInvoiceInput,
   PaymentAdjustment,
   PaymentRecord,
+  PersonRef,
   PasswordChangeInput,
   PlayerSearchResult,
   PriceRuleInput,
@@ -99,12 +107,36 @@ const LIVE = { staleTime: 0, refetchOnWindowFocus: true } as const;
 
 // ── Identity ──────────────────────────────────────────────
 
+const SESSION_HINT = "cf-had-session";
+
+function rememberSession(signedIn: boolean) {
+  try {
+    if (signedIn) localStorage.setItem(SESSION_HINT, "1");
+    else localStorage.removeItem(SESSION_HINT);
+  } catch {
+    // Private windows can refuse storage; the hint only saves a flash of the wrong page.
+  }
+}
+
+/**
+ * Whether someone was signed in here last time. Only for choosing what to show while
+ * `useMe` is loading: it grants nothing, and the server still decides who is signed in.
+ */
+export function hadSession(): boolean {
+  try {
+    return localStorage.getItem(SESSION_HINT) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function useMe() {
   return useQuery({
     queryKey: queryKeys.me,
     queryFn: async () => {
       try {
         const me = await api<Me>("/me", { schema: meSchema });
+        rememberSession(true);
         if (isOfflineSyncEnabled()) {
           void offlineManager.cacheAuthenticatedUser(
             me as unknown as Record<string, unknown> & { id: string },
@@ -113,6 +145,7 @@ export function useMe() {
         }
         return me;
       } catch (err) {
+        if (err instanceof ApiError && err.isUnauthenticated) rememberSession(false);
         if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
           const cached = await offlineManager.getCachedAuthenticatedUser<Me>();
           if (cached && !(await isOfflineSessionExpired(cached.id))) {
@@ -223,16 +256,101 @@ export function useDeleteAccountAvatar() {
 export function useClub(clubId: UUID | undefined) {
   return useQuery({
     queryKey: queryKeys.club(clubId ?? ""),
-    queryFn: () => api<Club>(`/clubs/${clubId}`, { schema: clubSchema }),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_clubs", queryKey, () => api<Club>(`/clubs/${clubId}`, { schema: clubSchema })),
     enabled: !!clubId,
   });
 }
 
+/**
+ * The venue screens "Prepare for offline use" downloads ahead of time. The hooks below use
+ * the same definitions, so a download lands exactly where the screen reads it offline.
+ */
+export const venueQueries = {
+  courts: (clubId: UUID) =>
+    queryOptions({
+      queryKey: queryKeys.courts(clubId),
+      queryFn: ({ queryKey }) =>
+        offlineRead("cached_courts", queryKey, () =>
+          api<Court[]>(`/clubs/${clubId}/courts`, { schema: courtListSchema }),
+        ),
+    }),
+  staff: (clubId: UUID) =>
+    queryOptions({
+      queryKey: ["clubs", clubId, "staff"],
+      queryFn: ({ queryKey }) =>
+        offlineRead("cached_clubs", queryKey, () =>
+          api<StaffMember[]>(`/clubs/${clubId}/staff`, { schema: staffListSchema }),
+        ),
+    }),
+  paymentMethods: (clubId: UUID) =>
+    queryOptions({
+      queryKey: ["clubs", clubId, "payment-methods"],
+      queryFn: ({ queryKey }) =>
+        offlineRead("cached_clubs", queryKey, () =>
+          api<ClubPaymentMethod[]>(`/clubs/${clubId}/payment-methods`, {
+            schema: z.array(clubPaymentMethodSchema),
+          }),
+        ),
+    }),
+  closures: (clubId: UUID) =>
+    queryOptions({
+      queryKey: ["clubs", clubId, "closures"],
+      queryFn: ({ queryKey }) =>
+        offlineRead("cached_courts", queryKey, () =>
+          api<ScheduleException[]>(`/clubs/${clubId}/court-exceptions`, { schema: closureListSchema }),
+        ),
+    }),
+  calendar: (clubId: UUID, date: ISODate) =>
+    queryOptions({
+      queryKey: queryKeys.calendar(clubId, date),
+      queryFn: async ({ queryKey }) =>
+        // Walk-ins and cash saved at the desk while offline show until CourtFlex has them.
+        localCalendarDay(
+          clubId,
+          await offlineRead("cached_bookings", queryKey, () =>
+            api<CalendarDay>(`/clubs/${clubId}/calendar`, { query: { date }, schema: calendarDaySchema }),
+          ),
+        ),
+    }),
+  receipts: (clubId: UUID) =>
+    queryOptions({
+      queryKey: ["clubs", clubId, "receipts"],
+      queryFn: ({ queryKey }) =>
+        offlineRead("cached_payments", queryKey, () =>
+          api<Booking[]>(`/clubs/${clubId}/receipts`, { schema: z.array(bookingSchema) }),
+        ),
+    }),
+};
+
+/**
+ * Downloads a venue's screens for offline use: courts, closures, the calendar for the given
+ * days, and the staff list, payment methods and receipts when this person may see them.
+ */
+export async function prefetchVenueForOffline(
+  qc: QueryClient,
+  clubId: UUID,
+  dates: ISODate[],
+  can: (permission: Permission) => boolean,
+): Promise<{ failed: number }> {
+  const wanted = [
+    venueQueries.courts(clubId),
+    venueQueries.closures(clubId),
+    ...dates.map((date) => venueQueries.calendar(clubId, date)),
+    ...(can("manageClubStaff") ? [venueQueries.staff(clubId)] : []),
+    ...(can("recordOnsitePayment") || can("updateClub") ? [venueQueries.paymentMethods(clubId)] : []),
+    ...(can("viewBookings") ? [venueQueries.receipts(clubId)] : []),
+  ];
+  const results = await Promise.allSettled(
+    wanted.map((options) =>
+      qc.fetchQuery({ ...(options as Parameters<QueryClient["fetchQuery"]>[0]), staleTime: 0 }),
+    ),
+  );
+  return { failed: results.filter((r) => r.status === "rejected").length };
+}
+
 export function useCourts(clubId: UUID) {
-  return useQuery({
-    queryKey: queryKeys.courts(clubId),
-    queryFn: () => api<Court[]>(`/clubs/${clubId}/courts`, { schema: courtListSchema }),
-  });
+  return useQuery(venueQueries.courts(clubId));
 }
 
 /** The channels a venue accepts at checkout (and for session or entry fees). */
@@ -247,10 +365,14 @@ export function useTenantPaymentMethods(tenantId: UUID | undefined, enabled = tr
   });
 }
 
+/** The venue's plan; `null` when it has none yet. */
 export function useSubscription(clubId: UUID, enabled = true) {
   return useQuery({
     queryKey: queryKeys.subscription(clubId),
-    queryFn: () => api<ClubSubscription>(`/clubs/${clubId}/subscription`, { schema: subscriptionSchema }),
+    queryFn: () =>
+      api<ClubSubscription | null>(`/clubs/${clubId}/subscription`, {
+        schema: subscriptionSchema.nullable(),
+      }),
     enabled,
   });
 }
@@ -316,29 +438,36 @@ export function usePaySubscriptionInvoice(clubId: UUID) {
 // ── Calendar and bookings ─────────────────────────────────
 
 export function useCalendar(clubId: UUID, date: ISODate) {
-  return useQuery({
-    queryKey: queryKeys.calendar(clubId, date),
-    queryFn: () =>
-      api<CalendarDay>(`/clubs/${clubId}/calendar`, { query: { date }, schema: calendarDaySchema }),
-    ...LIVE,
-    refetchInterval: 60_000,
-  });
+  return useQuery({ ...venueQueries.calendar(clubId, date), ...LIVE, refetchInterval: 60_000 });
 }
 
-export function useDailySummary(clubId: UUID, date: ISODate) {
+/** The day's takings. Only the owner and managers may see them (`viewClubReports`). */
+export function useDailySummary(clubId: UUID, date: ISODate, enabled = true) {
   return useQuery({
     queryKey: queryKeys.summary(clubId, date),
-    queryFn: () =>
-      api<DailySummary>(`/clubs/${clubId}/reports/daily`, { query: { date }, schema: dailySummarySchema }),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_payments", queryKey, () =>
+        api<DailySummary>(`/clubs/${clubId}/reports/daily`, { query: { date }, schema: dailySummarySchema }),
+      ),
     ...LIVE,
+    enabled,
   });
 }
 
 export function useBooking(clubId: UUID, bookingId: UUID | null) {
   return useQuery({
     queryKey: queryKeys.booking(clubId, bookingId ?? ""),
-    queryFn: () =>
-      api<BookingDetail>(`/clubs/${clubId}/bookings/${bookingId}`, { schema: bookingDetailSchema }),
+    queryFn: async ({ queryKey }) => {
+      // A walk-in made at the desk while offline lives only on this device until it syncs.
+      if (bookingId?.startsWith("tmp_")) {
+        const local = await localBookingDetail(clubId, bookingId, null);
+        if (local) return local;
+      }
+      const server = await offlineRead("cached_bookings", queryKey, () =>
+        api<BookingDetail>(`/clubs/${clubId}/bookings/${bookingId}`, { schema: bookingDetailSchema }),
+      );
+      return (await localBookingDetail(clubId, bookingId!, server)) ?? server;
+    },
     enabled: !!bookingId,
     ...LIVE,
   });
@@ -359,13 +488,33 @@ export function useBookingLookup(clubId: UUID, code: string) {
 }
 
 export function useAvailability(clubId: UUID, courtId: UUID | undefined, date: ISODate, minutes: number) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: queryKeys.availability(courtId ?? "", date, minutes),
-    queryFn: () =>
-      api<AvailabilitySlot[]>(`/clubs/${clubId}/courts/${courtId}/availability`, {
-        query: { date, duration_minutes: String(minutes) },
-        schema: availabilitySchema,
-      }),
+    queryFn: async () => {
+      // Offline, the desk works the times out from the day's saved calendar; the server
+      // checks the court again when the walk-in syncs.
+      const fromCalendar = async () => {
+        const [day, courts] = await Promise.all([
+          qc.fetchQuery(venueQueries.calendar(clubId, date)),
+          qc.fetchQuery(venueQueries.courts(clubId)),
+        ]);
+        const court = courts.find((c) => c.id === courtId);
+        if (!court) throw new Error("This court isn't saved on this device. Connect to see its times.");
+        return offlineWalkInSlots(clubId, day, court, minutes);
+      };
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) return fromCalendar();
+      try {
+        return await api<AvailabilitySlot[]>(`/clubs/${clubId}/courts/${courtId}/availability`, {
+          query: { date, duration_minutes: String(minutes) },
+          schema: availabilitySchema,
+        });
+      } catch (err) {
+        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network")
+          return fromCalendar();
+        throw err;
+      }
+    },
     enabled: !!courtId,
     ...LIVE,
   });
@@ -405,12 +554,30 @@ function invalidateClubDay(qc: ReturnType<typeof useQueryClient>, clubId: UUID) 
 export function useCreateWalkIn(clubId: UUID) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: WalkInBookingInput) =>
-      api<Booking>(`/clubs/${clubId}/bookings/walk-in`, {
+    // Runs offline too: it saves the walk-in on this device instead of waiting for a connection.
+    networkMode: "always",
+    mutationFn: async ({ player, ...input }: WalkInBookingInput & { player?: PersonRef | null }) => {
+      // Only when the browser is offline: a walk-in has no retry key, so one that may have
+      // reached the server is never queued a second time.
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
+        const courts = await qc.fetchQuery(venueQueries.courts(clubId));
+        const court = courts.find((c) => c.id === input.court_id);
+        if (!court) throw new Error("This court isn't saved on this device. Connect to book it.");
+        const hours = (Date.parse(input.ends_at) - Date.parse(input.starts_at)) / 3_600_000;
+        return recordOfflineWalkIn({
+          clubId,
+          body: input,
+          total: (Number(court.base_price) * hours).toFixed(2),
+          currency: "PHP",
+          player: player ?? null,
+        });
+      }
+      return api<Booking>(`/clubs/${clubId}/bookings/walk-in`, {
         method: "POST",
         body: input,
         schema: bookingSchema,
-      }),
+      });
+    },
     // Refresh even on failure: a conflict means our view of the day is stale.
     onSettled: () => invalidateClubDay(qc, clubId),
   });
@@ -419,24 +586,54 @@ export function useCreateWalkIn(clubId: UUID) {
 export function useRecordPayment(clubId: UUID, bookingId: UUID) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: RecordPaymentInput) =>
-      api<PaymentRecord>(`/clubs/${clubId}/bookings/${bookingId}/payments`, {
-        method: "POST",
-        body: input,
-        schema: paymentRecordSchema,
-      }),
+    // Runs offline too: cash is saved on this device instead of waiting for a connection.
+    networkMode: "always",
+    mutationFn: async (input: RecordPaymentInput): Promise<PaymentRecord | null> => {
+      const keep = async () => {
+        if (input.method !== "cash") {
+          throw new Error("Only cash can be recorded offline. GCash, Maya and cards need the internet.");
+        }
+        // The booking as the desk sees it (its balance includes cash saved here already).
+        const booking =
+          qc.getQueryData<BookingDetail>(queryKeys.booking(clubId, bookingId)) ??
+          (await localBookingDetail(clubId, bookingId, null));
+        if (!booking) throw new Error("This booking isn't saved on this device. Connect to take payment.");
+        await recordOfflineCash({
+          clubId,
+          booking,
+          amount: input.amount,
+          referenceNumber: input.reference_number,
+          idempotencyKey: input.idempotency_key ?? `cash_${Date.now().toString(36)}`,
+        });
+        return null;
+      };
+      const offline = isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline();
+      if (offline || bookingId.startsWith("tmp_")) return keep();
+      try {
+        return await api<PaymentRecord>(`/clubs/${clubId}/bookings/${bookingId}/payments`, {
+          method: "POST",
+          body: input,
+          schema: paymentRecordSchema,
+        });
+      } catch (err) {
+        // The same key goes with it, so cash that did arrive is never recorded twice.
+        if (
+          isOfflineSyncEnabled() &&
+          err instanceof ApiError &&
+          err.kind === "network" &&
+          input.method === "cash"
+        )
+          return keep();
+        throw err;
+      }
+    },
     onSettled: () => invalidateClubDay(qc, clubId),
   });
 }
 
 /** GCash and Maya bookings whose receipt is waiting for staff to check. */
 export function useReceiptsToCheck(clubId: UUID | undefined) {
-  return useQuery({
-    queryKey: ["clubs", clubId, "receipts"],
-    queryFn: () => api<Booking[]>(`/clubs/${clubId}/receipts`, { schema: z.array(bookingSchema) }),
-    enabled: !!clubId,
-    refetchInterval: 30_000,
-  });
+  return useQuery({ ...venueQueries.receipts(clubId ?? ""), enabled: !!clubId, refetchInterval: 30_000 });
 }
 
 export type ReceiptAction =
@@ -481,7 +678,10 @@ export function useCancelBooking(clubId: UUID, bookingId: UUID) {
 export function useCourt(clubId: UUID, courtId: UUID | undefined) {
   return useQuery({
     queryKey: ["clubs", clubId, "courts", courtId ?? ""],
-    queryFn: () => api<CourtDetail>(`/clubs/${clubId}/courts/${courtId}`, { schema: courtDetailSchema }),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_courts", queryKey, () =>
+        api<CourtDetail>(`/clubs/${clubId}/courts/${courtId}`, { schema: courtDetailSchema }),
+      ),
     enabled: !!courtId,
   });
 }
@@ -586,13 +786,7 @@ export function useReorderCourtImages(clubId: UUID, courtId: UUID) {
 // ── Payment channels ──────────────────────────────────────
 
 export function usePaymentMethods(clubId: UUID) {
-  return useQuery({
-    queryKey: ["clubs", clubId, "payment-methods"],
-    queryFn: () =>
-      api<ClubPaymentMethod[]>(`/clubs/${clubId}/payment-methods`, {
-        schema: z.array(clubPaymentMethodSchema),
-      }),
-  });
+  return useQuery(venueQueries.paymentMethods(clubId));
 }
 
 export function useSavePaymentMethod(clubId: UUID) {
@@ -682,11 +876,7 @@ export function useDeletePaymentMethod(clubId: UUID) {
 }
 
 export function useClosures(clubId: UUID) {
-  return useQuery({
-    queryKey: ["clubs", clubId, "closures"],
-    queryFn: () =>
-      api<ScheduleException[]>(`/clubs/${clubId}/court-exceptions`, { schema: closureListSchema }),
-  });
+  return useQuery(venueQueries.closures(clubId));
 }
 
 export function useCreateClosure(clubId: UUID) {
@@ -727,10 +917,7 @@ export function useUpdateClub(clubId: UUID) {
 // ── Staff ─────────────────────────────────────────────────
 
 export function useStaff(clubId: UUID) {
-  return useQuery({
-    queryKey: ["clubs", clubId, "staff"],
-    queryFn: () => api<StaffMember[]>(`/clubs/${clubId}/staff`, { schema: staffListSchema }),
-  });
+  return useQuery(venueQueries.staff(clubId));
 }
 
 export function useCreateStaff(clubId: UUID) {

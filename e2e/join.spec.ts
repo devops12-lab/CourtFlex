@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 
 test("visitors pick a path: players sign up, owners sign in to their portal", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Join CourtFlex" }).first().click();
+  await page.getByRole("banner").getByRole("link", { name: "Register" }).first().click();
   await expect(page).toHaveURL(/\/join$/);
   await expect(
     page.getByRole("heading", { name: "Built for Players. Designed for Court Owners." }),

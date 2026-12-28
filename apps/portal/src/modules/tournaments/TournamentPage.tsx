@@ -30,9 +30,37 @@ import {
   useDecideEntryPayment,
   useStartTournament,
   useTournament,
+  bracketParts,
+  defaultDivisionId,
+  divisionView,
+  formatHasPools,
+  tournamentFeeLabel,
+  tournamentFormatLabels,
+  tournamentHasFee,
+  tournamentKind,
+  waitingFor,
 } from "@courtflex/api";
 import { Button, cn, ErrorState, Sheet, Skeleton, Tabs, useToast } from "@courtflex/ui";
-import { announceCall, TournamentOrganizerActions } from "@courtflex/features";
+import {
+  announceCall,
+  AvatarStack,
+  CourtRequestNote,
+  DecideTournamentCourts,
+  EntryAvatars,
+  EntryPlayersProvider,
+  EventDiscussion,
+  EventReportPanel,
+  EventShareButton,
+  LiveStatus,
+  ReceiptImage,
+  TournamentOrganizerActions,
+  TournamentPaymentsPanel,
+  TournamentUmpiresPanel,
+  DivisionPicker,
+  MatchCourtPicker,
+  TournamentCourtRulesPanel,
+  TournamentDivisionsPanel,
+} from "@courtflex/features";
 import { useClubContext } from "../../app/club-context";
 import { PortalPage } from "../../shared/PageChrome";
 import { MatchPanel } from "../matches/MatchPage";
@@ -51,22 +79,8 @@ const statusTone = {
   cancelled: "border-signal-red/30 bg-signal-red/10 text-signal-red",
 } as const;
 
-const formatLabels = {
-  single_elimination: "Single elimination",
-  round_robin: "Round robin",
-  pool_knockout: "Pools, then knockout",
-} as const;
-
 /** The club's timezone, e.g. "Manila", for the "When" hint. */
 const zoneLabel = (timeZone: string) => timeZone.split("/").pop()?.replace(/_/g, " ") ?? timeZone;
-
-const initials = (name: string) =>
-  name
-    .split(/\s*&\s*|\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
 
 /**
  * One tournament as the venue sees it: the entries, the draw, and the organizer's
@@ -78,28 +92,51 @@ export function TournamentPage() {
   const q = useTournament(slug);
 
   if (q.isPending) return <TournamentSkeleton />;
-  if (q.error) {
+  // A refresh that fails keeps the last scores on screen.
+  if (!q.data) {
     return (
       <PortalPage>
         <BackLink />
         <div className="mt-4">
-          <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
+          <ErrorState
+            message={q.error?.message ?? "This tournament couldn't be opened."}
+            onRetry={() => q.refetch()}
+          />
         </div>
       </PortalPage>
     );
   }
   // Keyed by status: starting the tournament switches to the new draw.
-  return <Tournament key={q.data.status} t={q.data} />;
+  return (
+    <EntryPlayersProvider entries={q.data.entries}>
+      <Tournament
+        key={q.data.status}
+        t={q.data}
+        status={
+          <LiveStatus
+            updatedAt={q.data.updated_at ? Date.parse(q.data.updated_at) : q.dataUpdatedAt}
+            failing={q.failureCount > 0 || q.isError}
+            live={q.data.status === "in_progress"}
+            onRefresh={() => void q.refetch()}
+          />
+        }
+      />
+    </EntryPlayersProvider>
+  );
 }
 
-type View = "draw" | "matches" | "entries";
+type View = "draw" | "matches" | "entries" | "report";
 
-function Tournament({ t }: { t: TournamentDetail }) {
+function Tournament({ t, status }: { t: TournamentDetail; status: ReactNode }) {
   const { club } = useClubContext();
   const [view, setView] = useState<View>(t.status === "registration" ? "entries" : "draw");
   const tz = club.timezone;
-  const knockout = t.matches.filter((m) => m.stage === "knockout");
-  const noun = t.match_type === "doubles" ? "teams" : "players";
+  const [divisionId, setDivisionId] = useState(() => defaultDivisionId(t));
+  // The draw, tables and entries below show one division at a time.
+  const shown = divisionView(t, divisionId);
+  const hasDivisions = shown !== t;
+  const knockout = shown.matches.filter((m) => m.stage === "knockout");
+  const noun = hasDivisions ? "entries" : t.match_type === "doubles" ? "teams" : "players";
   const spots = Math.max(t.capacity - t.entries_count, 0);
   const full = t.capacity > 0 && t.entries_count >= t.capacity;
   const entriesHint = full
@@ -120,17 +157,17 @@ function Tournament({ t }: { t: TournamentDetail }) {
             <div className="flex flex-wrap items-center gap-2">
               <span
                 className={cn(
-                  "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[0.64rem] font-bold",
+                  "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-2xs font-bold",
                   statusTone[t.status],
                 )}
               >
                 {t.status === "in_progress" && (
                   <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-field" />
                 )}
-                {statusText[t.status]}
+                {t.court_request?.status === "pending" ? "Waiting for approval" : statusText[t.status]}
               </span>
-              <span className="inline-flex h-6 items-center rounded-full border border-line/15 bg-court-deep/30 px-2.5 text-[0.64rem] font-semibold text-line-dim">
-                {t.match_type === "singles" ? "Singles" : "Doubles"} · {formatLabels[t.format]}
+              <span className="inline-flex h-6 items-center rounded-full border border-line/15 bg-court-deep/30 px-2.5 text-2xs font-semibold text-line-dim">
+                {tournamentKind(t)}
               </span>
             </div>
             {t.can_manage && <Organizer t={t} tz={tz} />}
@@ -183,14 +220,51 @@ function Tournament({ t }: { t: TournamentDetail }) {
             <Fact
               icon={Trophy}
               label="Entry"
-              value={Number(t.entry_fee) > 0 ? formatMoney(t.entry_fee) : "Free"}
-              hint={Number(t.entry_fee) > 0 ? "Paid at the venue" : "No entry fee"}
+              value={tournamentFeeLabel(t)}
+              hint={tournamentHasFee(t) ? "Paid at the venue" : "No entry fee"}
             />
           </dl>
         </div>
       </section>
 
-      {t.status === "completed" && t.podium.length > 0 && <Podium podium={t.podium} />}
+      {t.can_decide_courts ? (
+        <div className="mt-4">
+          <DecideTournamentCourts tournament={t} timeZone={tz} />
+        </div>
+      ) : (
+        <CourtRequestNote
+          request={t.court_request}
+          venueName={t.venue.name}
+          isHost={t.can_manage}
+          noun="tournament"
+          className="mt-4"
+        />
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        {status}
+        {t.can_manage && <EventShareButton kind="tournament" eventId={t.id} />}
+      </div>
+
+      <EventDiscussion type="tournament" eventId={t.id} className="mt-4" />
+
+      {t.can_handle_payments &&
+        (tournamentHasFee(t) || t.entries.some((e) => e.payment_status !== "none")) && (
+          <div className="mt-4">
+            <TournamentPaymentsPanel tournamentId={t.id} />
+          </div>
+        )}
+
+      {t.can_manage && (
+        <div className="mt-4 flex flex-col gap-4">
+          <TournamentUmpiresPanel
+            tournamentId={t.id}
+            ended={t.status === "completed" || t.status === "cancelled"}
+          />
+          <TournamentDivisionsPanel tournament={t} />
+          <TournamentCourtRulesPanel tournament={t} />
+        </div>
+      )}
 
       {t.status === "cancelled" && (
         <div
@@ -205,6 +279,14 @@ function Tournament({ t }: { t: TournamentDetail }) {
         </div>
       )}
 
+      {hasDivisions && (
+        <div className="mt-4">
+          <DivisionPicker tournament={t} value={divisionId} onChange={setDivisionId} />
+        </div>
+      )}
+
+      {shown.podium.length > 0 && <Podium podium={shown.podium} />}
+
       <div className="mt-5 grid items-start gap-5 sm:mt-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
           <Tabs<View>
@@ -216,27 +298,30 @@ function Tournament({ t }: { t: TournamentDetail }) {
               {
                 value: "matches",
                 label: "Matches",
-                count: t.matches.length,
-                disabled: t.matches.length === 0,
+                count: shown.matches.length,
+                disabled: shown.matches.length === 0,
               },
-              { value: "entries", label: "Entries", count: t.entries.length },
+              { value: "entries", label: "Entries", count: shown.entries.length },
+              ...(t.status === "completed" ? [{ value: "report" as const, label: "Report" }] : []),
             ]}
           >
             {(v) =>
               v === "entries" ? (
-                <Entries t={t} />
+                <Entries t={shown} />
               ) : v === "matches" ? (
-                <Matches t={t} />
+                <Matches t={shown} />
+              ) : v === "report" ? (
+                <EventReportPanel type="tournament" eventId={t.id} />
               ) : (
-                <Draw t={t} knockout={knockout} />
+                <Draw t={shown} knockout={knockout} />
               )
             }
           </Tabs>
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4" aria-label="Tournament details">
-          <DetailsPanel t={t} tz={tz} />
-          <RegistrationPanel t={t} tz={tz} noun={noun} />
+          <DetailsPanel t={shown} tz={tz} />
+          <RegistrationPanel t={shown} tz={tz} noun={shown.match_type === "doubles" ? "teams" : "players"} />
         </aside>
       </div>
     </PortalPage>
@@ -273,7 +358,7 @@ function Fact({
 }) {
   return (
     <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5">
-      <dt className="flex items-center gap-1.5 text-[0.56rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+      <dt className="flex items-center gap-1.5 text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
         <Icon className="size-3.5 shrink-0 text-success" aria-hidden />
         {label}
       </dt>
@@ -340,11 +425,13 @@ function DetailsPanel({ t, tz }: { t: TournamentDetail; tz: string }) {
       </header>
       <dl className="divide-y divide-line/8 px-4 text-sm">
         <DetailRow label="Draw">
-          {formatLabels[t.format]}
-          {t.format !== "single_elimination" && t.pools ? ` · ${t.pools} pools` : ""}
+          {tournamentFormatLabels[t.format]}
+          {formatHasPools(t.format) && t.pools ? ` · ${t.pools} pools` : ""}
         </DetailRow>
         <DetailRow label="Games">
           To {t.game.target} · win by {t.game.win_by}
+          {t.game.cap ? ` · cap ${t.game.cap}` : ""}
+          {t.game.time_limit_minutes ? ` · ${t.game.time_limit_minutes} min` : ""}
         </DetailRow>
         <DetailRow label="Match">{t.game.best_of === 3 ? "Best of 3 games" : "Single game"}</DetailRow>
         <DetailRow label="Scoring">{t.game.scoring === "rally" ? "Rally" : "Side-out"}</DetailRow>
@@ -495,6 +582,7 @@ function Entries({ t }: { t: TournamentDetail }) {
             entry={e}
             position={i + 1}
             pending={decide.isPending}
+            canAnswer={t.can_handle_payments ?? t.can_manage}
             onDecide={(decision) => decidePayment(e, decision)}
             onViewReceipt={() => setReceipt(e)}
           />
@@ -509,34 +597,34 @@ function EntryCard({
   entry,
   position,
   pending,
+  canAnswer,
   onDecide,
   onViewReceipt,
 }: {
   entry: TournamentEntry;
   position: number;
   pending: boolean;
+  /** Scorers run matches but don't handle money. */
+  canAnswer: boolean;
   onDecide: (decision: "confirm" | "reject") => void;
   onViewReceipt: () => void;
 }) {
   const seed = entry.seed ?? position;
-  const awaitingPayment = entry.payment_status === "pending";
+  const awaitingPayment = entry.payment_status === "pending" && canAnswer;
   return (
     <li className="app-card flex min-w-0 flex-wrap items-center gap-3 p-3.5">
       <span
         className={cn(
           "grid size-8 shrink-0 place-items-center rounded-lg border text-sm font-bold font-condensed tabular-nums",
-          seed <= 4 ? "border-ball/30 bg-ball/10 text-accent" : "border-line/12 bg-court-deep/40 text-line-dim",
+          seed <= 4
+            ? "border-ball/30 bg-ball/10 text-accent"
+            : "border-line/12 bg-court-deep/40 text-line-dim",
         )}
         title={`Seed ${seed}`}
       >
         {seed}
       </span>
-      <span
-        aria-hidden
-        className="grid size-10 shrink-0 place-items-center rounded-xl border border-line/15 bg-linear-to-br from-court-raised to-court-outer text-[0.7rem] font-bold text-line"
-      >
-        {initials(entry.name)}
-      </span>
+      <AvatarStack players={entry.players} size="sm" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{entry.name}</span>
         {entry.players.length > 1 && (
@@ -572,7 +660,7 @@ function EntryCard({
           <span className="block text-sm leading-none font-semibold font-condensed tabular-nums">
             {entry.rating}
           </span>
-          <span className="mt-0.5 block text-[0.58rem] font-semibold tracking-[0.08em] text-line-dim uppercase">
+          <span className="mt-0.5 block text-2xs font-semibold tracking-[0.08em] text-line-dim uppercase">
             Rating
           </span>
         </span>
@@ -602,18 +690,7 @@ function EntryReceiptSheet({
       {entry && (
         <div className="flex flex-col gap-4">
           {entry.receipt_url ? (
-            <a
-              href={entry.receipt_url}
-              target="_blank"
-              rel="noreferrer"
-              className="block overflow-hidden rounded-2xl border border-line/15 bg-white/95 p-2"
-            >
-              <img
-                src={entry.receipt_url}
-                alt={`${entry.name}'s payment receipt`}
-                className="mx-auto max-h-[28rem] w-full rounded-xl object-contain"
-              />
-            </a>
+            <ReceiptImage key={entry.receipt_url} url={entry.receipt_url} name={entry.name} />
           ) : (
             <p className="rounded-2xl border border-line/15 bg-court-deep/40 p-4 text-sm text-line-dim">
               No screenshot was attached to this entry.
@@ -645,7 +722,7 @@ function Draw({ t, knockout }: { t: TournamentDetail; knockout: TournamentMatchV
     return (
       <div className="app-panel flex items-start gap-3 p-5 text-sm text-line-dim">
         <Ban className="mt-0.5 size-4 shrink-0 text-signal-red" aria-hidden />
-        The draw was called off with the tournament.
+        The draw was called off.
       </div>
     );
   }
@@ -670,12 +747,15 @@ function Draw({ t, knockout }: { t: TournamentDetail; knockout: TournamentMatchV
       {t.standings.map((s) => (
         <Group key={s.pool ?? "rr"} t={t} pool={s.pool} />
       ))}
-      {t.format === "pool_knockout" && knockout.length === 0 && t.status === "in_progress" && (
+      {formatHasPools(t.format) && knockout.length === 0 && t.status === "in_progress" && (
         <p className="rounded-2xl border border-dashed border-line/15 p-4 text-sm text-line-dim">
           The knockout starts when every pool match is done: the top two of each pool go through.
         </p>
       )}{" "}
-      {knockout.length > 0 && <Bracket list={knockout} />}
+      {knockout.length > 0 &&
+        bracketParts(knockout, "Knockout").map((part) => (
+          <Bracket key={part.key} t={t} id={part.key} title={part.title} list={part.matches} />
+        ))}
       {nothingYet && (
         <div className="app-panel flex flex-col items-start gap-3 p-5">
           <span className="grid size-11 place-items-center rounded-full border border-field/25 bg-field/10 text-success">
@@ -699,7 +779,7 @@ function Draw({ t, knockout }: { t: TournamentDetail; knockout: TournamentMatchV
 function Group({ t, pool }: { t: TournamentDetail; pool: string | null }) {
   const table = t.standings.find((s) => s.pool === pool);
   const list = t.matches.filter((m) => m.pool === pool && m.stage !== "knockout");
-  const advance = t.format === "pool_knockout" ? 2 : 1;
+  const advance = formatHasPools(t.format) ? 2 : 1;
   if (!table) return null;
   const played = list.filter((m) => m.winner_entry_id).length;
 
@@ -719,14 +799,14 @@ function Group({ t, pool }: { t: TournamentDetail; pool: string | null }) {
             </p>
           </div>
         </div>
-        {t.format === "pool_knockout" && <span className="text-xs text-line-dim">Top {advance} advance</span>}
+        {formatHasPools(t.format) && <span className="text-xs text-line-dim">Top {advance} advance</span>}
       </header>
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">{pool ? `Pool ${pool} standings` : "Standings"}</caption>
           <thead>
-            <tr className="border-b border-line/10 bg-court-deep/20 text-left text-[0.6rem] font-bold tracking-[0.1em] text-line-dim uppercase">
+            <tr className="border-b border-line/10 bg-court-deep/20 text-left text-2xs font-bold tracking-[0.1em] text-line-dim uppercase">
               <th scope="col" className="w-9 py-2 pl-4">
                 #
               </th>
@@ -772,11 +852,14 @@ function Group({ t, pool }: { t: TournamentDetail; pool: string | null }) {
                       {i + 1}
                     </span>
                   </td>
-                  <td className="max-w-0 truncate py-2.5 pr-2 font-semibold">
-                    {r.entry.name}
-                    {r.entry.seed && (
-                      <span className="ml-1.5 text-xs font-normal text-line-dim">({r.entry.seed})</span>
-                    )}
+                  <td className="max-w-0 py-2.5 pr-2 font-semibold">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <EntryAvatars entry={r.entry} />
+                      <span className="truncate">{r.entry.name}</span>
+                      {r.entry.seed && (
+                        <span className="text-xs font-normal text-line-dim">({r.entry.seed})</span>
+                      )}
+                    </span>
                   </td>
                   <td className="py-2.5 text-right font-condensed tabular-nums">{r.played}</td>
                   <td className="py-2.5 text-right font-semibold font-condensed tabular-nums">{r.wins}</td>
@@ -818,7 +901,7 @@ function Matches({ t }: { t: TournamentDetail }) {
   const groups = new Map<string, TournamentMatchView[]>();
 
   for (const match of t.matches) {
-    const key = `${match.stage}:${match.pool ?? ""}:${match.round}`;
+    const key = `${match.stage}:${match.bracket_side ?? ""}:${match.pool ?? ""}:${match.round}`;
     groups.set(key, [...(groups.get(key) ?? []), match]);
   }
 
@@ -836,7 +919,7 @@ function Matches({ t }: { t: TournamentDetail }) {
 
         return (
           <section
-            key={`${first.stage}-${first.pool ?? ""}-${first.round}`}
+            key={`${first.stage}-${first.bracket_side ?? ""}-${first.pool ?? ""}-${first.round}`}
             className="app-panel overflow-hidden"
           >
             <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/10 px-4 py-3.5 sm:px-5">
@@ -858,7 +941,7 @@ function Matches({ t }: { t: TournamentDetail }) {
             <ul className="grid gap-2 p-4 sm:p-5 md:grid-cols-2">
               {list.map((m) => (
                 <li key={m.id} className="min-w-0">
-                  <MatchBox m={m} awaiting="Awaiting opponent" />
+                  <MatchBox t={t} m={m} awaiting="Awaiting opponent" />
                 </li>
               ))}
             </ul>
@@ -881,7 +964,7 @@ function Podium({ podium }: { podium: TournamentPlacement[] }) {
           <h2 className="text-base font-bold tracking-[-0.02em]">Final standings</h2>
           <p className="text-xs text-line-dim">Champion and runner-up places</p>
         </div>
-        <span className="ml-auto shrink-0 rounded-full border border-ball/20 bg-ball/10 px-2.5 py-1 text-[0.64rem] font-bold text-accent">
+        <span className="ml-auto shrink-0 rounded-full border border-ball/20 bg-ball/10 px-2.5 py-1 text-2xs font-bold text-accent">
           Top {podium.length}
         </span>
       </header>
@@ -909,13 +992,16 @@ function Podium({ podium }: { podium: TournamentPlacement[] }) {
             <div className="min-w-0">
               <p
                 className={cn(
-                  "text-[0.62rem] font-bold tracking-[0.1em] uppercase",
+                  "text-2xs font-bold tracking-[0.1em] uppercase",
                   place.position === 1 ? "text-accent" : "text-line-dim",
                 )}
               >
                 {place.label}
               </p>
-              <p className="mt-0.5 truncate font-semibold">{place.entry.name}</p>
+              <p className="mt-0.5 flex min-w-0 items-center gap-2 font-semibold">
+                <EntryAvatars entry={place.entry} />
+                <span className="truncate">{place.entry.name}</span>
+              </p>
             </div>
           </li>
         ))}
@@ -924,29 +1010,39 @@ function Podium({ podium }: { podium: TournamentPlacement[] }) {
   );
 }
 
-function Bracket({ list }: { list: TournamentMatchView[] }) {
+function Bracket({
+  t,
+  id,
+  title,
+  list,
+}: {
+  t: TournamentDetail;
+  id: string;
+  title: string;
+  list: TournamentMatchView[];
+}) {
   const rounds = [...new Set(list.map((m) => m.round))].sort((a, b) => a - b);
   const played = list.filter((m) => m.winner_entry_id).length;
-  const roundName = (round: number) => list.find((m) => m.round === round)?.round_name ?? `Round ${round}`;
   const finalRound = rounds.at(-1);
 
   return (
-    <section aria-labelledby="bracket-heading" className="app-panel overflow-hidden">
+    <section aria-labelledby={`bracket-${id}`} className="app-panel overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line/10 px-4 py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-ball/25 bg-ball/10 text-accent">
             <Trophy className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">
-            <h2 id="bracket-heading" className="text-base font-bold tracking-[-0.02em]">
-              Knockout
+            <h2 id={`bracket-${id}`} className="text-base font-bold tracking-[-0.02em]">
+              {title}
             </h2>
             <p className="text-xs text-line-dim">
-              {rounds.length} rounds · {played} of {list.length} matches played
+              {rounds.length} {rounds.length === 1 ? "round" : "rounds"} · {played} of {list.length} matches
+              played
             </p>
           </div>
         </div>
-        <span className="text-[0.68rem] text-line-dim">Tap a match for details</span>
+        <span className="text-2xs text-line-dim">Tap a match for details</span>
       </header>
 
       {/* Phones stack the rounds, one full-width column after another: a sideways
@@ -957,13 +1053,13 @@ function Bracket({ list }: { list: TournamentMatchView[] }) {
           {rounds.map((r) => {
             const inRound = list.filter((m) => m.round === r);
             const done = inRound.filter((m) => m.winner_entry_id).length;
-            const isFinal = r === finalRound;
+            const isFinal = r === finalRound && id !== "winners" && id !== "losers";
             return (
               <li key={r} className="flex min-w-0 flex-col sm:w-60 sm:shrink-0">
                 <div className="mb-2 flex items-center gap-2">
                   <span
                     className={cn(
-                      "grid size-6 shrink-0 place-items-center rounded-full border text-[0.66rem] font-bold font-condensed tabular-nums",
+                      "grid size-6 shrink-0 place-items-center rounded-full border text-2xs font-bold font-condensed tabular-nums",
                       isFinal
                         ? "border-ball/35 bg-ball/12 text-accent"
                         : "border-line/15 bg-court-deep/40 text-line-dim",
@@ -972,21 +1068,17 @@ function Bracket({ list }: { list: TournamentMatchView[] }) {
                   >
                     {r}
                   </span>
-                  <h3 className="min-w-0 truncate text-[0.68rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+                  <h3 className="min-w-0 truncate text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
                     {inRound[0]!.round_name}
                   </h3>
-                  <span className="ml-auto shrink-0 text-[0.66rem] font-condensed text-line-dim/80 tabular-nums">
+                  <span className="ml-auto shrink-0 text-2xs font-condensed text-line-dim tabular-nums">
                     {done}/{inRound.length}
                   </span>
                 </div>
                 <ul className="grid gap-2 sm:flex sm:flex-1 sm:flex-col sm:justify-around">
                   {inRound.map((m) => (
                     <li key={m.id}>
-                      <MatchBox
-                        m={m}
-                        awaiting={m.round > 1 ? `Winner of ${roundName(m.round - 1)}` : "Awaiting opponent"}
-                        final={isFinal}
-                      />
+                      <MatchBox t={t} m={m} awaiting={waitingFor(t.matches, m, 0)} final={isFinal} />
                     </li>
                   ))}
                 </ul>
@@ -1000,7 +1092,17 @@ function Bracket({ list }: { list: TournamentMatchView[] }) {
 }
 
 /** A draw slot. Once it has a match, it opens the portal's Live Scorer for it. */
-function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: string; final?: boolean }) {
+function MatchBox({
+  t,
+  m,
+  awaiting,
+  final,
+}: {
+  t: TournamentDetail;
+  m: TournamentMatchView;
+  awaiting: string;
+  final?: boolean;
+}) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -1017,12 +1119,12 @@ function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: st
       return (
         <div
           className={cn(
-            "flex items-center gap-2 px-3 py-2.5 text-xs text-line-dim/80 italic",
+            "flex items-center gap-2 px-3 py-2.5 text-xs text-line-dim italic",
             i === 1 && "border-t border-line/8",
           )}
         >
           <Clock3 className="size-3.5 shrink-0" aria-hidden />
-          <span className="min-w-0 truncate">{m.bye ? "Bye" : awaiting}</span>
+          <span className="min-w-0 truncate">{m.bye ? "Bye" : waitingFor(t.matches, m, i)}</span>
         </div>
       );
     }
@@ -1035,12 +1137,13 @@ function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: st
         )}
       >
         {e.seed ? (
-          <span className="grid size-5 shrink-0 place-items-center rounded bg-court-deep/50 text-[0.64rem] font-bold font-condensed text-line-dim tabular-nums">
+          <span className="grid size-5 shrink-0 place-items-center rounded bg-court-deep/50 text-2xs font-bold font-condensed text-line-dim tabular-nums">
             {e.seed}
           </span>
         ) : (
           <span className="size-5 shrink-0" aria-hidden />
         )}
+        <EntryAvatars entry={e} />
         <span
           className={cn("min-w-0 flex-1 truncate text-sm", won ? "font-semibold text-line" : "text-line/85")}
         >
@@ -1052,7 +1155,7 @@ function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: st
               <span
                 key={k}
                 className={cn(
-                  "min-w-4 rounded bg-court-deep/45 px-1 py-0.5 text-center text-[0.66rem]",
+                  "min-w-4 rounded bg-court-deep/45 px-1 py-0.5 text-center text-2xs",
                   won ? "text-line" : "text-line-dim",
                 )}
               >
@@ -1073,7 +1176,7 @@ function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: st
       {m.match && (m.match.status === "scheduled" || live) && (
         <div
           className={cn(
-            "flex items-center justify-between gap-2 border-t border-line/10 px-3 py-1.5 text-[0.68rem]",
+            "flex items-center justify-between gap-2 border-t border-line/10 px-3 py-1.5 text-2xs",
             live ? "bg-signal-red/5 text-signal-red" : "text-line-dim",
           )}
         >
@@ -1110,9 +1213,9 @@ function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: st
 
   if (empty) {
     return (
-      <div className="flex h-[3.25rem] items-center justify-center gap-2 rounded-xl border border-dashed border-line/15 bg-court-deep/10 px-3 text-center text-xs text-line-dim/80">
+      <div className="flex h-[3.25rem] items-center justify-center gap-2 rounded-xl border border-dashed border-line/15 bg-court-deep/10 px-3 text-center text-xs text-line-dim">
         <Clock3 className="size-3.5 shrink-0" aria-hidden />
-        <span className="truncate">{m.round === 1 ? "Awaiting teams" : awaiting}</span>
+        <span className="truncate">{awaiting}</span>
       </div>
     );
   }
@@ -1193,12 +1296,13 @@ function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: st
                 {entry ? (
                   <>
                     {entry.seed ? (
-                      <span className="grid size-5 shrink-0 place-items-center rounded bg-court-deep/50 text-[0.64rem] font-bold font-condensed text-line-dim tabular-nums">
+                      <span className="grid size-5 shrink-0 place-items-center rounded bg-court-deep/50 text-2xs font-bold font-condensed text-line-dim tabular-nums">
                         {entry.seed}
                       </span>
                     ) : (
                       <span className="size-5 shrink-0" aria-hidden />
                     )}
+                    <EntryAvatars entry={entry} />
                     <span
                       className={cn(
                         "min-w-0 flex-1 truncate",
@@ -1212,7 +1316,9 @@ function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: st
                     )}
                   </>
                 ) : (
-                  <span className="text-xs text-line-dim italic">{m.bye ? "Bye" : awaiting}</span>
+                  <span className="text-xs text-line-dim italic">
+                    {m.bye ? "Bye" : waitingFor(t.matches, m, i === 0 ? 0 : 1)}
+                  </span>
                 )}
               </li>
             ))}
@@ -1224,6 +1330,7 @@ function MatchBox({ m, awaiting, final }: { m: TournamentMatchView; awaiting: st
               <span className="capitalize">{matchStatus}</span>
             </DetailRow>
           </dl>
+          <MatchCourtPicker key={m.match.court_id ?? ""} tournament={t} match={m} />
         </div>
       </Sheet>
 

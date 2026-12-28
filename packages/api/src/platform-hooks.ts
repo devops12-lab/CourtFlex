@@ -1,3 +1,4 @@
+import { offlineRead } from "./offline";
 // Platform-wide settings and announcements every app reads (Phase 6, A5).
 import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -20,10 +21,7 @@ export const defaultPlatformSettings: PlatformSettings = {
 
 export type GoogleAuthRole = "player" | "owner" | "organizer";
 
-export function googleAuthRedirectUrl(
-  role: GoogleAuthRole,
-  intent: "login" | "register" = "login",
-): string {
+export function googleAuthRedirectUrl(role: GoogleAuthRole, intent: "login" | "register" = "login"): string {
   const params = new URLSearchParams({ role, intent });
   return `/api/v1/auth/google/redirect?${params.toString()}`;
 }
@@ -32,7 +30,10 @@ export function googleAuthRedirectUrl(
 export function usePlatformSettings() {
   const q = useQuery({
     queryKey: ["platform", "settings"],
-    queryFn: () => api<PlatformSettings>("/platform/settings", { schema: platformSettingsSchema }),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_clubs", queryKey, () =>
+        api<PlatformSettings>("/platform/settings", { schema: platformSettingsSchema }),
+      ),
     staleTime: 5 * 60_000,
   });
   return { ...q, settings: q.data ?? defaultPlatformSettings };
@@ -66,11 +67,13 @@ export function prefetchAdvertisements(queryClient: QueryClient) {
 export function useAnnouncements(audience: "players" | "owners", enabled = true) {
   return useQuery({
     queryKey: ["platform", "announcements", audience],
-    queryFn: () =>
-      api<Announcement[]>("/announcements", {
-        query: { for: audience },
-        schema: z.array(announcementSchema),
-      }),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_clubs", queryKey, () =>
+        api<Announcement[]>("/announcements", {
+          query: { for: audience },
+          schema: z.array(announcementSchema),
+        }),
+      ),
     enabled,
     staleTime: 60_000,
   });

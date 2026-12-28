@@ -185,7 +185,7 @@ function Disputes() {
           <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-[-0.02em] sm:text-xl">
             Disputed results
             {typeof q.data?.length === "number" && q.data.length > 0 && (
-              <span className="rounded-full border border-signal-amber/25 bg-signal-amber/10 px-2 py-0.5 text-[0.68rem] font-bold text-signal-amber tabular-nums">
+              <span className="rounded-full border border-signal-amber/25 bg-signal-amber/10 px-2 py-0.5 text-2xs font-bold text-signal-amber tabular-nums">
                 {q.data.length}
               </span>
             )}
@@ -277,7 +277,7 @@ function DisputeCard({ d }: { d: AdminDispute }) {
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.65rem] font-bold tracking-wide uppercase",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs font-bold tracking-wide uppercase",
                 d.resolution
                   ? d.resolution.decision === "keep"
                     ? "border-field/30 bg-field/10 text-success"
@@ -291,7 +291,7 @@ function DisputeCard({ d }: { d: AdminDispute }) {
                   : "Match voided"
                 : "Needs a decision"}
             </span>
-            <span className="rounded-full border border-line/15 bg-court-raised/35 px-2.5 py-1 text-[0.65rem] font-bold tracking-wide text-line-dim uppercase">
+            <span className="rounded-full border border-line/15 bg-court-raised/35 px-2.5 py-1 text-2xs font-bold tracking-wide text-line-dim uppercase">
               {m.match_type} · {categoryLabel(m.category)}
             </span>
           </div>
@@ -483,7 +483,7 @@ function Matchup({ d, compact = false }: { d: AdminDispute; compact?: boolean })
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
         <Team players={m.teams[0]} winner={m.winner === 0} label="Team A" />
         <div className="flex flex-col items-center gap-1 border-y border-line/10 py-2 sm:gap-0 sm:border-y-0 sm:py-0">
-          <span className="text-[0.6rem] font-semibold tracking-[0.1em] text-line-dim uppercase">Score</span>
+          <span className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">Score</span>
           <span className="text-lg leading-tight font-extrabold font-condensed whitespace-nowrap tabular-nums sm:text-xl">
             {m.score || "—"}
           </span>
@@ -507,7 +507,7 @@ function Team({
 }) {
   return (
     <div className={cn("min-w-0", align === "right" && "sm:text-right")}>
-      <p className="text-[0.6rem] font-semibold tracking-[0.1em] text-line-dim uppercase">{label}</p>
+      <p className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">{label}</p>
       <p
         className={cn(
           "mt-1 flex flex-wrap items-center gap-1.5 text-sm font-semibold",
@@ -516,7 +516,7 @@ function Team({
       >
         <span className="truncate">{names(players)}</span>
         {winner && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ball/25 bg-ball/10 px-1.5 py-0.5 text-[0.6rem] font-bold text-accent uppercase">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ball/25 bg-ball/10 px-1.5 py-0.5 text-2xs font-bold text-accent uppercase">
             <Trophy className="size-2.5" aria-hidden />
             Winner
           </span>
@@ -644,7 +644,7 @@ function Ratings() {
             >
               Recent corrections
               {recent.data && recent.data.length > 0 && (
-                <span className="rounded-full border border-line/15 bg-court-raised/35 px-2 py-0.5 text-[0.68rem] font-bold text-line-dim tabular-nums">
+                <span className="rounded-full border border-line/15 bg-court-raised/35 px-2 py-0.5 text-2xs font-bold text-line-dim tabular-nums">
                   {recent.data.length}
                 </span>
               )}
@@ -682,10 +682,10 @@ function Ratings() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-semibold">{a.player.name}</p>
-                      <span className="rounded-full border border-line/15 bg-court-raised/35 px-2 py-0.5 text-[0.62rem] font-bold tracking-wide text-line-dim uppercase">
+                      <span className="rounded-full border border-line/15 bg-court-raised/35 px-2 py-0.5 text-2xs font-bold tracking-wide text-line-dim uppercase">
                         {a.type}
                       </span>
-                      <span className="text-[0.62rem] text-line-dim">{ago(a.at)}</span>
+                      <span className="text-2xs text-line-dim">{ago(a.at)}</span>
                     </div>
                     <p className="mt-1 text-sm leading-relaxed break-words text-line-dim">{a.reason}</p>
                     <p className="mt-1 text-xs text-line-dim">By {a.by.name}</p>
@@ -696,7 +696,7 @@ function Ratings() {
                     <span className="text-base font-bold font-condensed tabular-nums">{a.new}</span>
                     <span
                       className={cn(
-                        "rounded-full border px-1.5 py-0.5 text-[0.62rem] font-bold tabular-nums",
+                        "rounded-full border px-1.5 py-0.5 text-2xs font-bold tabular-nums",
                         delta >= 0
                           ? "border-field/25 bg-field/10 text-success"
                           : "border-signal-amber/25 bg-signal-amber/10 text-signal-amber",
@@ -762,10 +762,10 @@ function RatingPill({
   return (
     <div className="min-w-28 rounded-xl border border-line/12 bg-court-deep/35 px-2.5 py-1.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.6rem] font-semibold tracking-[0.08em] text-line-dim uppercase">{label}</p>
+        <p className="text-2xs font-semibold tracking-[0.08em] text-line-dim uppercase">{label}</p>
         <p className="text-base leading-none font-extrabold font-condensed tabular-nums">{data.rating}</p>
       </div>
-      <p className="mt-1 text-[0.62rem] text-line-dim">
+      <p className="mt-1 text-2xs text-line-dim">
         {data.games} rated{data.provisional ? " · provisional" : ""}
       </p>
     </div>
@@ -811,11 +811,11 @@ function AdjustForm({ row, onDone }: { row: AdminRatingRow; onDone: () => void }
         </div>
         <div className="ml-auto flex shrink-0 gap-2 text-right">
           <div>
-            <p className="text-[0.58rem] font-semibold tracking-[0.08em] text-line-dim uppercase">Doubles</p>
+            <p className="text-2xs font-semibold tracking-[0.08em] text-line-dim uppercase">Doubles</p>
             <p className="text-sm font-bold font-condensed tabular-nums">{row.doubles.rating}</p>
           </div>
           <div>
-            <p className="text-[0.58rem] font-semibold tracking-[0.08em] text-line-dim uppercase">Singles</p>
+            <p className="text-2xs font-semibold tracking-[0.08em] text-line-dim uppercase">Singles</p>
             <p className="text-sm font-bold font-condensed tabular-nums">{row.singles.rating}</p>
           </div>
         </div>
@@ -909,12 +909,13 @@ function RulesForm({ initial }: { initial: RatingRulesInput }) {
       keyof RatingRulesInput,
       string
     >;
-  const [saved, setSaved] = useState(() => toRecord(initial));
+  // Older servers don't send the minimum; 2 is the new default.
+  const [saved, setSaved] = useState(() => toRecord({ minimum_matches: 2, ...initial }));
   const [v, setV] = useState(saved);
   const err = save.error instanceof ApiError ? save.error : null;
   const keys = Object.keys(v) as Array<keyof RatingRulesInput>;
   const dirty = keys.some((key) => v[key] !== saved[key]);
-  const fieldKeys = ["initial", "provisional_matches", "k_provisional", "k_established"];
+  const fieldKeys = ["initial", "minimum_matches", "provisional_matches", "k_provisional", "k_established"];
   const generalError = err && !fieldKeys.some((key) => err.field(key)) ? err : null;
 
   const update = (patch: Partial<typeof v>) => {
@@ -949,6 +950,7 @@ function RulesForm({ initial }: { initial: RatingRulesInput }) {
         const input = {
           initial: Number(v.initial),
           provisional_matches: Number(v.provisional_matches),
+          minimum_matches: Number(v.minimum_matches),
           k_provisional: Number(v.k_provisional),
           k_established: Number(v.k_established),
         };
@@ -965,14 +967,14 @@ function RulesForm({ initial }: { initial: RatingRulesInput }) {
           <RuleCard
             icon={UserRound}
             title="New players"
-            description="Where everyone starts, and how long they stay provisional."
+            description="Where everyone starts, and when they're ranked."
           >
             <div className="grid gap-5 sm:grid-cols-2">
               {field("initial", "Starting rating", "800 to 2,000. Every new player starts here.")}
               {field(
-                "provisional_matches",
+                "minimum_matches",
                 "Matches to be ranked",
-                "1 to 20. Players are provisional, and not ranked, until then.",
+                "1 to 20. Earlier rated matches count, but the rating only moves from this one, which also ranks the player.",
               )}
             </div>
           </RuleCard>
@@ -982,6 +984,11 @@ function RulesForm({ initial }: { initial: RatingRulesInput }) {
             description="The K-factor sets how far a rating can move after one result."
           >
             <div className="grid gap-5 sm:grid-cols-2">
+              {field(
+                "provisional_matches",
+                "Matches at the faster K-factor",
+                "1 to 20. A player's first rated matches use the provisional K-factor.",
+              )}
               {field(
                 "k_provisional",
                 "K-factor while provisional",
@@ -999,20 +1006,23 @@ function RulesForm({ initial }: { initial: RatingRulesInput }) {
           </p>
           <h2 className="mt-2 text-lg font-extrabold tracking-[-0.02em]">How this plays out</h2>
           <div className="mt-4 rounded-xl border border-line/10 bg-court-deep/35 p-3.5">
-            <p className="text-[0.62rem] font-semibold tracking-[0.1em] text-line-dim uppercase">
+            <p className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">
               New player starts at
             </p>
             <p className="mt-1 text-2xl font-extrabold font-condensed tabular-nums">{v.initial || "—"}</p>
           </div>
           <dl className="mt-4 flex flex-col gap-3 text-xs">
             <div>
-              <dt className="font-semibold text-line">Provisional for</dt>
-              <dd className="mt-0.5 text-line-dim">First {v.provisional_matches || "—"} rated matches</dd>
+              <dt className="font-semibold text-line">Ranked from</dt>
+              <dd className="mt-0.5 text-line-dim">
+                Rated match {v.minimum_matches || "—"}. Earlier ones count without moving the rating.
+              </dd>
             </div>
             <div>
               <dt className="font-semibold text-line">K-factor</dt>
               <dd className="mt-0.5 text-line-dim">
-                {v.k_provisional || "—"} while provisional, then {v.k_established || "—"}
+                {v.k_provisional || "—"} for the first {v.provisional_matches || "—"} rated matches, then{" "}
+                {v.k_established || "—"}
               </dd>
             </div>
           </dl>

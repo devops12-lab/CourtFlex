@@ -110,7 +110,7 @@ export function CourtsPage() {
 function CourtCount({ label, value, tone }: { label: string; value: number; tone?: "field" | "amber" }) {
   return (
     <div className="min-w-0 px-3 py-3.5 sm:px-5">
-      <p className="truncate text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">{label}</p>
+      <p className="truncate text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">{label}</p>
       <p
         className={cn(
           "mt-1 text-2xl leading-none font-extrabold font-condensed",

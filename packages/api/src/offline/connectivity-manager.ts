@@ -69,8 +69,15 @@ class ConnectivityManager {
     this.inFlight = (async () => {
       try {
         const deviceId = await getOrCreateDeviceId();
+        // Counts only (how much is waiting), so the venue's Admin can spot a device holding work.
+        const queue = syncStatusStore.getSnapshot();
         const status = await api<BackendStatusResponse>("/sync/status", {
-          query: { device_id: deviceId },
+          query: {
+            device_id: deviceId,
+            pending: String(queue.pendingCount),
+            failed: String(queue.failedCount),
+            conflicts: String(queue.conflictCount),
+          },
         });
         this.lastProbeAt = Date.now();
         this.lastResult = Boolean(status?.available);
@@ -84,7 +91,10 @@ class ConnectivityManager {
           this.lastResult = true;
           syncStatusStore.update({ authRequired: true });
           this.setReachable(true, true);
-          syncEvents.emit("session_expired", "Your session expired. Sign in online to resume synchronization.");
+          syncEvents.emit(
+            "session_expired",
+            "Your session expired. Sign in online to resume synchronization.",
+          );
           return null;
         }
         if (err instanceof ApiError && err.status === 503) {

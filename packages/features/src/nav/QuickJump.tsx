@@ -194,7 +194,7 @@ export function QuickJumpProvider({
               ) : (
                 grouped.map(([group, entries]) => (
                   <div key={group} className="mb-2 last:mb-0">
-                    <p className="px-3 py-1.5 text-[0.62rem] font-bold tracking-[0.14em] text-line-dim/80 uppercase">
+                    <p className="px-3 py-1.5 text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
                       {group}
                     </p>
                     <ul className="flex flex-col gap-0.5">
@@ -251,7 +251,7 @@ export function QuickJumpProvider({
               )}
             </div>
 
-            <footer className="hidden items-center justify-between border-t border-line/10 bg-court-deep/35 px-4 py-2 text-[0.68rem] text-line-dim sm:flex">
+            <footer className="hidden items-center justify-between border-t border-line/10 bg-court-deep/35 px-4 py-2 text-2xs text-line-dim sm:flex">
               <span>Use ↑ ↓ to pick, Enter to open</span>
               <span>Esc to close</span>
             </footer>
@@ -298,7 +298,7 @@ export function QuickJumpTrigger({
     >
       <Search className="size-3.5 shrink-0 text-accent" aria-hidden />
       <span className="min-w-0 flex-1 truncate text-left">Quick jump…</span>
-      <kbd className="rounded border border-line/15 bg-court-raised/70 px-1.5 py-0.5 font-mono text-[0.6rem] text-line-dim">
+      <kbd className="rounded border border-line/15 bg-court-raised/70 px-1.5 py-0.5 font-mono text-2xs text-line-dim">
         Ctrl K
       </kbd>
     </button>

@@ -107,13 +107,13 @@ export function PaymentChannelsPage() {
           </div>
           <dl className="grid max-w-md grid-cols-2 gap-2 sm:gap-3">
             <div className="rounded-2xl border border-line/10 bg-court-deep/30 px-4 py-3">
-              <dt className="text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">Active</dt>
+              <dt className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">Active</dt>
               <dd className="mt-0.5 text-2xl font-extrabold font-condensed text-success tabular-nums">
                 {list.isPending ? "—" : active}
               </dd>
             </div>
             <div className="rounded-2xl border border-line/10 bg-court-deep/30 px-4 py-3">
-              <dt className="text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+              <dt className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
                 Configured
               </dt>
               <dd className="mt-0.5 text-2xl font-extrabold font-condensed tabular-nums">
@@ -230,7 +230,7 @@ function ChannelCard({ channel, onEdit }: { channel: PlatformPaymentChannel; onE
             <h2 className="truncate text-base font-bold">{channel.name}</h2>
             <span
               className={cn(
-                "inline-flex h-5 items-center rounded-full border px-2 text-[0.62rem] font-bold tracking-wide uppercase",
+                "inline-flex h-5 items-center rounded-full border px-2 text-2xs font-bold tracking-wide uppercase",
                 channel.is_active
                   ? "border-field/40 bg-field/10 text-success"
                   : "border-line/20 bg-court-raised/40 text-line-dim",

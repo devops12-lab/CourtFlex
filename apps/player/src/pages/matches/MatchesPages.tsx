@@ -17,7 +17,17 @@ import {
 } from "lucide-react";
 import type { MatchSummary, PersonRef } from "@courtflex/api";
 import { useMe, useMyMatches, usePlayerDirectory } from "@courtflex/api";
-import { cn, EmptyState, ErrorState, Input, PageHeader, PaginationBar, Skeleton, usePagination } from "@courtflex/ui";
+import {
+  cn,
+  EmptyState,
+  ErrorState,
+  Input,
+  PageHeader,
+  PaginationBar,
+  Skeleton,
+  usePagination,
+} from "@courtflex/ui";
+import { gameRules } from "@courtflex/features";
 import { sideTone, statusText } from "./MatchPage";
 
 const names = (team: PersonRef[]) => team.map((p) => p.name.split(" ")[0]).join(" & ");
@@ -65,7 +75,7 @@ function sourceName(m: MatchSummary): string | null {
 function formatText(m: MatchSummary): string {
   const bestOf = m.format.best_of === 3 ? "Best of 3 · " : "";
   const scoring = m.format.scoring === "rally" ? "rally" : "side-out";
-  return `${bestOf}to ${m.format.target}, win by ${m.format.win_by} · ${scoring}`;
+  return `${bestOf}${gameRules(m.format)} · ${scoring}`;
 }
 
 type SourceFilter = "all" | MatchSource;
@@ -79,6 +89,8 @@ const FILTERS: { key: SourceFilter; label: string }[] = [
 
 export function MatchesPage() {
   const q = useMyMatches();
+  // A zero would say "nothing here" when the list simply didn't load.
+  const countOr = (count: number) => (q.data ? count : "–");
   const me = useMe();
   const uid = me.data?.id;
   const [filter, setFilter] = useState<SourceFilter>("all");
@@ -146,10 +158,10 @@ export function MatchesPage() {
       />
 
       <MatchPulse
-        live={live.length}
-        pending={toConfirm.length}
-        upcoming={upcoming.length}
-        recent={done.length}
+        live={countOr(live.length)}
+        pending={countOr(toConfirm.length)}
+        upcoming={countOr(upcoming.length)}
+        recent={countOr(done.length)}
       />
 
       {q.isPending ? (
@@ -384,7 +396,7 @@ export function MatchCard({ m }: { m: MatchSummary }) {
                 <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", sideTone[side].dot)} />
                 <span className="truncate">{names(m.teams[side])}</span>
                 {m.winner === side && (
-                  <span className="shrink-0 text-[0.62rem] font-bold tracking-[0.1em] text-accent uppercase">
+                  <span className="shrink-0 text-2xs font-bold tracking-[0.1em] text-accent uppercase">
                     Won
                   </span>
                 )}
@@ -471,10 +483,10 @@ function MatchPulse({
   upcoming,
   recent,
 }: {
-  live: number;
-  pending: number;
-  upcoming: number;
-  recent: number;
+  live: number | string;
+  pending: number | string;
+  upcoming: number | string;
+  recent: number | string;
 }) {
   const items = [
     { label: "Live now", value: live, icon: Radio, tone: "text-signal-red" },
@@ -494,7 +506,7 @@ function MatchPulse({
           </span>
           <div className="min-w-0">
             <dd className="text-xl leading-none font-extrabold font-condensed tabular-nums">{value}</dd>
-            <dt className="mt-1 text-[0.58rem] leading-tight font-semibold tracking-[0.06em] text-line-dim uppercase min-[380px]:text-[0.6rem]">
+            <dt className="mt-1 text-2xs leading-tight font-semibold tracking-[0.06em] text-line-dim uppercase min-[380px]:text-2xs">
               {label}
             </dt>
           </div>

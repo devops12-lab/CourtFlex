@@ -172,14 +172,20 @@ describe("rating rules", () => {
   it("validated; fewer matches to be ranked ranks more players straight away", async () => {
     await admin();
     const rules = await api<RatingRulesInput>("/admin/rating-rules");
-    expect(rules).toEqual({ initial: 1200, provisional_matches: 5, k_provisional: 32, k_established: 24 });
+    expect(rules).toEqual({
+      initial: 1200,
+      provisional_matches: 5,
+      minimum_matches: 2,
+      k_provisional: 32,
+      k_established: 24,
+    });
     const e = await expectApiError(
       api("/admin/rating-rules", { method: "PUT", body: { ...rules, k_established: 40 } }),
       422,
     );
     expect(e.field("k_established")).toMatch(/no higher/);
     const before = (await api<Leaderboard>("/rankings", { query: { type: "singles" } })).ranked.length;
-    await api("/admin/rating-rules", { method: "PUT", body: { ...rules, provisional_matches: 2 } });
+    await api("/admin/rating-rules", { method: "PUT", body: { ...rules, minimum_matches: 1 } });
     const after = (await api<Leaderboard>("/rankings", { query: { type: "singles" } })).ranked.length;
     expect(after).toBeGreaterThan(before);
     await api("/admin/rating-rules", { method: "PUT", body: rules });

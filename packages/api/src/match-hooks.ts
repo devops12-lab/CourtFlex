@@ -1,15 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
 import {
+  advanceTournamentOffline,
+  clearOfflineStart,
+  isOfflineFeatureEnabled,
   connectivityManager,
   isOfflineSyncEnabled,
   listCachedRecords,
-  offlineManager,
-  queueOfflineMatchCreate,
-  queueOfflineMatchResult,
-  queueOfflineScoreEvent,
+  localMatchView,
   readOfflineMatchDetail,
   readOfflineMatches,
+  recordOfflineResult,
+  recordOfflineStart,
+  recordOfflineTap,
   withOfflineQueryCache,
 } from "./offline";
 import type { MatchDetail, MatchInput, MatchSummary, PlayerStats, ScoreEventView } from "./match-types";
@@ -87,30 +90,55 @@ export function useVenueMatches(clubId: string) {
  * One match. While it's being played, it checks for new points every second:
  * the server's score is the official one (the real backend pushes instead).
  */
+/** One match: from the server, or offline from this device with the taps not sent yet. */
+async function loadMatch(id: string): Promise<MatchDetail> {
+  if (isOfflineSyncEnabled() && (!connectivityManager.isBrowserOnline() || id.startsWith("tmp_"))) {
+    const local = await readOfflineMatchDetail(id);
+    if (local) return local;
+  }
+  try {
+    const fresh = await withOfflineQueryCache(
+      isOfflineSyncEnabled(),
+      "cached_matches",
+      `match:${id}`,
+      () => api<MatchDetail>(`/matches/${id}`, { schema: matchDetailSchema }),
+      (err) => err instanceof ApiError && err.kind === "network",
+    );
+    if (!isOfflineSyncEnabled()) return fresh;
+    if (fresh.status !== "scheduled") void clearOfflineStart(id);
+    // Taps made offline that are still on their way: keep them on screen, so the score never jumps back.
+    return await localMatchView(fresh);
+  } catch (err) {
+    if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
+      const local = await readOfflineMatchDetail(id);
+      if (local) return local;
+    }
+    throw err;
+  }
+}
+
+/**
+ * Saves these matches' full details on this device (with every tap, for whoever scores),
+ * so they open and can be scored offline. Returns how many couldn't be saved.
+ */
+export async function prefetchMatchesForOffline(
+  qc: ReturnType<typeof useQueryClient>,
+  ids: string[],
+): Promise<{ failed: number }> {
+  const results = await Promise.allSettled(
+    ids.map((id) =>
+      qc.fetchQuery({ queryKey: matchKeys.one(id), queryFn: () => loadMatch(id), staleTime: 0 }),
+    ),
+  );
+  return { failed: results.filter((r) => r.status === "rejected").length };
+}
+
 export function useMatch(id: string | undefined) {
   return useQuery({
     queryKey: matchKeys.one(id ?? ""),
-    queryFn: async () => {
+    queryFn: () => {
       if (!id) throw new Error("Missing match ID.");
-      if (isOfflineSyncEnabled() && (!connectivityManager.isBrowserOnline() || id.startsWith("tmp_"))) {
-        const local = await readOfflineMatchDetail(id);
-        if (local) return local;
-      }
-      try {
-        return await withOfflineQueryCache(
-          isOfflineSyncEnabled(),
-          "cached_matches",
-          `match:${id}`,
-          () => api<MatchDetail>(`/matches/${id}`, { schema: matchDetailSchema }),
-          (err) => err instanceof ApiError && err.kind === "network",
-        );
-      } catch (err) {
-        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
-          const local = await readOfflineMatchDetail(id);
-          if (local) return local;
-        }
-        throw err;
-      }
+      return loadMatch(id);
     },
     enabled: !!id,
     refetchInterval: (q) => (q.state.data?.status === "in_progress" ? 1_000 : 10_000),
@@ -147,53 +175,8 @@ export function useMatchEvents(id: string, enabled: boolean) {
 export function useCreateMatch() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: MatchInput) => {
-      const createOffline = async (): Promise<MatchDetail> => {
-        const me = await offlineManager.getCachedAuthenticatedUser<{ id: string; name?: string }>();
-        const players = await listCachedRecords<Record<string, unknown>>("cached_players");
-        const byId = new Map<string, string>();
-        if (me?.id && me?.name) byId.set(me.id, me.name);
-        for (const p of players) {
-          if (p.data && typeof p.data === "object" && "id" in p.data) {
-            byId.set(String(p.data.id), String(p.data.name ?? "Player"));
-          }
-        }
-        const teams: [Array<{ id: string; name: string }>, Array<{ id: string; name: string }>] = [
-          input.team_a.map((pid) => ({ id: pid, name: byId.get(pid) ?? "Player" })),
-          input.team_b.map((pid) => ({ id: pid, name: byId.get(pid) ?? "Player" })),
-        ];
-        const created = await queueOfflineMatchCreate({
-          userId: me?.id ?? "offline_user",
-          clubId: null,
-          courtId: input.court_id ?? null,
-          matchType: input.match_type,
-          category: input.category,
-          teams,
-          format: input.format as unknown as Record<string, unknown>,
-          firstServing: input.first_serving,
-          scorerId: input.scorer_id ?? me?.id ?? null,
-        });
-        const detail = await readOfflineMatchDetail(created.localId);
-        if (detail) return detail;
-        throw new Error("Could not load locally saved match.");
-      };
-
-      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) {
-        return createOffline();
-      }
-      try {
-        return await api<MatchDetail>("/matches", {
-          method: "POST",
-          body: input,
-          schema: matchDetailSchema,
-        });
-      } catch (err) {
-        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
-          return createOffline();
-        }
-        throw err;
-      }
-    },
+    mutationFn: (input: MatchInput) =>
+      api<MatchDetail>("/matches", { method: "POST", body: input, schema: matchDetailSchema }),
     onSuccess: (m) => {
       qc.setQueryData(matchKeys.one(m.id), m);
       void qc.invalidateQueries({ queryKey: matchKeys.all });
@@ -207,11 +190,21 @@ export const newEventId = () =>
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+/**
+ * Changes a match on the server. Scores and results are never kept on the phone
+ * for later: other people act on them right away, so the scorer has to know
+ * whether they arrived.
+ */
+export function postMatch(id: string, path: string, body: unknown): Promise<MatchDetail> {
+  if (id.startsWith("tmp_"))
+    return Promise.reject(new Error("This match is still uploading from your phone. Try again in a moment."));
+  return api<MatchDetail>(`/matches/${id}/${path}`, { method: "POST", body, schema: matchDetailSchema });
+}
+
 function useMatchAction<T>(id: string, path: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: T) =>
-      api<MatchDetail>(`/matches/${id}/${path}`, { method: "POST", body, schema: matchDetailSchema }),
+    mutationFn: (body: T) => postMatch(id, path, body),
     onSuccess: (m) => {
       qc.setQueryData(matchKeys.one(id), m);
       void qc.invalidateQueries({ queryKey: matchKeys.events(id) });
@@ -221,49 +214,65 @@ function useMatchAction<T>(id: string, path: string) {
   });
 }
 
-export const useStartMatch = (id: string) => useMatchAction<Record<string, never>>(id, "start");
-/** One rally won by `winner`. `event_uuid` makes it safe to retry and persists offline in IndexedDB. */
+/** Scoring keeps working offline when the app's offline mode is on and the match is on this device. */
+export function canScoreOffline(m: Pick<MatchDetail, "events"> | undefined): boolean {
+  return isOfflineFeatureEnabled("scoring") && !!m?.events;
+}
+
+/**
+ * Online, sends the change; offline (or when the connection drops mid-send), saves it on this
+ * device and queues it with the same id, so a change that did arrive is never applied twice.
+ */
+async function sendOrKeep(
+  qc: ReturnType<typeof useQueryClient>,
+  id: string,
+  send: () => Promise<MatchDetail>,
+  keep: (base: MatchDetail) => Promise<MatchDetail>,
+): Promise<MatchDetail> {
+  const base = qc.getQueryData<MatchDetail>(matchKeys.one(id));
+  const offlineReady = canScoreOffline(base);
+  const offline = !connectivityManager.isBrowserOnline();
+  if (offlineReady && (offline || id.startsWith("tmp_"))) return keep(base!);
+  try {
+    return await send();
+  } catch (err) {
+    if (offlineReady && err instanceof ApiError && err.kind === "network") return keep(base!);
+    throw err;
+  }
+}
+
+export function useStartMatch(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    // Runs offline too: it keeps the change on this device instead of waiting for a connection.
+    networkMode: "always",
+    mutationFn: (_body: Record<string, never> = {}) =>
+      sendOrKeep(
+        qc,
+        id,
+        () => postMatch(id, "start", {}),
+        (base) => recordOfflineStart(base),
+      ),
+    onSuccess: (m) => {
+      qc.setQueryData(matchKeys.one(id), m);
+      void qc.invalidateQueries({ queryKey: matchKeys.mine });
+    },
+  });
+}
+
+/** One rally won by `winner`. `event_uuid` makes it safe to retry, online or from the offline queue. */
 export function useScorePoint(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { event_uuid: string; winner: Side }) => {
-      const scoreOffline = async (): Promise<MatchDetail> => {
-        const me = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
-        const existing = await listCachedRecords<Record<string, unknown>>("cached_scores");
-        const maxSeq = existing
-          .map((r) => r.data)
-          .filter((e) => String(e.match_id ?? "") === id)
-          .reduce((m, e) => Math.max(m, Number(e.seq ?? 0)), 0);
-        await queueOfflineScoreEvent({
-          userId: me?.id ?? "offline_user",
-          matchId: id,
-          eventUuid: body.event_uuid,
-          type: "rally",
-          winner: body.winner,
-          seq: maxSeq + 1,
-          baseVersion: 1,
-        });
-        const detail = await readOfflineMatchDetail(id);
-        if (detail) return detail;
-        throw new Error("Could not replay local match state.");
-      };
-
-      if (isOfflineSyncEnabled() && (!connectivityManager.isBrowserOnline() || id.startsWith("tmp_"))) {
-        return scoreOffline();
-      }
-      try {
-        return await api<MatchDetail>(`/matches/${id}/score-events`, {
-          method: "POST",
-          body,
-          schema: matchDetailSchema,
-        });
-      } catch (err) {
-        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
-          return scoreOffline();
-        }
-        throw err;
-      }
-    },
+    // Runs offline too: it keeps the change on this device instead of waiting for a connection.
+    networkMode: "always",
+    mutationFn: (body: { event_uuid: string; winner: Side }) =>
+      sendOrKeep(
+        qc,
+        id,
+        () => postMatch(id, "score-events", body),
+        (base) => recordOfflineTap({ base, eventUuid: body.event_uuid, type: "rally", winner: body.winner }),
+      ),
     onSuccess: (m) => {
       qc.setQueryData(matchKeys.one(id), m);
       void qc.invalidateQueries({ queryKey: matchKeys.events(id) });
@@ -274,44 +283,15 @@ export function useScorePoint(id: string) {
 export function useUndoPoint(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { event_uuid: string }) => {
-      const undoOffline = async (): Promise<MatchDetail> => {
-        const me = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
-        const existing = await listCachedRecords<Record<string, unknown>>("cached_scores");
-        const maxSeq = existing
-          .map((r) => r.data)
-          .filter((e) => String(e.match_id ?? "") === id)
-          .reduce((m, e) => Math.max(m, Number(e.seq ?? 0)), 0);
-        await queueOfflineScoreEvent({
-          userId: me?.id ?? "offline_user",
-          matchId: id,
-          eventUuid: body.event_uuid,
-          type: "undo",
-          winner: null,
-          seq: maxSeq + 1,
-          baseVersion: 1,
-        });
-        const detail = await readOfflineMatchDetail(id);
-        if (detail) return detail;
-        throw new Error("Could not replay local match state.");
-      };
-
-      if (isOfflineSyncEnabled() && (!connectivityManager.isBrowserOnline() || id.startsWith("tmp_"))) {
-        return undoOffline();
-      }
-      try {
-        return await api<MatchDetail>(`/matches/${id}/undo`, {
-          method: "POST",
-          body,
-          schema: matchDetailSchema,
-        });
-      } catch (err) {
-        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
-          return undoOffline();
-        }
-        throw err;
-      }
-    },
+    // Runs offline too: it keeps the change on this device instead of waiting for a connection.
+    networkMode: "always",
+    mutationFn: (body: { event_uuid: string }) =>
+      sendOrKeep(
+        qc,
+        id,
+        () => postMatch(id, "undo", body),
+        (base) => recordOfflineTap({ base, eventUuid: body.event_uuid, type: "undo" }),
+      ),
     onSuccess: (m) => {
       qc.setQueryData(matchKeys.one(id), m);
       void qc.invalidateQueries({ queryKey: matchKeys.events(id) });
@@ -322,48 +302,38 @@ export function useUndoPoint(id: string) {
 export function useSubmitResult(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { winner?: Side; score?: string }) => {
-      const submitOffline = async (): Promise<MatchDetail> => {
-        const me = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
-        await queueOfflineMatchResult({
-          userId: me?.id ?? "offline_user",
-          matchId: id,
-          winner: body.winner,
-          score: body.score,
-        });
-        const detail = await readOfflineMatchDetail(id);
-        if (detail) {
-          return {
-            ...detail,
-            status: "completed",
-            winner: body.winner ?? detail.state.winner,
-            score: body.score ?? detail.score,
-          };
-        }
-        throw new Error("Could not load local match.");
-      };
-
-      if (isOfflineSyncEnabled() && (!connectivityManager.isBrowserOnline() || id.startsWith("tmp_"))) {
-        return submitOffline();
-      }
-      try {
-        return await api<MatchDetail>(`/matches/${id}/submit-result`, {
-          method: "POST",
-          body,
-          schema: matchDetailSchema,
-        });
-      } catch (err) {
-        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
-          return submitOffline();
-        }
-        throw err;
-      }
-    },
+    // Runs offline too: it keeps the change on this device instead of waiting for a connection.
+    networkMode: "always",
+    mutationFn: (body: { winner?: Side; score?: string }) =>
+      sendOrKeep(
+        qc,
+        id,
+        () => postMatch(id, "submit-result", body),
+        async (base) => {
+          const saved = await recordOfflineResult({ base, winner: body.winner, score: body.score });
+          // On the device running a knockout draw, the winner's next match is set up here too.
+          await advanceTournamentOffline(saved).catch(() => null);
+          return saved;
+        },
+      ),
     onSuccess: (m) => {
       qc.setQueryData(matchKeys.one(id), m);
+      if (m.tournament) void qc.invalidateQueries({ queryKey: ["tournaments"] });
       void qc.invalidateQueries({ queryKey: matchKeys.mine });
       void qc.invalidateQueries({ queryKey: [...matchKeys.all, "stats"] });
     },
+  });
+}
+/** Tells the host of an open play session that the recorded result is wrong. */
+export function useReportResult(id: string, report: MatchDetail["report"] | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) =>
+      api<unknown>(`/open-play/${report?.session_id}/matches/${report?.match_id}/correction-requests`, {
+        method: "POST",
+        body,
+      }),
+    onSettled: () => qc.invalidateQueries({ queryKey: matchKeys.one(id) }),
   });
 }
 export const useVoidMatch = (id: string) => useMatchAction<{ reason: string }>(id, "void");

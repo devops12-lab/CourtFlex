@@ -63,7 +63,7 @@ function StatusPill({ status }: { status: OrganizerStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[0.68rem] font-bold whitespace-nowrap",
+        "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-2xs font-bold whitespace-nowrap",
         status === "pending"
           ? "border-signal-amber/40 bg-signal-amber/10 text-signal-amber"
           : status === "approved"
@@ -239,7 +239,7 @@ function ApplicationCard({
       </div>
 
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-line/10 pt-3 max-sm:mt-4">
-        <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-line-dim uppercase">
+        <p className="text-2xs font-semibold tracking-[0.12em] text-line-dim uppercase">
           {application.reference}
         </p>
         <Button onClick={onOpen} className="h-9 px-4">
@@ -331,7 +331,7 @@ function ReviewBody({
           <p className="mt-0.5 text-sm text-line-dim">Organizer account</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <StatusPill status={application.status} />
-            <span className="text-[0.65rem] font-semibold tracking-[0.12em] text-line-dim uppercase">
+            <span className="text-2xs font-semibold tracking-[0.12em] text-line-dim uppercase">
               {application.reference}
             </span>
           </div>
@@ -351,7 +351,7 @@ function ReviewBody({
         <section className="rounded-2xl border border-line/12 bg-court-deep/30 p-4">
           {crewName(application) && (
             <>
-              <h3 className="text-[0.65rem] font-bold tracking-[0.16em] text-line-dim uppercase">
+              <h3 className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">
                 Runs
               </h3>
               <p className="mt-1.5 text-sm font-semibold">{crewName(application)}</p>
@@ -359,7 +359,7 @@ function ReviewBody({
           )}
           {crewNotes(application) && (
             <>
-              <h3 className="mt-4 text-[0.65rem] font-bold tracking-[0.16em] text-line-dim uppercase">
+              <h3 className="mt-4 text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">
                 Notes
               </h3>
               <p className="mt-2 text-sm leading-relaxed whitespace-pre-line text-line/90">
@@ -369,7 +369,7 @@ function ReviewBody({
           )}
           {application.experience && (
             <>
-              <h3 className="mt-4 text-[0.65rem] font-bold tracking-[0.16em] text-line-dim uppercase">
+              <h3 className="mt-4 text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">
                 Experience
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-line/80">{application.experience}</p>
@@ -377,7 +377,7 @@ function ReviewBody({
           )}
           {application.social_link && (
             <>
-              <h3 className="mt-4 text-[0.65rem] font-bold tracking-[0.16em] text-line-dim uppercase">
+              <h3 className="mt-4 text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">
                 Find them online
               </h3>
               <p className="mt-1.5 text-sm break-all text-line/80">{application.social_link}</p>
@@ -486,7 +486,7 @@ function Detail({
     <div className="flex items-center gap-2.5 rounded-xl border border-line/10 bg-court-raised/25 px-3 py-2.5">
       <Icon className="size-4 shrink-0 text-line-dim" aria-hidden />
       <div className="min-w-0">
-        <p className="text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">{label}</p>
+        <p className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">{label}</p>
         <p className="text-sm font-medium break-words">{value}</p>
       </div>
     </div>

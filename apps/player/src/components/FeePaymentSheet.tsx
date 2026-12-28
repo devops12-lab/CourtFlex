@@ -28,6 +28,7 @@ export function FeePaymentSheet({
   pending,
   error,
   submitLabel,
+  registered = false,
   onSubmit,
 }: {
   open: boolean;
@@ -40,6 +41,8 @@ export function FeePaymentSheet({
   pending: boolean;
   error: unknown;
   submitLabel: string;
+  /** They already have the spot and only send a receipt, so cash isn't a choice here. */
+  registered?: boolean;
   onSubmit: (values: FeePaymentValues) => void;
 }) {
   const [method, setMethod] = useState<string>("");
@@ -53,9 +56,11 @@ export function FeePaymentSheet({
   );
   const options = [
     ...online.map((channel) => ({ value: channel.type as string, label: channel.name })),
-    { value: "cash", label: "Cash at the venue" },
+    ...(registered ? [] : [{ value: "cash", label: "Cash at the venue" }]),
   ];
-  const activeMethod = options.some((option) => option.value === method) ? method : options[0]!.value;
+  const activeMethod = options.some((option) => option.value === method)
+    ? method
+    : (options[0]?.value ?? "cash");
   const channel = online.find((item) => item.type === activeMethod) ?? null;
   // Cash is not "sent", so the button must not promise a payment.
   const submitText = activeMethod === "cash" ? "Register and pay at the venue" : submitLabel;
@@ -101,9 +106,11 @@ export function FeePaymentSheet({
           <p className="text-xs font-semibold tracking-[0.12em] text-line-dim uppercase">Fee</p>
           <p className="mt-1 text-3xl font-extrabold font-condensed tabular-nums">{pesos(amount)}</p>
           <p className="mt-1 text-sm text-line-dim">
-            {activeMethod === "cash"
-              ? "Your spot is held the moment you register. Pay the host when you arrive."
-              : "Your spot is held the moment you register. The host confirms the payment before the session starts."}
+            {registered
+              ? "The host checks your receipt, then marks the fee paid."
+              : activeMethod === "cash"
+                ? "Your spot is held the moment you register. Pay the host when you arrive."
+                : "Your spot is held the moment you register. The host confirms the payment before the session starts."}
           </p>
         </div>
 

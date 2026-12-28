@@ -327,12 +327,12 @@ function NextGame({ next }: { next: NonNullable<PlayerHome["next_game"]> }) {
   const detail =
     next.kind === "booking" ? (
       <>
-        <p className="text-[0.62rem] font-bold tracking-[0.16em] text-line-dim uppercase">Booking code</p>
+        <p className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">Booking code</p>
         <p className="mt-1 text-sm font-semibold font-condensed tracking-[0.1em]">{next.booking_code}</p>
       </>
     ) : (
       <>
-        <p className="text-[0.62rem] font-bold tracking-[0.16em] text-line-dim uppercase">Your spot</p>
+        <p className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">Your spot</p>
         <p className="mt-1 text-sm font-semibold">
           {next.status === "waitlisted"
             ? `Number ${next.waitlist_position ?? "—"} on the waitlist`
@@ -376,13 +376,13 @@ function NextGame({ next }: { next: NonNullable<PlayerHome["next_game"]> }) {
 
         <div className="mt-7 flex items-start gap-4">
           <div className="grid w-[3.75rem] shrink-0 place-items-center rounded-2xl border border-line/15 bg-court-deep/40 py-2.5 backdrop-blur-sm">
-            <span className="text-[0.6rem] font-bold tracking-[0.16em] text-accent uppercase">
+            <span className="text-2xs font-bold tracking-[0.16em] text-accent uppercase">
               {weekdayShort.format(date)}
             </span>
             <span className="text-2xl leading-none font-extrabold font-condensed text-line">
               {dayNumber.format(date)}
             </span>
-            <span className="mt-1 text-[0.58rem] font-semibold tracking-[0.12em] text-line-dim uppercase">
+            <span className="mt-1 text-2xs font-semibold tracking-[0.12em] text-line-dim uppercase">
               {monthShort.format(date)}
             </span>
           </div>
@@ -398,7 +398,7 @@ function NextGame({ next }: { next: NonNullable<PlayerHome["next_game"]> }) {
         </div>
 
         <div className="mt-7">
-          <p className="text-[0.62rem] font-bold tracking-[0.16em] text-line-dim uppercase">Court time</p>
+          <p className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">Court time</p>
           <p className="mt-1 text-[2.1rem] leading-none font-extrabold font-condensed tracking-[-0.035em] text-line sm:text-[2.65rem]">
             {formatTimeRange(next.starts_at, next.ends_at, TZ)}
           </p>
@@ -525,7 +525,7 @@ function Momentum({ stats, loading }: { stats: PlayerStats | undefined; loading:
             {trend !== null && (
               <span
                 className={cn(
-                  "mb-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.68rem] font-bold",
+                  "mb-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-2xs font-bold",
                   trend >= 0
                     ? "border-field/25 bg-field/10 text-success"
                     : "border-signal-red/25 bg-signal-red/10 text-signal-red",
@@ -549,13 +549,13 @@ function Momentum({ stats, loading }: { stats: PlayerStats | undefined; loading:
 
       <div className="mt-auto grid grid-cols-3 divide-x divide-line/10 border-t border-line/10 pt-4">
         <div className="min-w-0 pr-3">
-          <p className="text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">Record</p>
+          <p className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">Record</p>
           <p className="mt-1 text-xl font-extrabold font-condensed tabular-nums">
             {rating.wins}–{rating.losses}
           </p>
         </div>
         <div className="min-w-0 px-3">
-          <p className="text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">Form</p>
+          <p className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">Form</p>
           {stats.form.length > 0 ? (
             <ol className="mt-1.5 flex gap-1" aria-label={`Recent form: ${stats.form.join(", ")}`}>
               {stats.form.map((f, i) => (
@@ -563,7 +563,7 @@ function Momentum({ stats, loading }: { stats: PlayerStats | undefined; loading:
                   key={i}
                   aria-label={f === "W" ? "Win" : "Loss"}
                   className={cn(
-                    "grid size-4 place-items-center rounded-[4px] text-[0.52rem] font-bold",
+                    "grid size-4 place-items-center rounded-[4px] text-2xs font-bold",
                     f === "W" ? "bg-field/20 text-success" : "bg-court-raised text-line-dim",
                   )}
                 >
@@ -576,7 +576,7 @@ function Momentum({ stats, loading }: { stats: PlayerStats | undefined; loading:
           )}
         </div>
         <div className="min-w-0 pl-3">
-          <p className="text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+          <p className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
             {rank?.area.scope === "city" ? "City rank" : "Rank"}
           </p>
           {rank ? (
@@ -585,7 +585,7 @@ function Momentum({ stats, loading }: { stats: PlayerStats | undefined; loading:
               className="mt-1 flex items-baseline gap-1 text-xl font-extrabold font-condensed tabular-nums transition hover:text-accent"
             >
               #{rank.rank}
-              <span className="text-[0.68rem] font-medium text-line-dim">of {rank.of}</span>
+              <span className="text-2xs font-medium text-line-dim">of {rank.of}</span>
             </Link>
           ) : (
             <p className="mt-1 text-xl font-extrabold font-condensed text-line-dim">—</p>
@@ -601,7 +601,7 @@ function Sparkline({ values, className }: { values: number[]; className?: string
     return (
       <div
         className={cn(
-          "grid h-12 w-24 place-items-center rounded-xl border border-dashed border-line/15 text-[0.6rem] text-line-dim",
+          "grid h-12 w-24 place-items-center rounded-xl border border-dashed border-line/15 text-2xs text-line-dim",
           className,
         )}
       >
@@ -665,7 +665,7 @@ function QuickActions() {
             <Icon className="size-[1.05rem]" aria-hidden />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[0.68rem] leading-tight font-semibold sm:text-xs xl:text-sm">
+            <span className="block truncate text-2xs leading-tight font-semibold sm:text-xs xl:text-sm">
               {label}
             </span>
             <span className="mt-0.5 hidden truncate text-xs text-line-dim xl:block">{note}</span>
@@ -694,7 +694,7 @@ function VenueSpotlight({ venue }: { venue: VenueResult }) {
         />
         <span
           className={cn(
-            "absolute top-3 left-3 inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[0.66rem] font-semibold backdrop-blur-sm",
+            "absolute top-3 left-3 inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-2xs font-semibold backdrop-blur-sm",
             venue.open_now
               ? "border-field/30 bg-court-deep/60 text-success"
               : "border-line/15 bg-court-deep/60 text-line-dim",
@@ -717,7 +717,7 @@ function VenueSpotlight({ venue }: { venue: VenueResult }) {
       </div>
       <div className="flex items-end justify-between gap-3 px-4 py-3">
         <div className="min-w-0">
-          <p className="text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">From</p>
+          <p className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">From</p>
           <p className="text-lg font-extrabold font-condensed">{pesos(venue.price_from)}</p>
         </div>
         <p className="truncate text-right text-xs text-line-dim">

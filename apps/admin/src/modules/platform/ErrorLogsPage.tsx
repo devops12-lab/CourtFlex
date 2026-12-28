@@ -65,7 +65,7 @@ function ErrorRow({ log, onOpen }: { log: ErrorLog; onOpen: (id: number) => void
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-line-dim">
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold tracking-wide uppercase",
+                "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-2xs font-bold tracking-wide uppercase",
                 log.source === "frontend"
                   ? "border-ball/30 bg-ball/10 text-accent"
                   : "border-line/15 bg-court-raised/40 text-line-dim",
@@ -123,10 +123,10 @@ function DetailSheet({ id, onClose }: { id: number | null; onClose: () => void }
       ) : log ? (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.65rem] font-bold uppercase", levelBadge(log.level).badge)}>
+            <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs font-bold uppercase", levelBadge(log.level).badge)}>
               {log.level}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/15 bg-court-raised/40 px-2.5 py-1 text-[0.65rem] font-bold uppercase text-line-dim">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/15 bg-court-raised/40 px-2.5 py-1 text-2xs font-bold uppercase text-line-dim">
               {log.source === "frontend" ? <Globe className="size-3" aria-hidden /> : <Server className="size-3" aria-hidden />}
               {log.source}
             </span>

@@ -38,7 +38,11 @@ export function ClubLogo({
         data-preview="true"
         data-preview-label="Club logo"
         data-preview-title={name}
-        className={cn("shrink-0 cursor-zoom-in rounded-md border border-line-faint object-cover", box, className)}
+        className={cn(
+          "shrink-0 cursor-zoom-in rounded-md border border-line-faint object-cover",
+          box,
+          className,
+        )}
       />
     );
   }

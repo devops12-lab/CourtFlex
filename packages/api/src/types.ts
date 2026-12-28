@@ -135,6 +135,9 @@ export interface AvatarFields {
 /** A person shown with their avatar (rosters, queues, member and staff lists). */
 export type PersonWithAvatar = PersonRef & AvatarFields;
 
+/** Who can watch an event: everyone, people with its link, or only those in it. */
+export type EventVisibility = "public" | "unlisted" | "private";
+
 export interface ClubMembershipSummary {
   club_id: UUID;
   club_slug: string;
@@ -383,6 +386,10 @@ export interface Booking {
   /** GCash or Maya: the court is held until then. A receipt waiting to be checked keeps the hold. */
   hold_expires_at: ISODateTime | null;
   receipt: BookingReceipt | null;
+  /** A walk-in saved on this device while offline, waiting for CourtFlex to confirm it. Set only on this device. */
+  offline_pending?: boolean;
+  /** Cash saved on this device while offline and not sent yet. Set only on this device. */
+  offline_cash?: number;
 }
 
 export interface PaymentRecord {
@@ -626,12 +633,14 @@ export interface AdjustmentInput {
   amount: Money;
   adjustment_type: PaymentAdjustment["adjustment_type"];
   reason: string;
+  idempotency_key?: string;
 }
 
 export interface RecordPaymentInput {
   amount: Money;
   method: PaymentMethod;
   reference_number?: string;
+  idempotency_key?: string;
 }
 
 // Response envelopes (§9)

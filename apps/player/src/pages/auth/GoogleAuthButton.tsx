@@ -111,9 +111,19 @@ export function GoogleAuthButton({
   dividerLabel = "Or",
   className,
 }: GoogleAuthButtonProps) {
-  const { settings } = usePlatformSettings();
+  const { settings, isPending } = usePlatformSettings();
   const online = useOnline();
 
+  // Hold the space until we know, so the form below doesn't move under someone's
+  // click and send them to Google instead of the field they picked.
+  if (isPending) {
+    return (
+      <div aria-hidden className={cn("flex flex-col gap-3", className)}>
+        <div className="h-4" />
+        <div className="h-12" />
+      </div>
+    );
+  }
   if (!settings.google_auth_enabled) return null;
 
   const href = googleAuthRedirectUrl(role, intent);

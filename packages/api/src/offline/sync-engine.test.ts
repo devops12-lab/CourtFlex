@@ -198,7 +198,13 @@ describe("CourtFlex Offline Database & Sync Engine", () => {
 
     // Safe logout clears synced user cache but preserves quarantined pending operation
     await upsertCachedRecords("cached_users", [
-      { localId: "current_me", serverId: "user-1", userId: "user-1", syncStatus: "synced", data: { id: "user-1" } },
+      {
+        localId: "current_me",
+        serverId: "user-1",
+        userId: "user-1",
+        syncStatus: "synced",
+        data: { id: "user-1" },
+      },
     ]);
     await clearSensitiveCacheOnLogout("user-1", { discardPending: false });
 

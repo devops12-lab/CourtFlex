@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { MapPin } from "lucide-react";
 import type { ClubListing } from "@courtflex/api";
+import { formatPlace } from "@courtflex/api";
 import { cn } from "@courtflex/ui";
 import { ClubCover, ClubLogo } from "./ClubMark";
 
@@ -38,7 +39,7 @@ export function ClubCard({ club, to }: { club: ClubListing; to: string }) {
         <p className="mt-1 text-sm text-line-dim">{club.tagline}</p>
         <p className="mt-2 flex items-center gap-1.5 text-sm text-line-dim">
           <MapPin className="size-3.5 shrink-0" aria-hidden />
-          {club.city}, {club.province}
+          {formatPlace(club.city, club.province) || "Location not set"}
         </p>
         {club.home_venue && (
           <p className="mt-0.5 truncate pl-5 text-sm text-line-dim">Plays at {club.home_venue.name}</p>

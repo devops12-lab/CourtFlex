@@ -22,7 +22,6 @@ export function useLeaderboard(search: { type: MatchType; scope: RankingScope; a
           }),
         (err) => err instanceof ApiError && err.kind === "network",
       ),
-    enabled: search.scope !== "global",
     placeholderData: keepPreviousData,
     retry: false,
   });

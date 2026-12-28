@@ -153,7 +153,10 @@ export function useOrgDecision(kind: OrgKind, id: string) {
 // ── Organizer sign-ups ────────────────────────────────────
 
 /** The organizer queue, newest first, with totals for each status. */
-export function useOrganizerQueue(search: { status?: string; q?: string }) {
+export function useOrganizerQueue(
+  search: { status?: string; q?: string },
+  options: { enabled?: boolean } = {},
+) {
   const params = new URLSearchParams();
   if (search.status) params.set("status", search.status);
   if (search.q) params.set("q", search.q);
@@ -164,6 +167,7 @@ export function useOrganizerQueue(search: { status?: string; q?: string }) {
         schema: organizerQueueSchema,
       }),
     placeholderData: keepPreviousData,
+    enabled: options.enabled ?? true,
   });
 }
 
@@ -607,5 +611,43 @@ export function useSaveRatingRules() {
         schema: ratingRulesSchema,
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.all }),
+  });
+}
+
+// ── Offline sync health ───────────────────────────────────
+
+export interface SyncHealth {
+  window_hours: number;
+  operations: {
+    total: number;
+    by_status: Partial<Record<"applied" | "rejected" | "conflict" | "failed", number>>;
+    applied_rate: number;
+    problems_by_type: Array<{ entity_type: string; status: string; total: number }>;
+  };
+  open_conflicts: {
+    total: number;
+    by_reason: Array<{ reason: string; total: number; oldest: string | null }>;
+  };
+  devices_with_unsent_work: Array<{
+    user: { id: string; name: string } | null;
+    device_id: string;
+    device_name: string | null;
+    platform: string | null;
+    pending: number;
+    failed: number;
+    conflicts: number;
+    reported_at: string | null;
+    last_seen_at: string | null;
+    stale: boolean;
+  }>;
+  sync_enabled: boolean;
+}
+
+/** Offline sync at a glance for Admins: the last day's outcomes, open conflicts, devices holding work. */
+export function useSyncHealth() {
+  return useQuery({
+    queryKey: ["admin", "sync-health"],
+    queryFn: () => api<SyncHealth>("/admin/sync-health"),
+    refetchInterval: 60_000,
   });
 }

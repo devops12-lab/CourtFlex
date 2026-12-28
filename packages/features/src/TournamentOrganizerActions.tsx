@@ -3,61 +3,8 @@ import { Pencil, Trash2, X } from "lucide-react";
 import type { TournamentDetail } from "@courtflex/api";
 import { ApiError, useCancelTournament, useDeleteTournament, useUpdateTournament } from "@courtflex/api";
 import { Button, cn, Field, Input, Sheet, Textarea, useToast } from "@courtflex/ui";
-
-/** A tournament's UTC start, shown as a datetime-local value in its venue's timezone. */
-function toLocalInput(iso: string, timeZone: string) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    })
-      .formatToParts(new Date(iso))
-      .map((part) => [part.type, part.value]),
-  );
-
-  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
-}
-
-/** How far ahead of UTC `timeZone` is at that moment, in milliseconds. */
-function zoneOffset(timeZone: string, at: Date) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    })
-      .formatToParts(at)
-      .map((part) => [part.type, part.value]),
-  );
-  const asUtc = Date.UTC(
-    Number(parts.year),
-    Number(parts.month) - 1,
-    Number(parts.day),
-    Number(parts.hour),
-    Number(parts.minute),
-    Number(parts.second),
-  );
-
-  return asUtc - at.getTime();
-}
-
-/** A datetime-local value in the venue's timezone, as ISO. */
-function fromLocal(value: string, timeZone: string) {
-  if (!value) return "";
-  const wall = Date.parse(`${value}:00Z`);
-
-  return new Date(wall - zoneOffset(timeZone, new Date(wall))).toISOString();
-}
+import { EventPlaceFields, eventPlaceDraft, eventPlaceInput, eventPlaceMissing } from "./EventPlaceFields";
+import { fromLocal, toLocalInput, zoneLabel } from "./wall-time";
 
 /**
  * The organizer's controls on a tournament page: edit the details before the
@@ -88,6 +35,12 @@ export function TournamentOrganizerActions({
   const [capacity, setCapacity] = useState(String(t.capacity));
   const [fee, setFee] = useState(t.entry_fee);
   const [reason, setReason] = useState("");
+  const [place, setPlace] = useState(() => eventPlaceDraft(t));
+  // Moving to an outside place is the way out when a venue turns the courts down.
+  const [elsewhere, setElsewhere] = useState(!!t.venue.external);
+  const hasDivisions = !!t.divisions?.length;
+  const canMoveOut = t.host.type !== "venue";
+  const placeProblem = elsewhere ? eventPlaceMissing(place) : null;
 
   const updateErr = update.error instanceof ApiError ? update.error : null;
   const cancelErr = cancel.error instanceof ApiError ? cancel.error : null;
@@ -104,6 +57,8 @@ export function TournamentOrganizerActions({
     setClosesAt(toLocalInput(t.registration_closes_at, timeZone));
     setCapacity(String(t.capacity));
     setFee(t.entry_fee);
+    setPlace(eventPlaceDraft(t));
+    setElsewhere(!!t.venue.external);
     setEditing(true);
   };
 
@@ -114,13 +69,20 @@ export function TournamentOrganizerActions({
         description: description.trim(),
         starts_at: fromLocal(startsAt, timeZone),
         registration_closes_at: fromLocal(closesAt, timeZone),
-        capacity: Number(capacity),
-        entry_fee: fee || "0",
+        // Divisions have a field and a fee of their own.
+        ...(hasDivisions ? {} : { capacity: Number(capacity), entry_fee: fee || "0" }),
+        ...(elsewhere ? eventPlaceInput(place) : {}),
       },
       {
-        onSuccess: () => {
+        onSuccess: (saved) => {
           setEditing(false);
-          toast({ tone: "success", message: "Tournament updated." });
+          toast({
+            tone: "success",
+            message:
+              saved.court_request?.status === "pending"
+                ? `Saved. ${saved.venue.name} has to approve the courts for the new time.`
+                : "Tournament updated.",
+          });
         },
       },
     );
@@ -175,7 +137,11 @@ export function TournamentOrganizerActions({
           setEditing(false);
         }}
         title="Edit tournament"
-        description="Name, schedule, field size and fee. The draw and courts stay as they are."
+        description={
+          canMoveOut
+            ? "Name, schedule, field size, fee and place."
+            : "Name, schedule, field size and fee. The draw and courts stay as they are."
+        }
         footer={
           <div className="flex justify-end gap-2">
             <Button
@@ -186,7 +152,7 @@ export function TournamentOrganizerActions({
             >
               Keep it
             </Button>
-            <Button variant="primary" loading={update.isPending} onClick={save}>
+            <Button variant="primary" loading={update.isPending} disabled={!!placeProblem} onClick={save}>
               Save changes
             </Button>
           </div>
@@ -207,11 +173,7 @@ export function TournamentOrganizerActions({
             )}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Starts"
-              hint={`${timeZone.split("/").pop()?.replace(/_/g, " ")} time.`}
-              error={updateErr?.field("starts_at")}
-            >
+            <Field label="Starts" hint={`${zoneLabel(timeZone)} time.`} error={updateErr?.field("starts_at")}>
               {(p) => (
                 <Input
                   {...p}
@@ -232,32 +194,63 @@ export function TournamentOrganizerActions({
               )}
             </Field>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label={t.match_type === "doubles" ? "Teams" : "Players"}
-              hint={`At least ${t.entries_count}, up to 32.`}
-              error={updateErr?.field("capacity")}
+          {!hasDivisions && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label={t.match_type === "doubles" ? "Teams" : "Players"}
+                hint={`At least ${t.entries_count}, up to 32.`}
+                error={updateErr?.field("capacity")}
+              >
+                {(p) => (
+                  <Input
+                    {...p}
+                    inputMode="numeric"
+                    value={capacity}
+                    onChange={(e) => setCapacity(e.target.value.replace(/\D/g, ""))}
+                  />
+                )}
+              </Field>
+              <Field
+                label="Entry fee (₱)"
+                hint="Paid at the venue. 0 for free."
+                error={updateErr?.field("entry_fee")}
+              >
+                {(p) => (
+                  <Input {...p} inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />
+                )}
+              </Field>
+            </div>
+          )}
+          {canMoveOut && !t.venue.external && (
+            <label
+              htmlFor="play-elsewhere"
+              className="flex items-start gap-3 rounded-xl border border-line/15 p-3 text-sm"
             >
-              {(p) => (
-                <Input
-                  {...p}
-                  inputMode="numeric"
-                  value={capacity}
-                  onChange={(e) => setCapacity(e.target.value.replace(/\D/g, ""))}
-                />
-              )}
-            </Field>
-            <Field
-              label="Entry fee (₱)"
-              hint="Paid at the venue. 0 for free."
-              error={updateErr?.field("entry_fee")}
-            >
-              {(p) => (
-                <Input {...p} inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />
-              )}
-            </Field>
-          </div>
+              <input
+                id="play-elsewhere"
+                type="checkbox"
+                className="mt-0.5 size-4 accent-ball"
+                checked={elsewhere}
+                onChange={(e) => setElsewhere(e.target.checked)}
+              />
+              <span>
+                <span className="font-semibold">Play somewhere that isn&apos;t on CourtFlex</span>
+                <span className="mt-0.5 block text-xs text-line-dim">
+                  Leaves {t.venue.name}. You add the address and courts.
+                </span>
+              </span>
+            </label>
+          )}
+          {elsewhere && (
+            <EventPlaceFields
+              value={place}
+              onChange={setPlace}
+              error={(field) => updateErr?.field(field) ?? undefined}
+            />
+          )}
+          {placeProblem && <p className="text-sm text-line-dim">{placeProblem}</p>}
           {updateErr &&
+            !Object.keys(updateErr.errors).some((key) => key.startsWith("external_")) &&
             !["name", "capacity", "entry_fee", "starts_at", "registration_closes_at"].some((key) =>
               updateErr.field(key),
             ) && (

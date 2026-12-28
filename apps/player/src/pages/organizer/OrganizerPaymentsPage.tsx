@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { Banknote, Plus, QrCode, Smartphone, Trash2, Wallet } from "lucide-react";
 import type {
   ClubPaymentMethod,
@@ -8,6 +9,7 @@ import type {
 import {
   ApiError,
   useDeleteOrganizerPaymentMethod,
+  useMe,
   useOrganizerPaymentMethods,
   useSaveOrganizerPaymentMethod,
 } from "@courtflex/api";
@@ -23,6 +25,7 @@ import {
   useOnline,
   useToast,
 } from "@courtflex/ui";
+import { LedgerPanel } from "@courtflex/features";
 import { PageBack } from "../../components/PageBack";
 
 const types: Array<{ value: ClubPaymentMethodType; label: string }> = [
@@ -48,6 +51,7 @@ const empty: ClubPaymentMethodInput = {
  */
 export function OrganizerPaymentsPage() {
   const list = useOrganizerPaymentMethods();
+  const me = useMe();
   const [editing, setEditing] = useState<ClubPaymentMethod | "new" | null>(null);
   const rows = list.data ?? [];
 
@@ -59,7 +63,7 @@ export function OrganizerPaymentsPage() {
 
       <section className="app-hero mt-3" aria-labelledby="organizer-payments-h">
         <div className="relative z-10 p-5 sm:p-7">
-          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
+          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-2xs font-bold tracking-[0.12em] text-accent uppercase">
             <Wallet className="size-3.5" aria-hidden />
             Payments
           </span>
@@ -70,9 +74,8 @@ export function OrganizerPaymentsPage() {
             Where your fees go
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-line/75">
-            Players pay the entry fee for the sessions and tournaments you host into these channels. Your
-            list is separate from the venue&apos;s. While it is empty, your events use the venue&apos;s payment
-            methods instead.
+            Players pay the entry fee for the sessions and tournaments you host into these channels. The
+            money is yours, not the venue&apos;s. While the list is empty, your events take cash only.
           </p>
         </div>
       </section>
@@ -103,7 +106,7 @@ export function OrganizerPaymentsPage() {
           ) : rows.length === 0 ? (
             <p className="flex items-center gap-3 rounded-xl border border-dashed border-line/25 bg-court-deep/25 p-4 text-sm text-line-dim">
               <Banknote className="size-5 shrink-0 text-accent" aria-hidden />
-              No channels yet. Your events use the venue&apos;s channels until you add one here.
+              No channels yet. Your events take cash only until you add one here.
             </p>
           ) : (
             <ul className="flex flex-col gap-2">
@@ -121,6 +124,20 @@ export function OrganizerPaymentsPage() {
             />
           )}
         </div>
+      </section>
+
+      <section className="mt-8" aria-labelledby="received-h">
+        <h2 id="received-h" className="mb-3 text-lg font-bold tracking-[-0.02em] sm:text-xl">
+          Received from your events
+        </h2>
+        {me.data && <LedgerPanel type="personal" id={me.data.id} kinds={["session_fee", "tournament_fee"]} />}
+        <p className="mt-3 text-sm text-line-dim">
+          Events hosted under a club are in that club&apos;s payments. The courts you booked are in{" "}
+          <Link to="/me/payments" className="font-semibold text-accent underline underline-offset-4">
+            what you paid
+          </Link>
+          .
+        </p>
       </section>
     </div>
   );
@@ -149,7 +166,7 @@ function MethodRow({ method, onEdit }: { method: ClubPaymentMethod; onEdit: () =
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 font-semibold">
             {method.name}
-            <span className="rounded-full border border-line/20 px-2 py-0.5 text-[0.65rem] font-bold tracking-wide text-line-dim uppercase">
+            <span className="rounded-full border border-line/20 px-2 py-0.5 text-2xs font-bold tracking-wide text-line-dim uppercase">
               {method.type_label}
             </span>
             {!method.is_active && <span className="text-xs text-signal-amber">Paused</span>}

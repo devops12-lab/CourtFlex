@@ -1,13 +1,18 @@
-import { useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { LucideIcon } from "lucide-react";
 import {
+  ArrowRight,
   ArrowUpRight,
   CalendarDays,
+  Check,
   CircleCheck,
   Clock3,
+  Copy,
   Info,
   MapPin,
+  Navigation,
+  Radio,
   ShieldCheck,
   Sparkles,
   Timer,
@@ -21,21 +26,28 @@ import {
   formatDateShort,
   formatTime,
   formatTimeRange,
-  useDashboard,
+  useMyOpenPlayStatus,
   useMe,
   useSession,
   useSessionAction,
   useSessionLeaderboard,
 } from "@courtflex/api";
-import { Button, cn, ErrorState, Skeleton, useOnline, useToast } from "@courtflex/ui";
+import { Button, cn, ErrorState, Field, Select, Skeleton, useOnline, useToast } from "@courtflex/ui";
 import {
   CancelSessionButton,
   ClubLogo,
   DeleteSessionButton,
+  EventDiscussion,
+  ShareLinkButton,
   PlayerAvatar,
+  PlayerSchedule,
+  BoardPicker,
+  GroupBoardTable,
   PlayoffBracketPanel,
   breadcrumbSchema,
+  groupLevels,
   participantStatusLabels,
+  payMethodLabel,
   pesos,
   sessionTypeLabels,
   shortDay,
@@ -45,6 +57,7 @@ import {
 } from "@courtflex/features";
 import { PageBack } from "../components/PageBack";
 import { FeePaymentSheet } from "../components/FeePaymentSheet";
+import { MyGuests, PayForSpot, SpotOffer } from "../components/MySpot";
 
 const TZ = "Asia/Manila";
 
@@ -56,7 +69,7 @@ function payPhrase(channels: SessionDetail["payment_channels"]): string {
     new Set(
       (channels ?? [])
         .filter((channel) => channel.type !== "cash")
-        .map((channel) => (channel.type === "gcash" ? "GCash" : "Maya")),
+        .map((channel) => payMethodLabel(channel.type)),
     ),
   );
 
@@ -71,25 +84,40 @@ function payPhrase(channels: SessionDetail["payment_channels"]): string {
 
 export function SessionPage() {
   const { sessionId } = useParams();
-  const session = useSession(sessionId);
+  const [params] = useSearchParams();
+  const token = params.get("token");
+  const session = useSession(sessionId, token);
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageBack to="/sessions">Open play</PageBack>
       {session.isPending && <SessionSkeleton />}
       {session.error && <ErrorState message={session.error.message} onRetry={() => session.refetch()} />}
-      {session.data && <View session={session.data} />}
+      {session.data && (
+        <View session={session.data} token={token} discussionOpen={params.has("discussion")} />
+      )}
     </div>
   );
 }
 
-function View({ session: s }: { session: SessionDetail }) {
+function View({
+  session: s,
+  token,
+  discussionOpen,
+}: {
+  session: SessionDetail;
+  token: string | null;
+  discussionOpen: boolean;
+}) {
   const me = useMe();
+  // A link-only session opens from its link, so pages under it keep the token.
+  const query = token ? `?token=${encodeURIComponent(token)}` : "";
   useSeo({
     title: `${s.title} — Open Play`,
     description:
       s.description?.trim() ||
       `Join ${s.title} pickleball open play at ${s.venue.name}${s.venue.city ? ` in ${s.venue.city}` : ""}. Hosted by ${s.organizer.name} on CourtFlex.`,
     canonicalPath: `/sessions/${s.id}`,
+    noIndex: (s.access ?? "public") !== "public",
     jsonLd: [
       sportsEventSchema({
         name: s.title,
@@ -113,38 +141,69 @@ function View({ session: s }: { session: SessionDetail }) {
     <div className="flex flex-col gap-5 sm:gap-6">
       <SessionHero session={s} />
 
+      {/* Nobody outside a private session could open its link. */}
+      {s.access !== "private" && (
+        <ShareLinkButton title={s.title} path={`/sessions/${s.id}${query}`} className="self-start" />
+      )}
+
+      {s.status === "completed" && (
+        <Link
+          to={`/sessions/${s.id}/report${query}`}
+          className="app-card app-card-hover flex min-h-12 items-center gap-3 px-4 py-3 text-sm font-semibold"
+        >
+          <Trophy className="size-4 shrink-0 text-accent" aria-hidden />
+          <span className="min-w-0 flex-1">Read the final report</span>
+          <ArrowRight className="size-4 shrink-0 text-line-dim" aria-hidden />
+        </Link>
+      )}
+
+      {s.live_slug && (s.status === "live" || s.status === "completed") && (
+        <Link
+          to={`/live/${s.live_slug}`}
+          className="app-card app-card-hover flex min-h-12 items-center gap-3 px-4 py-3 text-sm font-semibold"
+        >
+          <Radio className="size-4 shrink-0 text-signal-red" aria-hidden />
+          <span className="min-w-0 flex-1">
+            {s.status === "live" ? "Watch courts and scores live" : "See the final scores"}
+          </span>
+          <ArrowRight className="size-4 shrink-0 text-line-dim" aria-hidden />
+        </Link>
+      )}
+
       {(s.my_scorer_assignments?.length ?? 0) > 0 && (
         <ScorerAssignmentBanner assignments={s.my_scorer_assignments!} />
       )}
 
-      {s.status === "live" && s.my_registration && !s.can_manage && (
-        <LiveStatusBanner session={s} viewerId={me.data?.id} />
-      )}
+      {s.status === "live" && s.my_registration && !s.can_manage && <LiveStatusBanner session={s} />}
 
       <div
         className={cn(
           "grid items-start gap-5 lg:gap-6",
-          !s.can_manage && "lg:grid-cols-[minmax(0,1fr)_21rem]",
+          !s.can_manage && "xl:grid-cols-[minmax(0,1fr)_21rem]",
         )}
       >
         {!s.can_manage && (
           <RegistrationBox
             session={s}
             signedIn={!!me.data}
-            className="lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:self-start"
+            className="xl:sticky xl:top-24 xl:col-start-2 xl:row-start-1 xl:self-start"
           />
         )}
 
-        <div className={cn("flex min-w-0 flex-col gap-5", !s.can_manage && "lg:col-start-1 lg:row-start-1")}>
+        <div className={cn("flex min-w-0 flex-col gap-5", !s.can_manage && "xl:col-start-1 xl:row-start-1")}>
           {s.can_manage && <ManageCard session={s} />}
           {s.my_registration && (s.status === "live" || s.status === "completed") && (
             <PlayerOpenPlayLeaderboard session={s} viewerId={me.data?.id} />
           )}
-          {(s.status === "live" || s.status === "completed") && (
+          {s.has_schedule && <PlayerSchedule session={s} viewerId={me.data?.id} />}
+          {/* Everyone else follows the bracket on the live page. */}
+          {(!!s.my_registration || s.can_manage) && (s.status === "live" || s.status === "completed") && (
             <PlayoffBracketPanel session={s} canManage={false} />
           )}
+          {me.data && <EventDiscussion type="open_play" eventId={s.id} openAtStart={discussionOpen} />}
           <AboutCard session={s} />
           <DetailsCard session={s} />
+          <VenueCard session={s} />
           <RosterCard session={s} viewerId={me.data?.id} />
         </div>
       </div>
@@ -206,13 +265,7 @@ function ScorerAssignmentBanner({
   );
 }
 
-function PlayerOpenPlayLeaderboard({
-  session: s,
-  viewerId,
-}: {
-  session: SessionDetail;
-  viewerId?: string;
-}) {
+function PlayerOpenPlayLeaderboard({ session: s, viewerId }: { session: SessionDetail; viewerId?: string }) {
   const board = useSessionLeaderboard(s.id, { per_page: 50 }, true);
   const entries = board.data?.entries ?? [];
   const mine = entries.find(
@@ -220,6 +273,10 @@ function PlayerOpenPlayLeaderboard({
       (s.my_registration && e.participant_id === s.my_registration.id) ||
       (viewerId && e.player.id === viewerId),
   );
+  const groups = board.data?.groups ?? [];
+  const myGroup = groups.find((g) => g.group_id === mine?.group_id && g.group_id !== null);
+  const [groupName, setGroupName] = useState<string | null>(null);
+  const shown = groups.find((g) => g.name === groupName) ?? myGroup ?? groups[0];
 
   return (
     <section aria-label="Session stats and leaderboard" className="flex flex-col gap-4">
@@ -232,7 +289,8 @@ function PlayerOpenPlayLeaderboard({
                 Your Open Play Stats
               </p>
               <h2 className="mt-1 text-lg font-extrabold tracking-[-0.02em]">
-                Rank #{mine.rank ?? "—"} · {mine.player.name}
+                Rank #{mine.group_rank ?? mine.rank ?? "—"}
+                {mine.group_rank && myGroup ? ` in ${myGroup.name}` : ""} · {mine.player.name}
               </h2>
             </div>
             {mine.status_label && (
@@ -243,29 +301,27 @@ function PlayerOpenPlayLeaderboard({
           </div>
           <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
-              <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Points</dt>
-              <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums text-accent">
+              <dt className="text-2xs font-bold tracking-wider text-line-dim uppercase">Points</dt>
+              <dd className="mt-0.5 text-xl font-extrabold font-condensed text-accent tabular-nums">
                 {mine.points ?? 0}
               </dd>
             </div>
             <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
-              <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">W–L</dt>
+              <dt className="text-2xs font-bold tracking-wider text-line-dim uppercase">W–L</dt>
               <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums">
                 {mine.wins}–{mine.losses}
               </dd>
             </div>
             <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
-              <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Win %</dt>
-              <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums">
-                {mine.win_pct}%
-              </dd>
+              <dt className="text-2xs font-bold tracking-wider text-line-dim uppercase">Win %</dt>
+              <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums">{mine.win_pct}%</dd>
             </div>
             <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
-              <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Games</dt>
+              <dt className="text-2xs font-bold tracking-wider text-line-dim uppercase">Games</dt>
               <dd className="mt-0.5 text-xl font-extrabold font-condensed tabular-nums">{mine.games}</dd>
             </div>
             <div className="rounded-xl border border-line/10 bg-court-deep/35 px-3 py-2.5">
-              <dt className="text-[0.65rem] font-bold tracking-wider text-line-dim uppercase">Pt Diff</dt>
+              <dt className="text-2xs font-bold tracking-wider text-line-dim uppercase">Pt Diff</dt>
               <dd
                 className={cn(
                   "mt-0.5 text-xl font-extrabold font-condensed tabular-nums",
@@ -280,6 +336,16 @@ function PlayerOpenPlayLeaderboard({
               </dd>
             </div>
           </dl>
+        </div>
+      )}
+
+      {shown && (
+        <div className="app-panel p-5">
+          <h2 className="mb-3 text-base font-bold tracking-[-0.02em]">{shown.name} standings</h2>
+          {groups.length > 1 && (
+            <BoardPicker groups={groups} chosen={shown.name} onChoose={setGroupName} hideAll />
+          )}
+          <GroupBoardTable board={shown} highlightId={mine?.player.id ?? viewerId} />
         </div>
       )}
 
@@ -306,13 +372,25 @@ function PlayerOpenPlayLeaderboard({
             <table className="w-full text-sm">
               <caption className="sr-only">Open Play session leaderboard</caption>
               <thead>
-                <tr className="border-b border-line/10 text-left text-[0.66rem] font-bold tracking-[0.12em] text-line-dim uppercase">
-                  <th scope="col" className="py-2.5 pl-5 pr-2">Rank</th>
-                  <th scope="col" className="py-2.5 pr-3">Player</th>
-                  <th scope="col" className="py-2.5 px-2 text-right">Pts</th>
-                  <th scope="col" className="py-2.5 px-2 text-right">W–L</th>
-                  <th scope="col" className="hidden py-2.5 px-2 text-right sm:table-cell">Win %</th>
-                  <th scope="col" className="py-2.5 pl-2 pr-5 text-right">Diff</th>
+                <tr className="border-b border-line/10 text-left text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
+                  <th scope="col" className="py-2.5 pr-2 pl-5">
+                    Rank
+                  </th>
+                  <th scope="col" className="py-2.5 pr-3">
+                    Player
+                  </th>
+                  <th scope="col" className="px-2 py-2.5 text-right">
+                    Pts
+                  </th>
+                  <th scope="col" className="px-2 py-2.5 text-right">
+                    W–L
+                  </th>
+                  <th scope="col" className="hidden px-2 py-2.5 text-right sm:table-cell">
+                    Win %
+                  </th>
+                  <th scope="col" className="py-2.5 pr-5 pl-2 text-right">
+                    Diff
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/8">
@@ -321,29 +399,25 @@ function PlayerOpenPlayLeaderboard({
                   const rank = row.rank ?? idx + 1;
                   return (
                     <tr key={row.participant_id} className={cn(isMe && "bg-ball/10")}>
-                      <td className="py-2.5 pl-5 pr-2 font-condensed font-bold tabular-nums">
-                        #{rank}
-                      </td>
+                      <td className="py-2.5 pr-2 pl-5 font-bold font-condensed tabular-nums">#{rank}</td>
                       <td className="py-2.5 pr-3">
-                        <span className={cn("font-semibold", isMe && "text-accent")}>
-                          {row.player.name}
-                        </span>
+                        <span className={cn("font-semibold", isMe && "text-accent")}>{row.player.name}</span>
                         {isMe && (
-                          <span className="ml-2 rounded-full bg-ball/20 px-2 py-0.5 text-[0.6rem] font-bold text-accent uppercase">
+                          <span className="ml-2 rounded-full bg-ball/20 px-2 py-0.5 text-2xs font-bold text-accent uppercase">
                             You
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-2 text-right font-condensed font-bold tabular-nums">
+                      <td className="px-2 py-2.5 text-right font-bold font-condensed tabular-nums">
                         {row.points ?? 0}
                       </td>
-                      <td className="py-2.5 px-2 text-right font-condensed tabular-nums">
+                      <td className="px-2 py-2.5 text-right font-condensed tabular-nums">
                         {row.wins}–{row.losses}
                       </td>
-                      <td className="hidden py-2.5 px-2 text-right font-condensed text-line-dim tabular-nums sm:table-cell">
+                      <td className="hidden px-2 py-2.5 text-right font-condensed text-line-dim tabular-nums sm:table-cell">
                         {row.win_pct}%
                       </td>
-                      <td className="py-2.5 pl-2 pr-5 text-right font-condensed tabular-nums text-line-dim">
+                      <td className="py-2.5 pr-5 pl-2 text-right font-condensed text-line-dim tabular-nums">
                         {(row.point_diff ?? 0) > 0 ? `+${row.point_diff}` : (row.point_diff ?? 0)}
                       </td>
                     </tr>
@@ -358,24 +432,12 @@ function PlayerOpenPlayLeaderboard({
   );
 }
 
-function LiveStatusBanner({ session: s, viewerId }: { session: SessionDetail; viewerId?: string }) {
-  const dash = useDashboard(s.id, true);
-  if (!dash.data || !s.my_registration) return null;
-  const d = dash.data;
-  const myId = s.my_registration.id;
+function LiveStatusBanner({ session: s }: { session: SessionDetail }) {
+  // The player's own place only; the host's live console stays with the host.
+  const status = useMyOpenPlayStatus(s.id, true).data;
+  if (!status) return null;
 
-  // Check if on court (player entries carry the user id, not the participant id)
-  const onCourt =
-    viewerId !== undefined
-      ? d.courts.find(
-          (c) =>
-            c.current_match &&
-            [...c.current_match.team_a, ...c.current_match.team_b].some(
-              (p) => p.id === viewerId,
-            ),
-        )
-      : undefined;
-  if (onCourt) {
+  if (status.state === "on_court") {
     return (
       <div className="app-panel flex items-center gap-4 border-field/35 p-5 shadow-[0_24px_70px_-42px_rgb(13_148_136/0.55)] sm:p-6">
         <span className="grid size-10 shrink-0 place-items-center rounded-full border border-field/30 bg-field/10">
@@ -383,7 +445,7 @@ function LiveStatusBanner({ session: s, viewerId }: { session: SessionDetail; vi
         </span>
         <div>
           <p className="text-lg font-bold tracking-[-0.02em]">
-            You're on <span className="text-success">{onCourt.court_name}</span>
+            You're on <span className="text-success">{status.court_name ?? "court"}</span>
           </p>
           <p className="mt-0.5 text-sm text-line-dim">Your match is in progress. Good luck!</p>
         </div>
@@ -391,14 +453,7 @@ function LiveStatusBanner({ session: s, viewerId }: { session: SessionDetail; vi
     );
   }
 
-  // Check if in up_next
-  const upNext =
-    viewerId !== undefined
-      ? d.up_next.find((m) =>
-          [...m.team_a, ...m.team_b].some((p) => p.id === viewerId),
-        )
-      : undefined;
-  if (upNext) {
+  if (status.state === "up_next") {
     return (
       <div className="app-panel flex items-center gap-4 border-ball/35 p-5 shadow-[0_24px_70px_-42px_rgb(5_150_105/0.35)] sm:p-6">
         <span className="grid size-10 shrink-0 place-items-center rounded-full border border-ball/30 bg-ball/10">
@@ -412,22 +467,18 @@ function LiveStatusBanner({ session: s, viewerId }: { session: SessionDetail; vi
     );
   }
 
-  // Check queue position
-  const inQueue = d.queue.participants.find((p) => p.participant_id === myId);
-  if (inQueue && inQueue.position > 0) {
+  if (status.state === "queued") {
     return (
       <div className="app-panel flex items-center gap-4 p-5 sm:p-6">
         <span className="grid size-12 shrink-0 place-items-center rounded-full border border-ball/25 bg-ball/10">
-          <span className="text-xl font-extrabold font-condensed text-accent">
-            {inQueue.position}
-          </span>
+          <span className="text-xl font-extrabold font-condensed text-accent">{status.position}</span>
         </span>
         <div>
-          <p className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+          <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
             Your position in the queue
           </p>
           <p className="mt-1 text-sm font-semibold">
-            {inQueue.games_played} {inQueue.games_played === 1 ? "game" : "games"} played
+            {status.games_played} {status.games_played === 1 ? "game" : "games"} played
           </p>
         </div>
       </div>
@@ -438,14 +489,21 @@ function LiveStatusBanner({ session: s, viewerId }: { session: SessionDetail; vi
 }
 
 function SessionHero({ session: s }: { session: SessionDetail }) {
-  const left = Math.max(s.capacity - s.registered_count, 0);
+  const left = s.open_spots ?? Math.max(s.capacity - s.registered_count, 0);
 
   return (
     <header className="app-hero">
+      {s.cover_url && (
+        <img src={s.cover_url} alt="" className="relative z-10 aspect-[3/1] w-full object-cover" />
+      )}
       <div className="relative z-10 flex flex-col gap-6 p-5 sm:p-7 lg:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill status={s.status} />
+            {s.lifecycle_stage === "draft" ? (
+              <span className="app-kicker">Draft</span>
+            ) : (
+              <StatusPill status={s.status} />
+            )}
             <span className="app-kicker">
               <Trophy className="size-3.5" aria-hidden />
               {sessionTypeLabels[s.session_type]}
@@ -515,7 +573,7 @@ function SessionHero({ session: s }: { session: SessionDetail }) {
                 ? s.waitlist_count > 0
                   ? `${s.waitlist_count} on the waitlist`
                   : "Session full"
-                : `${left} spots open`
+                : `${left} ${left === 1 ? "spot" : "spots"} open`
             }
           />
           <HeroMetric
@@ -547,16 +605,12 @@ function DateTicket({ session: s }: { session: SessionDetail }) {
   return (
     <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-ball/20 bg-court-deep/40 p-3 shadow-[0_18px_45px_-30px_rgb(0_0_0/0.9)] sm:min-w-[17rem]">
       <div className="grid h-16 w-14 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10">
-        <span className="text-[0.58rem] font-bold tracking-[0.16em] text-accent uppercase">
-          {parts.weekday}
-        </span>
+        <span className="text-2xs font-bold tracking-[0.16em] text-accent uppercase">{parts.weekday}</span>
         <span className="text-2xl leading-none font-extrabold font-condensed">{parts.day}</span>
-        <span className="text-[0.58rem] font-bold tracking-[0.12em] text-line-dim uppercase">
-          {parts.month}
-        </span>
+        <span className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">{parts.month}</span>
       </div>
       <div className="min-w-0">
-        <p className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">Session time</p>
+        <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Session time</p>
         <p className="mt-1 text-lg leading-tight font-bold font-condensed">
           {formatTimeRange(s.starts_at, s.ends_at, TZ)}
         </p>
@@ -583,9 +637,9 @@ function HeroMetric({
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0">
-        <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">{label}</p>
+        <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">{label}</p>
         <p className="mt-0.5 truncate text-base font-bold font-condensed">{value}</p>
-        <p className="truncate text-[0.68rem] text-line-dim">{detail}</p>
+        <p className="truncate text-2xs text-line-dim">{detail}</p>
       </div>
     </div>
   );
@@ -618,6 +672,35 @@ function AboutCard({ session: s }: { session: SessionDetail }) {
           value={s.courts.map((court) => court.name).join(", ") || "Assigned by the host"}
         />
       </div>
+
+      {(s.skill_groups?.groups.length ?? 0) > 0 && (
+        <div className="mt-5">
+          <h3 className="text-sm font-bold">Skill groups</h3>
+          <ul className="mt-2 grid gap-2.5 sm:grid-cols-2">
+            {s.skill_groups!.groups.map((g) => (
+              <li key={g.id} className="rounded-2xl border border-line/10 bg-court-deep/25 p-3.5">
+                <p className="text-sm font-semibold">{g.name}</p>
+                <p className="mt-0.5 text-xs text-line-dim">
+                  {groupLevels(g.levels)} · {g.courts.map((c) => c.name).join(", ")} ·{" "}
+                  {g.max_players
+                    ? `${g.player_count} of ${g.max_players} players`
+                    : `${g.player_count} ${g.player_count === 1 ? "player" : "players"}`}
+                </p>
+                {g.rules && <p className="mt-1 text-xs">{g.rules}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {s.rules && (
+        <div className="mt-5">
+          <h3 className="text-sm font-bold">Rules</h3>
+          <p className="mt-1 max-w-prose text-sm leading-relaxed whitespace-pre-line text-line-dim">
+            {s.rules}
+          </p>
+        </div>
+      )}
 
       {s.members_only && (
         <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-ball/25 bg-ball/8 p-3.5 text-sm">
@@ -662,13 +745,48 @@ function DetailsCard({ session: s }: { session: SessionDetail }) {
           value={`${shortDay(s.registration_deadline, TZ)}, ${formatTime(s.registration_deadline, TZ)}`}
         />
         <DetailTile icon={ShieldCheck} label="Cancellation" value={cancellation} />
-        <DetailTile icon={UserRound} label="Host" value={s.host.name} />
+        <DetailTile
+          icon={UserRound}
+          label={s.co_hosts?.length ? "Hosts" : "Host"}
+          value={[s.host, ...(s.co_hosts ?? [])].map((p) => p.name).join(", ")}
+        />
+        {!!s.min_participants && (
+          <DetailTile icon={Users} label="Fewest players" value={`${s.min_participants} needed to play`} />
+        )}
         <DetailTile
           icon={Users}
           label="Who can join"
           value={s.members_only ? `${s.organizer.name} members` : "Open to everyone"}
         />
       </dl>
+
+      {s.cancellation_policy && (
+        <div className="mt-5">
+          <h3 className="text-sm font-bold">Refund policy</h3>
+          <p className="mt-1 max-w-prose text-sm leading-relaxed whitespace-pre-line text-line-dim">
+            {s.cancellation_policy}
+          </p>
+        </div>
+      )}
+
+      {!!s.series?.length && (
+        <div className="mt-5">
+          <h3 className="text-sm font-bold">Other dates</h3>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {s.series.map((date) => (
+              <li key={date.id}>
+                <Link
+                  to={`/sessions/${date.id}`}
+                  className="inline-flex min-h-10 items-center rounded-full border border-line/15 px-3.5 text-sm font-semibold transition-colors hover:border-line/35"
+                >
+                  {shortDay(date.starts_at, TZ)}
+                  {date.draft && <span className="ml-1.5 font-normal text-line-dim">Draft</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
@@ -680,7 +798,7 @@ function DetailTile({ icon: Icon, label, value }: { icon: LucideIcon; label: str
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0">
-        <dt className="text-[0.62rem] font-bold tracking-[0.13em] text-line-dim uppercase">{label}</dt>
+        <dt className="text-2xs font-bold tracking-[0.13em] text-line-dim uppercase">{label}</dt>
         <dd className="mt-1 text-sm leading-relaxed font-medium">{value}</dd>
       </div>
     </div>
@@ -690,7 +808,7 @@ function DetailTile({ icon: Icon, label, value }: { icon: LucideIcon; label: str
 function InfoTile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-line/10 bg-court-deep/25 p-3.5">
-      <span className="inline-flex items-center gap-1.5 text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+      <span className="inline-flex items-center gap-1.5 text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
         <Icon className="size-3.5 text-accent" aria-hidden />
         {label}
       </span>
@@ -699,9 +817,166 @@ function InfoTile({ icon: Icon, label, value }: { icon: LucideIcon; label: strin
   );
 }
 
+/** The full readable venue address, or an empty string when nothing is set. */
+function venueAddressLine(venue: SessionDetail["venue"]): string {
+  return [venue.address, venue.barangay, venue.city, venue.province, venue.country]
+    .filter((part): part is string => !!part)
+    .join(", ");
+}
+
+/** The venue card: address, a lazy map preview, directions and copy. Public — no sign-in needed. */
+function VenueCard({ session: s }: { session: SessionDetail }) {
+  const toast = useToast();
+  const [copied, setCopied] = useState(false);
+  const addressLine = venueAddressLine(s.venue);
+  const coordinates =
+    s.venue.latitude != null && s.venue.longitude != null ? `${s.venue.latitude},${s.venue.longitude}` : null;
+  const mapQuery = coordinates ?? addressLine;
+  const mapLink =
+    s.venue.map_url ??
+    (mapQuery ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}` : null);
+  const directionsLink = mapQuery
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`
+    : null;
+
+  const copyAddress = async () => {
+    if (!addressLine) return;
+    try {
+      await navigator.clipboard.writeText(addressLine);
+      setCopied(true);
+      toast({ tone: "success", message: "Venue address copied." });
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({ tone: "error", message: "Couldn't copy the address on this device." });
+    }
+  };
+
+  return (
+    <section aria-labelledby="venue-location-h" className="app-panel p-5 sm:p-6">
+      <SectionIntro eyebrow="Getting there" title="Venue location" id="venue-location-h" />
+
+      {addressLine || coordinates ? (
+        <>
+          <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/45 text-accent">
+                <MapPin className="size-4" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">{s.venue.name}</p>
+                <p className="mt-0.5 text-sm leading-relaxed break-words text-line-dim">{addressLine}</p>
+                <p className="mt-1 text-xs text-line-dim">
+                  Courts: {s.courts.map((court) => court.name).join(", ") || "assigned by the host"}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {addressLine && (
+                <Button size="sm" variant="secondary" onClick={() => void copyAddress()}>
+                  {copied ? (
+                    <Check className="size-4" aria-hidden />
+                  ) : (
+                    <Copy className="size-4" aria-hidden />
+                  )}
+                  {copied ? "Copied" : "Copy address"}
+                </Button>
+              )}
+              {mapLink && (
+                <a
+                  href={mapLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line/15 bg-court-raised/45 px-3.5 text-sm font-semibold transition-colors hover:border-line/30"
+                >
+                  <MapPin className="size-4" aria-hidden />
+                  View on map
+                </a>
+              )}
+              {directionsLink && (
+                <a
+                  href={directionsLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ball px-3.5 text-sm font-bold text-ball-ink transition-[background-color,transform] hover:bg-ball-bright active:scale-[0.98]"
+                >
+                  <Navigation className="size-4" aria-hidden />
+                  Get directions
+                </a>
+              )}
+            </div>
+          </div>
+
+          {s.venue.instructions && (
+            <p className="mt-3 rounded-2xl border border-line/10 bg-court-deep/25 p-3.5 text-sm leading-relaxed whitespace-pre-line">
+              <span className="font-semibold">From the host: </span>
+              {s.venue.instructions}
+            </p>
+          )}
+
+          {mapQuery && <LazyMapEmbed query={mapQuery} name={s.venue.name} />}
+        </>
+      ) : (
+        <p className="mt-4 flex items-start gap-2.5 rounded-2xl border border-line/10 bg-court-deep/25 p-3.5 text-sm text-line-dim">
+          <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+          <span>
+            The host hasn't added a map location for{" "}
+            <span className="font-semibold text-line">{s.venue.name}</span> yet. Contact the host for
+            directions.
+          </span>
+        </p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Google Maps preview, embedded without an API key. The iframe only mounts
+ * when the card scrolls near the viewport, so opening a session never pays
+ * for the map up front.
+ */
+function LazyMapEmbed({ query, name }: { query: string; name: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  // Ancient browsers without IntersectionObserver load the map straight away.
+  const [visible, setVisible] = useState(() => typeof IntersectionObserver === "undefined");
+
+  useEffect(() => {
+    const node = box.current;
+    if (!node || visible) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  return (
+    <div ref={box} className="mt-4 overflow-hidden rounded-2xl border border-line/12">
+      {visible ? (
+        <iframe
+          title={`Map showing ${name}`}
+          src={`https://www.google.com/maps?q=${encodeURIComponent(query)}&z=15&hl=en&output=embed`}
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          allowFullScreen
+          className="h-56 w-full border-0 sm:h-64"
+        />
+      ) : (
+        <div className="h-56 animate-pulse bg-court-deep/50 sm:h-64" aria-hidden />
+      )}
+    </div>
+  );
+}
+
 function ManageCard({ session: s }: { session: SessionDetail }) {
   const me = useMe();
   const navigate = useNavigate();
+  const canSetUp = s.can_edit !== false;
   // This page is public; organizer accounts run their sessions from the organizer area.
   const base = me.data?.is_organizer ? `/organizer/sessions/${s.id}` : `/sessions/${s.id}`;
   return (
@@ -716,7 +991,9 @@ function ManageCard({ session: s }: { session: SessionDetail }) {
             You're running this session
           </h2>
           <p className="mt-1 max-w-prose text-sm text-line-dim">
-            Check players in, open the queue, or adjust the details before the first serve.
+            {canSetUp
+              ? "Check players in, open the queue, or adjust the details before the first serve."
+              : "You're a co-host. Check players in, run the courts and record scores."}
           </p>
         </div>
         <span className="grid size-10 place-items-center rounded-full border border-ball/30 bg-ball/10 text-accent">
@@ -732,32 +1009,33 @@ function ManageCard({ session: s }: { session: SessionDetail }) {
           {s.status === "live" ? "Open courts and queue" : "Check-in and players"}
           <ArrowUpRight className="size-4" aria-hidden />
         </Link>
-        {(s.status === "published" || s.status === "pending_approval" || s.status === "cancelled") && (
-          <>
-            {(s.status === "published" || s.status === "pending_approval") && (
-              <>
-                <Link
-                  to={`${base}/edit`}
-                  className="inline-flex h-11 items-center justify-center rounded-full border border-line/20 px-5 text-sm font-semibold transition-colors hover:border-line/35 hover:bg-court-raised/50"
-                >
-                  Edit session
-                </Link>
-                <CancelSessionButton session={s} />
-              </>
-            )}
-            <DeleteSessionButton
-              session={s}
-              onDeleted={() => navigate(me.data?.is_organizer ? "/organizer/sessions" : "/sessions")}
-            />
-          </>
-        )}
+        {canSetUp &&
+          (s.status === "published" || s.status === "pending_approval" || s.status === "cancelled") && (
+            <>
+              {(s.status === "published" || s.status === "pending_approval") && (
+                <>
+                  <Link
+                    to={`${base}/edit`}
+                    className="inline-flex h-11 items-center justify-center rounded-full border border-line/20 px-5 text-sm font-semibold transition-colors hover:border-line/35 hover:bg-court-raised/50"
+                  >
+                    Edit session
+                  </Link>
+                  <CancelSessionButton session={s} />
+                </>
+              )}
+              <DeleteSessionButton
+                session={s}
+                onDeleted={() => navigate(me.data?.is_organizer ? "/organizer/sessions" : "/sessions")}
+              />
+            </>
+          )}
       </div>
     </section>
   );
 }
 
 function RosterCard({ session: s, viewerId }: { session: SessionDetail; viewerId?: string }) {
-  const openSpots = Math.max(s.capacity - s.registered_count, 0);
+  const openSpots = s.open_spots ?? Math.max(s.capacity - s.registered_count, 0);
   const fill = s.capacity > 0 ? Math.min(100, Math.round((s.registered_count / s.capacity) * 100)) : 0;
   const roster = s.roster;
 
@@ -777,7 +1055,7 @@ function RosterCard({ session: s, viewerId }: { session: SessionDetail; viewerId
                   : "border-field/30 bg-field/8 text-success",
               )}
             >
-              {openSpots === 0 ? "Full house" : `${openSpots} spots open`}
+              {openSpots === 0 ? "Full house" : `${openSpots} ${openSpots === 1 ? "spot" : "spots"} open`}
             </span>
           }
         />
@@ -848,7 +1126,7 @@ function RosterRow({ row: r, isViewer }: { row: RosterEntry; isViewer: boolean }
         <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
           <span className="truncate">{r.player.name}</span>
           {isViewer && (
-            <span className="shrink-0 rounded-full bg-ball/15 px-1.5 py-0.5 text-[0.58rem] font-bold tracking-[0.08em] text-accent uppercase">
+            <span className="shrink-0 rounded-full bg-ball/15 px-1.5 py-0.5 text-2xs font-bold tracking-[0.08em] text-accent uppercase">
               You
             </span>
           )}
@@ -857,7 +1135,7 @@ function RosterRow({ row: r, isViewer }: { row: RosterEntry; isViewer: boolean }
       </div>
       <span
         className={cn(
-          "shrink-0 rounded-full px-2 py-1 text-[0.6rem] font-bold tracking-[0.08em] uppercase",
+          "shrink-0 rounded-full px-2 py-1 text-2xs font-bold tracking-[0.08em] uppercase",
           waitlisted
             ? "bg-signal-amber/12 text-signal-amber"
             : checkedIn
@@ -885,23 +1163,58 @@ function RegistrationBox({
   const toast = useToast();
   const online = useOnline();
   const [payOpen, setPayOpen] = useState(false);
+  const [wantedGroup, setWantedGroup] = useState("");
+  const skillGroups = s.skill_groups?.groups ?? [];
+  const fullGroups = s.skill_groups?.my_full_options ?? [];
+  const options = skillGroups.filter(
+    (g) => s.skill_groups?.my_options.includes(g.id) || fullGroups.includes(g.id),
+  );
+  const myGroup = skillGroups.find((g) => g.id === s.skill_groups?.my_group_id);
+  const wanted = wantedGroup ? { preferred_group_id: wantedGroup } : {};
   const fee = Number(s.fee) > 0 ? s.fee : "0.00";
   const mine = s.my_registration;
   const registration = mine && mine.status !== "cancelled" ? mine : null;
   const open =
     (s.status === "published" || s.status === "live") && new Date() < new Date(s.registration_deadline);
-  const full = s.registered_count >= s.capacity;
+  // The server knows about groups, held spots and people already waiting; older ones only send counts.
+  const asks = (s.join_rules?.approval ?? "automatic") === "manual";
+  const wantsFullGroup = fullGroups.includes(wantedGroup);
+  const full =
+    !asks && (wantsFullGroup || (s.join_as ? s.join_as === "waitlist" : s.registered_count >= s.capacity));
   const canCancelFree = registration !== null && new Date() < new Date(registration.cancel_until);
-  const left = Math.max(s.capacity - s.registered_count, 0);
-  const joined = registration !== null;
+  const left = s.open_spots ?? Math.max(s.capacity - s.registered_count, 0);
+  const joined = registration !== null && registration.status !== "declined";
   const waitlisted = registration?.status === "waitlisted";
+  const requested = registration?.status === "requested";
+  const offered = waitlisted && !!registration?.offer_expires_at;
   const fill = s.capacity > 0 ? Math.min(100, Math.round((s.registered_count / s.capacity) * 100)) : 0;
 
   const run = (a: "join" | "waitlist" | "leave", ok: string) =>
-    action.mutate({ action: a }, { onSuccess: () => toast({ tone: "success", message: ok }) });
+    action.mutate(
+      { action: a, ...(a === "leave" ? {} : wanted) },
+      { onSuccess: () => toast({ tone: "success", message: ok }) },
+    );
 
   let body: ReactNode;
-  if (registration) {
+  if (registration?.status === "declined") {
+    body = (
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/45 text-line-dim">
+          <Info className="size-4.5" aria-hidden />
+        </span>
+        <div>
+          <p className="text-lg leading-tight font-bold">The host didn't approve your request</p>
+          <p className="mt-1 text-sm leading-relaxed text-line-dim">
+            {registration.decision_reason
+              ? `Reason: ${registration.decision_reason}`
+              : `Message the host, ${s.host.name}, if you think this is a mistake.`}
+          </p>
+        </div>
+      </div>
+    );
+  } else if (registration && offered) {
+    body = <SpotOffer session={s} spot={registration} />;
+  } else if (registration) {
     const checkedIn = registration.status === "checked_in";
     const played = registration.status === "completed";
 
@@ -911,12 +1224,12 @@ function RegistrationBox({
           <span
             className={cn(
               "mt-0.5 grid size-9 shrink-0 place-items-center rounded-full border",
-              waitlisted
+              waitlisted || requested
                 ? "border-signal-amber/30 bg-signal-amber/10 text-signal-amber"
                 : "border-field/30 bg-field/10 text-success",
             )}
           >
-            {waitlisted ? (
+            {waitlisted || requested ? (
               <Timer className="size-4.5" aria-hidden />
             ) : (
               <CircleCheck className="size-4.5" aria-hidden />
@@ -924,38 +1237,67 @@ function RegistrationBox({
           </span>
           <div>
             <p className="text-lg leading-tight font-bold">
-              {waitlisted
-                ? `You're number ${registration.waitlist_position} on the waitlist`
-                : played
-                  ? "You played in this session"
-                  : checkedIn
-                    ? "You're checked in"
-                    : "You're in"}
+              {requested
+                ? "Your request is with the host"
+                : waitlisted
+                  ? `You're number ${registration.waitlist_position} on the waitlist`
+                  : played
+                    ? "You played in this session"
+                    : checkedIn
+                      ? "You're checked in"
+                      : registration.registration_status === "approved" &&
+                          registration.fee_status === "unpaid"
+                        ? "Your spot is held"
+                        : "You're in"}
             </p>
             <p className="mt-1 text-sm leading-relaxed text-line-dim">
-              {waitlisted
-                ? "If a spot opens, you move in automatically and it shows here."
-                : played
-                  ? "This session is finished. Your spot is part of the record."
-                  : registration.fee_status === "free"
-                    ? "No fee for you. Just show up ready to play."
-                    : registration.fee_status === "paid"
-                      ? `Fee paid: ${pesos(registration.fee_due)}. You're all set.`
-                      : registration.fee_status === "pending"
-                        ? `Payment sent: ${pesos(registration.fee_due)}. The host is checking your receipt.`
-                        : `Pay ${pesos(registration.fee_due)} to the host at check-in.`}
+              {requested
+                ? `You'll be told when ${s.host.name} answers.${Number(registration.fee_due) > 0 ? " You pay after that." : ""}`
+                : waitlisted
+                  ? s.join_rules?.waitlist === "offer"
+                    ? "If a spot opens, it's held for you for a while. Take it here before the time runs out."
+                    : s.join_rules?.waitlist === "manual"
+                      ? "If a spot opens, the host chooses who gets it."
+                      : "If a spot opens, you move in automatically and it shows here."
+                  : played
+                    ? "This session is finished. Your spot is part of the record."
+                    : registration.fee_status === "free"
+                      ? "No fee for you. Just show up ready to play."
+                      : registration.fee_status === "paid"
+                        ? `Fee paid: ${pesos(registration.fee_due)}. You're all set.`
+                        : registration.fee_status === "pending"
+                          ? `Payment sent: ${pesos(registration.fee_due)}. The host is checking your receipt.`
+                          : registration.payment_due_at
+                            ? `It's yours once the ${pesos(registration.fee_due)} fee is paid.`
+                            : `Pay ${pesos(registration.fee_due)} to the host at check-in.`}
             </p>
           </div>
         </div>
 
-        {(registration.status === "registered" || waitlisted) && (
+        <PayForSpot session={s} spot={registration} />
+
+        {skillGroups.length > 0 && !waitlisted && !requested && !played && (
+          <p className="rounded-2xl border border-line/10 bg-court-deep/25 p-3 text-sm">
+            {myGroup ? (
+              <>
+                You play in <strong>{myGroup.name}</strong> on {myGroup.courts.map((c) => c.name).join(", ")}.
+              </>
+            ) : (
+              "The host is choosing your group."
+            )}
+          </p>
+        )}
+
+        {(registration.status === "registered" || waitlisted || requested) && (
           <>
-            {waitlisted || canCancelFree ? (
+            {waitlisted || requested || canCancelFree ? (
               <div className="flex flex-col gap-2.5">
                 <p className="text-xs leading-relaxed text-line-dim">
-                  {waitlisted
-                    ? "You can leave the waitlist any time."
-                    : `Free to cancel until ${formatDateShort(registration.cancel_until, TZ)}, ${formatTime(registration.cancel_until, TZ)}.`}
+                  {requested
+                    ? "You can take your request back any time."
+                    : waitlisted
+                      ? "You can leave the waitlist any time."
+                      : `Free to cancel until ${formatDateShort(registration.cancel_until, TZ)}, ${formatTime(registration.cancel_until, TZ)}.`}
                 </p>
                 <Button
                   variant="danger"
@@ -963,10 +1305,17 @@ function RegistrationBox({
                   loading={action.isPending}
                   disabled={!online}
                   onClick={() =>
-                    run("leave", waitlisted ? "You left the waitlist." : "Registration cancelled.")
+                    run(
+                      "leave",
+                      requested
+                        ? "Request cancelled."
+                        : waitlisted
+                          ? "You left the waitlist."
+                          : "Registration cancelled.",
+                    )
                   }
                 >
-                  {waitlisted ? "Leave waitlist" : "Cancel registration"}
+                  {requested ? "Cancel request" : waitlisted ? "Leave waitlist" : "Cancel registration"}
                 </Button>
               </div>
             ) : (
@@ -976,6 +1325,8 @@ function RegistrationBox({
             )}
           </>
         )}
+
+        <MyGuests session={s} canAdd={open && !played} />
       </div>
     );
   } else if (!signedIn && open) {
@@ -987,15 +1338,17 @@ function RegistrationBox({
             {full ? "This session is full" : `${left} ${left === 1 ? "spot" : "spots"} left`}
           </p>
           <p className="mt-1.5 text-sm leading-relaxed text-line-dim">
-            {Number(s.fee) === 0 ? "Free to play. " : `${pesos(s.fee)} per player, ${payPhrase(s.payment_channels)}. `}
-            Sign in to {full ? "join the waitlist" : "reserve your spot"}.
+            {Number(s.fee) === 0
+              ? "Free to play. "
+              : `${pesos(s.fee)} per player, ${payPhrase(s.payment_channels)}. `}
+            Sign in to {asks ? "ask for a spot" : full ? "join the waitlist" : "reserve your spot"}.
           </p>
         </div>
         <Link
           to={`/login?next=${next}`}
           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-bold text-ball-ink transition-[background-color,box-shadow,transform] duration-200 hover:bg-ball-bright hover:shadow-[0_12px_32px_-14px_rgb(5_150_105/0.7)] active:scale-[0.98]"
         >
-          Sign in to {full ? "join the waitlist" : "register"}
+          Sign in to {asks ? "ask to join" : full ? "join the waitlist" : "register"}
           <ArrowUpRight className="size-4" aria-hidden />
         </Link>
         <Link
@@ -1018,7 +1371,7 @@ function RegistrationBox({
             : s.status === "cancelled"
               ? "This session was cancelled."
               : s.status === "pending_approval"
-                ? "This session is waiting for the venue's approval. Registration opens once it's approved."
+                ? `Waiting for ${s.venue.name} to approve the courts. Registration opens after that.`
                 : "Registration has closed."}
         </p>
       </div>
@@ -1040,9 +1393,51 @@ function RegistrationBox({
               ? `Free to cancel until ${s.cancellation_hours} hours before the start.`
               : "Check the host's cancellation policy."}
           </p>
+          {asks && !s.join_refusal && (
+            <p className="mt-2 text-sm leading-relaxed text-line-dim">
+              The host approves each player.{Number(fee) > 0 ? " You pay once you're approved." : ""}
+            </p>
+          )}
+          {!asks && !full && Number(fee) > 0 && s.join_rules?.payment_hours ? (
+            <p className="mt-2 text-sm leading-relaxed text-line-dim">
+              Pay within {s.join_rules.payment_hours} {s.join_rules.payment_hours === 1 ? "hour" : "hours"} to
+              keep your spot.
+            </p>
+          ) : null}
         </div>
 
-        {full ? (
+        {options.length > 0 && (
+          <Field label="Group you'd like (optional)" hint="The host has the final say.">
+            {(p) => (
+              <Select {...p} value={wantedGroup} onChange={(e) => setWantedGroup(e.target.value)}>
+                <option value="">No preference</option>
+                {options.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                    {fullGroups.includes(g.id) ? " (full, join its waitlist)" : ""}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        )}
+
+        {s.join_refusal ? (
+          <p className="rounded-2xl border border-line/10 bg-court-deep/25 p-3 text-sm leading-relaxed">
+            {s.join_refusal}
+          </p>
+        ) : asks ? (
+          <Button
+            variant="primary"
+            size="lg"
+            className="w-full"
+            loading={action.isPending}
+            disabled={!online}
+            onClick={() => run("join", "Request sent. You'll hear back when the host answers.")}
+          >
+            Ask to join
+          </Button>
+        ) : full ? (
           <Button
             variant="primary"
             size="lg"
@@ -1091,7 +1486,7 @@ function RegistrationBox({
         submitLabel="Register and send payment"
         onSubmit={(values) =>
           action.mutate(
-            { action: "join", ...values },
+            { action: "join", ...values, ...wanted },
             {
               onSuccess: () => {
                 setPayOpen(false);
@@ -1111,7 +1506,7 @@ function RegistrationBox({
         aria-label="Your registration"
         className={cn(
           "app-panel overflow-hidden",
-          waitlisted
+          waitlisted || requested
             ? "border-signal-amber/35 shadow-[0_24px_70px_-42px_rgb(255_148_64/0.35)]"
             : joined
               ? "border-field/35 shadow-[0_24px_70px_-42px_rgb(13_148_136/0.55)]"
@@ -1123,13 +1518,17 @@ function RegistrationBox({
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="app-eyebrow">
-                {waitlisted
-                  ? "Waitlist spot"
-                  : joined
-                    ? "Your spot"
-                    : full
-                      ? "Waitlist"
-                      : "Reserve your spot"}
+                {registration?.status === "declined"
+                  ? "Not approved"
+                  : requested
+                    ? "Waiting for approval"
+                    : waitlisted
+                      ? "Waitlist spot"
+                      : joined
+                        ? "Your spot"
+                        : full
+                          ? "Waitlist"
+                          : "Reserve your spot"}
               </p>
               <p className="mt-2 text-3xl leading-none font-extrabold font-condensed">{pesos(s.fee)}</p>
               <p className="mt-1 text-sm text-line-dim">
@@ -1149,8 +1548,8 @@ function RegistrationBox({
               >
                 {left === 0 ? "Full" : left}
               </p>
-              <p className="mt-1 text-[0.64rem] font-bold tracking-[0.12em] text-line-dim uppercase">
-                {left === 0 ? `${s.waitlist_count} waiting` : "spots open"}
+              <p className="mt-1 text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
+                {left === 0 ? `${s.waitlist_count} waiting` : left === 1 ? "spot open" : "spots open"}
               </p>
             </div>
           </div>
@@ -1185,7 +1584,7 @@ function RegistrationBox({
           <div className="flex items-center gap-3">
             <ClubLogo name={s.organizer.name} url={s.organizer.logo_url} size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="text-[0.6rem] font-bold tracking-[0.12em] text-line-dim uppercase">Hosted by</p>
+              <p className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">Hosted by</p>
               <p className="mt-0.5 truncate text-sm font-semibold">{s.host.name}</p>
             </div>
             {s.organizer.type !== "personal" && (
@@ -1285,9 +1684,9 @@ function SessionSkeleton() {
   return (
     <div className="flex flex-col gap-5">
       <Skeleton className="h-72 rounded-[28px]" />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <Skeleton className="h-80 rounded-[20px] lg:col-start-2 lg:row-start-1" />
-        <div className="flex flex-col gap-5 lg:col-start-1 lg:row-start-1">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <Skeleton className="h-80 rounded-[20px] xl:col-start-2 xl:row-start-1" />
+        <div className="flex flex-col gap-5 xl:col-start-1 xl:row-start-1">
           <Skeleton className="h-40 rounded-[20px]" />
           <Skeleton className="h-64 rounded-[20px]" />
         </div>
@@ -1303,7 +1702,7 @@ function statusLabel(status: SessionStatus): string {
     case "published":
       return "Upcoming";
     case "pending_approval":
-      return "Awaiting approval";
+      return "Waiting for the venue";
     case "completed":
       return "Finished";
     case "cancelled":

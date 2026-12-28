@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { TournamentSummary } from "@courtflex/api";
-import { formatDateShort, formatTime, useVenueTournaments } from "@courtflex/api";
+import { formatDateShort, formatTime, tournamentKind, useVenueTournaments } from "@courtflex/api";
 import { ArrowRight, Award, ClipboardList, MapPin, Radio, Search, Trophy, Users, X } from "lucide-react";
 import { cn, ErrorState, Input, PaginationBar, Skeleton, Tabs, usePagination } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
@@ -19,12 +19,6 @@ const statusTone = {
   in_progress: "border-field/30 bg-field/10 text-success",
   completed: "border-line/15 bg-court-raised/35 text-line-dim",
   cancelled: "border-signal-red/30 bg-signal-red/10 text-signal-red",
-} as const;
-
-const formatLabels = {
-  single_elimination: "Single elimination",
-  round_robin: "Round robin",
-  pool_knockout: "Pools, then knockout",
 } as const;
 
 const openLabel = {
@@ -85,7 +79,7 @@ export function TournamentsPage() {
       <section className="app-hero" aria-labelledby="tournaments-heading">
         <div className="relative z-10 p-5 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-2xs font-bold tracking-[0.12em] text-accent uppercase">
               <Award className="size-3.5" aria-hidden />
               Competition at your venue
             </span>
@@ -108,7 +102,7 @@ export function TournamentsPage() {
           </p>
 
           {q.data && rows.length > 0 && (
-            <dl className="mt-6 grid grid-cols-3 gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2">
+            <dl className="mt-6 grid gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2 sm:grid-cols-3">
               <HeroStat icon={ClipboardList} label="Taking entries" value={open} />
               <HeroStat icon={Radio} label="Being played" value={playing} live={playing > 0} />
               <HeroStat icon={Users} label="Entries" value={entries} />
@@ -239,8 +233,8 @@ function HeroStat({
   live?: boolean;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5">
-      <dt className="flex min-h-6 items-start gap-1.5 text-[0.56rem] leading-[1.3] font-bold tracking-[0.12em] text-line-dim uppercase">
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5 sm:block">
+      <dt className="flex items-start gap-1.5 text-2xs leading-[1.3] font-bold tracking-[0.12em] text-line-dim uppercase sm:min-h-6">
         {live ? (
           <span aria-hidden className="mt-1 size-1.5 shrink-0 animate-pulse rounded-full bg-field" />
         ) : (
@@ -250,7 +244,7 @@ function HeroStat({
       </dt>
       <dd
         className={cn(
-          "mt-1.5 text-2xl leading-none font-extrabold font-condensed tabular-nums",
+          "text-2xl leading-none font-extrabold font-condensed tabular-nums sm:mt-1.5",
           live && "text-success",
         )}
       >
@@ -317,28 +311,28 @@ function TournamentCard({ t, timeZone }: { t: TournamentSummary; timeZone: strin
           aria-hidden
           className="flex w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-line/12 bg-court-deep/35 py-2"
         >
-          <span className="text-[0.56rem] font-bold tracking-[0.14em] text-accent uppercase">
+          <span className="text-2xs font-bold tracking-[0.14em] text-accent uppercase">
             {dayLong(t.starts_at, timeZone)}
           </span>
           <span className="text-2xl leading-none font-extrabold font-condensed">
             {dayNumber(t.starts_at, timeZone)}
           </span>
-          <span className="mt-0.5 text-[0.6rem] text-line-dim">{monthShort(t.starts_at, timeZone)}</span>
+          <span className="mt-0.5 text-2xs text-line-dim">{monthShort(t.starts_at, timeZone)}</span>
         </span>
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[0.64rem] font-bold",
+                "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-2xs font-bold",
                 statusTone[t.status],
               )}
             >
               {live && <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-field" />}
-              {statusText[t.status]}
+              {t.court_request?.status === "pending" ? "Asks for your courts" : statusText[t.status]}
             </span>
-            <span className="inline-flex h-6 items-center rounded-full border border-line/15 bg-court-deep/30 px-2.5 text-[0.64rem] font-semibold text-line-dim">
-              {t.match_type === "singles" ? "Singles" : "Doubles"} · {formatLabels[t.format]}
+            <span className="inline-flex h-6 items-center rounded-full border border-line/15 bg-court-deep/30 px-2.5 text-2xs font-semibold text-line-dim">
+              {tournamentKind(t)}
             </span>
           </div>
           <h2 className="mt-2 text-lg leading-snug font-bold tracking-[-0.02em] group-hover:text-accent sm:text-xl">

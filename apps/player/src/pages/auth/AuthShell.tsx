@@ -130,6 +130,23 @@ export function AuthShell({
             </div>
             <hr className={cn("my-7 shrink-0 border-line-faint", compact && "max-sm:my-1.5")} />
             {children}
+            <p className="mt-8 text-center text-xs text-line-dim">
+              By continuing you agree to our{" "}
+              <Link
+                to="/terms-and-conditions"
+                className="font-semibold text-accent underline-offset-4 hover:underline"
+              >
+                Terms &amp; Conditions
+              </Link>{" "}
+              and{" "}
+              <Link
+                to="/privacy-policy"
+                className="font-semibold text-accent underline-offset-4 hover:underline"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </main>
           {below}
         </div>

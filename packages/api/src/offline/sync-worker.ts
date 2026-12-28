@@ -68,7 +68,8 @@ class SyncWorker {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     try {
       const registration = await navigator.serviceWorker.ready;
-      const syncReg = (registration as unknown as { sync?: { register: (tag: string) => Promise<void> } }).sync;
+      const syncReg = (registration as unknown as { sync?: { register: (tag: string) => Promise<void> } })
+        .sync;
       if (syncReg) {
         await syncReg.register("courtflex-sync");
       }

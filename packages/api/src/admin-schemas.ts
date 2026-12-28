@@ -414,6 +414,7 @@ export const organizerQueueSchema: z.ZodType<OrganizerQueue> = z.object({
 export const ratingRulesSchema: z.ZodType<RatingRulesInput> = z.object({
   initial: z.number(),
   provisional_matches: z.number().int().nonnegative(),
+  minimum_matches: z.number().int().positive().optional(),
   k_provisional: z.number(),
   k_established: z.number(),
 });

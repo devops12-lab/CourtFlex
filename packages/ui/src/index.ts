@@ -4,6 +4,7 @@ export * from "./Field";
 export * from "./SearchSelect";
 export * from "./StatusBadges";
 export * from "./Sheet";
+export * from "./ConfirmSheet";
 export * from "./Toast";
 export * from "./States";
 export * from "./Segmented";

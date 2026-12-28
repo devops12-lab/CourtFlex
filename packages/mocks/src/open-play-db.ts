@@ -776,7 +776,17 @@ export function sessionView(s: MockSession, viewerId: string | undefined): OpenP
   return {
     id: s.id,
     organizer: organizerRef(s.organizer_type, s.organizer_id),
-    venue: { id: venue.id, slug: venue.slug, name: venue.name, city: venue.city },
+    venue: {
+      id: venue.id,
+      slug: venue.slug,
+      name: venue.name,
+      city: venue.city,
+      address: venue.address,
+      province: venue.province,
+      map_url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        [venue.address, venue.city, venue.province].filter(Boolean).join(", "),
+      )}`,
+    },
     host: person(s.host_id),
     title: s.title,
     description: s.description,
@@ -847,7 +857,7 @@ export function sessionDetail(s: MockSession, viewerId: string | undefined): Ses
   const list = participants.filter((p) => p.session_id === s.id);
   return {
     ...base,
-    // Mock sessions fall back to whatever the venue's test seed offers.
+    // No channel set up by the host, so the fee is cash only.
     payment_channels: [],
     cancellation_hours: cancellationHours(s.organizer_type, s.organizer_id),
     roster: list

@@ -167,7 +167,9 @@ export function MembersPanel({
                         <span className="block truncate">
                           {m.player.name}
                           {m.role !== "member" && (
-                            <span className="ml-2 text-xs font-normal text-line-dim capitalize">{m.role}</span>
+                            <span className="ml-2 text-xs font-normal text-line-dim capitalize">
+                              {m.role}
+                            </span>
                           )}
                         </span>
                         <span className="block truncate text-xs font-normal text-line-dim">

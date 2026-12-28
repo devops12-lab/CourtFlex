@@ -88,7 +88,7 @@ export function ProfilePage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <span className="text-[0.68rem] font-bold tracking-[0.16em] text-line-dim/70 uppercase">Account</span>
+        <span className="text-2xs font-bold tracking-[0.16em] text-line-dim uppercase">Account</span>
         <Button
           variant="ghost"
           size="md"
@@ -158,7 +158,7 @@ export function ProfilePage() {
             </p>
             <h1
               id="profile-name"
-              className="mt-2 truncate text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl"
+              className="mt-2 text-3xl leading-tight font-extrabold [overflow-wrap:anywhere] tracking-[-0.04em] sm:text-4xl"
             >
               {person.name}
             </h1>
@@ -215,7 +215,7 @@ export function ProfilePage() {
             </ul>
             <Link
               to="/audit-log"
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-line underline underline-offset-4"
+              className="tap mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-line underline underline-offset-4"
             >
               Review admin activity
               <ArrowUpRight className="size-3.5" aria-hidden />
@@ -227,7 +227,7 @@ export function ProfilePage() {
           <ProfileSection icon={Mail} title="Sign-in">
             <dl className="flex flex-col gap-4">
               <div>
-                <dt className="text-[0.68rem] font-bold tracking-[0.14em] text-line-dim uppercase">Email</dt>
+                <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Email</dt>
                 <dd className="mt-1 flex items-center gap-2 text-sm break-all">
                   <span className="min-w-0">{person.email}</span>
                   {person.email_verified && (
@@ -236,13 +236,13 @@ export function ProfilePage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[0.68rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+                <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
                   Sign-in method
                 </dt>
                 <dd className="mt-1 text-sm font-medium text-line">{providerLabel}</dd>
               </div>
               <div>
-                <dt className="text-[0.68rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+                <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
                   Password
                 </dt>
                 <dd className="mt-1.5">

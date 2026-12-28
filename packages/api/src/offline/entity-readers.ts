@@ -1,4 +1,5 @@
 import type { MatchDetail, MatchSummary } from "../match-types";
+import { tournamentFormatLabels } from "../tournament-divisions";
 import type {
   ClubListing,
   OpenPlaySession,
@@ -7,12 +8,15 @@ import type {
   SessionStatus,
 } from "../open-play-types";
 import { defaultFormat, replay, type ScoreInput } from "../scoring";
+import { localMatchView } from "./offline-scoring";
 import type { TournamentDetail, TournamentHostOption, TournamentSummary } from "../tournament-types";
 import { getCachedRecord, listCachedRecords } from "./cache-manager";
 import { getOfflineDb } from "./database";
 
 export class OfflineDataUnavailableError extends Error {
-  constructor(message = "Offline data has not been provisioned on this device yet. Connect once to download.") {
+  constructor(
+    message = "Offline data has not been provisioned on this device yet. Connect once to download.",
+  ) {
     super(message);
     this.name = "OfflineDataUnavailableError";
   }
@@ -83,8 +87,20 @@ export async function readOfflineClubs(filters?: {
       if (filters?.type && filters.type !== "venue" && String(c.type ?? "venue") !== filters.type) {
         return false;
       }
-      if (q && !String(c.name ?? "").toLowerCase().includes(q)) return false;
-      if (cityFilter && !String(c.city ?? "").toLowerCase().includes(cityFilter)) return false;
+      if (
+        q &&
+        !String(c.name ?? "")
+          .toLowerCase()
+          .includes(q)
+      )
+        return false;
+      if (
+        cityFilter &&
+        !String(c.city ?? "")
+          .toLowerCase()
+          .includes(cityFilter)
+      )
+        return false;
       return true;
     })
     .map((c) => ({
@@ -221,7 +237,9 @@ export async function readOfflineSessions(filters?: {
         return s.status === "completed" || Date.parse(s.ends_at) < nowMs;
       }
       if (filters?.scope === "upcoming") {
-        return s.status !== "completed" && s.status !== "cancelled" && Date.parse(s.ends_at) >= nowMs - 3_600_000;
+        return (
+          s.status !== "completed" && s.status !== "cancelled" && Date.parse(s.ends_at) >= nowMs - 3_600_000
+        );
       }
       return true;
     })
@@ -230,7 +248,10 @@ export async function readOfflineSessions(filters?: {
 
 /** Reads a single Open Play session detail from IndexedDB (works for both server IDs and local `tmp_*` IDs). */
 export async function readOfflineSessionDetail(id: string): Promise<SessionDetail | null> {
-  const queryCached = await getCachedRecord<{ value: SessionDetail }>("cached_open_play", `open_play:detail:${id}`);
+  const queryCached = await getCachedRecord<{ value: SessionDetail }>(
+    "cached_open_play",
+    `open_play:detail:${id}`,
+  );
   if (queryCached && "value" in queryCached.data) {
     return queryCached.data.value;
   }
@@ -308,11 +329,10 @@ function toTournamentSummaryDto(
     rawStatus === "in_progress" || rawStatus === "completed" || rawStatus === "cancelled"
       ? rawStatus
       : "registration";
-  const hostType =
-    raw.host_type === "community" || raw.host_type === "personal" ? raw.host_type : "venue";
+  const hostType = raw.host_type === "community" || raw.host_type === "personal" ? raw.host_type : "venue";
   const format: TournamentSummary["format"] =
-    raw.format === "round_robin" || raw.format === "pool_knockout"
-      ? raw.format
+    typeof raw.format === "string" && raw.format in tournamentFormatLabels
+      ? (raw.format as TournamentSummary["format"])
       : "single_elimination";
 
   return {
@@ -434,7 +454,9 @@ export async function readOfflineMatches(clubId?: string): Promise<MatchSummary[
     .filter((m) => (!clubId ? true : String(m.venue_id ?? "") === String(clubId)))
     .map((m) => {
       const teamsRaw = Array.isArray(m.teams) ? (m.teams as MatchSummary["teams"]) : [[], []];
-      const fmt = (m.format && typeof m.format === "object" ? m.format : defaultFormat) as MatchSummary["format"];
+      const fmt = (
+        m.format && typeof m.format === "object" ? m.format : defaultFormat
+      ) as MatchSummary["format"];
       const scorerRef = { id: String(m.scorer_id ?? ""), name: String(m.scorer_name ?? "Scorer") };
       return {
         id: String(m.id),
@@ -468,13 +490,13 @@ export async function readOfflineMatchDetail(id: string): Promise<MatchDetail | 
     .filter((e) => !!e && typeof e === "object" && !("value" in e) && String(e.match_id ?? "") === String(id))
     .sort((a, b) => Number(a.seq ?? 0) - Number(b.seq ?? 0))
     .map((e): ScoreInput =>
-      e.type === "undo"
-        ? { type: "undo" }
-        : { type: "rally", winner: e.winner === 1 ? 1 : 0 },
+      e.type === "undo" ? { type: "undo" } : { type: "rally", winner: e.winner === 1 ? 1 : 0 },
     );
 
   if (queryCached && "value" in queryCached.data) {
     const base = queryCached.data.value;
+    // Saved with the server's taps: replay those plus the taps not sent yet.
+    if (base.events) return localMatchView(base);
     if (matchEvents.length === 0) return base;
     const state = replay(matchEvents, base.format, base.match_type, base.first_serving);
     const scoreStr = state.games.map((g) => `${g.points[0]}-${g.points[1]}`).join(", ");

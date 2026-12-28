@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { api, ApiError } from "./client";
+import { api, ApiError, apiFileUrl } from "./client";
 import {
   computeOfflineCourtOptions,
   computeOfflineVenueHours,
@@ -8,14 +8,23 @@ import {
   isOfflineSyncEnabled,
   offlineManager,
   queueOfflineOpenPlaySessionCreate,
-  queueOrganizerOpenPlayMatchAction,
-  queueOrganizerParticipantAction,
-  queueOrganizerSessionUpdate,
+  applyConsoleSteps,
+  applyConsoleStepsToSession,
+  canRunSessionOffline,
+  getCachedRecord,
+  recordConsoleStep,
+  groupProblem,
+  nextOfflineMatch,
+  takesMatches,
+  tempMatchId,
+  teamsFromIds,
+  unsentConsoleSteps,
   readOfflineClubs,
   readOfflineSessionDetail,
   readOfflineSessions,
   searchOfflinePlayers,
   withOfflineQueryCache,
+  offlineRead,
 } from "./offline";
 import type {
   AutomationMode,
@@ -42,11 +51,14 @@ import type {
   MyClub,
   OpenPlaySession,
   OpenPlayTeam,
+  HostType,
   OrganizerType,
   PaymentReview,
   PlanInput,
+  CourtHold,
   PlayoffBracketPayload,
   PlayoffConfig,
+  PlayerGroupInput,
   PlayoffPairingStrategy,
   PublicLiveBoard,
   QualifyingStatusSummary,
@@ -54,6 +66,8 @@ import type {
   RevenueReport,
   SessionDetail,
   SessionInput,
+  SessionPaymentsPage,
+  SkillGroupsInput,
   SkillLevel,
   UpNextMatch,
 } from "./open-play-types";
@@ -69,10 +83,11 @@ import {
   queueSchema,
   revenueSchema,
   sessionDetailSchema,
+  sessionPaymentsSchema,
   sessionSchema,
   teamSchema,
 } from "./open-play-schemas";
-import type { UUID } from "./types";
+import type { EventVisibility, UUID } from "./types";
 
 const sessions = z.array(sessionSchema);
 
@@ -80,7 +95,7 @@ const sessions = z.array(sessionSchema);
 const OP = ["op"] as const;
 /** Receipts waiting for a decision, shared by the organizer dashboard's card. */
 const PAYMENT_REVIEWS = ["payments", "reviews"] as const;
-const org = (type: OrganizerType, id: UUID) => `/organizers/${type}/${id}`;
+const org = (type: HostType, id: UUID) => `/organizers/${type}/${id}`;
 
 function useRefreshAll() {
   const qc = useQueryClient();
@@ -94,9 +109,68 @@ function useRefreshAll() {
     ]);
 }
 
-function useOpMutation<I, O>(fn: (input: I) => Promise<O>) {
+export function useOpMutation<I, O>(fn: (input: I) => Promise<O>) {
   const refresh = useRefreshAll();
   return useMutation({ mutationFn: fn, onSettled: refresh });
+}
+
+/** The saved dashboard with the steps not yet sent applied: the session as the holder sees it offline. */
+async function localDashboard(sessionId: UUID): Promise<DashboardState | null> {
+  const cached = await getCachedRecord<{ value: DashboardState }>(
+    "cached_open_play",
+    `open_play:dashboard:${sessionId}`,
+  );
+  if (!cached || !("value" in cached.data)) return null;
+  const steps = (await unsentConsoleSteps(sessionId)).map((s) => s.step);
+  return applyConsoleSteps(cached.data.value, steps);
+}
+
+/**
+ * A run-console step. Online it goes to the server as before. Offline (or when the connection
+ * drops mid-send) the device holding the session saves it and sends it later; other devices
+ * get a message saying who runs the session. Runs offline too, instead of waiting.
+ */
+function useConsoleMutation<I, O>(
+  sessionId: UUID,
+  online: (input: I) => Promise<O>,
+  offline: (input: I) => Promise<O>,
+) {
+  const refresh = useRefreshAll();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: async (input: I) => {
+      if (isOfflineSyncEnabled() && !connectivityManager.isBrowserOnline()) return offline(input);
+      try {
+        return await online(input);
+      } catch (err) {
+        if (
+          isOfflineSyncEnabled() &&
+          err instanceof ApiError &&
+          err.kind === "network" &&
+          (await canRunSessionOffline(sessionId))
+        ) {
+          return offline(input);
+        }
+        throw err;
+      }
+    },
+    onSettled: refresh,
+  });
+}
+
+const needsConnection = (what: string) =>
+  new Error(`${what} needs an internet connection. Everything else on the console keeps working offline.`);
+
+/** The player shown for a check-in made offline, from the saved roster. */
+async function rosterPlayer(sessionId: UUID, participantId: UUID) {
+  const detail = await readOfflineSessionDetail(sessionId).catch(() => null);
+  const row = detail?.participants.find((p) => p.id === participantId);
+  return row
+    ? {
+        player: { id: row.player.id, name: row.player.name, avatar_url: row.player.avatar_url ?? null },
+        group_id: row.group_id ?? null,
+      }
+    : {};
 }
 
 // ── Directory and profiles ────────────────────────────────
@@ -216,11 +290,13 @@ export function useMembers(
 ) {
   return useQuery({
     queryKey: [...OP, "members", type, id, filters],
-    queryFn: () =>
-      api<ClubMember[]>(`${org(type, id)}/members`, {
-        query: { status: filters.status || undefined, search: filters.search || undefined },
-        schema: z.array(clubMemberSchema),
-      }),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_clubs", queryKey, () =>
+        api<ClubMember[]>(`${org(type, id)}/members`, {
+          query: { status: filters.status || undefined, search: filters.search || undefined },
+          schema: z.array(clubMemberSchema),
+        }),
+      ),
     enabled,
   });
 }
@@ -228,8 +304,10 @@ export function useMembers(
 export function useMember(type: OrganizerType, id: UUID, memberId: UUID | null) {
   return useQuery({
     queryKey: [...OP, "member", type, id, memberId],
-    queryFn: () =>
-      api<ClubMemberDetail>(`${org(type, id)}/members/${memberId}`, { schema: clubMemberDetailSchema }),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_clubs", queryKey, () =>
+        api<ClubMemberDetail>(`${org(type, id)}/members/${memberId}`, { schema: clubMemberDetailSchema }),
+      ),
     enabled: !!memberId,
   });
 }
@@ -278,7 +356,10 @@ export function useRecordDues(type: OrganizerType, id: UUID) {
 export function usePlans(type: OrganizerType, id: UUID) {
   return useQuery({
     queryKey: [...OP, "plans", type, id],
-    queryFn: () => api<MembershipPlan[]>(`${org(type, id)}/plans`, { schema: z.array(planSchema) }),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_clubs", queryKey, () =>
+        api<MembershipPlan[]>(`${org(type, id)}/plans`, { schema: z.array(planSchema) }),
+      ),
   });
 }
 
@@ -363,27 +444,36 @@ export function useOrganizerSessions(type: OrganizerType, id: UUID, when: "upcom
   });
 }
 
-export function useSession(id: UUID | undefined) {
+/** One session. A link-only one needs the token from its link. */
+export function useSession(id: UUID | undefined, token?: string | null) {
   return useQuery({
-    queryKey: [...OP, "session", id],
+    queryKey: token ? [...OP, "session", id, token] : [...OP, "session", id],
     queryFn: async () => {
       if (!id) throw new Error("Missing session ID.");
+      const withSteps = async (detail: SessionDetail) => {
+        const steps = (await unsentConsoleSteps(id)).map((s) => s.step);
+        return steps.length > 0 ? applyConsoleStepsToSession(detail, steps) : detail;
+      };
       if (isOfflineSyncEnabled() && (!connectivityManager.isBrowserOnline() || id.startsWith("tmp_"))) {
         const local = await readOfflineSessionDetail(id);
-        if (local) return local;
+        if (local) return withSteps(local);
       }
       try {
         return await withOfflineQueryCache(
           isOfflineSyncEnabled(),
           "cached_open_play",
           `open_play:detail:${id}`,
-          () => api<SessionDetail>(`/open-play/${id}`, { schema: sessionDetailSchema }),
+          () =>
+            api<SessionDetail>(`/open-play/${id}`, {
+              query: { token: token ?? undefined },
+              schema: sessionDetailSchema,
+            }),
           (err) => err instanceof ApiError && err.kind === "network",
         );
       } catch (err) {
         if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
           const local = await readOfflineSessionDetail(id);
-          if (local) return local;
+          if (local) return withSteps(local);
         }
         throw err;
       }
@@ -411,6 +501,14 @@ export function usePaymentReviews() {
 export function useCreateSession() {
   return useOpMutation(async (input: SessionInput) => {
     const createOffline = async (): Promise<OpenPlaySession> => {
+      // The address and courts of an outside place are only saved on CourtFlex.
+      if (input.venue_mode === "external" || !input.venue_id || !input.court_ids) {
+        throw new Error("Connect to the internet to create an event somewhere that isn't on CourtFlex.");
+      }
+      // A session saved on the device is published when it's sent, so a draft can't wait there.
+      if (input.status === "draft") {
+        throw new Error("Connect to the internet to save a draft.");
+      }
       const me = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
       const userId = me?.id ?? "offline_user";
       const created = await queueOfflineOpenPlaySessionCreate({
@@ -432,6 +530,26 @@ export function useCreateSession() {
         membersOnly: input.members_only,
         playMode: input.play_mode,
         teamMode: input.team_mode,
+        isRanked: input.is_ranked,
+        setup: {
+          rules: input.rules,
+          cancellation_policy: input.cancellation_policy,
+          min_participants: input.min_participants,
+          target_score: input.target_score,
+          win_by: input.win_by,
+          score_cap: input.score_cap,
+          time_limit_minutes: input.time_limit_minutes,
+          automation_mode: input.automation_mode,
+          match_format: input.match_format,
+          min_qualifying_games: input.min_qualifying_games,
+          max_qualifying_games: input.max_qualifying_games,
+          max_consecutive_games: input.max_consecutive_games,
+          min_rest_minutes: input.min_rest_minutes,
+          playoff_config: input.playoff_config,
+          co_host_ids: input.co_host_ids,
+          group_setup: input.group_setup,
+          join_rules: input.join_rules,
+        },
       });
       const detail = await readOfflineSessionDetail(created.localId);
       if (detail) return detail;
@@ -470,6 +588,7 @@ export function useCreateSession() {
         courts: input.court_ids.map((cid) => ({ id: cid, name: `Court ${cid}` })),
         play_mode: input.play_mode ?? "doubles",
         team_mode: input.team_mode ?? "ad_hoc",
+        is_ranked: input.is_ranked ?? false,
       };
     };
 
@@ -514,6 +633,7 @@ export function useSessionAction(id: UUID) {
       reference?: string;
       receipt?: string;
       receipt_text?: string;
+      preferred_group_id?: UUID;
     }) =>
       api<SessionDetail>(`/open-play/${id}/${action}`, { method: "POST", body, schema: sessionDetailSchema }),
   );
@@ -522,11 +642,28 @@ export function useSessionAction(id: UUID) {
 export type ParticipantAction = "check-in" | "undo-check-in" | "no-show" | "remove";
 
 export function useParticipantAction(sessionId: UUID) {
-  return useOpMutation(({ participantId, action }: { participantId: UUID; action: ParticipantAction }) =>
-    api<SessionDetail>(`/open-play/${sessionId}/participants/${participantId}/${action}`, {
-      method: "POST",
-      schema: sessionDetailSchema,
-    }),
+  return useConsoleMutation(
+    sessionId,
+    ({ participantId, action }: { participantId: UUID; action: ParticipantAction }) =>
+      api<SessionDetail>(`/open-play/${sessionId}/participants/${participantId}/${action}`, {
+        method: "POST",
+        schema: sessionDetailSchema,
+      }),
+    async ({ participantId, action }) => {
+      if (action !== "check-in") throw needsConnection("Undoing a check-in, no-shows and removals");
+      await recordConsoleStep(sessionId, {
+        kind: "participant",
+        participant_id: participantId,
+        control: "check-in",
+        ...(await rosterPlayer(sessionId, participantId)),
+      });
+      const detail = await readOfflineSessionDetail(sessionId);
+      if (!detail) throw needsConnection("This session");
+      return applyConsoleStepsToSession(
+        detail,
+        (await unsentConsoleSteps(sessionId)).map((s) => s.step),
+      );
+    },
   );
 }
 
@@ -576,11 +713,46 @@ export function useSessionWithdraw(id: UUID) {
   );
 }
 
+/** Saves the whole group setup. An empty list goes back to one line. Needs the server. */
+export function useSaveSkillGroups(sessionId: UUID) {
+  return useOpMutation((input: SkillGroupsInput) =>
+    api<SessionDetail>(`/open-play/${sessionId}/groups`, {
+      method: "PUT",
+      body: input,
+      schema: sessionDetailSchema,
+    }),
+  );
+}
+
+/** Puts every player with a suggested group in it. */
+export function usePlaceSuggestedPlayers(sessionId: UUID) {
+  return useOpMutation((_: void) =>
+    api<SessionDetail>(`/open-play/${sessionId}/groups/place`, {
+      method: "POST",
+      schema: sessionDetailSchema,
+    }),
+  );
+}
+
+/** Moves one player to a group, or sets their level for this session only. */
+export function useSetPlayerGroup(sessionId: UUID) {
+  return useOpMutation(({ participantId, ...body }: PlayerGroupInput) =>
+    api<SessionDetail>(`/open-play/${sessionId}/participants/${participantId}/group`, {
+      method: "PUT",
+      body,
+      schema: sessionDetailSchema,
+    }),
+  );
+}
+
 /** Fixed-partner teams for a session, in name order. */
 export function useTeams(sessionId: UUID | undefined) {
   return useQuery({
     queryKey: [...OP, "teams", sessionId],
-    queryFn: () => api<OpenPlayTeam[]>(`/open-play/${sessionId}/teams`, { schema: z.array(teamSchema) }),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_open_play_teams", queryKey, () =>
+        api<OpenPlayTeam[]>(`/open-play/${sessionId}/teams`, { schema: z.array(teamSchema) }),
+      ),
     enabled: !!sessionId,
   });
 }
@@ -601,12 +773,86 @@ export function useDeleteTeam(sessionId: UUID) {
 
 export function useSessionPaymentDecision(sessionId: UUID) {
   return useOpMutation(
-    ({ participantId, decision }: { participantId: UUID; decision: "confirm" | "reject" }) =>
+    ({
+      participantId,
+      decision,
+      reason,
+    }: {
+      participantId: UUID;
+      decision: "confirm" | "reject";
+      /** Shown to the player when their payment is turned down. */
+      reason?: string;
+    }) =>
       api<SessionDetail>(`/open-play/${sessionId}/participants/${participantId}/payment/${decision}`, {
         method: "POST",
+        body: reason ? { reason } : undefined,
         schema: sessionDetailSchema,
       }),
   );
+}
+
+export type RegistrationStep =
+  /** The host's. */
+  | { step: "approve" | "promote" | "offer" }
+  | { step: "decline"; reason?: string }
+  | { step: "waitlist-position"; position: number }
+  | { step: "replace"; player_id?: UUID; guest_name?: string; level?: string }
+  /** The player's own, for themselves or a guest they brought. */
+  | { step: "accept" | "give-up" }
+  | { step: "receipt"; payment_method: string; reference?: string; receipt?: string };
+
+/** Requests, waitlist offers, substitutes and receipts. All of it needs the server. */
+export function useRegistrationStep(sessionId: UUID) {
+  return useOpMutation(({ participantId, step, ...body }: RegistrationStep & { participantId: UUID }) =>
+    api<SessionDetail>(`/open-play/${sessionId}/participants/${participantId}/${step}`, {
+      method: step === "waitlist-position" ? "PUT" : "POST",
+      body,
+      schema: sessionDetailSchema,
+    }),
+  );
+}
+
+/** Adds someone without an account. The host always can; a player when the host allows guests. */
+export function useAddGuest(sessionId: UUID) {
+  return useOpMutation((input: { name: string; level?: string; preferred_group_id?: UUID }) =>
+    api<SessionDetail>(`/open-play/${sessionId}/guests`, {
+      method: "POST",
+      body: input,
+      schema: sessionDetailSchema,
+    }),
+  );
+}
+
+export interface SessionPaymentFilters {
+  search: string;
+  status: "" | "pending" | "confirmed" | "rejected" | "refunded";
+  page: number;
+}
+
+/** Every payment for a session, for whoever handles its money. Not kept on the device. */
+export function useSessionPayments(sessionId: UUID, filters: SessionPaymentFilters) {
+  return useQuery({
+    queryKey: [...OP, "session-payments", sessionId, filters],
+    queryFn: () =>
+      api<SessionPaymentsPage>(`/open-play/${sessionId}/payments`, {
+        query: {
+          search: filters.search || undefined,
+          status: filters.status || undefined,
+          page: String(filters.page),
+        },
+        schema: sessionPaymentsSchema,
+        paged: true,
+      }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Where the payments spreadsheet downloads from, with the same filters as the list. */
+export function sessionPaymentsExportUrl(sessionId: UUID, filters: SessionPaymentFilters): string {
+  const query = new URLSearchParams();
+  if (filters.search) query.set("search", filters.search);
+  if (filters.status) query.set("status", filters.status);
+  return apiFileUrl(`/open-play/${sessionId}/payments/export${query.size > 0 ? `?${query}` : ""}`);
 }
 
 export function useAddParticipant(sessionId: UUID) {
@@ -778,26 +1024,83 @@ export function useVenueHours(venueId: UUID | undefined, date: string) {
 
 // ── Money ─────────────────────────────────────────────────
 
+/** The server's pagination + filtered-set summary for one ledger page. */
+export interface LedgerPage {
+  entries: LedgerEntry[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    summary: { count: number; total_amount: string };
+  };
+}
+
+const ledgerMetaSchema = z.object({
+  current_page: z.number().int(),
+  last_page: z.number().int(),
+  per_page: z.number().int(),
+  total: z.number().int(),
+  summary: z.object({ count: z.number().int(), total_amount: z.string() }),
+});
+
+const ledgerPageSchema = z
+  .object({ data: z.array(ledgerEntrySchema), meta: ledgerMetaSchema })
+  .transform(({ data, meta }) => ({ entries: data, meta }));
+
 export function useLedger(
-  type: OrganizerType,
+  type: HostType,
   id: UUID,
-  filters: { from: string; to: string; kind?: LedgerKind | "" },
+  filters: {
+    from: string;
+    to: string;
+    kind?: LedgerKind | "";
+    search?: string;
+    page?: number;
+    per_page?: number;
+    sort_by?: "received_at" | "amount";
+    sort_direction?: "asc" | "desc";
+  },
 ) {
   return useQuery({
     queryKey: [...OP, "ledger", type, id, filters],
-    queryFn: () =>
-      api<LedgerEntry[]>(`${org(type, id)}/payments`, {
-        query: { from: filters.from, to: filters.to, kind: filters.kind || undefined },
-        schema: z.array(ledgerEntrySchema),
-      }),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_payments", queryKey, () =>
+        api<LedgerPage>(`${org(type, id)}/payments`, {
+          query: {
+            from: filters.from,
+            to: filters.to,
+            kind: filters.kind || undefined,
+            search: filters.search || undefined,
+            page: filters.page && filters.page > 1 ? String(filters.page) : undefined,
+            per_page: filters.per_page && filters.per_page !== 20 ? String(filters.per_page) : undefined,
+            sort_by: filters.sort_by && filters.sort_by !== "received_at" ? filters.sort_by : undefined,
+            sort_direction:
+              filters.sort_direction && filters.sort_direction !== "desc"
+                ? filters.sort_direction
+                : undefined,
+          },
+          schema: ledgerPageSchema,
+          paged: true,
+        }),
+      ),
   });
 }
 
-export function useRevenue(type: OrganizerType, id: UUID, range: { from: string; to: string }) {
+export function useRevenue(
+  type: HostType,
+  id: UUID,
+  range: { from: string; to: string; kind?: LedgerKind | "" },
+) {
   return useQuery({
     queryKey: [...OP, "revenue", type, id, range],
-    queryFn: () =>
-      api<RevenueReport>(`${org(type, id)}/reports/revenue`, { query: range, schema: revenueSchema }),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_payments", queryKey, () =>
+        api<RevenueReport>(`${org(type, id)}/reports/revenue`, {
+          query: { from: range.from, to: range.to, kind: range.kind || undefined },
+          schema: revenueSchema,
+        }),
+      ),
   });
 }
 
@@ -889,20 +1192,45 @@ export function useOrganizerClubs(enabled = true) {
   });
 }
 
+// ── A player's own place in a live session ───────────────
+
+/** Where the signed-in player is: on a court, up next, in the queue, or just waiting. */
+export type MyOpenPlayStatus =
+  | { state: "on_court" | "up_next"; court_name: string | null }
+  | { state: "queued"; position: number; games_played: number }
+  | { state: "waiting" };
+
+/** The player's own status, for the banner on the session page. `null` when they aren't playing in it. */
+export function useMyOpenPlayStatus(sessionId: UUID, enabled: boolean) {
+  return useQuery<MyOpenPlayStatus | null>({
+    queryKey: [...OP, "my-status", sessionId],
+    queryFn: () => api<MyOpenPlayStatus | null>(`/open-play/${sessionId}/my-status`),
+    enabled,
+    refetchInterval: enabled ? 10_000 : false,
+  });
+}
+
 // ── Dashboard (v2 live console) ──────────────────────────
+
+export async function readDashboard(sessionId: UUID): Promise<DashboardState> {
+  const state = await withOfflineQueryCache(
+    isOfflineSyncEnabled(),
+    "cached_open_play",
+    `open_play:dashboard:${sessionId}`,
+    () => api<DashboardState>(`/open-play/${sessionId}/dashboard`),
+    (err) => err instanceof ApiError && err.kind === "network",
+  );
+  // Offline, the saved dashboard plus the steps taken here since.
+  if (!isOfflineSyncEnabled() || connectivityManager.isBrowserOnline()) return state;
+  const steps = (await unsentConsoleSteps(sessionId)).map((s) => s.step);
+  return steps.length > 0 ? applyConsoleSteps(state, steps) : state;
+}
 
 /** Full dashboard state — single call for the live console, polls every 5 s. */
 export function useDashboard(sessionId: UUID, live: boolean) {
   return useQuery<DashboardState>({
     queryKey: [...OP, "dashboard", sessionId],
-    queryFn: () =>
-      withOfflineQueryCache(
-        isOfflineSyncEnabled(),
-        "cached_open_play",
-        `open_play:dashboard:${sessionId}`,
-        () => api<DashboardState>(`/open-play/${sessionId}/dashboard`),
-        (err) => err instanceof ApiError && err.kind === "network",
-      ),
+    queryFn: () => readDashboard(sessionId),
     staleTime: 0,
     refetchInterval: live ? 3_000 : false,
   });
@@ -934,8 +1262,10 @@ export function useSessionLeaderboard(sessionId: UUID, query: LeaderboardQuery =
 
   return useQuery<LeaderboardResponse>({
     queryKey: [...OP, "leaderboard", sessionId, suffix],
-    queryFn: () =>
-      api<LeaderboardResponse>(`/open-play/${sessionId}/leaderboard${suffix ? `?${suffix}` : ""}`),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_open_play", queryKey, () =>
+        api<LeaderboardResponse>(`/open-play/${sessionId}/leaderboard${suffix ? `?${suffix}` : ""}`),
+      ),
     enabled,
     staleTime: 0,
     // Keep the old page on screen while the next one loads.
@@ -945,129 +1275,191 @@ export function useSessionLeaderboard(sessionId: UUID, query: LeaderboardQuery =
 
 /** Trigger the matchmaking engine — returns generated matchups. */
 export function useMatchmake(sessionId: UUID) {
-  return useOpMutation(() =>
-    api<{ matches: UpNextMatch[]; count: number }>(`/open-play/${sessionId}/matchmake`, {
-      method: "POST",
-    }),
+  return useConsoleMutation(
+    sessionId,
+    (_: void) =>
+      api<{ matches: UpNextMatch[]; count: number }>(`/open-play/${sessionId}/matchmake`, {
+        method: "POST",
+      }),
+    // Offline: each free court takes its next scheduled match, or the longest-waiting players.
+    async () => {
+      let view = await localDashboard(sessionId);
+      if (!view) throw needsConnection("This session");
+      const perMatch = view.session.players_per_match ?? (view.session.play_mode === "singles" ? 2 : 4);
+      const matches: UpNextMatch[] = [];
+      for (const court of view.courts.filter((c) => c.current_match === null && takesMatches(c))) {
+        const step = nextOfflineMatch(view, perMatch, court.court_id);
+        // Without groups every court shares one line, so the others are short too.
+        if (!step && !view.groups?.length) break;
+        if (!step) continue;
+        await recordConsoleStep(sessionId, step);
+        view = applyConsoleSteps(view, [step]);
+        const placed = view.courts.find((c) => c.court_id === court.court_id)?.current_match;
+        if (placed)
+          matches.push({ ...placed, court_id: court.court_id, created_at: new Date().toISOString() });
+      }
+      return { matches, count: matches.length };
+    },
   );
 }
 
 /** Manual match creation — the organizer picks the players and an optional court. */
 export function useCreateManualMatch(sessionId: UUID) {
-  return useOpMutation((input: { court_id: string | null; participant_ids: string[] }) =>
-    api<{ match_id: string; team_a: unknown[]; team_b: unknown[]; court_id: string | null }>(
-      `/open-play/${sessionId}/manual-match`,
-      { method: "POST", body: input },
-    ),
+  return useConsoleMutation(
+    sessionId,
+    (input: { court_id: string | null; participant_ids: string[] }) =>
+      api<{ match_id: string; team_a: unknown[]; team_b: unknown[]; court_id: string | null }>(
+        `/open-play/${sessionId}/manual-match`,
+        { method: "POST", body: input },
+      ),
+    async (input) => {
+      const view = await localDashboard(sessionId);
+      const problem = view && groupProblem(view, input.participant_ids, input.court_id);
+      if (problem) throw new Error(problem);
+      const match_id = tempMatchId();
+      await recordConsoleStep(sessionId, {
+        kind: "create_match",
+        temp_match_id: match_id,
+        court_id: input.court_id,
+        body: { participant_ids: input.participant_ids, court_id: input.court_id },
+      });
+      return { match_id, ...teamsFromIds(input.participant_ids), court_id: input.court_id };
+    },
   );
 }
 
 /** Session lifecycle controls: start, pause, resume, complete. */
 export function useSessionControl(sessionId: UUID) {
-  return useOpMutation(async (action: "start" | "pause" | "resume" | "complete") => {
-    try {
-      return await api<{ status: string; queued_players?: number; planned_matches?: number }>(
+  return useOpMutation(
+    (step: "start" | "pause" | "resume" | "complete" | { action: "complete"; skip_playoffs: boolean }) => {
+      const { action, ...body } = typeof step === "string" ? { action: step } : step;
+      return api<{ status: string; queued_players?: number; planned_matches?: number }>(
         `/open-play/${sessionId}/${action}`,
-        { method: "POST" },
+        { method: "POST", body },
       );
-    } catch (err) {
-      if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
-        const cachedUser = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
-        if (cachedUser?.id) {
-          const statusMap = {
-            start: "in_progress",
-            pause: "paused",
-            resume: "in_progress",
-            complete: "completed",
-          } as const;
-          await queueOrganizerSessionUpdate({
-            userId: cachedUser.id,
-            sessionId,
-            status: statusMap[action],
-          });
-          return { status: statusMap[action] };
-        }
-      }
-      throw err;
-    }
-  });
+    },
+  );
 }
 
-/** Match actions: call, assign-court, start, score, complete, cancel. */
+/** Plain-language problems the server reports after a result was saved. */
+export function matchResultProblems(response: Record<string, unknown> | undefined): string[] {
+  const errors = response?.errors;
+  return Array.isArray(errors) ? errors.filter((e): e is string => typeof e === "string") : [];
+}
+
+/** Match actions need a connection, so the host always knows they happened: call, assign-court, start, score, complete, cancel, corrections. */
 export function useMatchAction(sessionId: UUID) {
-  return useOpMutation(
-    async ({ matchId, action, ...body }: { matchId: UUID; action: string } & Record<string, unknown>) => {
-      try {
-        return await api<Record<string, unknown>>(`/open-play/${sessionId}/matches/${matchId}/${action}`, {
-          method: "POST",
-          body,
-        });
-      } catch (err) {
-        if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
-          const cachedUser = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
-          if (cachedUser?.id) {
-            const statusMap: Record<string, "called" | "in_progress" | "completed" | "cancelled" | undefined> = {
-              call: "called",
-              start: "in_progress",
-              complete: "completed",
-              cancel: "cancelled",
-            };
-            await queueOrganizerOpenPlayMatchAction({
-              userId: cachedUser.id,
-              sessionId,
-              matchId,
-              courtId: typeof body.court_id === "string" || typeof body.court_id === "number" ? body.court_id : undefined,
-              status: statusMap[action],
-              score: typeof body.score === "string" ? body.score : undefined,
-              winnerSide: body.winner_side === 0 || body.winner_side === 1 ? body.winner_side : undefined,
-            });
-            return { queued: true, offline: true, match_id: matchId, action };
-          }
-        }
-        throw err;
+  return useConsoleMutation(
+    sessionId,
+    ({ matchId, action, ...body }: { matchId: UUID; action: string } & Record<string, unknown>) =>
+      api<Record<string, unknown>>(`/open-play/${sessionId}/matches/${matchId}/${action}`, {
+        method: "POST",
+        body,
+      }),
+    // Offline: calling, starting, finishing and cancelling. Corrections and reviews need the server.
+    async ({ matchId, action, ...body }) => {
+      if (action !== "call" && action !== "start" && action !== "complete" && action !== "cancel") {
+        throw needsConnection("Corrections and result reviews");
       }
+      const pick = (key: string) => (typeof body[key] === "number" ? (body[key] as number) : undefined);
+      await recordConsoleStep(sessionId, {
+        kind: "match",
+        match_id: matchId,
+        action,
+        body: {
+          ...(pick("winner_side") === 0 || pick("winner_side") === 1
+            ? { winner_side: pick("winner_side") as 0 | 1 }
+            : {}),
+          ...(pick("team_a_score") !== undefined ? { team_a_score: pick("team_a_score") } : {}),
+          ...(pick("team_b_score") !== undefined ? { team_b_score: pick("team_b_score") } : {}),
+        },
+      });
+      return { offline: true, match_id: matchId, action };
     },
   );
 }
 
 /** Participant controls via the new endpoints: rest, return, withdraw, check-in. */
 export function useParticipantControl(sessionId: UUID) {
-  return useOpMutation(async ({ participantId, action }: { participantId: UUID; action: string }) => {
-    try {
-      return await api<Record<string, unknown>>(
-        `/open-play/${sessionId}/participants/${participantId}/${action}`,
-        { method: "POST" },
-      );
-    } catch (err) {
-      if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
-        const cachedUser = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
-        if (cachedUser?.id) {
-          await queueOrganizerParticipantAction({
-            userId: cachedUser.id,
-            sessionId,
-            participantId,
-            checkInStatus: action === "check-in" ? "checked_in" : undefined,
-            queueState: action === "rest" ? "resting" : action === "return" ? "waiting" : undefined,
-            status: action === "withdraw" ? "withdrawn" : undefined,
-          });
-          return { queued: true, offline: true, participant_id: participantId, action };
-        }
+  return useConsoleMutation(
+    sessionId,
+    ({ participantId, action }: { participantId: UUID; action: string }) =>
+      api<Record<string, unknown>>(`/open-play/${sessionId}/participants/${participantId}/${action}`, {
+        method: "POST",
+      }),
+    async ({ participantId, action }) => {
+      if (action !== "check-in" && action !== "rest" && action !== "return" && action !== "withdraw") {
+        throw needsConnection("Moving players up the queue");
       }
-      throw err;
-    }
+      await recordConsoleStep(sessionId, {
+        kind: "participant",
+        participant_id: participantId,
+        control: action,
+        ...(action === "check-in" ? await rosterPlayer(sessionId, participantId) : {}),
+      });
+      return { queued: true, offline: true, participant_id: participantId, action };
+    },
+  );
+}
+
+/** How often a live page asks for news: quickly while playing, slowly before, never after. */
+export const liveRefreshInterval = (
+  event: { live: boolean; over: boolean } | undefined,
+  failing: boolean,
+): number | false => {
+  if (!event || event.over) return false;
+  if (failing) return 10_000;
+  return event.live ? 5_000 : 30_000;
+};
+
+/** Public live board, no account needed. Hidden boards need the token from their link. */
+export function usePublicLiveBoard(slug: string, token?: string | null) {
+  return useQuery({
+    queryKey: ["public", "open-play", slug, token ?? null],
+    queryFn: () =>
+      api<PublicLiveBoard>(`/public/open-play/${encodeURIComponent(slug)}/live`, {
+        query: { token: token ?? undefined },
+      }),
+    staleTime: 0,
+    refetchInterval: (q) => {
+      const s = q.state.data?.session;
+      return liveRefreshInterval(s && { live: s.is_live, over: s.is_over }, q.state.status === "error");
+    },
   });
 }
 
-/** Public live board — no auth, polls every 6 s. Private boards need the share token. */
-export function usePublicLiveBoard(slug: string, live: boolean, token?: string | null) {
-  return useQuery<PublicLiveBoard>({
-    queryKey: ["public", "open-play", slug, token ?? null],
-    queryFn: () =>
-      api<PublicLiveBoard>(
-        `/public/open-play/${slug}/live${token ? `?token=${encodeURIComponent(token)}` : ""}`,
-      ),
-    staleTime: 0,
-    refetchInterval: live ? 6_000 : false,
+export type EventKind = "session" | "tournament";
+
+export interface EventShare {
+  /** The live page. Null while the event is private. */
+  url: string | null;
+  visibility: EventVisibility;
+  /** Who can find and join the event itself. Missing from older servers. */
+  access?: EventVisibility;
+  /** The event's own page, where people join. */
+  page_url?: string | null;
+}
+
+const sharePath = (kind: EventKind, id: UUID) =>
+  kind === "session" ? `/open-play/${id}/share` : `/tournaments/${id}/share`;
+
+/** Who can watch the event's live page, and its link. Host only. */
+export function useEventShare(kind: EventKind, id: UUID) {
+  return useQuery({
+    queryKey: ["event-share", kind, id],
+    queryFn: () => api<EventShare>(sharePath(kind, id)),
+  });
+}
+
+export function useUpdateEventShare(kind: EventKind, id: UUID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (visibility: EventVisibility) =>
+      api<EventShare>(sharePath(kind, id), { method: "PATCH", body: { visibility } }),
+    onSuccess: (share) => {
+      qc.setQueryData(["event-share", kind, id], share);
+      void qc.invalidateQueries({ queryKey: kind === "session" ? OP : ["tournaments"] });
+    },
   });
 }
 
@@ -1075,10 +1467,12 @@ export function usePublicLiveBoard(slug: string, live: boolean, token?: string |
 export function useEligibleScorers(sessionId: UUID, search: string, enabled = true) {
   return useQuery({
     queryKey: [...OP, "eligible-scorers", sessionId, search],
-    queryFn: () =>
-      api<Array<{ id: string; name: string; role_label: string; avatar_url?: string | null }>>(
-        `/open-play/${sessionId}/eligible-scorers`,
-        { query: { search: search.trim() || undefined } },
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_open_play", queryKey, () =>
+        api<Array<{ id: string; name: string; role_label: string; avatar_url?: string | null }>>(
+          `/open-play/${sessionId}/eligible-scorers`,
+          { query: { search: search.trim() || undefined } },
+        ),
       ),
     enabled: enabled && !!sessionId,
     staleTime: 30_000,
@@ -1086,18 +1480,41 @@ export function useEligibleScorers(sessionId: UUID, search: string, enabled = tr
 }
 
 /** Assign court-level default scoring mode (manual tag or live_scorer registered user). */
-export function useAssignCourtScorer(sessionId: UUID) {
+/** Pause, close or open a court. A match already on it plays on. Needs a connection. */
+export function useSetCourtStatus(sessionId: UUID) {
   return useOpMutation(
+    ({
+      courtId,
+      status,
+      reason,
+    }: {
+      courtId: UUID;
+      status: CourtHold | "available";
+      reason?: string | null;
+    }) =>
+      api<Record<string, unknown>>(`/open-play/${sessionId}/courts/${courtId}/status`, {
+        method: "PATCH",
+        body: { status, reason: reason || null },
+      }),
+  );
+}
+
+export function useAssignCourtScorer(sessionId: UUID) {
+  return useConsoleMutation(
+    sessionId,
     ({
       courtId,
       scoring_mode,
       scorer_user_id,
       scorer_tag,
+      allow_overlap = false,
     }: {
       courtId: UUID;
       scoring_mode: "manual" | "live_scorer";
       scorer_user_id?: string | null;
       scorer_tag?: string | null;
+      /** The host confirmed an umpire who already has a court at that time. */
+      allow_overlap?: boolean;
     }) =>
       api<Record<string, unknown>>(`/open-play/${sessionId}/courts/${courtId}/scorer`, {
         method: "PATCH",
@@ -1105,8 +1522,18 @@ export function useAssignCourtScorer(sessionId: UUID) {
           scoring_mode,
           scorer_user_id: scorer_user_id ? Number(scorer_user_id) : null,
           scorer_tag: scorer_tag ?? null,
+          allow_overlap,
         },
       }),
+    // Offline: the court keeps this umpire; the server checks the umpire's other courts when it syncs.
+    async ({ courtId, scoring_mode, scorer_user_id, scorer_tag }) => {
+      await recordConsoleStep(sessionId, {
+        kind: "court_scorer",
+        court_id: courtId,
+        body: { scoring_mode, scorer_user_id: scorer_user_id ?? null, scorer_tag: scorer_tag ?? null },
+      });
+      return { offline: true, court_id: courtId } as Record<string, unknown>;
+    },
   );
 }
 
@@ -1152,7 +1579,10 @@ export interface CourtLiveMatchInfo {
 export function useCourtLiveMatch(sessionId: UUID | undefined, courtId: UUID | undefined) {
   return useQuery({
     queryKey: [...OP, "court-live-match", sessionId, courtId],
-    queryFn: () => api<CourtLiveMatchInfo>(`/open-play/${sessionId}/courts/${courtId}/live-match`),
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_open_play", queryKey, () =>
+        api<CourtLiveMatchInfo>(`/open-play/${sessionId}/courts/${courtId}/live-match`),
+      ),
     enabled: !!sessionId && !!courtId,
     staleTime: 0,
     refetchInterval: (query) => (query.state.data?.game_match_id ? false : 3_000),
@@ -1207,46 +1637,56 @@ export function useDismissRecommendation(sessionId: UUID) {
   );
 }
 
-export function useQualifyingStatus(sessionId: UUID | undefined, enabled = true) {
+const groupQuery = (groupId?: UUID | null) => (groupId ? `?group_id=${encodeURIComponent(groupId)}` : "");
+const groupBody = (groupId?: UUID | null) => (groupId ? { group_id: Number(groupId) } : {});
+
+/** Each of these is about the whole session, or about one skill group. */
+export function useQualifyingStatus(sessionId: UUID | undefined, enabled = true, groupId?: UUID | null) {
   return useQuery<{ status: QualifyingStatusSummary; standings: Array<Record<string, unknown>> }>({
-    queryKey: [...OP, "qualifying", sessionId],
-    queryFn: () => api(`/open-play/${sessionId}/qualifying-status`),
+    queryKey: [...OP, "qualifying", sessionId, groupId ?? null],
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_open_play", queryKey, () =>
+        api(`/open-play/${sessionId}/qualifying-status${groupQuery(groupId)}`),
+      ),
     enabled: enabled && !!sessionId,
     staleTime: 5_000,
   });
 }
 
-export function useFreezeQualifying(sessionId: UUID) {
+export function useFreezeQualifying(sessionId: UUID, groupId?: UUID | null) {
   return useOpMutation((payload?: { qualify_count?: number; force?: boolean }) =>
     api<Record<string, unknown>>(`/open-play/${sessionId}/freeze-qualifying`, {
       method: "POST",
-      body: payload ?? {},
+      body: { ...payload, ...groupBody(groupId) },
     }),
   );
 }
 
-export function useGeneratePlayoffTeams(sessionId: UUID) {
+export function useGeneratePlayoffTeams(sessionId: UUID, groupId?: UUID | null) {
   return useOpMutation((payload?: { pairing_strategy?: PlayoffPairingStrategy; qualify_count?: number }) =>
     api<Record<string, unknown>>(`/open-play/${sessionId}/playoffs/teams`, {
       method: "POST",
-      body: payload ?? {},
+      body: { ...payload, ...groupBody(groupId) },
     }),
   );
 }
 
-export function useGeneratePlayoffBracket(sessionId: UUID) {
+export function useGeneratePlayoffBracket(sessionId: UUID, groupId?: UUID | null) {
   return useOpMutation((payload?: { pairing_strategy?: PlayoffPairingStrategy; qualify_count?: number }) =>
     api<PlayoffBracketPayload>(`/open-play/${sessionId}/playoffs/bracket`, {
       method: "POST",
-      body: payload ?? {},
+      body: { ...payload, ...groupBody(groupId) },
     }),
   );
 }
 
-export function usePlayoffBracket(sessionId: UUID | undefined, live = false) {
+export function usePlayoffBracket(sessionId: UUID | undefined, live = false, groupId?: UUID | null) {
   return useQuery<PlayoffBracketPayload>({
-    queryKey: [...OP, "playoffs", "bracket", sessionId],
-    queryFn: () => api<PlayoffBracketPayload>(`/open-play/${sessionId}/playoffs/bracket`),
+    queryKey: [...OP, "playoffs", "bracket", sessionId, groupId ?? null],
+    queryFn: ({ queryKey }) =>
+      offlineRead("cached_open_play", queryKey, () =>
+        api<PlayoffBracketPayload>(`/open-play/${sessionId}/playoffs/bracket${groupQuery(groupId)}`),
+      ),
     enabled: !!sessionId,
     staleTime: 0,
     refetchInterval: live ? 6_000 : false,

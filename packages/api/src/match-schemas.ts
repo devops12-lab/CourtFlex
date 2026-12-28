@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { personWithAvatarSchema } from "./schemas";
 import type {
   MatchDetail,
   MatchResultView,
@@ -75,8 +76,10 @@ const matchSummaryShape = {
     win_by: z.union([z.literal(1), z.literal(2)]),
     best_of: z.union([z.literal(1), z.literal(3)]),
     scoring: z.enum(["side_out", "rally"]),
+    cap: z.number().int().optional(),
+    time_limit_minutes: z.number().int().optional(),
   }),
-  teams: z.tuple([z.array(person), z.array(person)]) as z.ZodType<
+  teams: z.tuple([z.array(personWithAvatarSchema), z.array(personWithAvatarSchema)]) as z.ZodType<
     [MatchSummary["teams"][0], MatchSummary["teams"][1]]
   >,
   score: z.string(),
@@ -100,11 +103,27 @@ export const matchDetailSchema: z.ZodType<MatchDetail> = z.object({
   first_serving: side,
   state: scoreStateSchema,
   version: z.number().int().nonnegative(),
+  events: z
+    .array(
+      z.object({
+        uuid: z.string(),
+        seq: z.number().int(),
+        type: z.enum(["rally", "undo"]),
+        winner: side.nullable(),
+      }),
+    )
+    .optional(),
+  unsent_taps: z.number().int().nonnegative().optional(),
+  pending_result: z.object({ winner: side.nullable(), score: z.string() }).nullable().optional(),
   can_score: z.boolean(),
   can_manage: z.boolean(),
   can_confirm: z.boolean(),
   can_dispute: z.boolean(),
   can_verify: z.boolean(),
+  report: z
+    .object({ session_id: z.string(), match_id: z.string(), pending: z.boolean() })
+    .nullable()
+    .optional(),
   result: matchResultViewSchema.nullable(),
   ratings: z.array(z.object({ player: person, old: z.number(), change: z.number(), new: z.number() })),
 });
@@ -117,6 +136,18 @@ const ratingSummary: z.ZodType<RatingSummary> = z.object({
   wins: z.number().int().nonnegative(),
   losses: z.number().int().nonnegative(),
   matches_to_rank: z.number().int().nonnegative(),
+  status: z.enum(["unranked", "provisional", "ranked"]).optional(),
+  minimum_matches: z.number().int().positive().optional(),
+});
+
+const ratingHistoryPoint = z.object({
+  at: iso,
+  rating: z.number(),
+  match_id: z.string().optional(),
+  change: z.number().optional(),
+  kind: z.string().optional(),
+  result: z.enum(["win", "loss"]).nullish(),
+  reason: z.string().nullish(),
 });
 
 export const playerStatsSchema: z.ZodType<PlayerStats> = z.object({
@@ -139,8 +170,8 @@ export const playerStatsSchema: z.ZodType<PlayerStats> = z.object({
   }),
   form: z.array(z.enum(["W", "L"])),
   history: z.object({
-    singles: z.array(z.object({ at: iso, rating: z.number() })),
-    doubles: z.array(z.object({ at: iso, rating: z.number() })),
+    singles: z.array(ratingHistoryPoint),
+    doubles: z.array(ratingHistoryPoint),
   }),
   recent: z.array(matchSummarySchema),
   ranks: z.array(

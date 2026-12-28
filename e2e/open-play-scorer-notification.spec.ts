@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const HOST_EMAIL = "tourney.organizer@demo.courtflex.test";
 const REFEREE_EMAIL = "tourney.player001@demo.courtflex.test";
 const PASSWORD = "Password123!";
 
-async function login(page: import("@playwright/test").Page, email: string, password: string) {
+async function login(page: Page, email: string, password: string) {
   await page.goto("/login", { waitUntil: "domcontentloaded" });
   await page.getByLabel(/email/i).fill(email);
   await page.getByLabel(/password/i).fill(password);

@@ -21,6 +21,7 @@ import {
   useAdminClub,
   useAdminVenue,
   useDeleteAdminClub,
+  formatPlace,
 } from "@courtflex/api";
 import {
   Button,
@@ -196,7 +197,7 @@ export function VenueDetailPage() {
                 )}
               </InfoRow>
               <InfoRow icon={MapPin} label="Address">
-                {v.address}, {v.city}, {v.province}
+                {formatPlace(v.address, v.city, v.province)}
                 {v.pin && (
                   <a
                     href={`https://www.openstreetmap.org/?mlat=${v.pin.lat}&mlon=${v.pin.lng}#map=17/${v.pin.lat}/${v.pin.lng}`}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "./cn";
 
@@ -12,11 +12,8 @@ export function usePagination<T>(items: readonly T[] | undefined, pageSize = 10)
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const safePage = Math.min(page, totalPages);
 
-  useEffect(() => {
-    if (page > totalPages) {
-      setPage(totalPages);
-    }
-  }, [page, totalPages]);
+  // A shorter list moves the reader back to its last page, and keeps them there if it grows again.
+  if (page > totalPages) setPage(totalPages);
 
   const pageItems = useMemo(() => {
     if (!items) return undefined;

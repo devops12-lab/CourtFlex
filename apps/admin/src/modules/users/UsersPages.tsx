@@ -43,6 +43,7 @@ import {
   PageHeader,
   SearchSelect,
   SectionHeader,
+  Segmented,
   Select,
   Sheet,
   Skeleton,
@@ -50,6 +51,8 @@ import {
   useToast,
 } from "@courtflex/ui";
 import { PlayerAvatar } from "@courtflex/features";
+import { DirectoryView } from "./UserDirectory";
+import { AccountActivity, VerifyEmailPanel } from "./UserActivity";
 import { HeroStat, InfoRow } from "../../shared/detail";
 import { History } from "../../shared/org";
 import { Pager, paginate, usePageParam } from "../../shared/pagination";
@@ -160,8 +163,53 @@ function UserRow({ user }: { user: AdminUserRow }) {
   );
 }
 
+const tabs = [
+  { value: "players", label: "Players" },
+  { value: "owners", label: "Owners and staff" },
+  { value: "organizers", label: "Organizers" },
+  { value: "all", label: "All accounts" },
+] as const;
+type UsersTab = (typeof tabs)[number]["value"];
+
 export function UsersPage() {
   const [adding, setAdding] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const tab: UsersTab = tabs.find((row) => row.value === params.get("tab"))?.value ?? "players";
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="People on the platform"
+        title="Users"
+        description="Players, venue owners with their staff, and organizers. Open an account for its history, plans and payments."
+        actions={
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <Plus className="size-4" aria-hidden />
+            New user
+          </Button>
+        }
+      />
+      <Segmented<UsersTab>
+        label="Show"
+        value={tab}
+        onChange={(next) => setParams(next === "players" ? {} : { tab: next })}
+        options={[...tabs]}
+        className="max-w-2xl"
+      />
+      {tab === "all" ? <AllAccounts /> : <DirectoryView key={tab} tab={tab} />}
+      <Sheet
+        open={adding}
+        onClose={() => setAdding(false)}
+        title="Add a person to CourtFlex"
+        description="Creates the account, sets their role, and lets them sign in straight away."
+      >
+        <NewUserForm onDone={() => setAdding(false)} />
+      </Sheet>
+    </div>
+  );
+}
+
+/** Every account in one list, as before the tabs: for admin accounts and roles that fit no tab. */
+function AllAccounts() {
   const [params, setParams] = useSearchParams();
   const role = (params.get("role") ?? "") as UserRole | "";
   const status = (params.get("status") ?? "") as UserStatus | "";
@@ -219,28 +267,13 @@ export function UsersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="People on the platform"
-        title="Users"
-        description={
-          total === null ? (
-            "Every account on CourtFlex: players, venue owners and staff, and club admins."
-          ) : (
-            <>
-              {total} {total === 1 ? "account" : "accounts"} on CourtFlex.{" "}
-              {suspended > 0 ? `${suspended} suspended` : "No one suspended"}
-              {unverified > 0 ? `, ${unverified} still to confirm email` : ""}.
-            </>
-          )
-        }
-        actions={
-          <Button variant="primary" onClick={() => setAdding(true)}>
-            <Plus className="size-4" aria-hidden />
-            New user
-          </Button>
-        }
-      />
-
+      {total !== null && (
+        <p className="text-sm text-line-dim">
+          {total} {total === 1 ? "account" : "accounts"} on CourtFlex.{" "}
+          {suspended > 0 ? `${suspended} suspended` : "No one suspended"}
+          {unverified > 0 ? `, ${unverified} still to confirm email` : ""}.
+        </p>
+      )}
       <div className="app-card grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_14rem_13rem] xl:items-end">
         <div className="relative min-w-0 sm:col-span-2 xl:col-span-1">
           <Search
@@ -350,14 +383,6 @@ export function UsersPage() {
         </>
       )}
 
-      <Sheet
-        open={adding}
-        onClose={() => setAdding(false)}
-        title="Add a person to CourtFlex"
-        description="Creates the account, sets their role, and lets them sign in straight away."
-      >
-        <NewUserForm onDone={() => setAdding(false)} />
-      </Sheet>
     </div>
   );
 }
@@ -641,7 +666,7 @@ export function UserDetailPage() {
         className="rise grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]"
         style={{ "--rise-delay": "120ms" } as CSSProperties}
       >
-        <div className="flex flex-col gap-8">
+        <div className="flex min-w-0 flex-col gap-8">
           <section aria-labelledby="about-h">
             <SectionHeader
               id="about-h"
@@ -755,9 +780,11 @@ export function UserDetailPage() {
               </ul>
             )}
           </section>
+          {u.activity && <AccountActivity activity={u.activity} />}
         </div>
 
         <aside className="flex flex-col gap-6">
+          {u.status === "unverified" && !protectedAccount && <VerifyEmailPanel id={u.id} name={u.name} />}
           <EditUserPanel
             id={u.id}
             name={u.name}

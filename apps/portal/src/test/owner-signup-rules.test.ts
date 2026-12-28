@@ -1,6 +1,6 @@
 // R6: a court owner lists their venue. The venue, an account confirmed by an
-// email code, and the first courts; then it waits for CourtFlex approval, and
-// the 14-day trial starts when approved. Checked against the mock API.
+// email code, and the first courts. It is live right away, with no approval
+// step, as on the server. Checked against the mock API.
 import { setupServer } from "msw/node";
 import { handlers } from "@courtflex/mocks";
 import { ApiError, api, configureApi } from "@courtflex/api";
@@ -88,13 +88,13 @@ async function confirmedOwner(email: string) {
 const signup = (body: unknown) => api<OwnerSignupResult>("/owner-signup", { method: "POST", body });
 
 describe("owner sign-up", () => {
-  it("creates the account, the venue waiting for approval, its courts and the owner role", async () => {
+  it("creates the account, a live venue, its courts and the owner role", async () => {
     const owner = await confirmedOwner("rosa@daungan.test");
     const r = await signup({ venue: await venue("Daungan Pickleball"), courts, owner });
     expect(r).toMatchObject({
       club_name: "Daungan Pickleball",
       club_slug: "daungan-pickleball",
-      status: "pending_review",
+      status: "active",
     });
 
     // Signed in as the new owner, who can run the venue.
@@ -111,22 +111,17 @@ describe("owner sign-up", () => {
     expect(list.map((c) => c.name)).toEqual(["Court 1", "Court 2", "Court 3"]);
     expect(list.every((c) => Number(c.base_price) === 350 && c.indoor_outdoor === "outdoor")).toBe(true);
 
-    // The trial waits for approval.
     const sub = await api<ClubSubscription>(`/clubs/${r.club_id}/subscription`);
-    expect(sub).toMatchObject({ status: "trialing", trial_starts_at: null });
+    expect(sub.status).toBe("trialing");
   });
 
-  it("keeps a new venue out of court search until CourtFlex approves it, then starts the 14-day trial", async () => {
+  it("shows a new venue in court search right away, on a trial", async () => {
     const owner = await confirmedOwner("ben@lamon.test");
     const r = await signup({ venue: await venue("Lamon Bay Courts"), courts, owner });
-    const search = () => api<VenueResult[]>("/discovery/courts", { query: { q: "Lamon Bay" } });
-    expect(await search()).toEqual([]);
-
-    await api("/__mock/approve-communities", { method: "POST" });
-    expect((await search()).map((v) => v.name)).toEqual(["Lamon Bay Courts"]);
+    const found = await api<VenueResult[]>("/discovery/courts", { query: { q: "Lamon Bay" } });
+    expect(found.map((v) => v.name)).toEqual(["Lamon Bay Courts"]);
     const sub = await api<ClubSubscription>(`/clubs/${r.club_id}/subscription`);
-    expect(sub.trial_starts_at).not.toBeNull();
-    expect(sub.trial_days_left).toBe(14);
+    expect(sub.status).toBe("trialing");
   });
 
   it("needs the email confirmed with the code", async () => {
@@ -200,7 +195,7 @@ describe("owner sign-up", () => {
     expect(e.field("courts.hourly_rate")).toBeTruthy();
     // Nothing was created, and the code can still be used.
     const ok = await signup({ venue: await venue("Checked Courts"), courts, owner });
-    expect(ok.status).toBe("pending_review");
+    expect(ok.status).toBe("active");
   });
 
   it("adds the venue to the signed-in account, with no new account", async () => {

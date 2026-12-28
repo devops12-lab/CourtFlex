@@ -534,10 +534,12 @@ export const matchHandlers = [
         type,
         rating: p.rating,
         provisional: isProvisional(p),
+        status: p.games === 0 ? "unranked" : isProvisional(p) ? "provisional" : "ranked",
         games: p.games,
         wins: p.wins,
         losses: p.losses,
-        matches_to_rank: Math.max(ratingRules.provisional_matches - p.games, 0),
+        matches_to_rank: Math.max(ratingRules.minimum_matches - p.games, 0),
+        minimum_matches: ratingRules.minimum_matches,
       };
     };
     const finished = matches

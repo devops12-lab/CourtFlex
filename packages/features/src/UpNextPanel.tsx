@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Clock, Megaphone, Play, Plus, Sparkles, X } from "lucide-react";
 import type { UpNextMatch } from "@courtflex/api";
 import { useMatchAction } from "@courtflex/api";
-import { Button, cn, useToast } from "@courtflex/ui";
+import { Button, cn, useToast, ConfirmSheet } from "@courtflex/ui";
+import { AdvanceTeamSheet } from "./ResultReviews";
 import {
   announceCall,
   cancelAnnouncement,
@@ -9,6 +11,7 @@ import {
   rememberQueuedCall,
   speakCall,
 } from "./useCallChime";
+import { AvatarStack } from "./avatar/AvatarStack";
 
 export function UpNextPanel({
   matches,
@@ -43,7 +46,7 @@ export function UpNextPanel({
   return (
     <section aria-labelledby="upnext-h" className="app-card overflow-hidden">
       {/* ── Header ───────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
         <div className="flex items-center gap-2.5">
           <span className="grid size-8 shrink-0 place-items-center rounded-full border border-signal-amber/25 bg-signal-amber/8">
             <Clock className="size-4 text-signal-amber" aria-hidden />
@@ -53,13 +56,13 @@ export function UpNextPanel({
               Up Next
             </h3>
             {isPlayoffs && (
-              <span className="rounded-full border border-ball/30 bg-ball/10 px-2 py-0.5 text-[0.65rem] font-bold text-accent">
+              <span className="rounded-full border border-ball/30 bg-ball/10 px-2 py-0.5 text-2xs font-bold text-accent">
                 Playoff Bracket
               </span>
             )}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex h-6 items-center rounded-full border border-line/15 bg-court-deep/25 px-2.5 text-xs font-semibold text-line-dim tabular-nums">
             {matches.length} {matches.length === 1 ? "match" : "matches"}
           </span>
@@ -98,6 +101,7 @@ export function UpNextPanel({
           {matches.map((m, i) => (
             <UpNextMatchCard
               key={m.id}
+              sessionId={sessionId}
               match={m}
               index={i}
               manage={manage}
@@ -115,6 +119,7 @@ export function UpNextPanel({
 }
 
 function UpNextMatchCard({
+  sessionId,
   match: m,
   index: i,
   manage,
@@ -124,6 +129,7 @@ function UpNextMatchCard({
   pendingMatchId,
   canCall,
 }: {
+  sessionId: string;
   match: UpNextMatch;
   index: number;
   manage: boolean;
@@ -135,6 +141,27 @@ function UpNextMatchCard({
 }) {
   const isCalled = m.status === "called";
   const isBusy = pendingMatchId === m.id;
+  const [advancing, setAdvancing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  // The bracket needs a winner from every playoff match.
+  const isPlayoff = m.stage === "playoff";
+  const cancelLabel = isPlayoff ? "A team can't play" : "Cancel match";
+  const cancelMatch = () => {
+    if (isPlayoff) {
+      setAdvancing(true);
+      return;
+    }
+    setCancelling(true);
+  };
+  const confirmCancel = () =>
+    matchAction.mutate(
+      { matchId: m.id, action: "cancel" },
+      {
+        onSuccess: () => toast({ tone: "success", message: "Match cancelled." }),
+        onError: (e) => toast({ tone: "error", message: e.message }),
+        onSettled: () => setCancelling(false),
+      },
+    );
 
   return (
     <article
@@ -152,14 +179,14 @@ function UpNextMatchCard({
               : `Match ${i + 1}`}
           </span>
           {courtName !== "the court" && (
-            <span className="inline-flex h-5 items-center rounded-md border border-line/10 bg-court-raised/40 px-1.5 text-[0.6rem] font-semibold text-line-dim">
+            <span className="inline-flex h-5 items-center rounded-md border border-line/10 bg-court-raised/40 px-1.5 text-2xs font-semibold text-line-dim">
               {courtName}
             </span>
           )}
         </div>
         <span
           className={cn(
-            "inline-flex h-5 items-center gap-1 rounded-full px-2 text-[0.62rem] font-bold tracking-[0.06em] uppercase",
+            "inline-flex h-5 items-center gap-1 rounded-full px-2 text-2xs font-bold tracking-[0.06em] uppercase",
             isCalled ? "bg-signal-amber/15 text-signal-amber" : "bg-court-raised/50 text-line-dim",
           )}
         >
@@ -172,18 +199,23 @@ function UpNextMatchCard({
       <div className="flex items-center gap-2 sm:gap-3">
         <div className="min-w-0 flex-1">
           {m.team_a.map((p) => (
-            <p key={p.id} className="truncate text-sm leading-snug font-bold">
-              {p.name}
+            <p key={p.id} className="flex min-w-0 items-center gap-2 py-0.5 text-sm leading-snug font-bold">
+              <AvatarStack players={[p]} />
+              <span className="truncate">{p.name}</span>
             </p>
           ))}
         </div>
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-line/10 bg-court-deep/40 text-[0.56rem] font-bold tracking-[0.12em] text-line-dim uppercase">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-line/10 bg-court-deep/40 text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
           vs
         </span>
         <div className="min-w-0 flex-1 text-right">
           {m.team_b.map((p) => (
-            <p key={p.id} className="truncate text-sm leading-snug font-bold">
-              {p.name}
+            <p
+              key={p.id}
+              className="flex min-w-0 flex-row-reverse items-center gap-2 py-0.5 text-sm leading-snug font-bold"
+            >
+              <AvatarStack players={[p]} />
+              <span className="truncate">{p.name}</span>
             </p>
           ))}
         </div>
@@ -247,15 +279,9 @@ function UpNextMatchCard({
                   size="sm"
                   variant="ghost"
                   loading={isBusy}
-                  onClick={() =>
-                    matchAction.mutate(
-                      { matchId: m.id, action: "cancel" },
-                      {
-                        onSuccess: () => toast({ tone: "success", message: "Match cancelled." }),
-                        onError: (e) => toast({ tone: "error", message: e.message }),
-                      },
-                    )
-                  }
+                  aria-label={cancelLabel}
+                  title={cancelLabel}
+                  onClick={cancelMatch}
                 >
                   <X className="size-3.5" aria-hidden />
                 </Button>
@@ -294,15 +320,9 @@ function UpNextMatchCard({
                   size="sm"
                   variant="ghost"
                   loading={isBusy}
-                  onClick={() =>
-                    matchAction.mutate(
-                      { matchId: m.id, action: "cancel" },
-                      {
-                        onSuccess: () => toast({ tone: "success", message: "Match cancelled." }),
-                        onError: (e) => toast({ tone: "error", message: e.message }),
-                      },
-                    )
-                  }
+                  aria-label={cancelLabel}
+                  title={cancelLabel}
+                  onClick={cancelMatch}
                 >
                   <X className="size-3.5" aria-hidden />
                 </Button>
@@ -326,6 +346,21 @@ function UpNextMatchCard({
             </>
           )}
         </div>
+      )}
+      {manage && cancelling && (
+        <ConfirmSheet
+          open
+          onClose={() => setCancelling(false)}
+          title="Cancel this match?"
+          body={"The players go back in the queue."}
+          confirmLabel="Cancel match"
+          keepLabel="Keep match"
+          pending={matchAction.isPending}
+          onConfirm={() => confirmCancel()}
+        />
+      )}
+      {manage && advancing && (
+        <AdvanceTeamSheet sessionId={sessionId} match={m} onClose={() => setAdvancing(false)} />
       )}
     </article>
   );

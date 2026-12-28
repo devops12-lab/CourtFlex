@@ -1,5 +1,11 @@
+import { ApiError } from "../client";
 import { getOfflineDb } from "./database";
-import type { BaseCachedRecord, CachedTableName, SyncRecordStatus } from "./database-schema";
+import {
+  isOfflineSyncEnabled,
+  type BaseCachedRecord,
+  type CachedTableName,
+  type SyncRecordStatus,
+} from "./database-schema";
 
 const SENSITIVE_CACHED_TABLES: CachedTableName[] = [
   "cached_users",
@@ -10,6 +16,76 @@ const SENSITIVE_CACHED_TABLES: CachedTableName[] = [
   "cached_subscriptions",
   "cached_participants",
 ];
+
+/** Every table of saved pages and records. */
+const ALL_CACHED_TABLES: CachedTableName[] = [
+  "cached_users",
+  "cached_roles",
+  "cached_permissions",
+  "cached_clubs",
+  "cached_courts",
+  "cached_bookings",
+  "cached_matches",
+  "cached_scores",
+  "cached_players",
+  "cached_open_play",
+  "cached_open_play_matches",
+  "cached_open_play_teams",
+  "cached_participants",
+  "cached_profiles",
+  "cached_tournaments",
+  "cached_brackets",
+  "cached_rankings",
+  "cached_payments",
+  "cached_subscriptions",
+];
+
+const OWNER_KEY = "offline_owner";
+
+/** How long changes CourtFlex accepted (or that were reviewed) stay in this device's history. */
+const SENT_HISTORY_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * The device's saved copy belongs to one person. When someone else signs in, everything
+ * saved for the previous person (pages, events prepared for offline use, holds, conflicts)
+ * is cleared before anything is shown. Their changes not sent yet are set aside, not
+ * deleted: they stay in the queue under their name and go out only when they sign in again.
+ * Returns true when it cleared the previous person's copy.
+ */
+export async function claimOfflineData(userId: string): Promise<boolean> {
+  const db = getOfflineDb();
+  const owner = await db.sync_metadata.get(OWNER_KEY);
+  const previous = typeof owner?.value === "string" ? owner.value : null;
+  const now = new Date().toISOString();
+
+  if (previous === userId) return false;
+  if (previous) {
+    const tables = [...ALL_CACHED_TABLES.map((t) => db.table(t)), db.local_settings, db.sync_conflicts];
+    await db.transaction("rw", tables, async () => {
+      for (const name of ALL_CACHED_TABLES) await db.table(name).clear();
+      const theirs = (await db.local_settings
+        .filter((row) => row.key.includes(`:${previous}:`))
+        .primaryKeys()) as string[];
+      if (theirs.length > 0) await db.local_settings.bulkDelete(theirs);
+      const conflicts = (await db.sync_conflicts.where("userId").equals(previous).primaryKeys()) as string[];
+      if (conflicts.length > 0) await db.sync_conflicts.bulkDelete(conflicts);
+    });
+    await appendSyncLog(
+      "info",
+      "offline_owner_changed",
+      "Another person signed in: the previous saved copy was cleared.",
+      {
+        setAside: await db.sync_queue
+          .where("userId")
+          .equals(previous)
+          .filter((op) => op.status !== "synced")
+          .count(),
+      },
+    );
+  }
+  await db.sync_metadata.put({ key: OWNER_KEY, value: userId, updatedAt: now });
+  return previous !== null;
+}
 
 const PRUNABLE_CACHED_TABLES: CachedTableName[] = [
   "cached_clubs",
@@ -104,8 +180,7 @@ export async function listCachedRecords<T = Record<string, unknown>>(
 export async function markCachedRecordDeleted(tableName: CachedTableName, serverId: string): Promise<void> {
   const db = getOfflineDb();
   const table = db.table(tableName);
-  const existing =
-    (await table.get(serverId)) ?? (await table.where("serverId").equals(serverId).first());
+  const existing = (await table.get(serverId)) ?? (await table.where("serverId").equals(serverId).first());
   if (!existing) return;
   await table.update(existing.localId, {
     deleted: true,
@@ -138,10 +213,24 @@ export async function pruneStaleCache(maxAgeMs = 14 * 24 * 60 * 60 * 1000): Prom
     }
   }
 
+  // Changes CourtFlex already accepted, or that were reviewed there, leave the device's history
+  // after a week. Nothing waiting to be sent, refused or in conflict is ever removed here.
+  const sentCutoff = new Date(Date.now() - SENT_HISTORY_MS).toISOString();
+  const sent = (await db.sync_queue
+    .filter((op) => (op.status === "synced" || op.status === "resolved") && op.updatedAt < sentCutoff)
+    .primaryKeys()) as string[];
+  if (sent.length > 0) {
+    await db.sync_queue.bulkDelete(sent);
+    removed += sent.length;
+  }
+
   // Keep sync logs bounded to last 500 entries
   const logCount = await db.sync_logs.count();
   if (logCount > 500) {
-    const oldKeys = await db.sync_logs.orderBy("id").limit(logCount - 500).primaryKeys();
+    const oldKeys = await db.sync_logs
+      .orderBy("id")
+      .limit(logCount - 500)
+      .primaryKeys();
     await db.sync_logs.bulkDelete(oldKeys);
   }
 
@@ -280,4 +369,24 @@ export async function withOfflineQueryCache<T>(
     }
     throw err;
   }
+}
+
+/**
+ * A read that keeps working offline: the last answer to this query is kept on the
+ * device and shown when the network fails, so a page opens instead of an error.
+ * Only for data the person may see anyway. Never for court availability or
+ * anything else that must be live to be trusted.
+ */
+export function offlineRead<T>(
+  tableName: CachedTableName,
+  queryKey: readonly unknown[],
+  fetcher: () => Promise<T>,
+): Promise<T> {
+  return withOfflineQueryCache(
+    isOfflineSyncEnabled(),
+    tableName,
+    `q:${JSON.stringify(queryKey)}`,
+    fetcher,
+    (err) => err instanceof ApiError && err.kind === "network",
+  );
 }

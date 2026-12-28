@@ -18,11 +18,7 @@ import { isPermanentSyncError } from "./retry-manager";
 import { touchOfflineSession } from "./offline-repository";
 import { syncEvents } from "./sync-events";
 import { broadcastSyncEvent, subscribeSyncBroadcast, withSyncLeaderLock } from "./sync-lock";
-import {
-  getEligiblePendingOperations,
-  markOperationStatus,
-  scheduleOperationRetry,
-} from "./sync-queue";
+import { getEligiblePendingOperations, markOperationStatus, scheduleOperationRetry } from "./sync-queue";
 import { syncStatusStore } from "./sync-status";
 
 interface PushOperationResultDto {
@@ -117,14 +113,31 @@ class SyncEngine {
     const db = getOfflineDb();
     const userId = this.activeUserId;
 
-    const [pendingCount, pendingUploadCount, failedCount, conflictCount, lastSyncedMeta, bootstrapped] = await Promise.all([
-      db.sync_queue.where("userId").equals(userId).filter((o) => o.status === "pending" || o.status === "processing").count(),
-      db.pending_uploads.where("userId").equals(userId).filter((u) => u.status === "pending" || u.status === "uploading").count(),
-      db.sync_queue.where("userId").equals(userId).filter((o) => o.status === "failed").count(),
-      db.sync_conflicts.where("userId").equals(userId).filter((c) => c.status === "open").count(),
-      db.sync_metadata.get(`last_synced_at:${userId}`),
-      isUserBootstrapped(userId),
-    ]);
+    const [pendingCount, pendingUploadCount, failedCount, conflictCount, lastSyncedMeta, bootstrapped] =
+      await Promise.all([
+        db.sync_queue
+          .where("userId")
+          .equals(userId)
+          .filter((o) => o.status === "pending" || o.status === "processing")
+          .count(),
+        db.pending_uploads
+          .where("userId")
+          .equals(userId)
+          .filter((u) => u.status === "pending" || u.status === "uploading")
+          .count(),
+        db.sync_queue
+          .where("userId")
+          .equals(userId)
+          .filter((o) => o.status === "failed")
+          .count(),
+        db.sync_conflicts
+          .where("userId")
+          .equals(userId)
+          .filter((c) => c.status === "open")
+          .count(),
+        db.sync_metadata.get(`last_synced_at:${userId}`),
+        isUserBootstrapped(userId),
+      ]);
 
     syncStatusStore.update({
       pendingCount,
@@ -188,6 +201,8 @@ class SyncEngine {
       if (!bootstrapped) {
         syncStatusStore.update({ provisioningState: "downloading" });
         const boot = await api<BootstrapResponseDto>("/sync/bootstrap", {
+          // A first download can be large on slow data.
+          timeoutMs: 120_000,
           query: {
             device_id: deviceId,
             platform: "web",
@@ -216,7 +231,10 @@ class SyncEngine {
 
       for (const upload of pendingUploads) {
         if (this.abortController.signal.aborted) break;
-        await db.pending_uploads.update(upload.id, { status: "uploading", updatedAt: new Date().toISOString() });
+        await db.pending_uploads.update(upload.id, {
+          status: "uploading",
+          updatedAt: new Date().toISOString(),
+        });
         try {
           const form = new FormData();
           form.append("device_id", deviceId);
@@ -236,7 +254,7 @@ class SyncEngine {
             updatedAt: new Date().toISOString(),
           });
         } catch (err) {
-          const msg = err instanceof Error ? err.message : "Upload failed.";
+          const msg = err instanceof Error ? err.message : "The file couldn't be sent.";
           await db.pending_uploads.update(upload.id, {
             status: "failed",
             retryCount: upload.retryCount + 1,
@@ -265,6 +283,7 @@ class SyncEngine {
           try {
             const pushRes = await api<PushResponseDto>("/sync/push", {
               method: "POST",
+              timeoutMs: 120_000,
               body: {
                 device_id: deviceId,
                 operations: batch.map((op) => ({
@@ -298,25 +317,29 @@ class SyncEngine {
                 conflictDetected = true;
                 await markOperationStatus(item.id, "conflict", {
                   errorCode: item.error_code ?? "conflict",
-                  lastError: item.error_message ?? "Conflict detected.",
+                  lastError: item.error_message ?? "This was changed somewhere else while you were offline.",
                 });
-                syncEvents.emit("conflict_detected", item.error_message ?? "Some changes require attention.", {
+                syncEvents.emit("conflict_detected", item.error_message ?? "Some changes need your choice.", {
                   operationId: item.id,
                   conflictId: item.conflict_id,
                 });
               } else if (item.status === "rejected" || isPermanentSyncError(item.error_code)) {
                 await markOperationStatus(item.id, "failed", {
                   errorCode: item.error_code ?? "rejected",
-                  lastError: item.error_message ?? "Operation rejected by server.",
+                  lastError: item.error_message ?? "CourtFlex couldn't save this change.",
                 });
-                syncEvents.emit("operation_rejected", item.error_message ?? "Operation was rejected by server.", {
-                  operationId: item.id,
-                  errorCode: item.error_code,
-                });
+                syncEvents.emit(
+                  "operation_rejected",
+                  item.error_message ?? "CourtFlex couldn't save this change.",
+                  {
+                    operationId: item.id,
+                    errorCode: item.error_code,
+                  },
+                );
               } else {
                 await scheduleOperationRetry(
                   item.id,
-                  item.error_message ?? "Temporary sync error.",
+                  item.error_message ?? "This change couldn't be sent yet. It will be tried again.",
                   item.error_code ?? "server_error",
                 );
               }
@@ -325,8 +348,11 @@ class SyncEngine {
               syncStatusStore.update({ progress: { completed: completedOps, total: pendingOps.length } });
             }
           } catch (err) {
-            const message = err instanceof Error ? err.message : "Network error during sync.";
-            const isPermanent = err instanceof ApiError && isPermanentSyncError(err.code, err.status);
+            const message =
+              err instanceof Error ? err.message : "The connection dropped before this was sent.";
+            // Work done before a sign-in ran out waits for the next sign-in.
+            const isPermanent =
+              err instanceof ApiError && !err.isUnauthenticated && isPermanentSyncError(err.code, err.status);
             for (const op of batch) {
               if (isPermanent) {
                 await markOperationStatus(op.id, "failed", { lastError: message, errorCode: err.code });
@@ -365,12 +391,12 @@ class SyncEngine {
             },
           });
           await applyBootstrapDatasets(
-          userId,
-          boot.cursor,
-          boot.permission_version,
-          boot.datasets,
-          boot.coverage_window ?? null,
-        );
+            userId,
+            boot.cursor,
+            boot.permission_version,
+            boot.datasets,
+            boot.coverage_window ?? null,
+          );
           syncStatusStore.update({ provisioningState: "ready" });
           cursor = boot.cursor;
           hasMore = false;
@@ -412,7 +438,7 @@ class SyncEngine {
       syncEvents.emit("sync_completed", "Synchronization completed.", { completedOps, cursor });
       return true;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Synchronization failed.";
+      const message = err instanceof Error ? err.message : "Your changes couldn't be sent. Try again.";
       syncStatusStore.update({ lastError: message });
       await appendSyncLog("error", "sync_failed", message, { reason });
       syncEvents.emit("sync_failed", message, { reason });

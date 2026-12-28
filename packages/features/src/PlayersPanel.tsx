@@ -1,17 +1,26 @@
+import { useCanCheckInOffline } from "./offline/useRunsSessionOffline";
 import { useMemo, useState } from "react";
-import { Check, Plus, Search } from "lucide-react";
+import { Check, Plus, Search, UserPlus, Wallet } from "lucide-react";
 import { PlayerAvatar } from "./avatar/PlayerAvatar";
-import type { SessionDetail, SessionParticipant } from "@courtflex/api";
+import type {
+  ParticipantAction,
+  ParticipantStatus,
+  RegistrationStep,
+  SessionDetail,
+  SessionParticipant,
+} from "@courtflex/api";
 import {
   ApiError,
+  formatDateShort,
   formatTime,
+  newPaymentKey,
   useAddParticipant,
   useCheckInAll,
   useParticipantAction,
   usePlayerDirectory,
   useRecordSessionFee,
   useRefundSessionFee,
-  useSessionPaymentDecision,
+  useRegistrationStep,
 } from "@courtflex/api";
 import {
   Button,
@@ -24,81 +33,121 @@ import {
   Textarea,
   useOnline,
   useToast,
+  ConfirmSheet,
 } from "@courtflex/ui";
 import { FeeForm } from "./FeeForm";
-import { participantStatusLabels, pesos, skillLabels } from "./labels";
+import { PlayerGroupSheet } from "./PlayerGroupSheet";
+import { payMethodLabel, pesos, skillLabels } from "./labels";
+import {
+  AddGuestSheet,
+  DeclineSheet,
+  PaymentAnswerSheet,
+  PlayerDetailsSheet,
+  ReplaceSheet,
+} from "./PlayerSheets";
+import { ReceiptImage } from "./ReceiptImage";
+import { SessionPaymentsSheet } from "./SessionPaymentsSheet";
 
-type Filter = "here" | "expected" | "waitlist" | "out";
+type Tab = "requests" | "confirmed" | "waitlist" | "here" | "no_show" | "out";
+
+const tabOf: Record<ParticipantStatus, Tab> = {
+  requested: "requests",
+  registered: "confirmed",
+  waitlisted: "waitlist",
+  checked_in: "here",
+  completed: "here",
+  no_show: "no_show",
+  cancelled: "out",
+  declined: "out",
+};
+
+const emptyText: Record<Tab, { title: string; body?: string }> = {
+  requests: { title: "No requests waiting", body: "Players who ask to join show up here for your answer." },
+  confirmed: { title: "No one left to check in" },
+  waitlist: { title: "No one is waiting" },
+  here: { title: "No one has checked in yet" },
+  no_show: { title: "No no-shows" },
+  out: { title: "No one has cancelled" },
+};
 
 const queueLabels = { waiting: "In line", playing: "On court", resting: "Sitting out" } as const;
 
+type Dialog =
+  | {
+      kind: "pay" | "refund" | "receipt" | "group" | "details" | "decline" | "replace" | "remove";
+      id: string;
+    }
+  | { kind: "answer"; id: string; decision: "confirm" | "reject" }
+  | { kind: "add" | "guest" | "payments" };
+
 /**
- * The host's list for a session: check players in as they arrive, take fees,
- * add walk-ins, and handle no-shows. Big tap targets for a phone or tablet at the gate.
+ * The host's list for a session: answer requests, check players in as they arrive, take fees,
+ * run the waitlist and handle no-shows. Big tap targets for a phone or tablet at the gate.
  */
 export function PlayersPanel({ session, canRefund }: { session: SessionDetail; canRefund: boolean }) {
   const action = useParticipantAction(session.id);
+  const step = useRegistrationStep(session.id);
   const checkInAll = useCheckInAll(session.id);
-  const decide = useSessionPaymentDecision(session.id);
   const toast = useToast();
   const online = useOnline();
-  const [filter, setFilter] = useState<Filter>("expected");
+  // Check-in also works offline: on the device running the session, and at the desk.
+  const checkInOffline = useCanCheckInOffline(session.id);
+  const [tab, setTab] = useState<Tab>("confirmed");
   const [query, setQuery] = useState("");
-  const [paying, setPaying] = useState<SessionParticipant | null>(null);
-  const [refunding, setRefunding] = useState<SessionParticipant | null>(null);
-  const [receipt, setReceipt] = useState<SessionParticipant | null>(null);
-  const [adding, setAdding] = useState(false);
-  const started = new Date(session.starts_at) <= new Date();
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const skillGroups = session.skill_groups?.groups ?? [];
+  // Older payloads don't say, and then the server decides.
+  const handlesMoney = session.can_handle_payments !== false;
   const open = session.status === "published" || session.status === "live";
 
-  const groups = useMemo(() => {
-    const by = (f: Filter) =>
-      session.participants.filter((p) =>
-        f === "here"
-          ? p.status === "checked_in" || p.status === "completed"
-          : f === "expected"
-            ? p.status === "registered"
-            : f === "waitlist"
-              ? p.status === "waitlisted"
-              : p.status === "cancelled" || p.status === "no_show",
-      );
-    return { here: by("here"), expected: by("expected"), waitlist: by("waitlist"), out: by("out") };
+  const byTab = useMemo(() => {
+    const lists: Record<Tab, SessionParticipant[]> = {
+      requests: [],
+      confirmed: [],
+      waitlist: [],
+      here: [],
+      no_show: [],
+      out: [],
+    };
+    for (const p of session.participants) lists[tabOf[p.status]].push(p);
+    return lists;
   }, [session.participants]);
 
-  const total = groups.here.length + groups.expected.length + groups.waitlist.length + groups.out.length;
-
-  const visible = groups[filter]
+  const visible = byTab[tab]
     .filter((p) => !query || p.player.name.toLowerCase().includes(query.toLowerCase()))
     .sort(
       (a, b) =>
-        (a.waitlist_position ?? 0) - (b.waitlist_position ?? 0) || a.player.name.localeCompare(b.player.name),
+        (a.waitlist_position ?? 0) - (b.waitlist_position ?? 0) ||
+        (tab === "requests" ? (a.requested_at ?? "").localeCompare(b.requested_at ?? "") : 0) ||
+        a.player.name.localeCompare(b.player.name),
     );
 
-  const run = (p: SessionParticipant, act: Parameters<typeof action.mutate>[0]["action"], done: string) =>
-    action.mutate(
-      { participantId: p.id, action: act },
-      {
-        onSuccess: () => toast({ tone: "success", message: done }),
-        onError: (e) => toast({ tone: "error", message: e.message }),
-      },
-    );
-  const runCheckInAll = () => {
-    const count = groups.expected.length;
-    checkInAll.mutate(undefined, {
-      onSuccess: () =>
-        toast({
-          tone: "success",
-          message: `${count} player${count === 1 ? "" : "s"} checked in and added to the line.`,
-        }),
-      onError: (e) => toast({ tone: "error", message: e.message }),
-    });
-  };
-  const busy = action.isPending || checkInAll.isPending;
+  // Read from the session each time, so an open sheet follows changes made elsewhere.
+  const chosen =
+    dialog && "id" in dialog ? (session.participants.find((p) => p.id === dialog.id) ?? null) : null;
+  const close = () => setDialog(null);
+  const shown = (kind: Dialog["kind"]) => (dialog?.kind === kind ? chosen : null);
+
+  const say = (message: string) => ({
+    onSuccess: () => toast({ tone: "success", message }),
+    onError: (e: Error) => toast({ tone: "error", message: e.message }),
+  });
+  const run = (p: SessionParticipant, act: ParticipantAction, done: string) =>
+    action.mutate({ participantId: p.id, action: act }, say(done));
+  const move = (p: SessionParticipant, change: RegistrationStep, done: string) =>
+    step.mutate({ participantId: p.id, ...change }, say(done));
+  const busy = action.isPending || checkInAll.isPending || step.isPending;
+  const waiting = (p: SessionParticipant, name: string) =>
+    (step.isPending && step.variables?.participantId === p.id && step.variables.step === name) ||
+    (action.isPending && action.variables?.participantId === p.id && action.variables.action === name);
+
+  const owes = (p: SessionParticipant) =>
+    handlesMoney && p.fee_status === "unpaid" && tabOf[p.status] !== "waitlist" && isIn(p);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-0 flex-1">
+        <div className="relative min-w-0 flex-1 basis-52">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-line-dim"
             aria-hidden
@@ -111,34 +160,54 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
             className="pl-9"
           />
         </div>
-        {open && filter === "expected" && groups.expected.length > 0 && (
+        {open && tab === "confirmed" && byTab.confirmed.length > 0 && (
           <Button
             variant="primary"
             loading={checkInAll.isPending}
-            onClick={runCheckInAll}
-            disabled={!online || action.isPending}
+            onClick={() => {
+              const count = byTab.confirmed.length;
+              checkInAll.mutate(
+                undefined,
+                say(`${count} player${count === 1 ? "" : "s"} checked in and added to the line.`),
+              );
+            }}
+            disabled={!online || busy}
           >
             <Check className="size-4" aria-hidden />
-            Check in all ({groups.expected.length})
+            Check in all ({byTab.confirmed.length})
           </Button>
         )}
         {open && (
-          <Button onClick={() => setAdding(true)} disabled={!online}>
-            <Plus className="size-4" aria-hidden />
-            Add player
+          <>
+            <Button onClick={() => setDialog({ kind: "add" })} disabled={!online}>
+              <Plus className="size-4" aria-hidden />
+              Add player
+            </Button>
+            <Button onClick={() => setDialog({ kind: "guest" })} disabled={!online}>
+              <UserPlus className="size-4" aria-hidden />
+              Add guest
+            </Button>
+          </>
+        )}
+        {handlesMoney && session.join_rules && (
+          <Button variant="ghost" onClick={() => setDialog({ kind: "payments" })} disabled={!online}>
+            <Wallet className="size-4" aria-hidden />
+            Payments
           </Button>
         )}
       </div>
 
       <Tabs
         label="Players"
-        value={filter}
-        onChange={setFilter}
+        value={tab}
+        onChange={setTab}
         items={[
-          { value: "expected", label: "Not here yet", count: groups.expected.length },
-          { value: "here", label: "Checked in", count: groups.here.length },
-          { value: "waitlist", label: "Waitlist", count: groups.waitlist.length },
-          { value: "out", label: "Cancelled and no-show", count: groups.out.length },
+          { value: "requests", label: "Requests", count: byTab.requests.length },
+          { value: "confirmed", label: "Confirmed", count: byTab.confirmed.length },
+          { value: "waitlist", label: "Waitlist", count: byTab.waitlist.length },
+          { value: "here", label: "Checked in", count: byTab.here.length },
+          { value: "no_show", label: "No-show", count: byTab.no_show.length },
+          { value: "out", label: "Cancelled", count: byTab.out.length },
         ]}
       >
         {() =>
@@ -147,16 +216,16 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
               title={
                 query
                   ? "No one by that name here"
-                  : filter === "expected"
-                    ? total === 0
-                      ? "No one has registered yet"
-                      : "Everyone's checked in"
-                    : "No one here yet"
+                  : session.participants.length === 0
+                    ? "No one has registered yet"
+                    : emptyText[tab].title
               }
               body={
-                !query && total === 0
-                  ? "Players who register show up in this list."
-                  : undefined
+                query
+                  ? undefined
+                  : session.participants.length === 0
+                    ? "Players who register show up in this list."
+                    : emptyText[tab].body
               }
             />
           ) : (
@@ -173,146 +242,169 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
                     frame={p.player.avatar_frame}
                     size="sm"
                   />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">
+                  <div className="min-w-0 flex-1 basis-48">
+                    <p className="flex flex-wrap items-center gap-x-2 font-semibold">
                       {p.waitlist_position ? (
-                        <span className="mr-2 font-condensed text-line-dim">#{p.waitlist_position}</span>
+                        <span className="font-condensed text-line-dim">#{p.waitlist_position}</span>
                       ) : null}
-                      {p.player.name}
-                    </p>
-                    <p className="flex flex-wrap gap-x-3 text-sm text-line-dim">
-                      <span>{skillLabels[p.player.skill_level]}</span>
-                      {p.is_member && <span>Member</span>}
-                      {p.queue_state && <span className="text-line">{queueLabels[p.queue_state]}</span>}
-                      {p.checked_in_at && <span>In at {formatTime(p.checked_in_at, "Asia/Manila")}</span>}
-                      {p.games_played > 0 && <span>{p.games_played} games</span>}
-                      {(p.status === "cancelled" || p.status === "no_show") && (
-                        <span>{participantStatusLabels[p.status]}</span>
-                      )}
-                      {p.fee_status === "pending" && p.payment_reference && (
-                        <span className="font-condensed">
-                          {p.payment_method === "maya" ? "Maya" : "GCash"} · {p.payment_reference}
+                      <span className="min-w-0 break-words">{p.player.name}</span>
+                      {p.is_guest && (
+                        <span className="rounded-full border border-line/15 px-2 py-0.5 text-2xs font-semibold text-line-dim">
+                          Guest
                         </span>
                       )}
                     </p>
+                    <p className="flex flex-wrap gap-x-3 text-sm text-line-dim">
+                      <span>
+                        {p.is_guest && !p.level
+                          ? "Level not set"
+                          : skillLabels[p.level ?? p.player.skill_level]}
+                      </span>
+                      {p.rating != null && <span>Rating {p.rating.toFixed(2)}</span>}
+                      {skillGroups.length > 0 && isIn(p) && (
+                        <span className={cn(!p.group_id && "font-semibold text-signal-amber")}>
+                          {skillGroups.find((g) => g.id === p.group_id)?.name ?? "No group yet"}
+                        </span>
+                      )}
+                      {p.invited_by && <span>Brought by {p.invited_by}</span>}
+                      {p.is_member && <span>Member</span>}
+                      {p.queue_state && (
+                        <span className="text-line">
+                          {queueLabels[p.queue_state]}
+                          {p.court_name ? `, ${p.court_name}` : ""}
+                        </span>
+                      )}
+                      {p.checked_in_at && tab === "here" && (
+                        <span>In at {formatTime(p.checked_in_at, "Asia/Manila")}</span>
+                      )}
+                      {p.games_played > 0 && <span>{p.games_played} games</span>}
+                      {p.status === "declined" && <span>Declined</span>}
+                      {p.offer_expires_at && p.status === "waitlisted" && (
+                        <span className="font-semibold text-signal-amber">
+                          Spot held until {formatTime(p.offer_expires_at, "Asia/Manila")}
+                        </span>
+                      )}
+                      {p.payment_due_at && p.fee_status === "unpaid" && isIn(p) && (
+                        <span className="text-signal-amber">
+                          Pays by {formatDateShort(p.payment_due_at, "Asia/Manila")},{" "}
+                          {formatTime(p.payment_due_at, "Asia/Manila")}
+                        </span>
+                      )}
+                      {p.fee_status === "pending" && p.payment_reference && (
+                        <span className="font-condensed">
+                          {methodName(p)} · {p.payment_reference}
+                        </span>
+                      )}
+                    </p>
+                    {tab === "out" && p.decision_reason && (
+                      <p className="text-sm text-line-dim">{p.decision_reason}</p>
+                    )}
                   </div>
-                  {!(p.fee_status === "unpaid" && p.status !== "waitlisted" && p.status !== "cancelled") && (
-                    <FeeBadge p={p} />
-                  )}
+                  {!owes(p) && p.status !== "requested" && <FeeBadge p={p} />}
                   <div className="flex flex-wrap gap-2">
-                    {p.fee_status === "pending" && p.status !== "cancelled" && (
+                    {(p.status === "requested" || p.status === "declined") && open && (
+                      <Button
+                        size={p.status === "requested" ? "md" : "sm"}
+                        variant={p.status === "requested" ? "primary" : "ghost"}
+                        loading={waiting(p, "approve")}
+                        disabled={!online || busy}
+                        onClick={() => move(p, { step: "approve" }, `${p.player.name} is approved.`)}
+                      >
+                        {p.status === "requested" ? "Approve" : "Approve after all"}
+                      </Button>
+                    )}
+                    {p.status === "requested" && open && (
+                      <Button
+                        variant="ghost"
+                        disabled={!online || busy}
+                        onClick={() => setDialog({ kind: "decline", id: p.id })}
+                      >
+                        Decline
+                      </Button>
+                    )}
+                    {p.status === "waitlisted" && open && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          loading={waiting(p, "promote")}
+                          disabled={!online || busy || (session.open_spots === 0 && !p.offer_expires_at)}
+                          onClick={() => move(p, { step: "promote" }, `${p.player.name} has a spot now.`)}
+                        >
+                          Give spot
+                        </Button>
+                        {session.open_spots !== undefined && !p.offer_expires_at && (
+                          <Button
+                            size="sm"
+                            loading={waiting(p, "offer")}
+                            disabled={!online || busy || session.open_spots === 0}
+                            onClick={() => move(p, { step: "offer" }, `Spot offered to ${p.player.name}.`)}
+                          >
+                            Offer spot
+                          </Button>
+                        )}
+                      </>
+                    )}
+                    {handlesMoney && p.fee_status === "pending" && isIn(p) && (
                       <>
                         {p.receipt_url && (
-                          <Button size="sm" variant="ghost" onClick={() => setReceipt(p)}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setDialog({ kind: "receipt", id: p.id })}
+                          >
                             View receipt
                           </Button>
                         )}
                         <Button
                           size="sm"
                           variant="primary"
-                          loading={decide.isPending}
                           disabled={!online}
-                          onClick={() =>
-                            decide.mutate(
-                              { participantId: p.id, decision: "confirm" },
-                              {
-                                onSuccess: () =>
-                                  toast({
-                                    tone: "success",
-                                    message: `${p.player.name}'s payment is confirmed.`,
-                                  }),
-                                onError: (error) => toast({ tone: "error", message: error.message }),
-                              },
-                            )
-                          }
+                          onClick={() => setDialog({ kind: "answer", id: p.id, decision: "confirm" })}
                         >
                           Confirm {pesos(Number(p.fee_due))}
                         </Button>
                         <Button
                           size="sm"
                           variant="ghost"
-                          loading={decide.isPending}
                           disabled={!online}
-                          onClick={() =>
-                            decide.mutate(
-                              { participantId: p.id, decision: "reject" },
-                              {
-                                onSuccess: () =>
-                                  toast({
-                                    tone: "success",
-                                    message: `${p.player.name}'s payment was turned down.`,
-                                  }),
-                                onError: (error) => toast({ tone: "error", message: error.message }),
-                              },
-                            )
-                          }
+                          onClick={() => setDialog({ kind: "answer", id: p.id, decision: "reject" })}
                         >
                           Reject
                         </Button>
                       </>
                     )}
-                    {p.fee_status === "unpaid" && p.status !== "waitlisted" && p.status !== "cancelled" && (
-                      <Button size="sm" onClick={() => setPaying(p)} disabled={!online}>
+                    {owes(p) && (
+                      <Button
+                        size="sm"
+                        onClick={() => setDialog({ kind: "pay", id: p.id })}
+                        disabled={!online}
+                      >
                         Take {pesos(Number(p.fee_due) - Number(p.fee_paid))}
                       </Button>
                     )}
-                    {canRefund &&
-                      Number(p.fee_paid) > 0 &&
-                      (p.status === "cancelled" || p.status === "no_show") && (
-                        <Button size="sm" variant="ghost" onClick={() => setRefunding(p)} disabled={!online}>
-                          Refund
-                        </Button>
-                      )}
                     {p.status === "registered" && open && (
-                      <>
-                        <Button
-                          size="md"
-                          variant="primary"
-                          loading={
-                            action.isPending &&
-                            action.variables?.participantId === p.id &&
-                            action.variables?.action === "check-in"
-                          }
-                          onClick={() =>
-                            run(p, "check-in", `${p.player.name} checked in and added to the line.`)
-                          }
-                          disabled={!online || busy}
-                        >
-                          <Check className="size-4" aria-hidden />
-                          Check in
-                        </Button>
-                        {started && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => run(p, "no-show", `${p.player.name} marked no-show.`)}
-                            disabled={!online || busy}
-                          >
-                            No-show
-                          </Button>
-                        )}
-                      </>
-                    )}
-                    {p.status === "checked_in" && p.queue_state !== "playing" && (
                       <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => run(p, "undo-check-in", `Check-in undone for ${p.player.name}.`)}
-                        disabled={!online || busy}
+                        size="md"
+                        variant="primary"
+                        loading={waiting(p, "check-in")}
+                        onClick={() =>
+                          run(p, "check-in", `${p.player.name} checked in and added to the line.`)
+                        }
+                        disabled={!(online || checkInOffline) || busy}
                       >
-                        Undo check-in
+                        <Check className="size-4" aria-hidden />
+                        Check in
                       </Button>
                     )}
-                    {(p.status === "registered" || p.status === "waitlisted") && open && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => run(p, "remove", `${p.player.name} removed from the session.`)}
-                        disabled={!online || busy}
-                      >
-                        Remove
-                      </Button>
-                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`More for ${p.player.name}`}
+                      onClick={() => setDialog({ kind: "details", id: p.id })}
+                    >
+                      More
+                    </Button>
                   </div>
                 </li>
               ))}
@@ -321,13 +413,61 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
         }
       </Tabs>
 
-      <PayFeeSheet session={session} participant={paying} onClose={() => setPaying(null)} />
-      <RefundSheet session={session} participant={refunding} onClose={() => setRefunding(null)} />
-      <ReceiptSheet participant={receipt} onClose={() => setReceipt(null)} />
-      <AddPlayerSheet session={session} open={adding} onClose={() => setAdding(false)} />
+      <PlayerDetailsSheet
+        session={session}
+        participant={shown("details")}
+        canRefund={canRefund}
+        busy={busy}
+        lineLength={byTab.waitlist.length}
+        onClose={close}
+        onAction={(p, act, done) => {
+          close();
+          run(p, act, done);
+        }}
+        onMove={(p, position) =>
+          move(p, { step: "waitlist-position", position }, `${p.player.name} is now number ${position}.`)
+        }
+        onOpen={(kind, p) => setDialog({ kind, id: p.id })}
+      />
+      <PaymentAnswerSheet
+        session={session}
+        participant={shown("answer")}
+        decision={dialog?.kind === "answer" ? dialog.decision : "confirm"}
+        onClose={close}
+      />
+      <DeclineSheet session={session} participant={shown("decline")} onClose={close} />
+      <ReplaceSheet session={session} participant={shown("replace")} onClose={close} />
+      {shown("remove") && (
+        <ConfirmSheet
+          open
+          onClose={close}
+          title={`Remove ${chosen!.player.name}?`}
+          body={`They lose their ${chosen!.status === "waitlisted" ? "place in line" : "spot, and it goes to the next player waiting"}. Guests they brought leave too.${Number(chosen!.fee_paid) > 0 ? " Give their money back yourself, then record the refund here." : ""}`}
+          confirmLabel="Remove player"
+          pending={action.isPending}
+          onConfirm={() => {
+            run(chosen!, "remove", `${chosen!.player.name} removed from the session.`);
+            close();
+          }}
+        />
+      )}
+      <PayFeeSheet session={session} participant={shown("pay")} onClose={close} />
+      <RefundSheet session={session} participant={shown("refund")} onClose={close} />
+      <PlayerGroupSheet session={session} participant={shown("group")} onClose={close} />
+      <ReceiptSheet participant={shown("receipt")} onClose={close} />
+      <AddPlayerSheet session={session} open={dialog?.kind === "add"} onClose={close} />
+      <AddGuestSheet session={session} open={dialog?.kind === "guest"} onClose={close} />
+      {dialog?.kind === "payments" && <SessionPaymentsSheet session={session} onClose={close} />}
     </div>
   );
 }
+
+/** Has a spot now, or had one and played. */
+const isIn = (p: SessionParticipant) =>
+  p.status === "registered" || p.status === "checked_in" || p.status === "completed";
+
+const methodName = (p: SessionParticipant) =>
+  p.payment_method_label ?? payMethodLabel(p.payment_method ?? "");
 
 function ReceiptSheet({
   participant,
@@ -343,25 +483,18 @@ function ReceiptSheet({
       title="Payment receipt"
       description={
         participant
-          ? `${participant.player.name} · ${pesos(Number(participant.fee_due))} ${participant.payment_method === "maya" ? "via Maya" : "via GCash"}`
+          ? `${participant.player.name} · ${pesos(Number(participant.fee_due))} via ${methodName(participant)}`
           : undefined
       }
     >
       {participant && (
         <div className="flex flex-col gap-4">
           {participant.receipt_url ? (
-            <a
-              href={participant.receipt_url}
-              target="_blank"
-              rel="noreferrer"
-              className="block overflow-hidden rounded-2xl border border-line/15 bg-white/95 p-2"
-            >
-              <img
-                src={participant.receipt_url}
-                alt={`${participant.player.name}'s payment receipt`}
-                className="mx-auto max-h-[28rem] w-full rounded-xl object-contain"
-              />
-            </a>
+            <ReceiptImage
+              key={participant.receipt_url}
+              url={participant.receipt_url}
+              name={participant.player.name}
+            />
           ) : (
             <p className="rounded-2xl border border-line/15 bg-court-deep/40 p-4 text-sm text-line-dim">
               No screenshot was attached to this payment.
@@ -392,7 +525,7 @@ function ReceiptSheet({
 }
 
 function FeeBadge({ p }: { p: SessionParticipant }) {
-  if (p.status === "waitlisted") return null;
+  if (p.status === "waitlisted" || p.status === "declined") return null;
   const tone =
     p.fee_status === "paid"
       ? "text-success"
@@ -479,8 +612,10 @@ function RefundSheet({
   const online = useOnline();
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
+  const [key, setKey] = useState(newPaymentKey);
   const close = () => {
     refund.reset();
+    setKey(newPaymentKey());
     setAmount("");
     setReason("");
     onClose();
@@ -500,7 +635,12 @@ function RefundSheet({
           onSubmit={(e) => {
             e.preventDefault();
             refund.mutate(
-              { participantId: participant.id, amount: amount || participant.fee_paid, reason },
+              {
+                participantId: participant.id,
+                amount: amount || participant.fee_paid,
+                reason,
+                idempotency_key: key,
+              },
               {
                 onSuccess: () => {
                   toast({ tone: "success", message: `Refund recorded for ${participant.player.name}.` });
@@ -577,7 +717,9 @@ function AddPlayerSheet({
     onClose();
   };
   const onList = new Set(
-    session.participants.filter((p) => p.status !== "cancelled").map((p) => p.player.id),
+    session.participants
+      .filter((p) => p.status !== "cancelled" && p.status !== "declined")
+      .map((p) => p.player.id),
   );
   const toggle = (player: { id: string; name: string }) =>
     setSelected((prev) => {
@@ -613,9 +755,7 @@ function AddPlayerSheet({
       footer={
         <div className="flex flex-col gap-2">
           {selectedIds.length > 0 && (
-            <p className="text-xs text-line-dim">
-              Selected: {Object.values(selected).join(", ")}
-            </p>
+            <p className="text-xs text-line-dim">Selected: {Object.values(selected).join(", ")}</p>
           )}
           <div className="flex justify-end gap-2">
             <Button onClick={close}>Cancel</Button>

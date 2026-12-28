@@ -168,7 +168,7 @@ function Status({ upload }: { upload: ReceiptUpload }) {
       <span
         role="status"
         aria-live="polite"
-        className="inline-flex items-center gap-1.5 text-[0.65rem] font-semibold text-line-dim"
+        className="inline-flex items-center gap-1.5 text-2xs font-semibold text-line-dim"
       >
         <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
         Reading{percent > 0 ? ` ${percent}%` : "…"}
@@ -178,7 +178,7 @@ function Status({ upload }: { upload: ReceiptUpload }) {
 
   if (upload.detected && upload.reference === upload.detected) {
     return (
-      <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-success">
+      <span className="inline-flex items-center gap-1 text-2xs font-semibold text-success">
         <CircleCheck className="size-3.5" aria-hidden />
         Reference filled in
       </span>
@@ -187,7 +187,7 @@ function Status({ upload }: { upload: ReceiptUpload }) {
 
   if (upload.status === "unreadable") {
     return (
-      <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-signal-amber">
+      <span className="inline-flex items-center gap-1 text-2xs font-semibold text-signal-amber">
         <CircleAlert className="size-3.5" aria-hidden />
         Check the screenshot
       </span>
@@ -196,7 +196,7 @@ function Status({ upload }: { upload: ReceiptUpload }) {
 
   if (upload.image) {
     return (
-      <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-success">
+      <span className="inline-flex items-center gap-1 text-2xs font-semibold text-success">
         <CircleCheck className="size-3.5" aria-hidden />
         Ready to send
       </span>

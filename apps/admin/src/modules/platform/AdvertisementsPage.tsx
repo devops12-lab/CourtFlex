@@ -39,7 +39,7 @@ import {
 } from "@courtflex/ui";
 import { HeroStat } from "../../shared/detail";
 import { Pager, paginate, usePageParam } from "../../shared/pagination";
-import { TZ } from "../../shared/time";
+import { fromLocalInput, toLocalInput, TZ } from "../../shared/time";
 
 const statusLabels: Record<AdvertisementStatus, string> = {
   live: "Showing now",
@@ -52,7 +52,7 @@ const statusTone: Record<AdvertisementStatus, string> = {
   live: "border-field/40 bg-field/10 text-success",
   scheduled: "border-ball/40 bg-ball/10 text-accent",
   paused: "border-line/20 bg-court-raised/40 text-line-dim",
-  ended: "border-line/15 bg-court-deep/40 text-line-dim/80",
+  ended: "border-line/15 bg-court-deep/40 text-line-dim",
 };
 
 const when = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: TZ });
@@ -67,23 +67,6 @@ const SAMPLE_BANNERS = [
   { file: "sample-courtside-play.jpg", label: "Courtside play" },
 ].map((sample) => ({ ...sample, src: `${import.meta.env.BASE_URL}samples/ads/${sample.file}` }));
 
-/** "2026-11-06T09:30" in Manila time, for a datetime-local input. */
-function toLocalInput(iso: string | null) {
-  if (!iso) return "";
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(iso));
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
-  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
-}
-/** A datetime-local value, read as Manila time (UTC+8, no daylight saving). */
-const fromLocalInput = (v: string) => (v ? new Date(`${v}:00+08:00`).toISOString() : null);
 
 function windowCopy(a: Advertisement) {
   const start = `From ${when.format(new Date(a.starts_at))}`;
@@ -213,7 +196,7 @@ export function AdvertisementsPage() {
               </p>
               <h1 className="app-page-title mt-2">Advertisements</h1>
               <p className="mt-1.5 max-w-prose text-sm text-line-dim">
-                The photo carousel at the top of the player home. A venue can pay for a slot; you set the
+                The photo carousel at the top of the player home. Ads also show between posts in the community feed, marked Sponsored. A venue can pay for a slot; you set the
                 photo, the line of copy and the link it opens. Banners are 16:9, so a{" "}
                 <span className="font-semibold text-line">
                   {PHOTO.width} × {PHOTO.height} px
@@ -397,7 +380,7 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
             className="absolute inset-0 bg-linear-to-tr from-court-deep/85 via-court-deep/25 to-transparent"
           />
           <div className="absolute inset-x-3 bottom-3">
-            <p className="text-[0.58rem] font-bold tracking-[0.18em] text-accent uppercase">Sponsored</p>
+            <p className="text-2xs font-bold tracking-[0.18em] text-accent uppercase">Sponsored</p>
             <p className="mt-1 line-clamp-2 text-sm leading-tight font-bold tracking-[-0.01em]">{a.title}</p>
           </div>
         </div>
@@ -406,14 +389,14 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5">
             <span
               className={cn(
-                "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[0.68rem] font-semibold",
+                "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-2xs font-semibold",
                 statusTone[a.status],
               )}
             >
               <span className="size-1.5 rounded-full bg-current" aria-hidden />
               {statusLabels[a.status]}
             </span>
-            <span className="text-[0.62rem] font-semibold tracking-[0.08em] text-line-dim uppercase">
+            <span className="text-2xs font-semibold tracking-[0.08em] text-line-dim uppercase">
               Slot {a.sort_order}
             </span>
           </div>
@@ -423,7 +406,7 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
             {a.tagline ? (
               <p className="mt-0.5 line-clamp-2 text-sm text-line-dim">{a.tagline}</p>
             ) : (
-              <p className="mt-0.5 text-sm text-line-dim/70">No supporting line</p>
+              <p className="mt-0.5 text-sm text-line-dim">No supporting line</p>
             )}
           </div>
 
@@ -646,7 +629,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
             className="absolute inset-0 bg-linear-to-tr from-court-deep/85 via-court-deep/20 to-transparent"
           />
           <div className="absolute inset-x-4 bottom-3">
-            <p className="text-[0.58rem] font-bold tracking-[0.18em] text-accent uppercase">
+            <p className="text-2xs font-bold tracking-[0.18em] text-accent uppercase">
               {v.advertiser.trim() || "Sponsored"}
             </p>
             <p className="mt-1 line-clamp-2 text-base leading-tight font-bold tracking-[-0.02em]">
@@ -697,7 +680,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
         <div className="mt-3 rounded-xl border border-line/10 bg-court-deep/25 p-3">
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-xs font-semibold text-line">No photo handy? Start from a sample</p>
-            <span className="text-[0.65rem] text-line-dim">Ready to use</span>
+            <span className="text-2xs text-line-dim">Ready to use</span>
           </div>
           <div className="mt-2 grid grid-cols-3 gap-2">
             {SAMPLE_BANNERS.map((banner) => {
@@ -720,7 +703,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
                     loading="lazy"
                     className="aspect-video w-full object-cover transition group-hover:scale-[1.02]"
                   />
-                  <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-court-deep/90 to-transparent px-2 pt-4 pb-1.5 text-[0.65rem] font-semibold">
+                  <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-court-deep/90 to-transparent px-2 pt-4 pb-1.5 text-2xs font-semibold">
                     {banner.label}
                   </span>
                   {selected && (

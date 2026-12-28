@@ -1,16 +1,7 @@
 import { useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  Award,
-  Clock,
-  Crown,
-  MapPin,
-  RefreshCw,
-  Share2,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
-import type { TournamentBracketMatch, TournamentBracketPayload } from "@courtflex/api";
+import { AlertTriangle, Award, Clock, Crown, MapPin, RefreshCw, Share2, ZoomIn, ZoomOut } from "lucide-react";
+import type { TournamentBracketMatch, TournamentBracketPayload, TournamentFormat } from "@courtflex/api";
+import { tournamentFormatLabels } from "@courtflex/api";
 import { Button, cn, Sheet } from "@courtflex/ui";
 import { RecordSyncBadge } from "../offline/RecordSyncBadge";
 import { ShareBracketSheet } from "./ShareBracketSheet";
@@ -60,15 +51,34 @@ export function TournamentBracketBoard({
   const [winnerInput, setWinnerInput] = useState<string>("");
   const [disputeReason, setDisputeReason] = useState("");
 
+  const divisions = data.divisions ?? [];
+  const [divisionId, setDivisionId] = useState<string | null>(divisions[0]?.id ?? null);
+  const division = divisions.find((d) => d.id === divisionId);
+  const matches = useMemo(
+    () => (divisionId ? data.matches.filter((m) => m.division_id === divisionId) : data.matches),
+    [data.matches, divisionId],
+  );
+  const standings = divisionId
+    ? data.standings.filter((group) => group.division_id === divisionId)
+    : data.standings;
+  const champion = division
+    ? (division.podium.find((place) => place.position === 1)?.entry ?? null)
+    : data.champion;
+  const format = division?.format ?? data.tournament.format;
+
   const hasDoubleElim = useMemo(
-    () => data.matches.some((m) => m.bracket_side === "losers" || m.bracket_side === "grand_final"),
-    [data.matches],
+    () => matches.some((m) => m.bracket_side === "losers" || m.bracket_side === "grand_final"),
+    [matches],
   );
 
   const visibleMatches = useMemo(() => {
-    if (bracketTab === "all") return data.matches;
-    return data.matches.filter((m) => m.bracket_side === bracketTab);
-  }, [data.matches, bracketTab]);
+    if (bracketTab === "all" || !hasDoubleElim) return matches;
+    return matches.filter(
+      (m) =>
+        m.bracket_side === bracketTab ||
+        (bracketTab === "grand_final" && m.bracket_side === "grand_final_reset"),
+    );
+  }, [matches, bracketTab, hasDoubleElim]);
 
   const rounds = useMemo(() => {
     const map = new Map<string, { key: string; label: string; matches: TournamentBracketMatch[] }>();
@@ -97,10 +107,12 @@ export function TournamentBracketBoard({
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-line/12 bg-court-surface p-4 sm:p-5">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-ball/25 bg-ball/10 px-2.5 py-0.5 text-[0.68rem] font-bold tracking-wider text-accent uppercase">
-              {data.tournament.format.replace(/_/g, " ")}
+            <span className="rounded-full border border-ball/25 bg-ball/10 px-2.5 py-0.5 text-2xs font-bold tracking-wider text-accent uppercase">
+              {format in tournamentFormatLabels
+                ? tournamentFormatLabels[format as TournamentFormat]
+                : format.replace(/_/g, " ")}
             </span>
-            <span className="rounded-full border border-line/15 px-2.5 py-0.5 text-[0.68rem] font-semibold text-line-dim uppercase">
+            <span className="rounded-full border border-line/15 px-2.5 py-0.5 text-2xs font-semibold text-line-dim uppercase">
               {data.tournament.status.replace(/_/g, " ")}
             </span>
           </div>
@@ -156,15 +168,41 @@ export function TournamentBracketBoard({
         </div>
       </div>
 
+      {divisions.length > 0 && (
+        <div role="group" aria-label="Choose a division" className="flex flex-wrap gap-2">
+          {divisions.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              aria-pressed={d.id === divisionId}
+              onClick={() => {
+                setDivisionId(d.id);
+                setBracketTab("all");
+              }}
+              className={cn(
+                "min-h-10 max-w-full truncate rounded-full border px-3.5 text-sm font-semibold transition-colors",
+                d.id === divisionId
+                  ? "border-ball/40 bg-ball/15 text-accent"
+                  : "border-line/15 bg-court-surface text-line-dim hover:text-line",
+              )}
+            >
+              {d.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Champion Banner */}
-      {data.champion && (
+      {champion && (
         <div className="flex items-center gap-3 rounded-2xl border border-ball/40 bg-ball/12 p-4">
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ball text-ball-ink">
             <Crown className="size-5" aria-hidden />
           </span>
           <div>
-            <p className="text-[0.68rem] font-bold tracking-widest text-accent uppercase">Tournament Champion</p>
-            <p className="text-lg font-extrabold">{data.champion.name}</p>
+            <p className="text-2xs font-bold tracking-widest text-accent uppercase">
+              {division ? `${division.name} champion` : "Tournament Champion"}
+            </p>
+            <p className="text-lg font-extrabold">{champion.name}</p>
           </div>
         </div>
       )}
@@ -191,10 +229,13 @@ export function TournamentBracketBoard({
       )}
 
       {/* Pool / Round Robin Standings */}
-      {data.standings.length > 0 && (
+      {standings.length > 0 && (
         <div className="grid gap-4 md:grid-cols-2">
-          {data.standings.map((group) => (
-            <div key={group.pool ?? "all"} className="overflow-hidden rounded-2xl border border-line/12 bg-court-surface">
+          {standings.map((group) => (
+            <div
+              key={group.pool ?? "all"}
+              className="overflow-hidden rounded-2xl border border-line/12 bg-court-surface"
+            >
               <div className="border-b border-line/10 px-4 py-2.5 text-xs font-bold tracking-wider text-line-dim uppercase">
                 {group.pool ? `Pool ${group.pool} Standings` : "Round Robin Standings"}
               </div>
@@ -232,7 +273,7 @@ export function TournamentBracketBoard({
       {/* Zoomable, Pannable Bracket Canvas */}
       <div className="overflow-auto rounded-2xl border border-line/12 bg-court-deep/30 p-4">
         <div
-          className="flex min-w-max items-start gap-6 transition-transform origin-top-left"
+          className="flex min-w-max origin-top-left items-start gap-6 transition-transform"
           style={{ transform: `scale(${zoom})` }}
         >
           {rounds.map((round) => (
@@ -254,7 +295,7 @@ export function TournamentBracketBoard({
                         : "border-line/12",
                   )}
                 >
-                  <div className="flex items-center justify-between gap-2 text-[0.65rem]">
+                  <div className="flex items-center justify-between gap-2 text-2xs">
                     <span className="font-mono text-line-dim">M{m.match_number}</span>
                     <span
                       className={cn(
@@ -290,7 +331,7 @@ export function TournamentBracketBoard({
                     })}
                   </div>
 
-                  <div className="flex items-center justify-between text-[0.68rem] text-line-dim">
+                  <div className="flex items-center justify-between text-2xs text-line-dim">
                     <span>{m.court?.name ?? "Court TBD"}</span>
                     <span className="font-mono font-semibold text-line">{m.score ?? "—"}</span>
                   </div>
@@ -306,7 +347,9 @@ export function TournamentBracketBoard({
         open={Boolean(selectedMatch)}
         onClose={() => setSelectedMatch(null)}
         title={selectedMatch ? `Match #${selectedMatch.match_number} · ${selectedMatch.round_name}` : "Match"}
-        description={selectedMatch?.court?.name ? `Assigned to ${selectedMatch.court.name}` : "Court assignment pending"}
+        description={
+          selectedMatch?.court?.name ? `Assigned to ${selectedMatch.court.name}` : "Court assignment pending"
+        }
       >
         {selectedMatch && (
           <div className="flex flex-col gap-4">

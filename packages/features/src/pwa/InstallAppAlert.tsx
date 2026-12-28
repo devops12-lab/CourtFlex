@@ -119,6 +119,7 @@ export function InstallAppAlert({ registerSw = false }: { registerSw?: boolean }
           aria-label="Install CourtFlex app"
           // A single slim row that clears the bottom dock and the home indicator, so it
           // never sits on top of a page's primary button the way a full card did.
+          data-install-alert=""
           className={cn(
             "fixed inset-x-3 z-40 mx-auto flex max-w-md items-center gap-2 rounded-full border border-line/15 bg-court-raised/95 py-1.5 pr-1.5 pl-2 shadow-[0_18px_40px_rgba(5,11,20,0.55)] backdrop-blur-md lg:right-6 lg:bottom-6 lg:left-auto lg:mx-0",
             hasDock

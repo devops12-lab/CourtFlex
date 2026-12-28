@@ -1,8 +1,20 @@
 import { useState } from "react";
 import type { OpenPlayTeam, SessionDetail } from "@courtflex/api";
 import { ApiError, useCreateTeam, useDeleteTeam, useTeams } from "@courtflex/api";
-import { Button, cn, EmptyState, Field, Input, Sheet, Skeleton, useOnline, useToast } from "@courtflex/ui";
+import {
+  Button,
+  cn,
+  EmptyState,
+  Field,
+  Input,
+  Sheet,
+  Skeleton,
+  useOnline,
+  useToast,
+  ConfirmSheet,
+} from "@courtflex/ui";
 import { participantStatusLabels } from "./labels";
+import { AvatarStack } from "./avatar/AvatarStack";
 
 /**
  * Fixed-partner teams for a session: pairs who signed up together and stay
@@ -14,9 +26,7 @@ export function SessionTeamsPanel({ session, canManage }: { session: SessionDeta
   const [creating, setCreating] = useState(false);
   const started = session.status === "live" || session.status === "completed";
 
-  const taken = new Set(
-    (teams.data ?? []).flatMap((t) => t.members.map((m) => m.participant_id)),
-  );
+  const taken = new Set((teams.data ?? []).flatMap((t) => t.members.map((m) => m.participant_id)));
   const eligible = session.participants.filter(
     (p) => (p.status === "registered" || p.status === "checked_in") && !taken.has(p.id),
   );
@@ -97,12 +107,14 @@ function TeamRow({
   const remove = useDeleteTeam(sessionId);
   const toast = useToast();
   const online = useOnline();
+  const [confirming, setConfirming] = useState(false);
 
   return (
     <div className="app-card flex items-center gap-3 px-4 py-3">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ball/12 text-xs font-bold text-accent">
         {team.seed ?? (team.name.replace(/^\D+/, "") || "•")}
       </span>
+      <AvatarStack players={team.members.map((m) => m.player)} size="sm" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{team.name}</p>
         <p className="truncate text-xs text-line-dim">
@@ -117,14 +129,28 @@ function TeamRow({
           variant="ghost"
           size="sm"
           disabled={!online || remove.isPending}
-          onClick={() =>
-            remove.mutate(team.id, {
-              onSuccess: () => toast({ tone: "success", message: `${team.name} removed.` }),
-            })
-          }
+          onClick={() => setConfirming(true)}
         >
           Remove
         </Button>
+      )}
+      {confirming && (
+        <ConfirmSheet
+          open
+          onClose={() => setConfirming(false)}
+          title={`Remove ${team.name}?`}
+          body="Both players stay in the session, without a partner."
+          confirmLabel="Remove team"
+          keepLabel="Keep team"
+          pending={remove.isPending}
+          onConfirm={() =>
+            remove.mutate(team.id, {
+              onSuccess: () => toast({ tone: "success", message: `${team.name} removed.` }),
+              onError: (e) => toast({ tone: "error", message: e.message }),
+              onSettled: () => setConfirming(false),
+            })
+          }
+        />
       )}
     </div>
   );
@@ -180,7 +206,10 @@ function CreateTeamSheet({
           );
         }}
       >
-        <Field label="Players" error={create.error instanceof ApiError ? create.error.field("participant_ids") : undefined}>
+        <Field
+          label="Players"
+          error={create.error instanceof ApiError ? create.error.field("participant_ids") : undefined}
+        >
           {() => (
             <ul className="flex max-h-72 flex-col gap-1.5 overflow-y-auto">
               {eligible.map((p) => {
@@ -195,15 +224,10 @@ function CreateTeamSheet({
                           : "border-line/12 bg-court-deep/20 hover:border-line/28",
                       )}
                     >
-                      <input
-                        type="checkbox"
-                        className="sr-only"
-                        checked={on}
-                        onChange={() => toggle(p.id)}
-                      />
+                      <input type="checkbox" className="sr-only" checked={on} onChange={() => toggle(p.id)} />
                       <span
                         className={cn(
-                          "flex size-5 items-center justify-center rounded-full border text-[10px] font-bold",
+                          "flex size-5 items-center justify-center rounded-full border text-2xs font-bold",
                           on ? "border-ball bg-ball text-white" : "border-line-dim/60",
                         )}
                         aria-hidden
@@ -219,9 +243,17 @@ function CreateTeamSheet({
             </ul>
           )}
         </Field>
-        <Field label="Team name (optional)" error={create.error instanceof ApiError ? create.error.field("name") : undefined}>
+        <Field
+          label="Team name (optional)"
+          error={create.error instanceof ApiError ? create.error.field("name") : undefined}
+        >
           {(p) => (
-            <Input {...p} value={name} onChange={(e) => setName(e.target.value)} placeholder="Smash Sisters" />
+            <Input
+              {...p}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Smash Sisters"
+            />
           )}
         </Field>
         {create.error && !(create.error instanceof ApiError) && (

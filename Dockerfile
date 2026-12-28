@@ -31,6 +31,7 @@ RUN pnpm build
 FROM nginx:1.29-alpine AS runtime
 
 COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY deploy/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/apps/player/dist /usr/share/nginx/html
 
 EXPOSE 80

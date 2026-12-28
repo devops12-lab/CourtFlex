@@ -131,7 +131,7 @@ export function SearchSelect({
           invalid && "border-signal-red",
         )}
       >
-        <span className={cn("min-w-0 flex-1 truncate", !selected && "text-line-dim/70")}>
+        <span className={cn("min-w-0 flex-1 truncate", !selected && "text-line-dim")}>
           {selected?.label ?? placeholder}
         </span>
         <ChevronDown

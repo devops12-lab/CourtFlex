@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { ArrowRight, Mail, MapPin, Phone, ShieldCheck, Swords, UsersRound } from "lucide-react";
-import type { MatchType, PlayerStats, RatingSummary } from "@courtflex/api";
+import type { MatchType, PlayerStats, RatingHistoryPoint, RatingSummary } from "@courtflex/api";
 import { usePlayerStats } from "@courtflex/api";
 import { cn, ErrorState, PageHeader, Segmented, Skeleton } from "@courtflex/ui";
 import { PageBack } from "../../components/PageBack";
@@ -303,8 +303,22 @@ function OrganizerProfile({
   );
 }
 
+/** Older servers send only `provisional`, so the status falls back to it. */
+const rankingStatus = (r: RatingSummary) =>
+  r.status ?? (r.games === 0 ? "unranked" : r.provisional ? "provisional" : "ranked");
+
+const statusBadge = {
+  unranked: { label: "Unranked", className: "border-line/25 text-line-dim" },
+  provisional: { label: "Provisional", className: "border-signal-amber text-signal-amber" },
+  ranked: { label: "Ranked", className: "border-field/60 text-success" },
+} as const;
+
 function RatingCard({ r }: { r: RatingSummary }) {
   const Icon = r.type === "singles" ? Swords : UsersRound;
+  const status = rankingStatus(r);
+  const minimum = r.minimum_matches ?? r.games + r.matches_to_rank;
+  const completed = Math.min(r.games, minimum);
+  const winRate = r.games > 0 ? Math.round((r.wins / r.games) * 100) : null;
   return (
     <div className="app-card relative overflow-hidden p-5 sm:p-6">
       <span
@@ -321,19 +335,45 @@ function RatingCard({ r }: { r: RatingSummary }) {
       </div>
       <div className="mt-1 flex flex-wrap items-end gap-2">
         <p className="text-5xl leading-none font-extrabold font-condensed tabular-nums">{r.rating}</p>
-        {r.provisional && (
-          <span className="mb-1 rounded-full border border-dashed border-signal-amber px-2 py-0.5 text-[0.62rem] font-semibold text-signal-amber">
-            Provisional
-          </span>
-        )}
+        <span
+          className={cn(
+            "mb-1 rounded-full border border-dashed px-2 py-0.5 text-2xs font-semibold",
+            statusBadge[status].className,
+          )}
+        >
+          {statusBadge[status].label}
+        </span>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-line-dim">
         {r.games === 0
           ? "No rated matches yet. Competitive matches count once they're confirmed."
-          : `${r.wins} won, ${r.losses} lost in ${r.games} rated ${r.games === 1 ? "match" : "matches"}.`}
-        {r.provisional && r.games > 0 && ` ${r.matches_to_rank} more to be ranked.`}
-        {r.provisional && r.games === 0 && ` ${r.matches_to_rank} to be ranked.`}
+          : `${r.wins} won, ${r.losses} lost in ${r.games} rated ${r.games === 1 ? "match" : "matches"}`}
+        {winRate !== null && ` (${winRate}% won).`}
       </p>
+      {status !== "ranked" && minimum > 0 && (
+        <div className="mt-3">
+          <p className="text-xs font-semibold text-line">
+            Ranking eligibility: {completed} of {minimum} {minimum === 1 ? "match" : "matches"} completed
+          </p>
+          <div
+            role="progressbar"
+            aria-label="Ranking eligibility"
+            aria-valuemin={0}
+            aria-valuemax={minimum}
+            aria-valuenow={completed}
+            className="mt-1.5 h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-court-deep/70"
+          >
+            <div
+              className="h-full rounded-full bg-linear-to-r from-field to-ball"
+              style={{ width: `${Math.round((completed / minimum) * 100)}%` }}
+            />
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-line-dim">
+            {r.matches_to_rank} more rated {r.matches_to_rank === 1 ? "match" : "matches"} to be ranked. The rating
+            starts moving from that match.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -343,7 +383,15 @@ function RatingCard({ r }: { r: RatingSummary }) {
  * legend: the title names it. Hover or arrow keys show each point; the same
  * numbers are in a table below.
  */
-function RatingChart({ points }: { points: Array<{ at: string; rating: number }> }) {
+/** What a history row did, in words. */
+function historyNote(x: RatingHistoryPoint): string {
+  if (x.kind === "reversal") return x.reason === "corrected" ? "Result corrected" : "Match cancelled";
+  if (x.reason === "qualifying") return "Counted, no change yet";
+  if (x.reason === "corrected") return "Corrected result";
+  return "";
+}
+
+function RatingChart({ points }: { points: RatingHistoryPoint[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const [active, setActive] = useState<number | null>(null);
@@ -511,6 +559,12 @@ function RatingChart({ points }: { points: Array<{ at: string; rating: number }>
               <th scope="col" className="py-1.5 font-medium">
                 Date
               </th>
+              <th scope="col" className="py-1.5 font-medium">
+                Result
+              </th>
+              <th scope="col" className="py-1.5 text-right font-medium">
+                Change
+              </th>
               <th scope="col" className="py-1.5 text-right font-medium">
                 Rating
               </th>
@@ -521,6 +575,13 @@ function RatingChart({ points }: { points: Array<{ at: string; rating: number }>
               <tr key={i} className="border-b border-line-faint">
                 <td className="py-1.5">{i + 1}</td>
                 <td className="py-1.5">{day.format(new Date(x.at))}</td>
+                <td className="py-1.5">
+                  {x.result === "win" ? "Win" : x.result === "loss" ? "Loss" : "—"}
+                  {historyNote(x) && <span className="block text-xs text-line-dim">{historyNote(x)}</span>}
+                </td>
+                <td className="py-1.5 text-right font-condensed tabular-nums">
+                  {x.change === undefined ? "—" : x.change > 0 ? `+${x.change}` : x.change}
+                </td>
                 <td className="py-1.5 text-right font-condensed tabular-nums">{x.rating}</td>
               </tr>
             ))}

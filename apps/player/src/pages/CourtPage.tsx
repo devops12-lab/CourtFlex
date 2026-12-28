@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowRight, CalendarDays, Clock3, MapPin, Phone, ShieldCheck, Sparkles, Sun } from "lucide-react";
 import type { CourtPublic } from "@courtflex/api";
 import {
+  ApiError,
   formatDateShort,
   formatTime,
   formatTimeRange,
@@ -10,6 +11,7 @@ import {
   todayIn,
   useCourtPublic,
   usePublicAvailability,
+  formatPlace,
 } from "@courtflex/api";
 import { cn, ErrorState, Input, Segmented, Skeleton } from "@courtflex/ui";
 import { breadcrumbSchema, pesos, shortDay, sportsVenueSchema, useSeo } from "@courtflex/features";
@@ -41,7 +43,7 @@ export function CourtPage() {
     );
   }
   if (court.error) {
-    return court.error.message === "Court not found." ? (
+    return court.error instanceof ApiError && court.error.status === 404 ? (
       <NotFound message="This court isn't listed on CourtFlex." />
     ) : (
       <ErrorState message={court.error.message} onRetry={() => court.refetch()} />
@@ -100,7 +102,7 @@ function CourtView({ court: c }: { court: CourtPublic }) {
               <p className="mt-4 flex max-w-2xl items-start gap-2 text-sm leading-relaxed text-line/75">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
                 <span>
-                  {c.venue.address}, {c.venue.city}
+                  {formatPlace(c.venue.address, c.venue.city)}
                 </span>
               </p>
               {c.venue.contact_phone && (
@@ -294,7 +296,7 @@ function CourtView({ court: c }: { court: CourtPublic }) {
 function Fact({ label, value, tone }: { label: string; value: string; tone?: "gold" }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">{label}</dt>
+      <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">{label}</dt>
       <dd
         className={cn(
           "mt-0.5 text-sm leading-snug font-semibold [overflow-wrap:anywhere] capitalize",

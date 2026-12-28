@@ -46,11 +46,7 @@ export function CourtScorerRedirect({
     return <PageLoader />;
   }
 
-  const backTo = sessionId
-    ? sessionPath
-      ? sessionPath(sessionId)
-      : `/sessions/${sessionId}`
-    : "/sessions";
+  const backTo = sessionId ? (sessionPath ? sessionPath(sessionId) : `/sessions/${sessionId}`) : "/sessions";
 
   return (
     <div className="mx-auto max-w-lg py-10">
@@ -74,11 +70,7 @@ export function CourtScorerRedirect({
           </span>
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Button
-            variant="primary"
-            onClick={() => void q.refetch()}
-            loading={q.isFetching}
-          >
+          <Button variant="primary" onClick={() => void q.refetch()} loading={q.isFetching}>
             <RefreshCw className="size-4" aria-hidden />
             Check now
           </Button>

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { configureApi, installErrorReporter } from "@courtflex/api";
+import { keepPortalOffline } from "@courtflex/features";
 import { App } from "./app/App";
 import { isStaffPortal } from "./app/portal-base";
 import "./styles.css";
@@ -14,6 +15,11 @@ configureApi({
 });
 
 installErrorReporter();
+
+// Once loaded, keep this portal's page and files on the device so it opens without internet.
+window.addEventListener("load", () => {
+  setTimeout(() => void keepPortalOffline(isStaffPortal() ? "staff" : "owner"), 2000);
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

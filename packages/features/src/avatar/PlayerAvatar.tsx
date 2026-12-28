@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { AvatarFrame, AvatarStyle } from "@courtflex/api";
 import { cn } from "@courtflex/ui";
-import maleAvatar from "./assets/male.png";
-import femaleAvatar from "./assets/female.png";
+import maleAvatar from "./assets/male.webp";
+import femaleAvatar from "./assets/female.webp";
 
 /** Official default illustrated avatars for male and female profiles. */
 export const DEFAULT_AVATARS: Record<AvatarStyle, string> = {
@@ -11,6 +11,7 @@ export const DEFAULT_AVATARS: Record<AvatarStyle, string> = {
 };
 
 const sizes = {
+  xs: "size-7 text-[0.58rem]",
   sm: "size-9 text-[0.65rem]",
   md: "size-12 text-sm sm:size-14 sm:text-base",
   lg: "size-16 text-lg sm:size-20 sm:text-xl",
@@ -18,6 +19,7 @@ const sizes = {
 } as const;
 
 const ringPadding: Record<keyof typeof sizes, string> = {
+  xs: "p-[1.5px]",
   sm: "p-[2px]",
   md: "p-[2.5px]",
   lg: "p-[3px]",
@@ -80,7 +82,7 @@ const frameOuterStyles: Record<AvatarFrame, string> = {
 
 /**
  * A player's photo when they have one, otherwise their chosen illustrated
- * avatar, wrapped in one of 5 selectable decorative avatar frames.
+ * avatar, otherwise their initials, wrapped in one of 5 selectable frames.
  */
 export function PlayerAvatar({
   name,
@@ -88,6 +90,7 @@ export function PlayerAvatar({
   style,
   frame,
   size = "md",
+  preview = true,
   className,
 }: {
   name: string;
@@ -95,11 +98,13 @@ export function PlayerAvatar({
   style?: AvatarStyle | null;
   frame?: AvatarFrame | null;
   size?: keyof typeof sizes;
+  /** Tapping the photo opens it larger. Off where the whole row is a button. */
+  preview?: boolean;
   className?: string;
 }) {
   const activeFrame: AvatarFrame = frame ?? "classic";
-  const showOrnaments = size !== "sm";
-  // A photo link that fails (deleted file, offline host) falls back to the illustration.
+  const showOrnaments = size !== "sm" && size !== "xs";
+  // A photo link that fails (deleted file, offline host) falls back like a missing one.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const showPhoto = !!src && failedSrc !== src;
 
@@ -120,23 +125,36 @@ export function PlayerAvatar({
           <img
             src={src!}
             alt={`${name}'s avatar`}
-            data-preview="true"
+            data-preview={preview ? "true" : undefined}
             data-preview-shape="circle"
             data-preview-label="Player avatar"
             data-preview-title={name}
             loading="lazy"
             decoding="async"
             onError={() => setFailedSrc(src ?? null)}
-            className="size-full cursor-zoom-in object-cover"
+            className={cn("size-full object-cover", preview && "cursor-zoom-in")}
           />
+        ) : style ? (
+          <AvatarArt style={style} />
         ) : (
-          <AvatarArt style={style ?? "male"} />
+          <span aria-hidden className="leading-none text-line">
+            {initialsOf(name)}
+          </span>
         )}
       </span>
       {showOrnaments && <FrameOrnament frame={activeFrame} />}
     </span>
   );
 }
+
+/** "Ana Reyes" and "Ana & Ben" both become two letters. */
+export const initialsOf = (name: string) =>
+  name
+    .split(/\s*&\s*|\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "?";
 
 /** Subtle SVG accents anchored to the outer bezel of each frame design. */
 function FrameOrnament({ frame }: { frame: AvatarFrame }) {

@@ -1,6 +1,13 @@
-"""Generate all CourtFlex official favicons, mobile/desktop PWA icons, compact brand icon,
-and SEO Open Graph share card icon from:
-  - logo/courtflexnew/courtflex-emerald-icon.png
+"""Generate every CourtFlex favicon and app icon from the official mark.
+
+Sources of truth (decision 5 of docs/MASTER_ENHANCEMENT_PLAN.md):
+  - logo/courtflexnew/courtflex-app-icon.webp  the green ball mark
+  - packages/ui/src/assets/courtflex-logo.png       wordmark for dark backgrounds
+  - packages/ui/src/assets/courtflex-logo-light.png wordmark for light backgrounds
+
+Run from the repository root:  python scripts/generate-app-icons.py
+  --wordmarks  also rewrite the splash wordmarks in each app's public/brand
+  --og         also redraw the badge on apps/player/public/og-image.png
 """
 
 from pathlib import Path
@@ -9,8 +16,9 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 BACKEND_ROOT = ROOT.parent / "pickleball-booking-app"
 
-SOURCE_ICON = ROOT / "logo" / "courtflexnew" / "courtflex-emerald-icon.png"
-SOURCE_LOGO = ROOT / "logo" / "courtflexnew" / "courtflex-emerald-logo.png"
+SOURCE_ICON = ROOT / "logo" / "courtflexnew" / "courtflex-app-icon.webp"
+WORDMARK_DARK = ROOT / "packages" / "ui" / "src" / "assets" / "courtflex-logo.png"
+WORDMARK_LIGHT = ROOT / "packages" / "ui" / "src" / "assets" / "courtflex-logo-light.png"
 
 PLAYER_ICONS = ROOT / "apps" / "player" / "public" / "icons"
 FAVICON_DIRS = [
@@ -112,31 +120,6 @@ def resize_logo(img: Image.Image, max_width: int) -> Image.Image:
     return trimmed.resize((w, h), Image.Resampling.LANCZOS)
 
 
-def make_dark_mode_logo(logo_rgba: Image.Image) -> Image.Image:
-    """Create a high-contrast dark-mode variant:
-    converts the deep Midnight Navy fills of `COURT` and `BOOK • PLAY • SCORE • COMPETE`
-    (to the right of the left Paddle-C emblem) into crisp white (#F8FAFC) so the wordmark
-    is effortlessly readable on Midnight Navy (#0F172A / #020617) surfaces.
-    """
-    rgba = trim_alpha(logo_rgba).copy()
-    pixels = rgba.load()
-    assert pixels is not None
-    w, h = rgba.size
-
-    # `COURT` and tagline start to the right of the Paddle-C emblem (~27% width).
-    x_min = int(w * 0.27)
-    for y in range(h):
-        for x in range(x_min, w):
-            r, g, b, a = pixels[x, y]
-            if a < 24:
-                continue
-            # Dark navy / charcoal lettering pixels (distinct from vibrant green/emerald `FLEX` where g > r + 25)
-            if r < 95 and g < 110 and b < 135 and (g - r) < 22:
-                pixels[x, y] = (248, 250, 252, a)
-
-    return rgba
-
-
 def update_og_image(icon_img: Image.Image) -> None:
     if not OG_IMAGE_PATH.exists():
         return
@@ -158,83 +141,64 @@ def update_og_image(icon_img: Image.Image) -> None:
 
 
 def main() -> None:
+    import sys
+
     if not SOURCE_ICON.exists():
         raise FileNotFoundError(f"Source icon not found: {SOURCE_ICON}")
 
     icon_src = trim_alpha(remove_outer_white_background(Image.open(SOURCE_ICON)))
 
-    # ── 1. Mobile & Desktop PWA App Icons ───────────────────────────────
+    # 1. Installed-app icons. "any" icons sit on the brand navy; maskable icons
+    #    keep the mark inside the 80% safe circle that launchers may crop to.
     PLAYER_ICONS.mkdir(parents=True, exist_ok=True)
     for size in PWA_SIZES:
-        fit_square_rgba(icon_src, size, fill_ratio=0.90).save(
-            PLAYER_ICONS / f"icon-{size}.png", format="PNG"
-        )
-        fit_square_opaque(icon_src, size, NAVY_BG, fill_ratio=0.76).save(
+        fit_square_opaque(icon_src, size, NAVY_BG, fill_ratio=0.80).save(PLAYER_ICONS / f"icon-{size}.png", format="PNG")
+        fit_square_opaque(icon_src, size, NAVY_BG, fill_ratio=0.62).save(
             PLAYER_ICONS / f"icon-maskable-{size}.png", format="PNG"
         )
+    fit_square_opaque(icon_src, 180, NAVY_BG, fill_ratio=0.78).save(PLAYER_ICONS / "apple-touch-icon.png", format="PNG")
 
-    fit_square_opaque(icon_src, 180, NAVY_BG, fill_ratio=0.80).save(
-        PLAYER_ICONS / "apple-touch-icon.png", format="PNG"
-    )
-
-    # ── 2. Favicons across all frontend apps + Laravel backend ──────────
-    fav64 = fit_square_rgba(icon_src, 64, fill_ratio=0.94)
-    fav_ico_base = fit_square_rgba(icon_src, 256, fill_ratio=0.94)
-    for pub_dir in FAVICON_DIRS:
+    # 2. Browser favicons: one .ico with 16, 32 and 48, and a 96 px PNG.
+    #    Google Search wants a square icon in a multiple of 48 px.
+    fav_base = fit_square_rgba(icon_src, 256, fill_ratio=0.96)
+    fav96 = fit_square_rgba(icon_src, 96, fill_ratio=0.96)
+    targets = [*FAVICON_DIRS, BACKEND_ROOT / "public"] if BACKEND_ROOT.exists() else FAVICON_DIRS
+    for pub_dir in targets:
         pub_dir.mkdir(parents=True, exist_ok=True)
-        fav64.save(pub_dir / "favicon.png", format="PNG")
-        fav_ico_base.save(
-            pub_dir / "favicon.ico",
-            format="ICO",
-            sizes=[(16, 16), (32, 32), (48, 48)],
-        )
+        fav_base.save(pub_dir / "favicon.ico", format="ICO", sizes=[(16, 16), (32, 32), (48, 48)])
+        fav96.save(pub_dir / "favicon.png", format="PNG")
 
-    if BACKEND_ROOT.exists():
-        fav_ico_base.save(
-            BACKEND_ROOT / "public" / "favicon.ico",
-            format="ICO",
-            sizes=[(16, 16), (32, 32), (48, 48)],
-        )
-
-    # ── 3. Compact Brand Icon (<LogoBall /> / <Wordmark compact />) ─────
+    # 3. The compact mark used by <Wordmark compact />.
     UI_ASSETS.mkdir(parents=True, exist_ok=True)
-    fit_square_rgba(icon_src, 192, fill_ratio=0.92).save(
-        UI_ASSETS / "courtflex-ball.png", format="PNG"
-    )
+    fit_square_rgba(icon_src, 256, fill_ratio=0.92).save(UI_ASSETS / "courtflex-ball.png", format="PNG")
 
-    # ── 4. Official Wordmark Logos (Dark + Light + Splash + Backend) ────
-    if SOURCE_LOGO.exists():
-        logo_light_src = trim_alpha(remove_outer_white_background(Image.open(SOURCE_LOGO)))
-        logo_dark_src = make_dark_mode_logo(logo_light_src)
+    # 4. Backend pages and email. The System Admin panel and docs pages switch
+    #    between light and dark, so their small logo slot uses the mark.
+    if BACKEND_ROOT.exists():
+        backend_pub = BACKEND_ROOT / "public"
+        (backend_pub / "images").mkdir(parents=True, exist_ok=True)
+        (backend_pub / "brand").mkdir(parents=True, exist_ok=True)
+        fit_square_rgba(icon_src, 256, fill_ratio=0.96).save(backend_pub / "images" / "courtflex_logo.png", format="PNG")
+        fit_square_opaque(icon_src, 180, NAVY_BG, fill_ratio=0.78).save(
+            backend_pub / "brand" / "apple-touch-icon.png", format="PNG"
+        )
+        # Emails use a dark card, so they embed the wordmark made for dark backgrounds.
+        resize_logo(Image.open(WORDMARK_DARK), 480).save(backend_pub / "brand" / "courtflex-logo-email.png", format="PNG")
 
-        logo_dark_1200 = resize_logo(logo_dark_src, 1200)
-        logo_dark_640 = resize_logo(logo_dark_src, 640)
-        logo_light_1200 = resize_logo(logo_light_src, 1200)
-        logo_light_640 = resize_logo(logo_light_src, 640)
-
-        logo_dark_1200.save(UI_ASSETS / "courtflex-logo.png", format="PNG")
-        logo_dark_1200.save(UI_ASSETS / "courtflex-logo.webp", format="WEBP", quality=92, method=4)
-        logo_light_1200.save(UI_ASSETS / "courtflex-logo-light.png", format="PNG")
-        logo_light_1200.save(UI_ASSETS / "courtflex-logo-light.webp", format="WEBP", quality=92, method=4)
-
+    # 5. Optional: splash wordmarks, from the UI package's official wordmarks.
+    if "--wordmarks" in sys.argv:
         for brand_dir in SPLASH_BRAND_DIRS:
             brand_dir.mkdir(parents=True, exist_ok=True)
-            logo_dark_640.save(brand_dir / "logo.webp", format="WEBP", quality=92, method=4)
-            logo_light_640.save(brand_dir / "logo-light.webp", format="WEBP", quality=92, method=4)
+            resize_logo(Image.open(WORDMARK_DARK), 1200).save(brand_dir / "logo.webp", format="WEBP", quality=92, method=4)
+            resize_logo(Image.open(WORDMARK_LIGHT), 1200).save(
+                brand_dir / "logo-light.webp", format="WEBP", quality=92, method=4
+            )
 
-        if BACKEND_ROOT.exists():
-            backend_pub = BACKEND_ROOT / "public"
-            (backend_pub / "brand").mkdir(parents=True, exist_ok=True)
-            (backend_pub / "images").mkdir(parents=True, exist_ok=True)
-            # Transactional email uses dark Midnight Navy (#0F172A / #1E293B), so embed the bright dark-mode logo
-            resize_logo(logo_dark_src, 480).save(backend_pub / "brand" / "courtflex-logo-email.png", format="PNG")
-            # Light-background documents/invoices use the Midnight Navy light-mode logo
-            logo_light_640.save(backend_pub / "images" / "courtflex_logo.png", format="PNG")
+    # 6. Optional: the share card's badge.
+    if "--og" in sys.argv:
+        update_og_image(icon_src)
 
-    # ── 5. SEO Open Graph Share Card (og-image.png) ─────────────────────
-    update_og_image(icon_src)
-
-    print(f"Generated Emerald/Teal icons ({icon_src.size[0]}x{icon_src.size[1]}), dark/light logos, & SEO OG card successfully.")
+    print(f"Generated icons and favicons from {SOURCE_ICON.name} ({icon_src.size[0]}x{icon_src.size[1]}).")
 
 
 if __name__ == "__main__":

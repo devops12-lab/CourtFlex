@@ -6,6 +6,8 @@ import {
   House,
   LayoutDashboard,
   LogOut,
+  MessageSquareHeart,
+  MessagesSquare,
   Plus,
   Trophy,
   UserRound,
@@ -43,6 +45,8 @@ import {
   RouteBreadcrumbs,
   RouteMemory,
   SyncStatusIndicator,
+  TabCountBadge,
+  useFeedBadge,
   type BreadcrumbCrumb,
   type QuickJumpItem,
 } from "@courtflex/features";
@@ -52,6 +56,13 @@ const navGroups = [
     label: "Overview",
     items: [
       { to: "/organizer", label: "Dashboard", icon: LayoutDashboard, end: true, tourId: "org-dashboard" },
+      {
+        to: "/organizer/feed",
+        label: "Community feed",
+        icon: MessagesSquare,
+        end: false,
+        tourId: "org-feed",
+      },
     ],
   },
   {
@@ -73,13 +84,16 @@ const navGroups = [
     items: [
       { to: "/organizer/payments", label: "Payments", icon: Wallet, end: false, tourId: "org-payments" },
       { to: "/organizer/profile", label: "Profile", icon: UserRound, end: false, tourId: "org-profile" },
+      { to: "/organizer/feedback", label: "Feedback", icon: MessageSquareHeart, end: false },
     ],
   },
 ];
 const nav = navGroups.flatMap((group) => group.items);
 
-// Phones fit three primary tabs + a grouped "More" sheet that exposes Tournaments, Payments, Profile & utilities.
-const phoneNav = nav.filter((n) => ["/organizer", "/organizer/clubs", "/organizer/sessions"].includes(n.to));
+// Phones fit three primary tabs, the feed right after the dashboard, + a grouped "More" sheet for Open Play, Tournaments, Payments, Profile & utilities.
+const phoneNav = nav
+  .filter((n) => ["/organizer", "/organizer/feed", "/organizer/clubs"].includes(n.to))
+  .map((n) => (n.to === "/organizer/feed" ? { ...n, label: "Feed" } : n));
 
 const ORGANIZER_ROOTS = ["/organizer"] as const;
 
@@ -91,6 +105,8 @@ function organizerSectionTitle(pathname: string, search = ""): string {
   if (pathname.startsWith("/organizer/clubs")) return "Clubs";
   if (pathname.startsWith("/organizer/sessions")) return "Open Play";
   if (pathname.startsWith("/organizer/tournaments")) return "Tournaments";
+  if (pathname.startsWith("/organizer/feedback")) return "Feedback";
+  if (pathname.startsWith("/organizer/feed")) return "Community feed";
   if (pathname.startsWith("/organizer/payments")) return "Payments";
   if (pathname.startsWith("/organizer/profile")) return "Profile";
   return "Dashboard";
@@ -146,7 +162,8 @@ const organizerLink = (link: string) => {
   if (
     link.startsWith("/matches/") ||
     link.startsWith("/open-play/") ||
-    link.startsWith("/tournaments/")
+    link.startsWith("/tournaments/") ||
+    link.startsWith("/feed")
   ) {
     return `/organizer${link}`;
   }
@@ -268,7 +285,8 @@ function OrganizerShell() {
     [],
   );
 
-  const moreActive = ["/organizer/tournaments", "/organizer/payments", "/organizer/profile"].some(
+  const feedBadge = useFeedBadge();
+  const moreActive = ["/organizer/sessions", "/organizer/tournaments", "/organizer/payments", "/organizer/profile"].some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
   const crumbs = organizerBreadcrumbs(pathname, search);
@@ -341,7 +359,7 @@ function OrganizerShell() {
             actions={<NotificationBell />}
             meta={
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-0.5 text-[0.63rem] font-bold tracking-[0.14em] text-accent uppercase">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 py-0.5 text-2xs font-bold tracking-[0.14em] text-accent uppercase">
                   <span className="size-1.5 rounded-full bg-ball" aria-hidden />
                   Organizer
                 </span>
@@ -381,6 +399,8 @@ function OrganizerShell() {
                         label={label}
                         active={isActive}
                         collapsed={sidebarCollapsed}
+                        badge={to === "/organizer/feed" ? feedBadge.text : undefined}
+                        badgeLabel={to === "/organizer/feed" ? feedBadge.label : undefined}
                       />
                     )}
                   </NavLink>
@@ -491,7 +511,7 @@ function OrganizerShell() {
               <Link to="/organizer" className="flex min-h-11 min-w-0 items-center gap-2.5">
                 <Wordmark compact className="size-8 shrink-0" />
                 <span className="min-w-0">
-                  <span className="block text-[0.58rem] font-bold tracking-[0.16em] text-accent uppercase">
+                  <span className="block text-2xs font-bold tracking-[0.16em] text-accent uppercase">
                     Organizer
                   </span>
                   <span className="block truncate text-sm leading-tight font-semibold">
@@ -530,7 +550,7 @@ function OrganizerShell() {
               data-tour={tourId}
               className={({ isActive }) =>
                 cn(
-                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6rem] font-semibold transition-[color,transform] duration-150 active:scale-95 min-[360px]:text-[0.63rem]",
+                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-2xs font-semibold transition-[color,transform] duration-150 active:scale-95 min-[360px]:text-2xs",
                   isActive ? "text-accent" : "text-line-dim",
                 )
               }
@@ -539,11 +559,12 @@ function OrganizerShell() {
                 <>
                   <span
                     className={cn(
-                      "grid h-7 min-w-10 place-items-center rounded-full px-2 transition-colors",
+                      "relative grid h-7 min-w-10 place-items-center rounded-full px-2 transition-colors",
                       isActive ? "bg-ball/18 ring-1 ring-ball/25" : "",
                     )}
                   >
                     <Icon className="size-[1.15rem]" aria-hidden />
+                    {to === "/organizer/feed" && <TabCountBadge {...feedBadge} />}
                   </span>
                   <span className="max-w-full truncate">{label}</span>
                 </>
@@ -555,7 +576,7 @@ function OrganizerShell() {
             data-tour="mobile-more"
             onClick={() => setMoreOpen(true)}
             className={cn(
-              "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.63rem] font-semibold transition-colors",
+              "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-2xs font-semibold transition-colors",
               moreActive ? "text-accent" : "text-line-dim",
             )}
           >
@@ -592,6 +613,14 @@ function OrganizerShell() {
                   description: "Today's sessions and numbers",
                   icon: LayoutDashboard,
                   end: true,
+                },
+                {
+                  to: "/organizer/feed",
+                  label: "Community feed",
+                  description: "Announce games and read the news",
+                  icon: MessagesSquare,
+                  badge: feedBadge.text,
+                  badgeLabel: feedBadge.label,
                 },
               ],
             },

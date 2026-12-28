@@ -23,8 +23,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const push = useCallback<Push>((t) => {
     const id = Date.now() + Math.random();
-    setToasts((list) => [...list, { ...t, id }]);
-    window.setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), 5000);
+    // The same message twice replaces the first one instead of stacking.
+    setToasts((list) => [...list.filter((x) => x.message !== t.message || x.tone !== t.tone), { ...t, id }]);
+    // Problems stay longer, because they need reading and acting on.
+    const showFor = t.tone === "error" ? 8000 : 5000;
+    window.setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), showFor);
   }, []);
 
   // Open sheets live in the browser's top layer. Re-showing the toast region as

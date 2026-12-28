@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { Outlet, useLocation } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
 import { ApiError, useLogout, useMe } from "@courtflex/api";
-import { Button, ErrorState, PageLoader, Wordmark } from "@courtflex/ui";
+import { Button, EmptyState, ErrorState, PageLoader, Wordmark } from "@courtflex/ui";
 
 /** The shared sign-in page, outside this app. It sends the person back to `path` (inside /admin) afterwards. */
 export const signInUrl = (path = "/") => `/login?next=${encodeURIComponent(`/admin${path}`)}`;
@@ -147,6 +147,39 @@ export function RequireAdmin() {
           </div>
         </div>
       </main>
+    );
+  }
+  return <Outlet />;
+}
+
+/**
+ * Pages for Admins inside the shared layout. A System Admin without the Admin
+ * role lands on the community feed instead of the dashboard.
+ */
+export function RequireAdminPage() {
+  const me = useMe();
+  const location = useLocation();
+  if (me.data && !me.data.global_roles.includes("admin")) {
+    if (location.pathname === "/") return <Navigate to="/community-feed" replace />;
+    return (
+      <EmptyState
+        title="This page is for Admins"
+        body="Your account runs the community feed and the system pages. Ask an Admin if you need something from here."
+      />
+    );
+  }
+  return <Outlet />;
+}
+
+/** Backups and error logs belong to the system administrator, not to every admin. */
+export function RequireSystemAdmin() {
+  const me = useMe();
+  if (me.data && !me.data.global_roles.includes("sysadmin")) {
+    return (
+      <EmptyState
+        title="This page is for system administrators"
+        body="Your admin account can't open backups or error logs. Ask a system administrator if you need something from here."
+      />
     );
   }
   return <Outlet />;

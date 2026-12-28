@@ -48,7 +48,7 @@ export function CourtTimeline({
             style={{ width: LABEL_W }}
           >
             <span aria-hidden className="size-1.5 rounded-full bg-field/70" />
-            <span className="text-[0.55rem] font-bold tracking-[0.14em] uppercase">Court</span>
+            <span className="text-2xs font-bold tracking-[0.14em] uppercase">Court</span>
           </div>
           <div className="relative flex-1 border-b border-line/15">
             {scale.hours.map((m) => (
@@ -76,7 +76,7 @@ export function CourtTimeline({
                 <span className="truncate text-[0.82rem] font-semibold" title={court.name}>
                   {court.name.replace(/\s*\(.*$/, "")}
                 </span>
-                <span className="truncate text-[0.68rem] text-line-dim capitalize">
+                <span className="truncate text-2xs text-line-dim capitalize">
                   {court.indoor_outdoor}
                 </span>
               </div>

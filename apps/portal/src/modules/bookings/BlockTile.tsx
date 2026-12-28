@@ -39,6 +39,11 @@ export function BlockTile({
         </span>
       </span>
       {!compact && <span className="truncate text-xs font-condensed text-line-dim">{time}</span>}
+      {!compact && b?.status === "pending" && (
+        <span className="truncate text-[0.7rem] font-semibold text-signal-amber">
+          {b.offline_pending ? "On this device · waiting" : "Waiting for confirmation"}
+        </span>
+      )}
     </>
   );
 
@@ -71,7 +76,13 @@ export function BlockTile({
       className={cn(base, "cursor-pointer")}
       style={style}
       onClick={() => onOpen?.(b.id)}
-      aria-label={`${block.label}, ${time}, ${paymentStatusLabels[b.payment_status]}. Open booking ${b.booking_code}`}
+      aria-label={`${block.label}, ${time}, ${paymentStatusLabels[b.payment_status]}${
+        b.status === "pending"
+          ? b.offline_pending
+            ? ", saved on this device and waiting for confirmation"
+            : ", waiting for confirmation"
+          : ""
+      }. Open booking ${b.booking_code}`}
     >
       {body}
     </button>

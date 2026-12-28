@@ -27,10 +27,10 @@ export function BookingTicket({ booking: b, className }: { booking: PlayerBookin
       <CourtLines dashed={off} />
 
       <div className="relative flex items-center justify-between gap-3 px-5 pt-4 pb-2">
-        <span className="app-eyebrow text-[0.62rem] text-accent/90">Court pass</span>
+        <span className="app-eyebrow text-2xs text-accent/90">Court pass</span>
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6rem] font-semibold",
+            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs font-semibold",
             off
               ? "border-line/15 text-line-dim"
               : inReview
@@ -62,7 +62,7 @@ export function BookingTicket({ booking: b, className }: { booking: PlayerBookin
       </div>
 
       <div className="relative px-5 pt-1 pb-5">
-        <p className="text-[0.62rem] font-bold tracking-[0.18em] text-line/55 uppercase">Booking code</p>
+        <p className="text-2xs font-bold tracking-[0.18em] text-line/55 uppercase">Booking code</p>
         <p
           data-testid="booking-code"
           className={cn(
@@ -82,7 +82,7 @@ export function BookingTicket({ booking: b, className }: { booking: PlayerBookin
               className="size-[6.75rem]"
             />
             <div className="min-w-0">
-              <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line/60 uppercase">
+              <p className="text-2xs font-bold tracking-[0.14em] text-line/60 uppercase">
                 Scan at the front desk
               </p>
               <p className="mt-1 text-xs leading-relaxed text-line-dim">
@@ -101,7 +101,7 @@ export function BookingTicket({ booking: b, className }: { booking: PlayerBookin
       </div>
 
       <div className="relative flex items-center justify-between gap-3 border-t border-dashed border-line/25 bg-court-deep/20 px-5 py-3">
-        <span className="min-w-0 truncate text-[0.68rem] font-medium text-line/65">
+        <span className="min-w-0 truncate text-2xs font-medium text-line/65">
           {off ? "This pass is no longer valid" : "Show this pass at the front desk"}
         </span>
         <ScanLine className="size-4 shrink-0 text-line/45" aria-hidden />
@@ -113,7 +113,7 @@ export function BookingTicket({ booking: b, className }: { booking: PlayerBookin
 function Fact({ icon: Icon, label, value }: { icon: typeof CalendarDays; label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="flex items-center gap-1.5 text-[0.6rem] font-bold tracking-[0.14em] text-line/50 uppercase">
+      <dt className="flex items-center gap-1.5 text-2xs font-bold tracking-[0.14em] text-line/50 uppercase">
         <Icon className="size-3 shrink-0" aria-hidden />
         {label}
       </dt>

@@ -97,7 +97,7 @@ export function OrganizerSessionsPage() {
         <div className="relative z-10 p-5 sm:p-7">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-              <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
+              <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-2xs font-bold tracking-[0.12em] text-accent uppercase">
                 <Trophy className="size-3.5" aria-hidden />
                 Open play
               </span>
@@ -124,7 +124,7 @@ export function OrganizerSessionsPage() {
           </div>
 
           {canOrganize && rows.length > 0 && (
-            <dl className="mt-5 grid grid-cols-3 gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2">
+            <dl className="mt-5 grid gap-2 rounded-2xl sm:grid-cols-3 border border-line/12 bg-court-deep/25 p-2">
               <HeroStat icon={CalendarPlus} label="Upcoming" value={open} />
               <HeroStat icon={Radio} label="Live now" value={live} live={live > 0} />
               <HeroStat icon={Users} label="Waiting" value={waiting} />
@@ -311,8 +311,8 @@ function HeroStat({
   live?: boolean;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/45 px-2.5 py-2.5 sm:px-3">
-      <dt className="flex items-center gap-1.5 text-[0.56rem] leading-tight font-bold tracking-[0.1em] text-line-dim uppercase">
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-line/10 bg-court-surface/45 px-3 py-2.5 sm:block">
+      <dt className="flex items-center gap-1.5 text-2xs leading-tight font-bold tracking-[0.1em] text-line-dim uppercase">
         {live ? (
           <span aria-hidden className="size-1.5 shrink-0 animate-pulse rounded-full bg-field" />
         ) : (
@@ -322,7 +322,7 @@ function HeroStat({
       </dt>
       <dd
         className={cn(
-          "mt-1.5 text-2xl leading-none font-extrabold font-condensed tabular-nums",
+          "text-2xl leading-none font-extrabold font-condensed tabular-nums sm:mt-1.5",
           live && "text-success",
         )}
       >
@@ -380,31 +380,31 @@ function SessionCard({ session }: { session: OpenPlaySession }) {
           aria-hidden
           className="flex w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-line/12 bg-court-deep/35 py-2"
         >
-          <span className="text-[0.56rem] font-bold tracking-[0.14em] text-accent uppercase">
+          <span className="text-2xs font-bold tracking-[0.14em] text-accent uppercase">
             {dayLong(session.starts_at)}
           </span>
           <span className="text-2xl leading-none font-extrabold font-condensed">
             {dayNumber(session.starts_at)}
           </span>
-          <span className="mt-0.5 text-[0.6rem] text-line-dim">{monthShort(session.starts_at)}</span>
+          <span className="mt-0.5 text-2xs text-line-dim">{monthShort(session.starts_at)}</span>
         </span>
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[0.64rem] font-bold",
+                "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-2xs font-bold",
                 statusTone[session.status],
               )}
             >
               {live && <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-field" />}
               {statusLabels[session.status]}
             </span>
-            <span className="inline-flex h-6 items-center rounded-full border border-line/15 bg-court-deep/30 px-2.5 text-[0.64rem] font-semibold text-line-dim">
+            <span className="inline-flex h-6 items-center rounded-full border border-line/15 bg-court-deep/30 px-2.5 text-2xs font-semibold text-line-dim">
               {sessionTypeLabels[session.session_type]}
             </span>
             {session.members_only && (
-              <span className="inline-flex h-6 items-center rounded-full border border-line/15 bg-court-deep/30 px-2.5 text-[0.64rem] font-semibold text-line-dim">
+              <span className="inline-flex h-6 items-center rounded-full border border-line/15 bg-court-deep/30 px-2.5 text-2xs font-semibold text-line-dim">
                 Members only
               </span>
             )}

@@ -69,7 +69,7 @@ export function OrganizerProfilePage() {
       <section className="app-hero" aria-labelledby="profile-h">
         <div className="relative z-10 p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-2xs font-bold tracking-[0.12em] text-accent uppercase">
               <UserRound className="size-3.5" aria-hidden />
               Account
             </span>
@@ -154,7 +154,7 @@ export function OrganizerProfilePage() {
               </div>
             </div>
             <div className="min-w-0">
-              <p className="text-[0.62rem] font-bold tracking-[0.14em] text-accent uppercase">
+              <p className="text-2xs font-bold tracking-[0.14em] text-accent uppercase">
                 {isOrganizer ? "Organizer account" : "Club owner access"}
               </p>
               <h1
@@ -233,7 +233,7 @@ export function OrganizerProfilePage() {
           </h2>
           <p className="text-xs text-line-dim">Everything your account runs</p>
         </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <WorkCard
             to="/organizer/clubs"
             icon={UsersRound}
@@ -400,13 +400,13 @@ function HeroStat({
   return (
     <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5">
       <div className="flex items-center justify-between gap-3 sm:block">
-        <dt className="flex min-h-6 items-start gap-1.5 text-[0.56rem] leading-[1.3] font-bold tracking-[0.12em] text-line-dim uppercase">
+        <dt className="flex min-h-6 items-start gap-1.5 text-2xs leading-[1.3] font-bold tracking-[0.12em] text-line-dim uppercase">
           <Icon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
           <span>{label}</span>
         </dt>
         <dd className="flex shrink-0 items-baseline gap-x-1.5 sm:mt-1.5">
           <span className="text-2xl leading-none font-extrabold font-condensed tabular-nums">{value}</span>
-          <span className="text-[0.58rem] text-line-dim">{note}</span>
+          <span className="text-2xs text-line-dim">{note}</span>
         </dd>
       </div>
     </div>

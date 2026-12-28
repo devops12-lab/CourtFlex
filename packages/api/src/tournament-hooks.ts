@@ -3,6 +3,7 @@ import { api, ApiError } from "./client";
 import {
   connectivityManager,
   isOfflineSyncEnabled,
+  localTournamentView,
   offlineManager,
   queueOfflineTournamentCreate,
   readOfflineTournamentDetail,
@@ -16,7 +17,9 @@ import {
   tournamentHostOptionSchema,
   tournamentSummarySchema,
 } from "./tournament-schemas";
+import { liveRefreshInterval } from "./open-play-hooks";
 import type {
+  CourtRule,
   TournamentDetail,
   TournamentEditInput,
   TournamentHostOption,
@@ -86,34 +89,49 @@ export function useTournaments(status?: TournamentStatus) {
   });
 }
 
-/** A tournament. While it's being played, it refreshes every 10 seconds. */
-export function useTournament(idOrSlug: string | undefined) {
+/** A tournament, refreshed while it can still change. Hidden ones need the token from their link. */
+export function useTournament(idOrSlug: string | undefined, token?: string | null) {
   return useQuery({
-    queryKey: [...T, "one", idOrSlug],
+    queryKey: token ? [...T, "one", idOrSlug, token] : [...T, "one", idOrSlug],
     queryFn: async () => {
       if (!idOrSlug) throw new Error("Missing tournament identifier.");
       if (isOfflineSyncEnabled() && (!connectivityManager.isBrowserOnline() || idOrSlug.startsWith("tmp_"))) {
         const local = await readOfflineTournamentDetail(idOrSlug);
-        if (local) return local;
+        // Results saved here move winners on in the draw, until CourtFlex has them.
+        if (local) return localTournamentView(local);
       }
       try {
-        return await withOfflineQueryCache(
+        const fresh = await withOfflineQueryCache(
           isOfflineSyncEnabled(),
           "cached_tournaments",
           `tournaments:one:${idOrSlug}`,
-          () => api<TournamentDetail>(`/tournaments/${idOrSlug}`, { schema: tournamentDetailSchema }),
+          () =>
+            api<TournamentDetail>(`/tournaments/${idOrSlug}`, {
+              query: { token: token ?? undefined },
+              schema: tournamentDetailSchema,
+            }),
           (err) => err instanceof ApiError && err.kind === "network",
         );
+        return isOfflineSyncEnabled() ? await localTournamentView(fresh) : fresh;
       } catch (err) {
         if (isOfflineSyncEnabled() && err instanceof ApiError && err.kind === "network") {
           const local = await readOfflineTournamentDetail(idOrSlug);
-          if (local) return local;
+          if (local) return localTournamentView(local);
         }
         throw err;
       }
     },
     enabled: !!idOrSlug,
-    refetchInterval: (q) => (q.state.data?.status === "in_progress" ? 10_000 : false),
+    refetchInterval: (q) => {
+      const status = q.state.data?.status;
+      return liveRefreshInterval(
+        status && {
+          live: status === "in_progress",
+          over: status === "completed" || status === "cancelled",
+        },
+        q.state.status === "error",
+      );
+    },
   });
 }
 
@@ -180,6 +198,10 @@ export function useCreateTournament() {
   return useMutation({
     mutationFn: async (input: TournamentInput) => {
       const createOffline = async (): Promise<TournamentDetail> => {
+        // The address and courts of an outside place are only saved on CourtFlex.
+        if (input.venue_mode === "external" || !input.venue_id || !input.court_ids) {
+          throw new Error("Connect to the internet to create an event somewhere that isn't on CourtFlex.");
+        }
         const me = await offlineManager.getCachedAuthenticatedUser<{ id: string }>();
         const created = await queueOfflineTournamentCreate({
           userId: me?.id ?? "offline_user",
@@ -194,6 +216,12 @@ export function useCreateTournament() {
           registrationDeadline: input.registration_closes_at,
           capacity: input.capacity,
           entryFee: input.entry_fee,
+          courtIds: input.court_ids,
+          game: input.game,
+          pools: input.pools,
+          grandFinalReset: input.grand_final_reset,
+          divisions: input.divisions,
+          courtRules: input.court_rules,
         });
         const detail = await readOfflineTournamentDetail(created.localId);
         if (detail) return detail;
@@ -223,7 +251,7 @@ export function useCreateTournament() {
 export function useUpdateTournament(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: TournamentEditInput) =>
+    mutationFn: (input: Partial<TournamentEditInput>) =>
       api<TournamentDetail>(`/tournaments/${id}`, {
         method: "PATCH",
         body: input,
@@ -266,15 +294,96 @@ function useTournamentAction<B>(id: string, path: string) {
   });
 }
 
-/** Doubles: `partner_id` is required. Paid events also take the channel and reference. */
+/** The venue approves or turns down a tournament that asked for its courts. */
+export function useDecideTournamentCourts(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ decision, reason }: { decision: "approve" | "decline"; reason?: string }) =>
+      api<TournamentDetail>(`/tournaments/${id}/court-request/${decision}`, {
+        method: "POST",
+        body: { reason },
+        schema: tournamentDetailSchema,
+      }),
+    onSuccess: (t) => {
+      qc.setQueryData([...T, "one", t.slug], t);
+      qc.setQueryData([...T, "one", t.id], t);
+      void qc.invalidateQueries({ queryKey: T });
+    },
+  });
+}
+
+/** Doubles: `partner_id` is required. A tournament with divisions needs one chosen. Paid events also take the channel and reference. */
 export const useRegisterTournament = (id: string) =>
   useTournamentAction<{
+    division_id?: string;
     partner_id?: string;
     payment_method?: string;
     reference?: string;
     receipt?: string;
     receipt_text?: string;
   }>(id, "register");
+
+/** A change to divisions, entries or courts that answers with the whole tournament. */
+function useTournamentSetup<V>(
+  id: string,
+  request: (input: V) => { path: string; method: "POST" | "PUT" | "PATCH"; body: unknown },
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: V) => {
+      const { path, ...options } = request(input);
+      return api<TournamentDetail>(`/tournaments/${id}/${path}`, {
+        ...options,
+        schema: tournamentDetailSchema,
+      });
+    },
+    onSuccess: (t) => {
+      qc.setQueryData([...T, "one", t.slug], t);
+      qc.setQueryData([...T, "one", t.id], t);
+      void qc.invalidateQueries({ queryKey: [...T, "list"] });
+      void qc.invalidateQueries({ queryKey: ["matches"] });
+    },
+  });
+}
+
+/** Calls off one division before the draw. Its entries are withdrawn. */
+export const useCancelDivision = (id: string) =>
+  useTournamentSetup<{ divisionId: string; reason: string }>(id, ({ divisionId, reason }) => ({
+    path: `divisions/${divisionId}/cancel`,
+    method: "POST",
+    body: { reason },
+  }));
+
+/** Puts an entry in another division before the draw. */
+export const useMoveEntry = (id: string) =>
+  useTournamentSetup<{ entryId: string; divisionId: string; allowIneligible?: boolean }>(
+    id,
+    ({ entryId, divisionId, allowIneligible }) => ({
+      path: `entries/${entryId}/division`,
+      method: "POST",
+      body: { division_id: Number(divisionId), allow_ineligible: !!allowIneligible },
+    }),
+  );
+
+/** Says which matches each court takes. */
+export const useSaveCourtRules = (id: string) =>
+  useTournamentSetup<CourtRule[]>(id, (rules) => ({
+    path: "court-rules",
+    method: "PUT",
+    body: { court_rules: rules },
+  }));
+
+/** Plays a match that hasn't started on another court. */
+export const useMoveTournamentMatch = (id: string) =>
+  useTournamentSetup<{ slotId: string; courtId: string; ignoreRules?: boolean }>(
+    id,
+    ({ slotId, courtId, ignoreRules }) => ({
+      path: `matches/${slotId}/court`,
+      method: "PATCH",
+      body: { court_id: Number(courtId), ignore_rules: !!ignoreRules },
+    }),
+  );
+
 export function useDecideEntryPayment(id: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -287,6 +396,7 @@ export function useDecideEntryPayment(id: string) {
       qc.setQueryData([...T, "one", t.slug], t);
       qc.setQueryData([...T, "one", t.id], t);
       void qc.invalidateQueries({ queryKey: [...T, "list"] });
+      void qc.invalidateQueries({ queryKey: [...T, "payments"] });
       // The dashboard's receipts card loses this entry once it is decided.
       void qc.invalidateQueries({ queryKey: ["payments", "reviews"] });
     },

@@ -11,7 +11,10 @@ export interface MobileNavItem {
   description?: string;
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   end?: boolean;
-  badge?: number;
+  /** A count, or text such as "99+". Zero or empty shows nothing. */
+  badge?: number | string;
+  /** What screen readers hear for the badge. */
+  badgeLabel?: string;
   active?: boolean;
 }
 
@@ -95,7 +98,7 @@ export function MobileMoreSheet({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-line">{account.name}</p>
                 <p className="truncate text-xs text-line-dim">{account.email}</p>
-                <p className="mt-0.5 truncate text-[0.68rem] font-bold tracking-[0.08em] text-accent uppercase">
+                <p className="mt-0.5 truncate text-2xs font-bold tracking-[0.08em] text-accent uppercase">
                   {account.role}
                   {account.detail ? ` · ${account.detail}` : ""}
                 </p>
@@ -137,9 +140,9 @@ export function MobileMoreSheet({
 
         {shownGroups.map((group) => (
           <section key={group.label}>
-            <p className="mb-2 flex items-center gap-2 text-[0.62rem] font-bold tracking-[0.14em] text-line-dim/80 uppercase">
+            <p className="mb-2 flex items-center gap-2 text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
               {group.label}
-              <span className="rounded-full border border-line/15 px-1.5 py-px text-[0.58rem] tracking-normal tabular-nums">
+              <span className="rounded-full border border-line/15 px-1.5 py-px text-2xs tracking-normal tabular-nums">
                 {group.items.length}
               </span>
             </p>
@@ -186,12 +189,15 @@ export function MobileMoreSheet({
                                 </span>
                               )}
                             </span>
-                            {item.badge !== undefined && item.badge > 0 && (
-                              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ball/15 px-1.5 text-[0.65rem] font-bold text-accent tabular-nums">
+                            {(typeof item.badge === "number" ? item.badge > 0 : !!item.badge) && (
+                              <span
+                                className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ball/15 px-1.5 text-2xs font-bold text-accent tabular-nums"
+                                aria-label={item.badgeLabel}
+                              >
                                 {item.badge}
                               </span>
                             )}
-                            <ChevronRight className="size-4 shrink-0 text-line-dim/70" aria-hidden />
+                            <ChevronRight className="size-4 shrink-0 text-line-dim" aria-hidden />
                           </>
                         );
                       }}

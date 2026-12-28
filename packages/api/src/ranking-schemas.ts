@@ -25,6 +25,7 @@ export const rankingEntrySchema: z.ZodType<RankingEntry> = z.object({
   wins: z.number().int().nonnegative(),
   losses: z.number().int().nonnegative(),
   provisional: z.boolean(),
+  status: z.enum(["unranked", "provisional", "ranked"]).optional(),
   movement: z.number().int().nullable(),
 });
 

@@ -147,7 +147,7 @@ export function SidebarNavGroup({
       {collapsed ? (
         showDivider && <div className="mx-auto mb-2 h-px w-6 rounded-full bg-line/12" aria-hidden />
       ) : (
-        <p className="mb-1.5 px-2.5 text-[0.62rem] font-bold tracking-[0.16em] text-line-dim/65 uppercase select-none">
+        <p className="mb-1.5 px-2.5 text-2xs font-bold tracking-[0.16em] text-line-dim/65 uppercase select-none">
           {label}
         </p>
       )}
@@ -163,14 +163,18 @@ export function SidebarNavItemContent({
   active,
   collapsed,
   badge,
+  badgeLabel,
 }: {
   icon: ReactNode;
   label: string;
   active?: boolean;
   collapsed: boolean;
-  badge?: number;
+  /** A count, or text such as "99+". Zero or empty shows nothing. */
+  badge?: number | string;
+  /** What screen readers hear for the badge; defaults to "N waiting". */
+  badgeLabel?: string;
 }) {
-  const hasBadge = typeof badge === "number" && badge > 0;
+  const hasBadge = typeof badge === "number" ? badge > 0 : !!badge;
   return (
     <>
       <span
@@ -183,7 +187,7 @@ export function SidebarNavItemContent({
       <span
         className={cn(
           "relative grid size-7.5 shrink-0 place-items-center rounded-lg transition-colors duration-200",
-          active ? "bg-ball/14 text-accent" : "text-line-dim/85 group-hover/nav:text-line",
+          active ? "bg-ball/14 text-accent" : "text-line-dim group-hover/nav:text-line",
         )}
       >
         {icon}
@@ -197,8 +201,8 @@ export function SidebarNavItemContent({
       {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
       {!collapsed && hasBadge && (
         <span
-          className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-ball/15 px-1.5 text-[0.65rem] font-bold text-accent tabular-nums"
-          aria-label={`${badge} waiting`}
+          className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-ball/15 px-1.5 text-2xs font-bold text-accent tabular-nums"
+          aria-label={badgeLabel ?? `${badge} waiting`}
         >
           {badge}
         </span>

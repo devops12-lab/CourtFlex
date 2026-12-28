@@ -218,6 +218,8 @@ export const adminCompetitionHandlers = [
       Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
     if (!int(b.initial, 800, 2000)) errors.initial = ["Choose 800 to 2,000."];
     if (!int(b.provisional_matches, 1, 20)) errors.provisional_matches = ["Choose 1 to 20 matches."];
+    if (b.minimum_matches !== undefined && !int(b.minimum_matches, 1, 20))
+      errors.minimum_matches = ["Choose 1 to 20 matches."];
     if (!int(b.k_provisional, 8, 64)) errors.k_provisional = ["Choose 8 to 64."];
     if (!int(b.k_established, 8, 64)) errors.k_established = ["Choose 8 to 64."];
     if (!errors.k_provisional && !errors.k_established && b.k_established! > b.k_provisional!)
@@ -229,12 +231,14 @@ export const adminCompetitionHandlers = [
     Object.assign(ratingRules, {
       initial: b.initial,
       provisional_matches: b.provisional_matches,
+      minimum_matches: b.minimum_matches ?? ratingRules.minimum_matches,
       k_provisional: b.k_provisional,
       k_established: b.k_established,
     });
     const labels: Record<keyof RatingRulesInput, string> = {
       initial: "starting rating",
-      provisional_matches: "matches to be ranked",
+      provisional_matches: "matches at the faster K-factor",
+      minimum_matches: "matches to be ranked",
       k_provisional: "K-factor while provisional",
       k_established: "K-factor after",
     };

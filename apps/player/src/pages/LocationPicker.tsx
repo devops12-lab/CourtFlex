@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { GeoOption, HomeLocation } from "@courtflex/api";
 import { useGeo } from "@courtflex/api";
 import { Field, Select } from "@courtflex/ui";
@@ -33,6 +33,13 @@ export function LocationPicker({
   const cities = useGeo("cities", province || null);
   const barangays = useGeo("barangays", city || null);
 
+  // The latest handler, so a parent that passes a new function each render doesn't
+  // refill the address each time (which re-renders the parent, and never ends).
+  const changed = useRef(onChange);
+  useEffect(() => {
+    changed.current = onChange;
+  }, [onChange]);
+
   // When an external chain arrives (e.g. reverse geocoding result), populate all dropdowns.
   useEffect(() => {
     if (!externalChain) return;
@@ -40,9 +47,9 @@ export function LocationPicker({
       setRegion(externalChain.region.id);
       setProvince(externalChain.province.id);
       setCity(externalChain.city.id);
-      onChange(externalChain.barangay.id);
+      changed.current(externalChain.barangay.id);
     });
-  }, [externalChain, onChange]);
+  }, [externalChain]);
 
   return (
     <div className="flex flex-col gap-4">

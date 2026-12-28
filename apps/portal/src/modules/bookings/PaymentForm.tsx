@@ -3,7 +3,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import type { BookingDetail, PaymentMethod } from "@courtflex/api";
-import { ApiError, formatMoney, paymentMethodLabels, useRecordPayment } from "@courtflex/api";
+import { ApiError, formatMoney, newPaymentKey, paymentMethodLabels, useRecordPayment } from "@courtflex/api";
 import { Button, cn, Field, Input, useOnline, useToast } from "@courtflex/ui";
 import { useClubContext } from "../../app/club-context";
 
@@ -47,6 +47,7 @@ export function PaymentForm({
   const toast = useToast();
   const online = useOnline();
   const [step, setStep] = useState<"enter" | "confirm">("enter");
+  const [key] = useState(newPaymentKey);
 
   const form = useForm<Values>({
     resolver: zodResolver(buildSchema(balance, club.settings.allow_partial_payments)),
@@ -66,10 +67,16 @@ export function PaymentForm({
         amount: Number(values.amount).toFixed(2),
         method: values.method,
         reference_number: values.reference_number || undefined,
+        idempotency_key: key,
       },
       {
         onSuccess: () => {
-          toast({ tone: "success", message: `Payment recorded: ${formatMoney(values.amount)} from ${who}.` });
+          toast({
+            tone: "success",
+            message: online
+              ? `Payment recorded: ${formatMoney(values.amount)} from ${who}.`
+              : `${formatMoney(values.amount)} cash from ${who} saved on this device. It's sent when you're back online.`,
+          });
           onDone();
         },
         onError: (error) => {
@@ -111,9 +118,9 @@ export function PaymentForm({
             className="flex-1"
             onClick={submit}
             loading={record.isPending}
-            disabled={!online}
+            disabled={!online && values.method !== "cash"}
           >
-            Record payment
+            {online ? "Record payment" : "Save cash payment"}
           </Button>
           <Button size="lg" onClick={() => setStep("enter")} disabled={record.isPending}>
             Back
@@ -148,23 +155,32 @@ export function PaymentForm({
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">How did they pay?</legend>
         <div className="grid grid-cols-2 gap-2">
-          {methods.map((m) => (
-            <label
-              key={m}
-              className={cn(
-                "flex h-12 cursor-pointer items-center rounded-sm border px-3 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
-                method === m
-                  ? "border-line bg-line text-court-deep"
-                  : "border-line-faint text-line-dim hover:text-line",
-              )}
-            >
-              <input type="radio" value={m} className="sr-only" {...form.register("method")} />
-              {paymentMethodLabels[m]}
-            </label>
-          ))}
+          {/* Offline, only cash can be taken: the others need the internet to check. */}
+          {methods
+            .filter((m) => online || m === "cash")
+            .map((m) => (
+              <label
+                key={m}
+                className={cn(
+                  "flex h-12 cursor-pointer items-center rounded-sm border px-3 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
+                  method === m
+                    ? "border-line bg-line text-court-deep"
+                    : "border-line-faint text-line-dim hover:text-line",
+                )}
+              >
+                <input type="radio" value={m} className="sr-only" {...form.register("method")} />
+                {paymentMethodLabels[m]}
+              </label>
+            ))}
         </div>
         {form.formState.errors.method && (
           <p className="mt-1.5 text-sm text-signal-red">{form.formState.errors.method.message}</p>
+        )}
+        {!online && (
+          <p className="mt-1.5 text-sm text-line-dim">
+            You're offline, so only cash can be recorded. It's saved on this device with its own reference and
+            recorded once when you're back online. GCash, Maya and cards need the internet.
+          </p>
         )}
       </fieldset>
 

@@ -98,6 +98,7 @@ describe("ELO", () => {
       {
         initial: 1200,
         provisional_matches: 5,
+        minimum_matches: 2,
         k_provisional: 32,
         k_established: 32,
       },
@@ -122,7 +123,8 @@ describe("ELO", () => {
     const out = ratingChanges(
       [
         [
-          { id: "new", rating: 1200, games: 0 },
+          // A second rated match: the rating moves, at the provisional K-factor.
+          { id: "new", rating: 1200, games: 1 },
           { id: "vet", rating: 1200, games: 30 },
         ],
         [
@@ -135,5 +137,37 @@ describe("ELO", () => {
     expect(out.find((p) => p.id === "new")!.change).toBe(16); // K 32 × 0.5
     expect(out.find((p) => p.id === "vet")!.change).toBe(12); // K 24 × 0.5
     expect(out.find((p) => p.id === "x")!.change).toBe(-12);
+  });
+
+  it("a player's first rated match counts without moving their rating", async () => {
+    const { ratingChanges } = await import("@courtflex/api");
+    const out = ratingChanges(
+      [[{ id: "first", rating: 1200, games: 0 }], [{ id: "vet", rating: 1200, games: 30 }]],
+      0,
+    );
+    expect(out.find((p) => p.id === "first")!.change).toBe(0);
+    expect(out.find((p) => p.id === "vet")!.change).toBe(-12);
+  });
+});
+
+describe("score cap", () => {
+  const to = (a: number, b: number) => {
+    const level = Math.min(a, b);
+    const last: Side = a > b ? 0 : 1;
+    return r(
+      ...Array.from({ length: level }, () => [0, 1] as Side[]).flat(),
+      ...Array<Side>(Math.abs(a - b)).fill(last),
+    );
+  };
+
+  // The same cases as the server's GameRulesTest, so both sides end a game alike.
+  it.each([
+    [15, 14, undefined, null],
+    [14, 13, 15, null],
+    [15, 14, 15, 0],
+    [11, 5, 15, 0],
+    [10, 11, 11, 1],
+  ])("%i-%i with a cap of %s", (a, b, cap, winner) => {
+    expect(replay(to(a, b), { ...rally, cap }, "doubles").winner).toBe(winner);
   });
 });

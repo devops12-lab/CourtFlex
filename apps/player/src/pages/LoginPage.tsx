@@ -115,7 +115,9 @@ export function LoginPage() {
         className="flex flex-col gap-5 max-sm:gap-3.5"
         onSubmit={(e) => {
           e.preventDefault();
-          login.mutate({ email, password }, { onSuccess: go });
+          // Enter pressed again while the first try is on its way: one sign-in is enough.
+          if (login.isPending) return;
+          login.mutate({ email: email.trim(), password }, { onSuccess: go });
         }}
       >
         <AuthField label="Email address" icon={Mail}>

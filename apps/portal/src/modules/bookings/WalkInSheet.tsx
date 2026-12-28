@@ -73,7 +73,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="border-t court-line pt-4 first:border-t-0 first:pt-0">
       <div className="mb-3 flex items-center gap-2.5">
-        <span className="grid size-6 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/50 text-[0.68rem] font-bold font-condensed text-line-dim">
+        <span className="grid size-6 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/50 text-2xs font-bold font-condensed text-line-dim">
           {n}
         </span>
         <h3 className="text-sm font-bold tracking-[-0.01em]">{title}</h3>
@@ -158,12 +158,19 @@ function WalkInForm({ preset, onCreated }: { preset: WalkInPreset; onCreated: (b
         ends_at: selected.ends_at,
         ...(who === "player" ? { player_id: playerId } : { guest_name: guestName, guest_phone: guestPhone }),
         notes: notes || undefined,
+        // Shown on the day's calendar while a walk-in made offline waits to sync.
+        player:
+          who === "player" && playerId
+            ? { id: playerId, name: players.data?.find((pl) => pl.id === playerId)?.name ?? "Player" }
+            : null,
       },
       {
         onSuccess: (booking) => {
           toast({
             tone: "success",
-            message: `Booked ${court?.name ?? "court"}, ${formatTimeRange(booking.starts_at, booking.ends_at, tz)}. Code ${booking.booking_code}.`,
+            message: booking.offline_pending
+              ? `Saved on this device: ${court?.name ?? "court"}, ${formatTimeRange(booking.starts_at, booking.ends_at, tz)}. It's waiting for confirmation, and CourtFlex checks the court is still free when you're back online.`
+              : `Booked ${court?.name ?? "court"}, ${formatTimeRange(booking.starts_at, booking.ends_at, tz)}. Code ${booking.booking_code}.`,
           });
           onCreated(booking);
         },
@@ -262,10 +269,10 @@ function WalkInForm({ preset, onCreated }: { preset: WalkInPreset; onCreated: (b
             {periods.map((group) => (
               <div key={group.label}>
                 <p className="mb-1.5 flex items-baseline justify-between gap-2">
-                  <span className="text-[0.63rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+                  <span className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
                     {group.label}
                   </span>
-                  <span className="text-[0.68rem] font-condensed text-line-dim">
+                  <span className="text-2xs font-condensed text-line-dim">
                     {group.free > 0 ? `${group.free} free` : "full"}
                   </span>
                 </p>
@@ -303,7 +310,7 @@ function WalkInForm({ preset, onCreated }: { preset: WalkInPreset; onCreated: (b
                         </span>
                         <span
                           className={cn(
-                            "mt-0.5 text-[0.62rem] font-condensed",
+                            "mt-0.5 text-2xs font-condensed",
                             isSel ? "text-ball-ink/75" : "text-line-dim",
                           )}
                         >
@@ -473,11 +480,17 @@ function WalkInForm({ preset, onCreated }: { preset: WalkInPreset; onCreated: (b
           variant="primary"
           size="lg"
           className="w-full"
-          disabled={!selected || !playerChosen || !online}
+          disabled={!selected || !playerChosen}
           loading={create.isPending}
         >
-          Create booking
+          {online ? "Create booking" : "Save walk-in on this device"}
         </Button>
+        {!online && (
+          <p className="text-center text-xs text-line-dim">
+            You're offline. The walk-in waits for confirmation until you're back online, when CourtFlex checks
+            the court is still free. Times shown come from this device's copy of the day.
+          </p>
+        )}
       </div>
     </form>
   );

@@ -15,13 +15,13 @@ export function PaymentsPage() {
       <PageHeader
         eyebrow={<PortalEyebrow icon={Wallet}>Money in</PortalEyebrow>}
         title="Payments"
-        description={`Money recorded at ${club.name}: court bookings, open play fees and court fees from community clubs. Refunds are shown against the payment they came from.`}
+        description={`Money recorded at ${club.name}: court bookings, plus the fees of the open play and tournaments the venue hosts. Fees of events run by outside organizers go to them, so they aren't listed. Refunds are shown against the payment they came from.`}
       />
       <div className="mt-7 sm:mt-8">
         <LedgerPanel
           type="venue"
           id={club.id}
-          kinds={["court_booking", "session_fee", "membership_dues", "court_fee"]}
+          kinds={["court_booking", "session_fee", "membership_dues", "court_fee", "tournament_fee"]}
         />
       </div>
     </PortalPage>

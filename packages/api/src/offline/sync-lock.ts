@@ -54,22 +54,26 @@ export function subscribeSyncBroadcast(handler: (message: SyncBroadcastMessage) 
  * Acquires an exclusive cross-tab lock without blocking indefinitely (`ifAvailable: true`).
  * Returns `null` if another tab or in-process sync is already running.
  */
-export async function withSyncLeaderLock<T>(task: () => Promise<T>): Promise<{ acquired: boolean; result?: T }> {
+export async function withSyncLeaderLock<T>(
+  task: () => Promise<T>,
+): Promise<{ acquired: boolean; result?: T }> {
   if (inProcessLocked) {
     return { acquired: false };
   }
 
   const navLocks =
     typeof navigator !== "undefined"
-      ? (navigator as Navigator & {
-          locks?: {
-            request: <R>(
-              name: string,
-              options: { mode?: "exclusive" | "shared"; ifAvailable?: boolean },
-              callback: (lock: unknown | null) => Promise<R> | R,
-            ) => Promise<R>;
-          };
-        }).locks
+      ? (
+          navigator as Navigator & {
+            locks?: {
+              request: <R>(
+                name: string,
+                options: { mode?: "exclusive" | "shared"; ifAvailable?: boolean },
+                callback: (lock: unknown | null) => Promise<R> | R,
+              ) => Promise<R>;
+            };
+          }
+        ).locks
       : undefined;
 
   if (navLocks?.request) {

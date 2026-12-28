@@ -23,7 +23,7 @@ export function SidebarCollapseButton({
         aria-expanded={!collapsed}
         title={label}
         className={cn(
-          "grid size-7 shrink-0 place-items-center rounded-full border border-line/18 bg-court-surface text-line-dim shadow-[0_6px_18px_-8px_rgb(0_0_0/0.8)] transition-[background-color,border-color,color,transform] duration-200 hover:scale-105 hover:border-ball/45 hover:bg-court-raised hover:text-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ball",
+          "relative grid size-7 shrink-0 after:absolute after:-inset-2 after:content-[''] place-items-center rounded-full border border-line/18 bg-court-surface text-line-dim shadow-[0_6px_18px_-8px_rgb(0_0_0/0.8)] transition-[background-color,border-color,color,transform] duration-200 hover:scale-105 hover:border-ball/45 hover:bg-court-raised hover:text-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ball",
           className,
         )}
       >

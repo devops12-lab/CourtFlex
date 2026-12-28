@@ -28,6 +28,7 @@ import {
   useCancelPlayerBooking,
   useGuestCancel,
   usePlayerBooking,
+  formatPlace,
 } from "@courtflex/api";
 import {
   BookingStatusBadge,
@@ -308,17 +309,17 @@ function HoldHero({
                 <Hourglass className="size-5" aria-hidden />
               </span>
               <div>
-                <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+                <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
                   Receipt sent
                 </p>
                 <p className="mt-0.5 text-xl font-extrabold font-condensed text-success">{submitted}</p>
-                <p className="text-[0.65rem] text-line-dim">Waiting for approval</p>
+                <p className="text-2xs text-line-dim">Waiting for approval</p>
               </div>
             </div>
           ) : (
             <div className="flex items-center gap-4 rounded-2xl border border-ball/25 bg-court-deep/50 px-4 py-3 backdrop-blur sm:min-w-64">
               <div>
-                <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">Time left</p>
+                <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Time left</p>
                 <p
                   className="mt-0.5 text-3xl leading-none font-extrabold font-condensed text-accent tabular-nums"
                   aria-label={`${countdown.text} left on the hold`}
@@ -328,9 +329,9 @@ function HoldHero({
               </div>
               <span className="h-10 w-px bg-line/15" aria-hidden />
               <div>
-                <p className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">Hold ends</p>
+                <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Hold ends</p>
                 <p className="mt-0.5 text-lg leading-none font-bold font-condensed">{holdEnds}</p>
-                <p className="mt-1 text-[0.65rem] text-line-dim">Philippine time</p>
+                <p className="mt-1 text-2xs text-line-dim">Philippine time</p>
               </div>
             </div>
           )}
@@ -348,7 +349,7 @@ function HoldHero({
 
         {!waiting && (
           <div className="mt-5">
-            <div className="flex items-center justify-between gap-3 text-[0.62rem] font-semibold text-line-dim">
+            <div className="flex items-center justify-between gap-3 text-2xs font-semibold text-line-dim">
               <span>Hold expires at {holdEnds}</span>
               <span>{Math.round(countdown.percent)}% left</span>
             </div>
@@ -368,7 +369,7 @@ function HoldHero({
 function HeroFact({ label, value, tone }: { label: string; value: string; tone?: "gold" }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[0.6rem] font-bold tracking-[0.14em] text-line-dim uppercase">{label}</dt>
+      <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">{label}</dt>
       <dd
         className={cn(
           "mt-0.5 text-sm leading-snug font-semibold [overflow-wrap:anywhere]",
@@ -469,7 +470,7 @@ function VenueCard({ booking: b, upcoming }: { booking: PlayerBooking; upcoming:
             {b.venue.name}
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-line-dim">
-            {b.venue.address}, {b.venue.city}, {b.venue.province}
+            {formatPlace(b.venue.address, b.venue.city, b.venue.province)}
           </p>
         </div>
       </div>

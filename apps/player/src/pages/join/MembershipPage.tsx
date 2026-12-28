@@ -62,7 +62,7 @@ export function MembershipPage() {
             className="pointer-events-none absolute inset-0 bg-gradient-to-t from-court-surface via-court-surface/25 to-transparent"
           />
         </div>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-4 px-5 pb-5 sm:flex sm:flex-wrap sm:px-6">
+        <div className="grid items-end gap-3 px-5 pb-5 sm:flex sm:gap-4 sm:flex-wrap sm:px-6">
           <ClubLogo
             name={club.name}
             url={club.logo_url}
@@ -76,7 +76,7 @@ export function MembershipPage() {
             </h1>
           </div>
           {m && (
-            <div className="col-span-2 justify-self-start sm:col-auto">
+            <div className="justify-self-start">
               <StatusPill m={m} />
             </div>
           )}
@@ -108,7 +108,7 @@ function StatusPill({ m }: { m: MemberSummary }) {
   return (
     <span
       className={cn(
-        "mb-1 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.65rem] font-semibold",
+        "mb-1 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-2xs font-semibold",
         tone,
       )}
     >
@@ -151,7 +151,7 @@ function NotJoined({ club }: { club: ClubProfile }) {
         </div>
         {plan && (
           <div className="w-full rounded-2xl border border-ball/25 bg-court-deep/55 p-4 backdrop-blur lg:w-64">
-            <p className="text-[0.6rem] font-bold tracking-[0.14em] text-accent uppercase">Starting plan</p>
+            <p className="text-2xs font-bold tracking-[0.14em] text-accent uppercase">Starting plan</p>
             <p className="mt-2 text-lg font-extrabold">{plan.name}</p>
             <p className="mt-1 text-sm text-line-dim">
               {pesos(plan.price)}
@@ -339,7 +339,7 @@ function MemberCard({ club, planName, m }: { club: ClubProfile; planName: string
         <ClubLogo name={club.name} url={club.logo_url} size="sm" />
         <div className="min-w-0">
           <p className="truncate text-xs font-bold">{club.name}</p>
-          <p className="text-[0.6rem] tracking-[0.12em] text-line-dim uppercase">Member</p>
+          <p className="text-2xs tracking-[0.12em] text-line-dim uppercase">Member</p>
         </div>
       </div>
       <p className="relative mt-6 text-lg font-extrabold tracking-[-0.02em]">{planName}</p>
@@ -347,8 +347,8 @@ function MemberCard({ club, planName, m }: { club: ClubProfile; planName: string
         {m.expires_at ? `Valid until ${formatDateShort(m.expires_at, TZ)}` : "No expiry"}
       </p>
       <div className="relative mt-6 flex items-end justify-between gap-3 border-t border-line/10 pt-3">
-        <span className="text-[0.58rem] font-bold tracking-[0.14em] text-line-dim uppercase">Status</span>
-        <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-success">
+        <span className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Status</span>
+        <span className="inline-flex items-center gap-1 text-2xs font-semibold text-success">
           <span className="size-1.5 rounded-full bg-field" aria-hidden />
           Active
         </span>
@@ -463,7 +463,7 @@ function StatusPanel({
           <Icon className="size-5" aria-hidden />
         </span>
         <div className="min-w-0">
-          <p className="text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase">{eyebrow}</p>
+          <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">{eyebrow}</p>
           <h2 className="mt-2 text-2xl leading-tight font-extrabold tracking-[-0.03em] sm:text-3xl">
             {title}
           </h2>
@@ -497,7 +497,7 @@ function Journey({ steps }: { steps: Array<{ label: string; state: "done" | "cur
           <span className="flex items-center gap-2">
             <span
               className={cn(
-                "grid size-6 shrink-0 place-items-center rounded-full text-[0.62rem] font-bold",
+                "grid size-6 shrink-0 place-items-center rounded-full text-2xs font-bold",
                 s.state === "done"
                   ? "bg-field text-court-deep"
                   : s.state === "current"
@@ -544,7 +544,7 @@ function PaymentSummary({
           <p className="shrink-0 text-right">
             <span className="block text-xl font-extrabold font-condensed">{pesos(plan.price)}</span>
             {plan.duration_days && (
-              <span className="text-[0.65rem] text-line-dim">
+              <span className="text-2xs text-line-dim">
                 {plan.duration_days === 365 ? "per year" : "per month"}
               </span>
             )}
@@ -630,7 +630,7 @@ function PayAndUpload({
               </p>
             </div>
             <div className="rounded-2xl border border-ball/25 bg-court-deep/45 px-4 py-3 text-right backdrop-blur">
-              <p className="text-[0.6rem] font-bold tracking-[0.14em] text-accent uppercase">Amount due</p>
+              <p className="text-2xs font-bold tracking-[0.14em] text-accent uppercase">Amount due</p>
               <p className="mt-1 text-3xl font-extrabold font-condensed tracking-[-0.03em]">
                 {pesos(p.amount)}
               </p>
@@ -757,19 +757,19 @@ function AccountCard({ account, label }: { account: WalletAccount; label: string
         ) : (
           <div className="text-center text-court-deep">
             <QrCode className="mx-auto size-10" aria-hidden />
-            <p className="mt-2 text-[0.6rem] font-bold tracking-wide uppercase">Scan to pay</p>
+            <p className="mt-2 text-2xs font-bold tracking-wide uppercase">Scan to pay</p>
           </div>
         )}
       </div>
       <dl className="min-w-0 flex-1 gap-3 sm:grid sm:grid-cols-2">
         <div>
-          <dt className="text-[0.62rem] font-semibold tracking-[0.1em] text-line-dim uppercase">
+          <dt className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">
             Account name
           </dt>
           <dd className="mt-1 font-semibold">{account.account_name}</dd>
         </div>
         <div>
-          <dt className="text-[0.62rem] font-semibold tracking-[0.1em] text-line-dim uppercase">
+          <dt className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">
             {label} number
           </dt>
           <dd className="mt-1 flex flex-wrap items-center gap-2">

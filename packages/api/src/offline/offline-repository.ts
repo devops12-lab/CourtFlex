@@ -69,7 +69,10 @@ export async function readOfflineFirst<T>(options: {
  * Records the last verified online session timestamp so offline access honors
  * the configured offline session TTL (default 72 hours).
  */
-export async function touchOfflineSession(userId: string, ttlHours = getOfflineSessionTtlHours()): Promise<void> {
+export async function touchOfflineSession(
+  userId: string,
+  ttlHours = getOfflineSessionTtlHours(),
+): Promise<void> {
   if (!isOfflineSyncEnabled()) return;
   const db = getOfflineDb();
   const now = new Date();
@@ -103,7 +106,7 @@ export async function enqueuePendingUpload(input: {
   mimeType?: string;
 }): Promise<PendingUploadRecord> {
   if (!isOfflineSyncEnabled()) {
-    throw new Error("Offline upload queue is disabled.");
+    throw new Error("You're offline. Connect to the internet to send this file.");
   }
   if (input.file.size > MAX_UPLOAD_FILE_BYTES) {
     throw new Error("File exceeds the 5 MB offline upload limit.");
@@ -118,7 +121,9 @@ export async function enqueuePendingUpload(input: {
 
   const currentBytes = existingPending.reduce((sum, u) => sum + u.sizeBytes, 0);
   if (currentBytes + input.file.size > MAX_TOTAL_PENDING_UPLOAD_BYTES) {
-    throw new Error("Offline upload storage limit (25 MB) reached. Sync existing uploads first.");
+    throw new Error(
+      "There's no more room for files saved offline. Connect to the internet so they can be sent.",
+    );
   }
 
   const now = new Date().toISOString();

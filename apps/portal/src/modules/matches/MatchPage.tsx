@@ -4,7 +4,7 @@ import { ChevronLeft, History, RotateCcw, Share2, Trophy, WifiOff } from "lucide
 import type { MatchDetail, PersonRef, Side } from "@courtflex/api";
 import {
   ApiError,
-  isOfflineSyncEnabled,
+  canScoreOffline,
   newEventId,
   useMatch,
   useMatchEvents,
@@ -30,6 +30,15 @@ import {
   useOnline,
   useToast,
 } from "@courtflex/ui";
+import {
+  AvatarStack,
+  ConfirmResultSheet,
+  EndMatchEarly,
+  gameRules,
+  MatchClock,
+  ReportResultButton,
+  ScorerSyncStatus,
+} from "@courtflex/features";
 import { useClubContext } from "../../app/club-context";
 import { PortalPage } from "../../shared/PageChrome";
 
@@ -106,9 +115,15 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
   const [reconnecting, setReconnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  /** The result waiting for a last look before it is sent. */
+  const [confirming, setConfirming] = useState<{ winner: Side; byHand: boolean } | null>(null);
   const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const scoring = m.can_score && m.status === "in_progress";
+  // A result saved offline ends scoring here; CourtFlex accepts it once it arrives.
+  const scoring = m.can_score && m.status === "in_progress" && !m.pending_result;
+  // Offline mode keeps every tap on this device and sends it later, so scoring never has to stop.
+  const offlineScoring = canScoreOffline(m);
+  const canAct = online || offlineScoring;
   const over = m.state.winner !== null;
   const isOpenPlay = m.session !== null;
   const [manualWinner, setManualWinner] = useState<Side | null>(null);
@@ -153,9 +168,10 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
 
   // Players follow the game in the player app, so share that link, not this page.
   const share = async () => {
-    const url = m.session === null
-      ? `${window.location.origin}/matches/${m.id}`
-      : `${window.location.origin}/open-play/${m.session.id}/matches/${m.id}`;
+    const url =
+      m.session === null
+        ? `${window.location.origin}/matches/${m.id}`
+        : `${window.location.origin}/open-play/${m.session.id}/matches/${m.id}`;
     if (navigator.share)
       await navigator.share({ title: "Live pickleball match", url }).catch(() => undefined);
     else {
@@ -165,27 +181,44 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
   };
 
   return (
-    <div className={cn("flex flex-col gap-5", !embedded && "pb-6")}>
+    <div
+      data-live-scorer={scoring && !embedded ? "" : undefined}
+      className={cn("flex flex-col gap-5", scoring && "max-md:gap-3", !embedded && "pb-6")}
+    >
       {!embedded && (
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div
+          className={cn(
+            "flex flex-wrap items-start justify-between gap-3",
+            scoring && "max-md:flex-nowrap max-md:items-center",
+          )}
+        >
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <StatusPill status={m.status} />
-              <span className="text-line-dim">
+              <span className={cn("text-line-dim", scoring && "max-md:hidden")}>
                 {m.match_type === "singles" ? "Singles" : "Doubles"}, {m.category}
               </span>
-              <span aria-hidden className="text-line-dim">
+              <span aria-hidden className={cn("text-line-dim", scoring && "max-md:hidden")}>
                 ·
               </span>
               <span className="text-line-dim">
-                {m.format.best_of === 3 ? "Best of 3, " : ""}to {m.format.target}, win by {m.format.win_by},{" "}
-                {m.format.scoring === "rally" ? "rally scoring" : "side-out scoring"}
+                {m.format.best_of === 3 ? "Best of 3, " : ""}
+                {gameRules(m.format)}
+                <span className={cn(scoring && "max-md:hidden")}>
+                  , {m.format.scoring === "rally" ? "rally scoring" : "side-out scoring"}
+                </span>
               </span>
             </div>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">
+            <h1
+              className={cn(
+                "mt-2 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl",
+                // The board names both sides, so a scorer's phone keeps the room for it.
+                scoring && "max-md:sr-only",
+              )}
+            >
               {names(m.teams[0])} <span className="text-line-dim">vs</span> {names(m.teams[1])}
             </h1>
-            <p className="mt-1 text-sm leading-relaxed text-line-dim">
+            <p className={cn("mt-1 text-sm leading-relaxed text-line-dim", scoring && "max-md:hidden")}>
               {[
                 m.court ? `${m.court.name}, ${m.venue?.name ?? club.name}` : (m.venue?.name ?? club.name),
                 m.session?.title,
@@ -201,7 +234,7 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
             className="tap inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-line-dim hover:text-line"
           >
             <Share2 className="size-4" aria-hidden />
-            Share to watch
+            Share<span className={cn(scoring && "max-md:sr-only")}> to watch</span>
           </button>
         </div>
       )}
@@ -210,16 +243,15 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-line-dim">
           <StatusPill status={m.status} />
           <span>
-            {m.match_type === "singles" ? "Singles" : "Doubles"}, {m.category} · to {m.format.target}, win by{" "}
-            {m.format.win_by}
+            {m.match_type === "singles" ? "Singles" : "Doubles"}, {m.category} · {gameRules(m.format)}
           </span>
         </div>
       )}
 
-      {(reconnecting || (!online && scoring)) && (
+      {(reconnecting || (!online && scoring)) && !offlineScoring && (
         <p
-          role="status"
-          className="flex items-center gap-2 rounded-2xl border border-signal-amber/60 bg-signal-amber/10 p-3 text-sm"
+          // Phones say this in the row under the board, so the board never jumps mid-rally.
+          className="flex items-center gap-2 rounded-2xl border border-signal-amber/60 bg-signal-amber/10 p-3 text-sm max-md:hidden"
         >
           <WifiOff className="size-4 shrink-0 text-signal-amber" aria-hidden />
           Reconnecting.{" "}
@@ -229,7 +261,22 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
         </p>
       )}
 
-      <Board m={m} interactive={scoring && !over && !pending && online} pending={pending} onRally={rally} />
+      {!online && scoring && offlineScoring && (
+        <p className="flex items-center gap-2 rounded-2xl border border-signal-amber/60 bg-signal-amber/10 p-3 text-sm max-md:hidden">
+          <WifiOff className="size-4 shrink-0 text-signal-amber" aria-hidden />
+          You're offline. Keep scoring: every tap is saved on this device and sent when you're back online.
+        </p>
+      )}
+
+      {m.status === "in_progress" && isOpenPlay && (
+        <MatchClock
+          startedAt={m.started_at}
+          limitMinutes={m.format.time_limit_minutes}
+          className="justify-center"
+        />
+      )}
+
+      <Board m={m} interactive={scoring && !over && !pending && canAct} pending={pending} onRally={rally} />
 
       {error && (
         <p role="alert" className="border-l-2 border-signal-red pl-3 text-sm">
@@ -248,6 +295,7 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
               variant="primary"
               size="lg"
               loading={start.isPending}
+              disabled={!canAct}
               onClick={() => start.mutate({}, { onError: (e) => setError(e.message) })}
             >
               Start match
@@ -259,17 +307,23 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
 
       {/* Scoring tools */}
       {scoring && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2 max-md:sticky max-md:bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-md:z-20 max-md:rounded-full max-md:border max-md:border-line/15 max-md:bg-court-deep/95 max-md:p-1.5 sm:gap-3">
           <Button
-            disabled={!!pending || m.state.rallies === 0 || (!online && !isOfflineSyncEnabled())}
+            disabled={!!pending || m.state.rallies === 0 || !canAct}
             onClick={() => send({ uuid: newEventId(), kind: "undo" })}
           >
             <RotateCcw className="size-4" aria-hidden />
-            Undo last rally
+            Undo<span className="max-sm:sr-only"> last rally</span>
           </Button>
-          <Button variant="ghost" onClick={() => setHistoryOpen(true)}>
+          <ScorerSyncStatus
+            sending={!!pending}
+            reconnecting={reconnecting}
+            online={online}
+            waitingToSend={m.unsent_taps ?? 0}
+          />
+          <Button variant="ghost" className="max-sm:px-3.5" onClick={() => setHistoryOpen(true)}>
             <History className="size-4" aria-hidden />
-            Point history
+            <span className="max-sm:sr-only">Point history</span>
           </Button>
         </div>
       )}
@@ -280,9 +334,7 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
             <strong>{fullNames(m.teams[chosenWinner])}</strong> win {m.score}.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="text-xs font-bold tracking-[0.1em] text-line-dim uppercase">
-              Winner
-            </span>
+            <span className="text-xs font-bold tracking-[0.1em] text-line-dim uppercase">Winner</span>
             {([0, 1] as const).map((side) => (
               <Button
                 key={side}
@@ -306,16 +358,12 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
             variant="primary"
             size="lg"
             loading={submit.isPending}
+            disabled={!canAct}
             onClick={() =>
-              submit.mutate(
-                manualWinner !== null && manualWinner !== m.state.winner
-                  ? { winner: manualWinner }
-                  : {},
-                {
-                  onSuccess: () => toast({ tone: "success", message: "Result submitted." }),
-                  onError: (e) => setError(e.message),
-                },
-              )
+              setConfirming({
+                winner: chosenWinner,
+                byHand: manualWinner !== null && manualWinner !== m.state.winner,
+              })
             }
           >
             Submit result
@@ -324,32 +372,15 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
       )}
 
       {scoring && !over && isOpenPlay && (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-line-faint p-5 text-center">
-          <p className="text-base font-semibold">End this match early?</p>
-          <p className="text-sm text-line-dim">
-            Pick the winner by hand when time runs out or the score can't finish.
-          </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            {([0, 1] as const).map((side) => (
-              <Button
-                key={side}
-                loading={submit.isPending}
-                onClick={() =>
-                  submit.mutate(
-                    { winner: side },
-                    {
-                      onSuccess: () => toast({ tone: "success", message: "Result submitted." }),
-                      onError: (e) => setError(e.message),
-                    },
-                  )
-                }
-              >
-                {names(m.teams[side])} won
-              </Button>
-            ))}
-          </div>
-        </div>
+        <EndMatchEarly
+          m={m}
+          pending={submit.isPending}
+          disabled={!canAct}
+          onPick={(winner) => setConfirming({ winner, byHand: true })}
+        />
       )}
+
+      {m.pending_result && <PendingResult m={m} />}
 
       {/* Finished */}
       {(m.status === "awaiting_confirmation" || m.status === "completed" || m.status === "disputed") && (
@@ -378,6 +409,30 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
         ["scheduled", "in_progress", "awaiting_confirmation", "disputed"].includes(m.status) && (
           <Organizer m={m} />
         )}
+
+      <ConfirmResultSheet
+        open={confirming !== null}
+        onClose={() => setConfirming(null)}
+        winner={confirming ? fullNames(m.teams[confirming.winner]) : ""}
+        score={m.score}
+        early={!over}
+        submitting={submit.isPending}
+        disabled={!canAct || !!pending}
+        onConfirm={() =>
+          confirming &&
+          submit.mutate(confirming.byHand ? { winner: confirming.winner } : {}, {
+            onSuccess: (saved) =>
+              toast({
+                tone: "success",
+                message: saved.pending_result
+                  ? "Result saved on this device. It's provisional until it reaches CourtFlex."
+                  : "Result submitted.",
+              }),
+            onError: (e) => setError(e.message),
+            onSettled: () => setConfirming(null),
+          })
+        }
+      />
 
       <Sheet open={historyOpen} onClose={() => setHistoryOpen(false)} title="Point history">
         <PointHistory m={m} open={historyOpen} />
@@ -432,6 +487,7 @@ function Board({
                 <span
                   className={cn("truncate text-left text-base font-semibold sm:text-lg", sideTone[side].text)}
                 >
+                  <AvatarStack players={m.teams[side]} size="sm" className="mr-2 align-middle" />
                   {names(m.teams[side])}
                 </span>
                 {m.format.best_of === 3 && (
@@ -454,7 +510,7 @@ function Board({
               </span>
               <span
                 className={cn(
-                  "block text-[7rem] leading-none font-condensed tabular-nums sm:text-[9rem]",
+                  "block text-[clamp(4rem,13dvh,7rem)] leading-none font-condensed tabular-nums sm:text-[9rem]",
                   s.winner === side && sideTone[side].text,
                 )}
               >
@@ -477,8 +533,10 @@ function Board({
             </>
           );
           const cls = cn(
-            "flex min-h-52 flex-col items-center justify-between gap-2 p-5 sm:min-h-64",
-            side === 1 && "border-t-2 border-line/70 md:border-t-0 md:border-l-2",
+            "flex min-h-[clamp(9.5rem,29dvh,16rem)] flex-col items-center justify-between gap-1 p-3 sm:min-h-64 sm:gap-2 sm:p-5",
+            // Room for the called score that sits on the net.
+            side === 0 && "max-md:pb-6",
+            side === 1 && "border-t-2 border-line/70 max-md:pt-6 md:border-t-0 md:border-l-2",
             serving && sideTone[side].bg,
           );
           return interactive ? (
@@ -715,6 +773,8 @@ function ResultPanel({ m }: { m: MatchDetail }) {
         <p className="mt-1 text-sm text-line-dim">{status}</p>
       </div>
 
+      <ReportResultButton match={m} />
+
       {(m.can_confirm || m.can_dispute || m.can_verify) && (
         <div className="flex flex-wrap gap-2">
           {m.can_confirm && (
@@ -820,5 +880,31 @@ function ResultPanel({ m }: { m: MatchDetail }) {
         )}
       </Sheet>
     </section>
+  );
+}
+
+/** A result saved on this device without internet: shown, but not official yet. */
+function PendingResult({ m }: { m: MatchDetail }) {
+  const result = m.pending_result!;
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-center gap-2 rounded-2xl border border-ball/50 bg-ball/10 p-5 text-center"
+    >
+      <Trophy className="size-7 text-accent" aria-hidden />
+      <p className="text-lg">
+        {result.winner !== null ? (
+          <>
+            <strong>{names(m.teams[result.winner])}</strong> win {result.score}.
+          </>
+        ) : (
+          <>Result: {result.score}.</>
+        )}
+      </p>
+      <p className="text-sm text-line-dim">
+        Saved on this device. It's provisional until it reaches CourtFlex, which checks it before it counts
+        {m.category === "competitive" ? " and before ratings change" : ""}.
+      </p>
+    </div>
   );
 }

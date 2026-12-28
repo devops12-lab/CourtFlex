@@ -44,7 +44,7 @@ export function OrganizerPage() {
       <section className="app-hero" aria-labelledby="organizer-h">
         <div className="relative z-10 p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-[0.62rem] font-bold tracking-[0.12em] text-accent uppercase">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-ball/25 bg-ball/8 px-2.5 text-2xs font-bold tracking-[0.12em] text-accent uppercase">
               <LayoutDashboard className="size-3.5" aria-hidden />
               Organizer
             </span>
@@ -62,7 +62,7 @@ export function OrganizerPage() {
                 Your dashboard: the clubs, sessions and tournaments your account runs.
               </p>
             </div>
-            <div className={cn("grid shrink-0 gap-2 sm:flex", canStart ? "grid-cols-2" : "grid-cols-1")}>
+            <div className={cn("grid shrink-0 gap-2 sm:flex", canStart ? "min-[22.5rem]:grid-cols-2" : "grid-cols-1")}>
               <Link
                 to="/organizer/sessions/new"
                 className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-line/20 bg-court-raised/45 px-3.5 text-sm font-semibold text-line transition hover:border-line/35 hover:bg-court-raised/70 sm:px-5"
@@ -83,7 +83,7 @@ export function OrganizerPage() {
           </div>
 
           <dl
-            className="mt-5 grid grid-cols-3 gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2"
+            className="mt-5 grid gap-2 rounded-2xl sm:grid-cols-3 border border-line/12 bg-court-deep/25 p-2"
             aria-label="Your numbers"
           >
             <HeroStat
@@ -167,7 +167,7 @@ function ReceiptsPanel({
             </p>
           </div>
         </div>
-        <span className="shrink-0 rounded-full border border-signal-amber/30 bg-signal-amber/10 px-2.5 py-1 text-[0.62rem] font-bold tracking-[0.1em] text-signal-amber uppercase tabular-nums">
+        <span className="shrink-0 rounded-full border border-signal-amber/30 bg-signal-amber/10 px-2.5 py-1 text-2xs font-bold tracking-[0.1em] text-signal-amber uppercase tabular-nums">
           {reviews.length} waiting
         </span>
       </header>
@@ -189,7 +189,7 @@ function ReceiptsPanel({
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
                   <span className="truncate text-sm font-bold">{review.player_name}</span>
-                  <span className="shrink-0 rounded-full border border-line/15 bg-court-raised/40 px-1.5 py-0.5 text-[0.55rem] font-bold tracking-[0.08em] text-line-dim uppercase">
+                  <span className="shrink-0 rounded-full border border-line/15 bg-court-raised/40 px-1.5 py-0.5 text-2xs font-bold tracking-[0.08em] text-line-dim uppercase">
                     {review.kind === "session" ? "Open play" : "Tournament"}
                   </span>
                 </span>
@@ -245,14 +245,14 @@ function HeroStat({
   note: string;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/45 px-2.5 py-2.5 sm:px-3">
-      <dt className="flex items-center gap-1.5 text-[0.56rem] leading-tight font-bold tracking-[0.1em] text-line-dim uppercase">
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-line/10 bg-court-surface/45 px-3 py-2.5 sm:block">
+      <dt className="flex items-center gap-1.5 text-2xs leading-tight font-bold tracking-[0.1em] text-line-dim uppercase">
         <Icon className="size-3.5 shrink-0 text-success" aria-hidden />
         <span className="truncate">{label}</span>
       </dt>
-      <dd className="mt-1.5 flex items-baseline gap-x-1.5">
+      <dd className="flex items-baseline sm:mt-1.5 gap-x-1.5">
         <span className="text-2xl leading-none font-extrabold font-condensed tabular-nums">{value}</span>
-        <span className="hidden truncate text-[0.6rem] text-line-dim sm:inline">{note}</span>
+        <span className="hidden truncate text-2xs text-line-dim sm:inline">{note}</span>
       </dd>
     </div>
   );
@@ -343,7 +343,7 @@ function ClubsPanel({
                     <span className="flex items-center gap-1.5">
                       <span className="block truncate text-sm font-bold">{club.name}</span>
                       {club.status === "pending_review" && (
-                        <span className="shrink-0 rounded-full border border-signal-amber/30 bg-signal-amber/10 px-1.5 py-0.5 text-[0.55rem] font-bold tracking-[0.08em] text-signal-amber uppercase">
+                        <span className="shrink-0 rounded-full border border-signal-amber/30 bg-signal-amber/10 px-1.5 py-0.5 text-2xs font-bold tracking-[0.08em] text-signal-amber uppercase">
                           Review
                         </span>
                       )}

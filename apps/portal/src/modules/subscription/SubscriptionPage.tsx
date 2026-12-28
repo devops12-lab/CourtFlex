@@ -55,7 +55,16 @@ export function SubscriptionPage() {
       />
 
       {sub.isPending && <Skeleton className="mt-7 h-64 rounded-lg" />}
-      {sub.error && (
+      {/* No plan yet; older servers said so with a 404. */}
+      {(sub.data === null || (sub.error instanceof ApiError && sub.error.status === 404)) && (
+        <div className="mt-7">
+          <EmptyState
+            title="This venue has no plan yet"
+            body="Contact CourtFlex support to have one set up. Your courts and bookings aren't affected by this page."
+          />
+        </div>
+      )}
+      {sub.error && !(sub.error instanceof ApiError && sub.error.status === 404) && (
         <div className="mt-7">
           <ErrorState message={sub.error.message} onRetry={() => sub.refetch()} />
         </div>

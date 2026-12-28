@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type {
+  CourtRequest,
   ClubListing,
   ClubMember,
   ClubMemberDetail,
@@ -12,6 +13,9 @@ import type {
   QueueState,
   RevenueReport,
   SessionDetail,
+  SessionPaymentsPage,
+  GroupPlayoffConfig,
+  PlayoffConfig,
 } from "./open-play-types";
 import { avatarShape, clubPaymentMethodSchema, personWithAvatarSchema } from "./schemas";
 
@@ -27,6 +31,8 @@ const communityRole = z.enum(["owner", "admin", "member"]);
 const method = z.enum(["cash", "gcash_at_venue", "maya_at_venue", "card_at_venue", "other"]);
 const feeStatus = z.enum(["free", "unpaid", "pending", "paid", "refunded"]);
 const participantStatus = z.enum([
+  "requested",
+  "declined",
   "registered",
   "waitlisted",
   "checked_in",
@@ -34,6 +40,41 @@ const participantStatus = z.enum([
   "cancelled",
   "no_show",
 ]);
+const registrationStatus = z.enum([
+  "requested",
+  "waitlisted",
+  "offered",
+  "approved",
+  "confirmed",
+  "declined",
+  "cancelled",
+]);
+const eventPaymentStatus = z.enum([
+  "not_required",
+  "unpaid",
+  "pending_verification",
+  "verified",
+  "rejected",
+  "refunded",
+]);
+/** Missing from older servers and from copies saved on the device before them. */
+const ownRegistration = {
+  registration_status: registrationStatus.optional(),
+  payment_status: eventPaymentStatus.optional(),
+  fee_paid: money.optional(),
+  offer_expires_at: iso.nullish(),
+  payment_due_at: iso.nullish(),
+  decision_reason: z.string().nullish(),
+  payment_rejection_reason: z.string().nullish(),
+};
+const joinRules = z.object({
+  approval: z.enum(["automatic", "manual"]),
+  waitlist: z.enum(["automatic", "offer", "manual"]),
+  offer_minutes: z.number().int(),
+  guests_per_player: z.number().int(),
+  payment_hours: z.number().int().nullable(),
+  levels_only: z.boolean(),
+});
 const playMode = z.enum(["singles", "doubles"]);
 const teamMode = z.enum(["ad_hoc", "fixed_partners"]);
 const lifecycleStage = z.enum(["draft", "published", "registration_open", "check_in_open", "ready"]);
@@ -116,6 +157,11 @@ const listingShape = {
   home_venue: z.object({ id: z.string(), slug: z.string(), name: z.string() }).nullable(),
   accepts_community_sessions: z.boolean().nullable(),
 };
+
+export const courtRequestSchema: z.ZodType<CourtRequest> = z.object({
+  status: z.enum(["pending", "approved", "declined"]),
+  reason: z.string().nullable(),
+});
 
 export const clubListingSchema: z.ZodType<ClubListing> = z.object(listingShape);
 
@@ -225,7 +271,22 @@ const sessionShape = {
     name: z.string(),
     logo_url: z.string().nullable(),
   }),
-  venue: z.object({ id: z.string(), slug: z.string(), name: z.string(), city: z.string() }),
+  venue: z.object({
+    id: z.string(),
+    slug: z.string(),
+    name: z.string(),
+    city: z.string(),
+    address: z.string().nullable().optional(),
+    barangay: z.string().nullable().optional(),
+    province: z.string().nullable().optional(),
+    country: z.string().nullable().optional(),
+    latitude: z.number().nullable().optional(),
+    longitude: z.number().nullable().optional(),
+    map_url: z.string().nullable().optional(),
+    external: z.boolean().optional(),
+    instructions: z.string().nullable().optional(),
+  }),
+  court_request: courtRequestSchema.nullable().optional(),
   host: person,
   title: z.string(),
   description: z.string(),
@@ -246,6 +307,8 @@ const sessionShape = {
   capacity: z.number().int().positive(),
   registered_count: z.number().int().nonnegative(),
   waitlist_count: z.number().int().nonnegative(),
+  open_spots: z.number().int().nonnegative().optional(),
+  join_rules: joinRules.optional(),
   checked_in_count: z.number().int().nonnegative(),
   fee: money,
   member_fee: money,
@@ -263,14 +326,26 @@ const sessionShape = {
       fee_due: money,
       fee_status: feeStatus,
       cancel_until: iso,
+      ...ownRegistration,
     })
     .nullable(),
   can_manage: z.boolean(),
   // v2 fields; older payloads and the mock API predate them.
   play_mode: playMode.optional(),
   team_mode: teamMode.optional(),
+  is_ranked: z.boolean().optional(),
+  dupr: z.object({ available: z.boolean(), enabled: z.boolean() }).optional(),
+  can_edit: z.boolean().optional(),
+  cover_url: z.string().nullish(),
+  co_hosts: z.array(personWithAvatarSchema).optional(),
+  min_participants: z.number().int().nullish(),
   lifecycle_stage: lifecycleStage.nullish(),
   rounds_planned: z.number().int().positive().nullish(),
+  access: z.enum(["public", "unlisted", "private"]).optional(),
+  groups: z.array(z.object({ id: z.string(), name: z.string(), levels: z.array(z.string()) })).optional(),
+  match_format: z.string().nullish(),
+  faces: z.array(personWithAvatarSchema).optional(),
+  distance_km: z.number().nullish(),
 };
 
 export const sessionSchema: z.ZodType<OpenPlaySession> = z.object(sessionShape);
@@ -289,17 +364,84 @@ export const teamSchema: z.ZodType<OpenPlayTeam> = z.object({
   ),
 });
 
+const playerLevel = z.enum(["beginner", "novice", "intermediate", "advanced", "pro"]);
+
+const skillGroupSetup = z.object({
+  assignment: z.enum(["automatic", "hybrid", "manual"]),
+  allow_mixed: z.boolean(),
+  groups: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      levels: z.array(playerLevel),
+      min_rating: z.number().nullable(),
+      max_rating: z.number().nullable(),
+      max_players: z.number().int().nullable(),
+      match_format: z
+        .enum([
+          "fair_queue",
+          "fifo",
+          "random_fair",
+          "winners_stay",
+          "winners_vs_winners",
+          "king_of_court",
+          "round_robin",
+          "skill_based",
+        ])
+        .nullable(),
+      games_per_player: z.number().int().nullable(),
+      target_score: z.number().int().nullable(),
+      win_by: z.number().int().nullable(),
+      score_cap: z.number().int().nullish(),
+      time_limit_minutes: z.number().int().nullish(),
+      playoff_config: z.custom<GroupPlayoffConfig>((v) => typeof v === "object" && v !== null).nullish(),
+      competition_stage: z
+        .enum(["qualifying", "qualifying_paused", "playoff_pending", "playoffs", "completed"])
+        .optional(),
+      auto_match: z.boolean(),
+      rules: z.string().nullable(),
+      courts: z.array(z.object({ id: z.string(), name: z.string() })),
+      player_count: z.number().int(),
+    }),
+  ),
+  my_group_id: z.string().nullable(),
+  my_options: z.array(z.string()),
+  my_full_options: z.array(z.string()).optional(),
+});
+
 export const sessionDetailSchema: z.ZodType<SessionDetail> = z.object({
   ...sessionShape,
   payment_channels: z.array(clubPaymentMethodSchema),
+  can_handle_payments: z.boolean().optional(),
+  can_refund_payments: z.boolean().optional(),
+  live_slug: z.string().nullable().optional(),
   cancellation_hours: z.number().int().nonnegative(),
   roster: z.array(
     z.object({
       player: personWithAvatarSchema,
       status: z.enum(["registered", "checked_in", "waitlisted"]),
       waitlist_position: z.number().int().positive().nullable(),
+      is_guest: z.boolean().optional(),
     }),
   ),
+  join_as: z.enum(["request", "spot", "waitlist"]).optional(),
+  join_refusal: z.string().nullish(),
+  my_guests: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        status: participantStatus,
+        waitlist_position: z.number().int().positive().nullable(),
+        fee_due: money,
+        fee_status: feeStatus,
+        ...ownRegistration,
+      }),
+    )
+    .optional(),
+  start_checks: z
+    .array(z.object({ key: z.string(), level: z.enum(["blocker", "warning"]), message: z.string() }))
+    .optional(),
   participants: z.array(
     z.object({
       id: z.string(),
@@ -317,6 +459,26 @@ export const sessionDetailSchema: z.ZodType<SessionDetail> = z.object({
       payment_reference: z.string().nullable(),
       receipt_url: z.string().nullable(),
       games_played: z.number().int().nonnegative(),
+      level: playerLevel.nullish(),
+      event_level: playerLevel.nullish(),
+      group_id: z.string().nullish(),
+      preferred_group_id: z.string().nullish(),
+      suggested_group_id: z.string().nullish(),
+      is_guest: z.boolean().optional(),
+      invited_by: z.string().nullish(),
+      substitute_for: z.string().nullish(),
+      registration_status: registrationStatus.optional(),
+      payment_status: eventPaymentStatus.optional(),
+      attendance_status: z.enum(["not_checked_in", "checked_in", "no_show", "withdrawn"]).nullish(),
+      declared_level: z.string().nullish(),
+      rating: z.number().nullish(),
+      dupr_id: z.string().nullish(),
+      court_name: z.string().nullish(),
+      requested_at: iso.nullish(),
+      offer_expires_at: iso.nullish(),
+      payment_due_at: iso.nullish(),
+      decision_reason: z.string().nullish(),
+      payment_method_label: z.string().nullish(),
     }),
   ),
   my_scorer_assignments: z
@@ -331,6 +493,41 @@ export const sessionDetailSchema: z.ZodType<SessionDetail> = z.object({
       }),
     )
     .optional(),
+  skill_groups: skillGroupSetup.optional(),
+  has_schedule: z.boolean().optional(),
+  rules: z.string().nullish(),
+  cancellation_policy: z.string().nullish(),
+  series: z.array(z.object({ id: z.string(), starts_at: iso, draft: z.boolean() })).optional(),
+  setup: z
+    .object({
+      automation_mode: z.enum(["manual", "semi_auto", "full_auto"]),
+      // "random" is the server's older name for it.
+      match_format: z.preprocess(
+        (v) => (v === "random" ? "random_fair" : v),
+        z
+          .enum([
+            "fair_queue",
+            "fifo",
+            "random_fair",
+            "winners_stay",
+            "winners_vs_winners",
+            "king_of_court",
+            "round_robin",
+            "skill_based",
+          ])
+          .catch("fair_queue"),
+      ),
+      min_qualifying_games: z.number().int().nullable(),
+      max_qualifying_games: z.number().int().nullable(),
+      max_consecutive_games: z.number().int().nullable(),
+      min_rest_minutes: z.number().int(),
+      playoff_config: z.custom<PlayoffConfig>((v) => typeof v === "object" && v !== null).nullable(),
+      target_score: z.number().int(),
+      win_by: z.number().int(),
+      score_cap: z.number().int().nullish(),
+      time_limit_minutes: z.number().int().nullish(),
+    })
+    .nullish(),
 });
 
 const game = z.object({
@@ -363,7 +560,7 @@ export const queueSchema: z.ZodType<QueueState> = z.object({
 
 export const ledgerEntrySchema: z.ZodType<LedgerEntry> = z.object({
   id: z.string(),
-  kind: z.enum(["court_booking", "session_fee", "membership_dues", "court_fee"]),
+  kind: z.enum(["court_booking", "session_fee", "membership_dues", "court_fee", "tournament_fee"]),
   description: z.string(),
   payer: z.string(),
   amount: money,
@@ -396,10 +593,43 @@ export const revenueSchema: z.ZodType<RevenueReport> = z.object({
   refunds: money,
   by_kind: z.array(
     z.object({
-      kind: z.enum(["court_booking", "session_fee", "membership_dues", "court_fee"]),
+      kind: z.enum(["court_booking", "session_fee", "membership_dues", "court_fee", "tournament_fee"]),
       amount: money,
       count: z.number().int(),
     }),
   ),
   by_method: z.array(z.object({ method, amount: money })),
+  pending: z.object({ count: z.number().int(), amount: money }).optional(),
+});
+
+export const sessionPaymentsSchema: z.ZodType<SessionPaymentsPage> = z.object({
+  data: z.array(
+    z.object({
+      id: z.string(),
+      participant_id: z.string().nullable(),
+      player_name: z.string(),
+      paid_by: z.string().nullable(),
+      amount: money,
+      refunded: money,
+      method: z.string(),
+      method_label: z.string(),
+      reference: z.string().nullable(),
+      status: z.string(),
+      rejection_reason: z.string().nullable(),
+      receipt_url: z.string().nullable(),
+      answered_by: z.string().nullable(),
+      at: iso,
+    }),
+  ),
+  meta: z.object({
+    current_page: z.number().int(),
+    last_page: z.number().int(),
+    total: z.number().int(),
+    summary: z.object({
+      collected: money,
+      refunded: money,
+      waiting: money,
+      waiting_count: z.number().int(),
+    }),
+  }),
 });

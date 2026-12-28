@@ -1,13 +1,18 @@
+import { paymentMethodLabels } from "@courtflex/api";
 import type {
   DominantHand,
   Gender,
   JoinPlayTime,
   LedgerKind,
+  MatchmakingFormat,
   MemberPayment,
   MembershipPayMethod,
   PlayFocus,
   MemberStatus,
+  AttendanceStatus,
+  EventPaymentStatus,
   ParticipantStatus,
+  RegistrationStatus,
   PlayMode,
   SessionStatus,
   SessionType,
@@ -34,6 +39,17 @@ export const skillLabels: Record<SkillLevel, string> = {
   pro: "Pro",
 };
 
+export const matchFormatLabels: Record<MatchmakingFormat, string> = {
+  fair_queue: "Fair Queue (balanced, rotating)",
+  fifo: "First in, first out",
+  skill_based: "Same level plays together",
+  winners_stay: "Winners stay",
+  winners_vs_winners: "Winners vs winners",
+  king_of_court: "King of the court",
+  round_robin: "Round robin",
+  random_fair: "Random",
+};
+
 export const sessionStatusLabels: Record<SessionStatus, string> = {
   pending_approval: "Waiting for venue approval",
   published: "Upcoming",
@@ -44,6 +60,8 @@ export const sessionStatusLabels: Record<SessionStatus, string> = {
 };
 
 export const participantStatusLabels: Record<ParticipantStatus, string> = {
+  requested: "Waiting for approval",
+  declined: "Declined",
   registered: "Registered",
   waitlisted: "Waitlist",
   checked_in: "Checked in",
@@ -75,7 +93,22 @@ export const ledgerKindLabels: Record<LedgerKind, string> = {
   session_fee: "Open play fees",
   membership_dues: "Membership dues",
   court_fee: "Court fees from clubs",
+  tournament_fee: "Tournament entry fees",
 };
+
+/** Names every stored payment method, including ones older bookings used. */
+export function payMethodLabel(method: string): string {
+  const known: Record<string, string> = {
+    ...paymentMethodLabels,
+    gcash: "GCash",
+    maya: "Maya",
+    card: "Card",
+    pay_at_court: "Paid at the court",
+    bank_transfer: "Bank transfer",
+    qrph: "QRPh",
+  };
+  return known[method] ?? "Other";
+}
 
 export function durationLabel(days: number | null) {
   if (days === null) return "No expiry";
@@ -150,4 +183,30 @@ export const memberPaymentLabels: Record<MemberPayment["status"], string> = {
   rejected: "Receipt turned down",
   pay_in_person: "Paying in person",
   confirmed: "Paid",
+};
+
+export const registrationLabels: Record<RegistrationStatus, string> = {
+  requested: "Waiting for your answer",
+  waitlisted: "On the waitlist",
+  offered: "Spot offered",
+  approved: "Approved, not paid yet",
+  confirmed: "Confirmed",
+  declined: "Declined",
+  cancelled: "Cancelled",
+};
+
+export const eventPaymentLabels: Record<EventPaymentStatus, string> = {
+  not_required: "No fee",
+  unpaid: "Not paid",
+  pending_verification: "Receipt to check",
+  verified: "Paid",
+  rejected: "Turned down",
+  refunded: "Refunded",
+};
+
+export const attendanceLabels: Record<AttendanceStatus, string> = {
+  not_checked_in: "Not checked in",
+  checked_in: "Checked in",
+  no_show: "No-show",
+  withdrawn: "Left the session",
 };

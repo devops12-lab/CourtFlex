@@ -16,6 +16,10 @@ export interface MatchFormat {
   /** Games in the match: 1, or best of 3. */
   best_of: 1 | 3;
   scoring: "side_out" | "rally";
+  /** The first side to this score wins the game, whatever the lead. */
+  cap?: number;
+  /** Never ends a match by itself: it says when the leader may be declared the winner. */
+  time_limit_minutes?: number;
 }
 
 export const defaultFormat: MatchFormat = { target: 11, win_by: 2, best_of: 1, scoring: "side_out" };
@@ -59,7 +63,9 @@ export function gamesToWin(format: MatchFormat) {
 
 function gameWinner(points: [number, number], format: MatchFormat): Side | null {
   for (const s of [0, 1] as const) {
-    if (points[s] >= format.target && points[s] - points[other(s)] >= format.win_by) return s;
+    const lead = points[s] - points[other(s)];
+    if (points[s] >= format.target && lead >= format.win_by) return s;
+    if (format.cap && points[s] >= format.cap && lead > 0) return s;
   }
   return null;
 }

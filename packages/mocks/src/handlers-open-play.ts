@@ -86,7 +86,7 @@ import {
   type MockSession,
   type MockTeam,
 } from "./open-play-db";
-import { API, fail, invalid, latency, noContent, ok, sessionUser } from "./http-helpers";
+import { API, fail, invalid, latency, noContent, ok, okList, okWithMeta, sessionUser } from "./http-helpers";
 
 const MONEY_RE = /^\d+(\.\d{1,2})?$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -960,7 +960,10 @@ export const openPlayHandlers = [
     list.sort((a, b) =>
       scope === "past" ? b.starts_at.localeCompare(a.starts_at) : a.starts_at.localeCompare(b.starts_at),
     );
-    return ok(list.map((s) => sessionView(s, uid)));
+    return okList(
+      request,
+      list.map((s) => sessionView(s, uid)),
+    );
   }),
 
   http.get(`${API}/organizers/:type/:id/sessions`, async ({ params, request }) => {
@@ -1156,7 +1159,8 @@ export const openPlayHandlers = [
     };
     const action = String(body.action ?? "");
     const target = nextStage[action];
-    if (!target) return invalid({ action: ["Choose publish, open_registration, open_check_in or mark_ready."] });
+    if (!target)
+      return invalid({ action: ["Choose publish, open_registration, open_check_in or mark_ready."] });
     // Each stage only moves forward one step from the one before it.
     const order = ["published", "registration_open", "check_in_open", "ready"] as const;
     const expected = order[order.indexOf(target as (typeof order)[number]) - 1] ?? "published";
@@ -1177,8 +1181,7 @@ export const openPlayHandlers = [
     if (canManageSession(uid, s))
       return fail(403, "You're running this session, so players register for it from their own account.");
     const st = sessionStatus(s);
-    if (st !== "published" && st !== "live")
-      return fail(409, "This session isn't open for registration.");
+    if (st !== "published" && st !== "live") return fail(409, "This session isn't open for registration.");
     if (isoNow() > s.registration_deadline) return fail(409, "Registration for this session has closed.");
     if (s.members_only && !isActiveMember(s.organizer_type, s.organizer_id, uid)) {
       return fail(
@@ -1271,8 +1274,7 @@ export const openPlayHandlers = [
       seed?: number;
     };
     const ids = [...new Set(body.participant_ids ?? [])];
-    if (ids.length !== 2)
-      return invalid({ participant_ids: ["Pick two registered players to pair up."] });
+    if (ids.length !== 2) return invalid({ participant_ids: ["Pick two registered players to pair up."] });
     const roster = participants.filter(
       (p) =>
         p.session_id === s.id &&
@@ -1284,14 +1286,21 @@ export const openPlayHandlers = [
     const teamed = teams.some(
       (t) => t.session_id === s.id && (teamMemberships[t.id] ?? []).some((pid) => ids.includes(pid)),
     );
-    if (teamed) return invalid({ participant_ids: ["One of the players is already on a team for this session."] });
+    if (teamed)
+      return invalid({ participant_ids: ["One of the players is already on a team for this session."] });
     if ((teams.filter((t) => t.session_id === s.id).length + 1) * 2 > s.capacity) {
       return fail(409, "Adding this team would exceed the session capacity.");
     }
     const name = body.name?.trim() || `Team ${teams.filter((t) => t.session_id === s.id).length + 1}`;
     if (teams.some((t) => t.session_id === s.id && t.name === name))
       return invalid({ name: ["A team with that name already exists."] });
-    const team: MockTeam = { id: nextId("team"), session_id: s.id, name, seed: body.seed ?? null, status: "active" };
+    const team: MockTeam = {
+      id: nextId("team"),
+      session_id: s.id,
+      name,
+      seed: body.seed ?? null,
+      status: "active",
+    };
     teams.push(team);
     teamMemberships[team.id] = ids;
     const view = sessionTeams(s.id).find((t) => t.id === team.id)!;
@@ -1309,8 +1318,7 @@ export const openPlayHandlers = [
     const team = teams.find((t) => t.id === String(params.teamId) && t.session_id === s.id);
     if (!team) return fail(404, "Team not found.");
     const st = sessionStatus(s);
-    if (st === "live" || st === "completed")
-      return fail(409, "Teams can't change once the session starts.");
+    if (st === "live" || st === "completed") return fail(409, "Teams can't change once the session starts.");
     teams.splice(teams.indexOf(team), 1);
     delete teamMemberships[team.id];
     return ok({ deleted: true });
@@ -1910,7 +1918,38 @@ export const openPlayHandlers = [
     const from = url.searchParams.get("from") ?? today;
     const to = url.searchParams.get("to") ?? today;
     const kind = url.searchParams.get("kind") as LedgerKind | null;
-    return ok(ledgerFor(o.type, o.id, from, to).filter((e) => !kind || e.kind === kind));
+    const search = (url.searchParams.get("search") ?? "").toLowerCase();
+    const sortBy = url.searchParams.get("sort_by") === "amount" ? "amount" : "received_at";
+    const direction = url.searchParams.get("sort_direction") === "asc" ? 1 : -1;
+
+    let entries = ledgerFor(o.type, o.id, from, to).filter((e) => !kind || e.kind === kind);
+    if (search !== "") {
+      entries = entries.filter(
+        (e) =>
+          e.description.toLowerCase().includes(search) ||
+          e.payer.toLowerCase().includes(search) ||
+          (e.reference_number ?? "").toLowerCase().includes(search),
+      );
+    }
+    entries.sort((a, b) =>
+      sortBy === "amount"
+        ? (Number(a.amount) - Number(b.amount)) * direction
+        : a.received_at.localeCompare(b.received_at) * direction,
+    );
+
+    const perPage = Math.min(Math.max(Number(url.searchParams.get("per_page") ?? 20), 1), 100);
+    const total = entries.length;
+    const lastPage = Math.max(1, Math.ceil(total / perPage));
+    const currentPage = Math.min(Math.max(Number(url.searchParams.get("page") ?? 1), 1), lastPage);
+    const totalAmount = entries.reduce((sum, e) => sum + Number(e.amount) - Number(e.refunded), 0).toFixed(2);
+
+    return okWithMeta(entries.slice((currentPage - 1) * perPage, currentPage * perPage), {
+      current_page: currentPage,
+      last_page: lastPage,
+      per_page: perPage,
+      total,
+      summary: { count: total, total_amount: totalAmount },
+    });
   }),
 
   http.get(`${API}/organizers/:type/:id/reports/revenue`, async ({ params, request }) => {
@@ -1925,7 +1964,8 @@ export const openPlayHandlers = [
     const today = todayIn(TZ);
     const from = url.searchParams.get("from") ?? today;
     const to = url.searchParams.get("to") ?? today;
-    const entries = ledgerFor(o.type, o.id, from, to);
+    const kind = url.searchParams.get("kind") as LedgerKind | null;
+    const entries = ledgerFor(o.type, o.id, from, to).filter((e) => !kind || e.kind === kind);
     const kinds = new Map<LedgerKind, { amount: number; count: number }>();
     const methods = new Map<PaymentMethod, number>();
     let total = 0;

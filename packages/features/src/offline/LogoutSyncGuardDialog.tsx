@@ -44,8 +44,8 @@ export function LogoutSyncGuardDialog({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Unsynchronized Changes"
-      description="You have offline changes on this device that have not been confirmed by the server yet."
+      title="Some changes aren't saved yet"
+      description="You made changes on this device that haven't reached CourtFlex."
     >
       <div className="flex flex-col gap-4">
         <div
@@ -55,12 +55,12 @@ export function LogoutSyncGuardDialog({
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div>
             <p className="font-semibold">
-              {check.pendingCount > 0 && `${check.pendingCount} pending change${check.pendingCount === 1 ? "" : "s"}`}
+              {check.pendingCount > 0 && `${check.pendingCount} change${check.pendingCount === 1 ? "" : "s"} waiting to send`}
               {check.pendingCount > 0 && check.conflictCount > 0 && " and "}
-              {check.conflictCount > 0 && `${check.conflictCount} unresolved conflict${check.conflictCount === 1 ? "" : "s"}`}
+              {check.conflictCount > 0 && `${check.conflictCount} that need${check.conflictCount === 1 ? "s" : ""} your choice`}
             </p>
             <p className="mt-1 text-xs opacity-90">
-              Signing out now will clear sensitive cached data for security. Queued operations stay isolated to your account unless you choose to discard them.
+              You can send them now, or keep them on this device until you sign in here again. Other people who sign in here can't send them.
             </p>
           </div>
         </div>
@@ -72,13 +72,13 @@ export function LogoutSyncGuardDialog({
             onClick={() => void handleSyncAndLogout()}
           >
             <RefreshCw className={`size-4 ${syncing ? "animate-spin" : ""}`} aria-hidden />
-            {syncing ? "Synchronizing…" : "Sync now & sign out"}
+            {syncing ? "Sending…" : "Send now and sign out"}
           </Button>
           <Button variant="secondary" disabled={syncing} onClick={() => onProceedLogout({ discardPending: false })}>
-            Sign out & keep queued for my next sign-in
+            Keep them here and sign out
           </Button>
           <Button variant="ghost" disabled={syncing} onClick={() => onProceedLogout({ discardPending: true })}>
-            Discard pending changes & sign out
+            Delete them and sign out
           </Button>
         </div>
       </div>

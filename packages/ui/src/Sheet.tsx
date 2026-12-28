@@ -33,7 +33,11 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={ref}
-      onClose={onClose}
+      // The browser reports a close a moment later. By then the page may have opened another
+      // sheet, so only a close the page doesn't know about yet is passed on.
+      onClose={() => {
+        if (open) onClose();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -61,7 +65,9 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
               <h2 id={titleId} className="text-lg leading-tight font-expanded font-bold sm:text-xl">
                 {title}
               </h2>
-              {description && <div className="mt-1 text-xs leading-relaxed text-line-dim sm:text-sm">{description}</div>}
+              {description && (
+                <div className="mt-1 text-xs leading-relaxed text-line-dim sm:text-sm">{description}</div>
+              )}
             </div>
             <button
               type="button"
@@ -81,7 +87,7 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
             {children}
           </div>
           {footer && (
-            <footer className="shrink-0 border-t court-line bg-court-deep/45 px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-6">
+            <footer className="shrink-0 border-t court-line bg-court-deep/45 px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-6 [&>div]:flex-wrap">
               {footer}
             </footer>
           )}

@@ -493,15 +493,17 @@ describe("check-in and the live queue", () => {
     );
   });
 
-  test("check-in opens 2 hours before the start", async () => {
+  test("the host can check players in early, once each", async () => {
     await login(JAMIE); // hosts Members Night for Tara Pikol
     const s = await findSession("Members Night");
     const d = await api<SessionDetail>(`/open-play/${s.id}`);
-    const err = await expectApiError(
-      api(`/open-play/${s.id}/participants/${d.participants[0]!.id}/check-in`, { method: "POST" }),
-      409,
-    );
-    expect(err.message).toMatch(/2 hours/);
+    const player = d.participants.find((p) => p.status === "registered")!;
+    const checkIn = () =>
+      api<SessionDetail>(`/open-play/${s.id}/participants/${player.id}/check-in`, { method: "POST" });
+    const after = await checkIn();
+    expect(after.participants.find((p) => p.id === player.id)!.status).toBe("checked_in");
+    const err = await expectApiError(checkIn(), 409);
+    expect(err.message).toMatch(/Already checked in/);
   });
 });
 

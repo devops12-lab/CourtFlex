@@ -4,13 +4,17 @@
 // Expected score: E = 1 / (1 + 10^((opponent - own) / 400)), using each side's
 // average rating in doubles. Change = K × (result − E), rounded; K is higher
 // while a player is provisional, so new players find their level quickly.
+// A player's rating doesn't move before their `minimum_matches`-th rated match
+// of the format: earlier matches count with a change of 0.
 
 export const RATING_VERSION = "elo-v1";
 
 export interface RatingRules {
   initial: number;
-  /** Rated matches before a player stops being provisional (and shows a rank). */
+  /** Rated matches that use the faster K-factor. */
   provisional_matches: number;
+  /** Rated matches before a player's rating moves and they're ranked. */
+  minimum_matches: number;
   k_provisional: number;
   k_established: number;
 }
@@ -18,6 +22,7 @@ export interface RatingRules {
 export const defaultRatingRules: RatingRules = {
   initial: 1200,
   provisional_matches: 5,
+  minimum_matches: 2,
   k_provisional: 32,
   k_established: 24,
 };
@@ -45,7 +50,8 @@ export function ratingChanges(
     const result = side === winner ? 1 : 0;
     return teams[side].map((p) => {
       const k = p.games < rules.provisional_matches ? rules.k_provisional : rules.k_established;
-      const change = Math.round(k * (result - e));
+      const movesRating = p.games + 1 >= (rules.minimum_matches ?? 1);
+      const change = movesRating ? Math.round(k * (result - e)) : 0;
       return { id: p.id, old: p.rating, change, new: p.rating + change };
     });
   });

@@ -2,8 +2,8 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react
 import { Link, useSearchParams } from "react-router";
 import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, Crown, Minus, Search, Trophy } from "lucide-react";
 import type { Leaderboard, MatchType, RankingArea, RankingEntry, RankingScope } from "@courtflex/api";
-import { useLeaderboard, useMe, useRankingAreas } from "@courtflex/api";
-import { cn, ErrorState, Input, PageHeader, Segmented, Skeleton } from "@courtflex/ui";
+import { ApiError, useLeaderboard, useMe, useRankingAreas } from "@courtflex/api";
+import { cn, EmptyState, ErrorState, Input, PageHeader, Segmented, Skeleton } from "@courtflex/ui";
 import { PlayerAvatar } from "../../components/PlayerAvatar";
 
 /** The levels a place can be searched at: any barangay, city or province in the country. */
@@ -211,7 +211,7 @@ function LocationPicker({
                 {g > 0 && <li aria-hidden className="my-1 border-t border-line/10" />}
                 <li
                   aria-hidden
-                  className="px-3 pt-2 pb-1 text-[0.62rem] font-bold tracking-[0.14em] text-line-dim uppercase"
+                  className="px-3 pt-2 pb-1 text-2xs font-bold tracking-[0.14em] text-line-dim uppercase"
                 >
                   {group.label}
                 </li>
@@ -248,13 +248,13 @@ function LocationPicker({
               </Fragment>
             ))}
             {!typed && shown > 0 && (
-              <li aria-hidden className="border-t border-line/10 px-3 py-2 text-[0.68rem] text-line-dim">
+              <li aria-hidden className="border-t border-line/10 px-3 py-2 text-2xs text-line-dim">
                 {shown} place{shown === 1 ? "" : "s"} shown — type to search every barangay, city and
                 province.
               </li>
             )}
             {capped && (
-              <li aria-hidden className="border-t border-line/10 px-3 py-2 text-[0.68rem] text-line-dim">
+              <li aria-hidden className="border-t border-line/10 px-3 py-2 text-2xs text-line-dim">
                 More places match — keep typing to narrow the list.
               </li>
             )}
@@ -346,17 +346,17 @@ export function RankingsPage() {
             className="w-full sm:w-64"
           />
         </div>
-        {scope === "global" ? (
-          <p className="rounded-2xl border border-dashed border-line-faint p-6 text-line-dim">
-            Global rankings aren't open yet. They start once CourtFlex covers more countries. For now, the
-            country board is the widest.
-          </p>
-        ) : needsArea ? (
+        {needsArea ? (
           <p className="rounded-2xl border border-line-faint p-6 text-line-dim">
             Search for a barangay, city or province above to see its board.
           </p>
         ) : q.isPending ? (
           <Skeleton className="h-96 rounded-2xl" />
+        ) : q.error instanceof ApiError && q.error.status === 404 ? (
+          <EmptyState
+            title="No rankings here yet"
+            body="A board appears once players from this area have official results. Try another area above."
+          />
         ) : q.error ? (
           <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
         ) : (
@@ -378,7 +378,7 @@ function Board({ b }: { b: Leaderboard }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[0.65rem] font-bold tracking-[0.14em] text-accent uppercase">
+          <p className="text-2xs font-bold tracking-[0.14em] text-accent uppercase">
             {b.area.scope} leaderboard
           </p>
           <h2 className="mt-0.5 text-2xl font-extrabold tracking-[-0.025em] sm:text-3xl">{b.area.name}</h2>
@@ -429,7 +429,10 @@ function Board({ b }: { b: Leaderboard }) {
           <ul className="mt-3 divide-y divide-line/10">
             {b.provisional.map((e) => (
               <li key={e.player.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                <Link to={`/players/${e.player.id}`} className="flex min-w-0 items-center gap-2.5 font-semibold hover:text-accent">
+                <Link
+                  to={`/players/${e.player.id}`}
+                  className="flex min-w-0 items-center gap-2.5 font-semibold hover:text-accent"
+                >
                   <PlayerAvatar
                     name={e.player.name}
                     src={e.player.avatar_url}
@@ -502,13 +505,7 @@ function Podium({ entries }: { entries: RankingEntry[] }) {
   );
 }
 
-function PodiumPlayer({
-  rank,
-  entry,
-}: {
-  rank: 1 | 2 | 3;
-  entry: RankingEntry | null;
-}) {
+function PodiumPlayer({ rank, entry }: { rank: 1 | 2 | 3; entry: RankingEntry | null }) {
   const first = rank === 1;
   const tier = podiumTiers[rank];
   const wr = entry ? winRateOf(entry.wins, entry.losses) : null;
@@ -539,7 +536,7 @@ function PodiumPlayer({
         {entry && (
           <span
             className={cn(
-              "absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border px-2 py-0.5 text-[0.6rem] font-extrabold tracking-wide shadow-sm backdrop-blur-sm",
+              "absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border px-2 py-0.5 text-2xs font-extrabold tracking-wide shadow-sm backdrop-blur-sm",
               tier.badge,
             )}
           >
@@ -551,13 +548,13 @@ function PodiumPlayer({
         className={cn(
           "mt-1.5 w-full truncate font-bold transition-colors group-hover:text-accent",
           first ? "text-sm text-line sm:text-base" : "text-xs text-line/85 sm:text-sm",
-          !entry && "font-medium text-line-dim/70 italic group-hover:text-line-dim/70",
+          !entry && "font-medium text-line-dim italic group-hover:text-line-dim/70",
         )}
       >
         {entry?.player.name ?? "Open spot"}
       </span>
       {entry?.player.city && (
-        <span className="hidden max-w-full truncate text-[0.65rem] text-line-dim sm:block">
+        <span className="hidden max-w-full truncate text-2xs text-line-dim sm:block">
           {entry.player.city.replace(/^City of /, "")}
         </span>
       )}
@@ -570,18 +567,18 @@ function PodiumPlayer({
       >
         {entry?.rating ?? "—"}
       </span>
-      <span className="mt-1 hidden items-center gap-1.5 text-[0.68rem] text-line-dim tabular-nums sm:inline-flex">
+      <span className="mt-1 hidden items-center gap-1.5 text-2xs text-line-dim tabular-nums sm:inline-flex">
         {entry ? (
           <>
             <span>
               {entry.wins}–{entry.losses}
             </span>
             {wr !== null ? (
-              <span className="rounded-full bg-field/12 px-1.5 py-0.5 text-[0.6rem] font-bold text-success">
+              <span className="rounded-full bg-field/12 px-1.5 py-0.5 text-2xs font-bold text-success">
                 {wr}% WR
               </span>
             ) : entry.provisional ? (
-              <span className="rounded-full border border-line/15 bg-court-raised/60 px-1.5 py-0.5 text-[0.58rem] font-semibold text-line-dim">
+              <span className="rounded-full border border-line/15 bg-court-raised/60 px-1.5 py-0.5 text-2xs font-semibold text-line-dim">
                 Provisional
               </span>
             ) : null}
@@ -665,7 +662,7 @@ function MyPosition({ me, min, area }: { me: RankingEntry; min: number; area: st
                   </span>
                   <span className="truncate text-sm text-line-dim">in {area}</span>
                   {me.provisional && (
-                    <span className="rounded-full border border-line/15 bg-court-raised/60 px-2 py-0.5 text-[0.62rem] font-semibold text-line-dim">
+                    <span className="rounded-full border border-line/15 bg-court-raised/60 px-2 py-0.5 text-2xs font-semibold text-line-dim">
                       Provisional
                     </span>
                   )}
@@ -689,7 +686,8 @@ function MyPosition({ me, min, area }: { me: RankingEntry; min: number; area: st
                 <p className="text-sm font-bold text-line">
                   Unranked in {area}
                   <span className="ml-2 font-normal text-line-dim">
-                    · {Math.max(0, min - me.games)} more confirmed {min - me.games === 1 ? "match" : "matches"}
+                    · {Math.max(0, min - me.games)} more confirmed{" "}
+                    {min - me.games === 1 ? "match" : "matches"}
                   </span>
                 </p>
                 <div className="mt-2 flex items-center gap-2">
@@ -709,16 +707,16 @@ function MyPosition({ me, min, area }: { me: RankingEntry; min: number; area: st
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <p className="text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">Rating</p>
+            <p className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">Rating</p>
             <p className="text-2xl font-extrabold font-condensed text-accent tabular-nums">{me.rating}</p>
           </div>
           <div className="h-8 w-px bg-line/12" aria-hidden />
           <div className="text-right">
-            <p className="text-[0.62rem] font-bold tracking-[0.12em] text-line-dim uppercase">Record</p>
+            <p className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">Record</p>
             <p className="flex items-center gap-1.5 text-sm font-bold text-line tabular-nums">
               {me.wins}–{me.losses}
               {wr !== null && (
-                <span className="rounded-full bg-field/15 px-2 py-0.5 text-[0.65rem] font-bold text-success">
+                <span className="rounded-full bg-field/15 px-2 py-0.5 text-2xs font-bold text-success">
                   {wr}%
                 </span>
               )}
@@ -742,7 +740,7 @@ function Row({ e, mine }: { e: RankingEntry; mine: boolean }) {
           : "border-line/10 bg-court-deep/30 hover:border-line/25 hover:bg-court-raised/55",
       )}
     >
-      <span className="inline-flex items-center justify-center font-condensed text-lg font-bold text-line-dim tabular-nums">
+      <span className="inline-flex items-center justify-center text-lg font-bold font-condensed text-line-dim tabular-nums">
         #{e.rank}
       </span>
       <Link to={`/players/${e.player.id}`} className="flex min-w-0 items-center gap-3">
@@ -757,12 +755,12 @@ function Row({ e, mine }: { e: RankingEntry; mine: boolean }) {
           <span className="flex items-center gap-1.5 truncate font-semibold text-line transition-colors group-hover:text-accent">
             <span className="truncate">{e.player.name}</span>
             {mine && (
-              <span className="shrink-0 rounded-full bg-ball/20 px-2 py-0.5 text-[0.62rem] font-bold text-accent uppercase">
+              <span className="shrink-0 rounded-full bg-ball/20 px-2 py-0.5 text-2xs font-bold text-accent uppercase">
                 You
               </span>
             )}
             {e.provisional && (
-              <span className="shrink-0 rounded-full border border-line/15 bg-court-raised/55 px-1.5 py-0.5 text-[0.58rem] font-semibold text-line-dim">
+              <span className="shrink-0 rounded-full border border-line/15 bg-court-raised/55 px-1.5 py-0.5 text-2xs font-semibold text-line-dim">
                 Provisional
               </span>
             )}
@@ -777,7 +775,7 @@ function Row({ e, mine }: { e: RankingEntry; mine: boolean }) {
           </span>
         </span>
       </Link>
-      <span className="text-right font-condensed text-xl font-extrabold text-line tabular-nums">
+      <span className="text-right text-xl font-extrabold font-condensed text-line tabular-nums">
         {e.rating}
       </span>
       <span className="hidden items-center justify-end gap-1.5 text-xs text-line-dim tabular-nums sm:flex">
@@ -785,7 +783,7 @@ function Row({ e, mine }: { e: RankingEntry; mine: boolean }) {
           {e.wins}–{e.losses}
         </span>
         {wr !== null && (
-          <span className="rounded-full bg-field/12 px-1.5 py-0.5 text-[0.62rem] font-bold text-success">
+          <span className="rounded-full bg-field/12 px-1.5 py-0.5 text-2xs font-bold text-success">
             {wr}%
           </span>
         )}
@@ -800,7 +798,10 @@ function Movement({ m }: { m: number | null }) {
   if (m === null)
     return (
       <span
-        className={cn(base, "justify-self-end rounded-full border border-ball/25 bg-ball/10 px-2 py-0.5 text-[0.62rem] text-accent")}
+        className={cn(
+          base,
+          "justify-self-end rounded-full border border-ball/25 bg-ball/10 px-2 py-0.5 text-2xs text-accent",
+        )}
         aria-label="New this week"
       >
         New

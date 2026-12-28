@@ -1,9 +1,12 @@
 import { Link } from "react-router";
-import type { OpenPlaySession } from "@courtflex/api";
+import type { MatchmakingFormat, OpenPlaySession } from "@courtflex/api";
 import { formatTimeRange } from "@courtflex/api";
 import { cn, EmptyState, ErrorState, Skeleton } from "@courtflex/ui";
+import { AvatarStack } from "./avatar/AvatarStack";
 import { ClubLogo } from "./ClubMark";
+import { distanceAway } from "./events/EventFilterPanel";
 import {
+  matchFormatLabels,
   participantStatusLabels,
   pesos,
   playModeLabels,
@@ -58,6 +61,13 @@ export function CapacityPips({
 
 function StatusTag({ session }: { session: OpenPlaySession }) {
   const s = session.status;
+  if (session.lifecycle_stage === "draft") {
+    return (
+      <span className="inline-flex h-6 shrink-0 items-center rounded-sm border border-dashed border-line/50 px-2 text-xs font-semibold">
+        Draft
+      </span>
+    );
+  }
   return (
     <span
       className={cn(
@@ -80,21 +90,27 @@ export function SessionCard({ session: s, to }: { session: OpenPlaySession; to: 
   const mine = s.my_registration;
   return (
     <Link to={to} className="group app-card app-card-hover flex min-w-0 flex-col overflow-hidden">
+      {s.cover_url && (
+        <img src={s.cover_url} alt="" loading="lazy" className="aspect-[3/1] w-full object-cover" />
+      )}
       <div className="flex items-center gap-2 px-4 pt-4 sm:px-5">
         <ClubLogo name={s.organizer.name} url={s.organizer.logo_url} size="sm" />
         <span className="min-w-0 flex-1 truncate text-sm text-line-dim">{s.organizer.name}</span>
         <StatusTag session={s} />
       </div>
       <div className="px-4 pt-3 pb-4 sm:px-5">
-        <h3 className="text-lg leading-snug font-bold tracking-[-0.02em] group-hover:text-accent">{s.title}</h3>
+        <h3 className="text-lg leading-snug font-bold tracking-[-0.02em] group-hover:text-accent">
+          {s.title}
+        </h3>
         <p className="mt-1 text-xl font-semibold font-condensed">
-          {formatTimeRange(s.starts_at, s.ends_at, "Asia/Manila")}
+          {formatTimeRange(s.starts_at, s.ends_at, "Asia/Manila").replace(/ (?=[AP]M)/g, "\u00a0")}
           <span className="ml-2 inline-block text-base font-normal whitespace-nowrap text-line-dim">
             {shortDay(s.starts_at)}
           </span>
         </p>
         <p className="mt-1 text-sm text-line-dim">
           {s.venue.name}, {s.courts.map((c) => c.name).join(" and ")}
+          {s.distance_km != null && ` · ${distanceAway(s.distance_km)}`}
         </p>
         <ul className="mt-3 flex flex-wrap gap-1.5 text-xs">
           <li className="rounded-full bg-court-raised/80 px-2.5 py-1">{skillLabels[s.skill_level]}</li>
@@ -110,10 +126,28 @@ export function SessionCard({ session: s, to }: { session: OpenPlaySession; to: 
           {s.members_only && (
             <li className="rounded-full border border-ball/30 px-2.5 py-1 text-accent">Members only</li>
           )}
+          {s.access && s.access !== "public" && (
+            <li className="rounded-full border border-ball/30 px-2.5 py-1 text-accent">
+              {s.access === "private" ? "Invited players only" : "Link only"}
+            </li>
+          )}
+          {s.groups?.map((group) => (
+            <li key={group.id} className="rounded-full border border-line/15 px-2.5 py-1">
+              {group.name}
+            </li>
+          ))}
         </ul>
+        {s.match_format && s.match_format in matchFormatLabels && (
+          <p className="mt-2 text-xs text-line-dim">
+            {matchFormatLabels[s.match_format as MatchmakingFormat]}
+          </p>
+        )}
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t court-line bg-court-deep/20 px-4 py-3 sm:px-5">
-        <CapacityPips taken={s.registered_count} capacity={s.capacity} waitlist={s.waitlist_count} />
+        <span className="flex min-w-0 items-center gap-2">
+          <AvatarStack players={(s.faces ?? []).slice(0, 3)} />
+          <CapacityPips taken={s.registered_count} capacity={s.capacity} waitlist={s.waitlist_count} />
+        </span>
         <span className="text-right">
           <span className="block font-semibold font-condensed">{pesos(s.fee)}</span>
           {Number(s.member_fee) < Number(s.fee) && (
@@ -125,14 +159,18 @@ export function SessionCard({ session: s, to }: { session: OpenPlaySession; to: 
         <div
           className={cn(
             "px-4 py-2.5 text-sm font-semibold sm:px-5",
-            mine.status === "waitlisted"
+            mine.status === "waitlisted" || mine.status === "requested"
               ? "bg-signal-amber/15 text-signal-amber"
               : "bg-court-outer text-line",
           )}
         >
           {mine.status === "waitlisted"
             ? `You're number ${mine.waitlist_position} on the waitlist`
-            : `You're ${participantStatusLabels[mine.status].toLowerCase()}`}
+            : mine.status === "requested"
+              ? "Waiting for the host's approval"
+              : mine.status === "declined"
+                ? "The host didn't approve your request"
+                : `You're ${participantStatusLabels[mine.status].toLowerCase()}`}
         </div>
       )}
     </Link>

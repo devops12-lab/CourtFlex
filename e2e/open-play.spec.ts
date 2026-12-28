@@ -173,16 +173,20 @@ test.describe("community hosts", () => {
   test("host a session at a venue that doesn't need approval", async ({ page }) => {
     await playerSignIn(page, JAMIE);
     await page.getByRole("link", { name: "Host a session" }).click();
+    await page.getByLabel("Session name").fill("Tara Pikol in Lucena");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByLabel("Venue").click();
     await page.getByRole("option", { name: /Quezon Sports Courts/ }).click();
     const date = new Date(Date.now() + 6 * 86_400_000).toISOString().slice(0, 10);
-    await page.getByLabel("Date").fill(date);
+    await page.getByLabel("Or pick a date").fill(date);
     await page.getByLabel("Starts").selectOption("08:00");
     await page.getByLabel("Ends").selectOption("10:00");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.locator("label", { hasText: "Court B" }).click();
     await expect(page.getByText(/Court fee: ₱500/)).toBeVisible();
-    await page.getByLabel("Name").fill("Tara Pikol in Lucena");
-    await page.getByRole("button", { name: "Create session" }).click();
+    for (let step = 3; step < 8; step++)
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Tara Pikol in Lucena" })).toBeVisible();
     await expect(page.getByText("You're running this session.")).toBeVisible();
   });
@@ -213,13 +217,17 @@ test.describe("venue staff", () => {
     await openMauban(page);
     await portalGoTo(page, "Open play");
     await page.getByRole("link", { name: "New session" }).click();
+    await page.getByLabel("Session name").fill("Sunrise Drills");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     const date = new Date(Date.now() + 8 * 86_400_000).toISOString().slice(0, 10);
-    await page.getByLabel("Date").fill(date);
+    await page.getByLabel("Or pick a date").fill(date);
     await page.getByLabel("Starts").selectOption("06:00");
     await page.getByLabel("Ends").selectOption("08:00");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.locator("label", { hasText: "Court 4" }).click();
-    await page.getByLabel("Name").fill("Sunrise Drills");
-    await page.getByRole("button", { name: "Create session" }).click();
+    for (let step = 3; step < 8; step++)
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(page.getByText("Sunrise Drills is open for registration.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sunrise Drills" })).toBeVisible();
     await expect(page.getByRole("tab", { name: /Players/ })).toBeVisible();

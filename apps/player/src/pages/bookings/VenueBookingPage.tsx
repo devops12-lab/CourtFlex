@@ -38,6 +38,7 @@ import {
   useMe,
   useSendGuestCode,
   useVenueBookingDay,
+  formatPlace,
 } from "@courtflex/api";
 import { Button, cn, ErrorState, Field, Input, SearchSelect, Skeleton, Textarea, useOnline } from "@courtflex/ui";
 import { ClubCover, pesos } from "@courtflex/features";
@@ -257,7 +258,7 @@ function Booker({
 
         <div className="mx-auto mt-5 max-w-2xl rounded-2xl border border-line/10 bg-court-surface/55 px-3.5 pt-3 pb-3.5 backdrop-blur sm:mt-6 sm:px-5 sm:py-4">
           <div className="mb-3 flex items-center justify-between gap-3 sm:hidden">
-            <p className="text-[0.65rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+            <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
               Step {stepIndex + 1} of {STEPS.length}
             </p>
             <p className="text-xs font-semibold text-accent">{STEPS[stepIndex]!.label}</p>
@@ -290,7 +291,7 @@ function Booker({
                 </span>
                 <span
                   className={cn(
-                    "max-w-full truncate text-[0.64rem] font-semibold sm:text-xs",
+                    "max-w-full truncate text-2xs font-semibold sm:text-xs",
                     i === stepIndex ? "text-line" : "text-line-dim",
                   )}
                 >
@@ -402,7 +403,7 @@ function Booker({
             </div>
             {selection && (
               <div className="shrink-0 text-right">
-                <p className="text-[0.6rem] font-semibold tracking-wide text-line-dim uppercase sm:text-[0.7rem]">
+                <p className="text-2xs font-semibold tracking-wide text-line-dim uppercase sm:text-[0.7rem]">
                   Total
                 </p>
                 <p className="text-lg font-extrabold font-condensed sm:text-xl">{pesos(selection.total)}</p>
@@ -459,7 +460,7 @@ function VenueHeader({ day }: { day: VenueBookingDay }) {
             aria-hidden
             className="pointer-events-none absolute inset-0 bg-gradient-to-t from-court-deep via-court-deep/10 to-transparent @[40rem]:bg-gradient-to-r @[40rem]:from-transparent @[40rem]:via-court-deep/5 @[40rem]:to-court-surface"
           />
-          <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-ball/30 bg-court-deep/75 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.14em] text-accent uppercase backdrop-blur">
+          <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-ball/30 bg-court-deep/75 px-3 py-1.5 text-2xs font-bold tracking-[0.14em] text-accent uppercase backdrop-blur">
             <span className="size-1.5 rounded-full bg-ball" aria-hidden />
             Pickleball venue
           </span>
@@ -481,7 +482,7 @@ function VenueHeader({ day }: { day: VenueBookingDay }) {
           <p className="mt-2.5 flex gap-1.5 text-xs leading-relaxed text-line-dim sm:mt-3 sm:text-sm">
             <MapPin className="mt-0.5 size-3.5 shrink-0 text-success sm:size-4" aria-hidden />
             <span>
-              {v.address}, {v.city}, {v.province}
+              {formatPlace(v.address, v.city, v.province)}
             </span>
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -526,7 +527,7 @@ function VenueHeader({ day }: { day: VenueBookingDay }) {
 function Tile({ icon: Icon, label, value }: { icon: typeof Wallet; label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-2xl border border-line/10 bg-court-deep/40 px-2.5 py-2.5 sm:px-3">
-      <dt className="flex items-center gap-1.5 text-[0.62rem] font-semibold tracking-wide text-line-dim uppercase">
+      <dt className="flex items-center gap-1.5 text-2xs font-semibold tracking-wide text-line-dim uppercase">
         <Icon className="hidden size-3.5 shrink-0 min-[380px]:block" aria-hidden />
         <span className="min-w-0">{label}</span>
       </dt>
@@ -600,7 +601,7 @@ function Schedule({
 
       <div className="border-b court-line p-4 sm:p-6">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <p className="text-[0.65rem] font-bold tracking-[0.14em] text-line-dim uppercase">Date</p>
+          <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Date</p>
           <p className="text-xs text-line-dim">Up to {day.venue.booking_window_days} days ahead</p>
         </div>
         <div className="flex items-center gap-2">
@@ -636,7 +637,7 @@ function Schedule({
                       : "border-line-faint hover:border-line-dim",
                   )}
                 >
-                  <span className={cn("text-[0.65rem] font-semibold", on ? "" : "text-line-dim")}>
+                  <span className={cn("text-2xs font-semibold", on ? "" : "text-line-dim")}>
                     {dt.toLocaleDateString("en-PH", { weekday: "short", timeZone: TZ })}
                   </span>
                   <span className="text-sm font-bold font-condensed">
@@ -644,8 +645,8 @@ function Schedule({
                   </span>
                   <span
                     className={cn(
-                      "mt-0.5 text-[0.58rem] font-bold uppercase",
-                      on ? "opacity-70" : "text-line-dim/70",
+                      "mt-0.5 text-2xs font-bold uppercase",
+                      on ? "opacity-70" : "text-line-dim",
                     )}
                   >
                     {d === today ? "Today" : "Open"}
@@ -727,7 +728,7 @@ function Schedule({
               {activeCourt && (
                 <>
                   <div className="mt-5 flex items-center justify-between gap-3">
-                    <p className="text-[0.65rem] font-bold tracking-[0.14em] text-line-dim uppercase">
+                    <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
                       Start time
                     </p>
                     <p className="text-xs text-line-dim">Prices per hour</p>
@@ -744,7 +745,7 @@ function Schedule({
                         return (
                           <div
                             key={row}
-                            className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-transparent bg-court-deep/20 text-[0.68rem] text-line-dim/60"
+                            className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-transparent bg-court-deep/20 text-2xs text-line-dim/60"
                           >
                             <span className="font-condensed">{clockLabel(row)}</span>
                             <span>Closed</span>
@@ -755,7 +756,7 @@ function Schedule({
                         return (
                           <div
                             key={row}
-                            className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-transparent bg-court-raised/30 text-[0.68rem] text-line-dim/60"
+                            className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-transparent bg-court-raised/30 text-2xs text-line-dim/60"
                           >
                             <span className="font-condensed">{formatTime(cell.starts_at, TZ)}</span>
                             <span>{cell.state === "booked" ? "Booked" : "Unavailable"}</span>
@@ -782,7 +783,7 @@ function Schedule({
                           </span>
                           <span
                             className={cn(
-                              "text-[0.68rem] font-condensed",
+                              "text-2xs font-condensed",
                               on ? "text-ball-ink/75" : "text-line-dim",
                             )}
                           >
@@ -825,7 +826,7 @@ function Schedule({
                             <span className="line-clamp-2 block text-[0.8rem] leading-snug font-bold lg:text-sm">
                               {c.name}
                             </span>
-                            <span className="mt-0.5 block text-[0.65rem] leading-snug font-normal text-line-dim">
+                            <span className="mt-0.5 block text-2xs leading-snug font-normal text-line-dim">
                               {c.indoor_outdoor === "indoor" ? "Indoor" : "Outdoor"} · {pesos(c.base_price)}
                               /hr
                             </span>
@@ -842,7 +843,7 @@ function Schedule({
                       <tr key={row} className="border-t border-line-faint">
                         <th
                           scope="row"
-                          className="sticky left-0 z-10 bg-court-surface px-2.5 py-2 text-left text-[0.68rem] font-semibold font-condensed text-line-dim lg:text-xs"
+                          className="sticky left-0 z-10 bg-court-surface px-2.5 py-2 text-left text-2xs font-semibold font-condensed text-line-dim lg:text-xs"
                         >
                           {any ? compactRange(any.starts_at, any.ends_at) : clockLabel(row)}
                         </th>
@@ -857,7 +858,7 @@ function Schedule({
                             return (
                               <td
                                 key={c.id}
-                                className="border-l border-line-faint bg-court-deep/40 px-2 text-center text-xs text-line-dim/70"
+                                className="border-l border-line-faint bg-court-deep/40 px-2 text-center text-xs text-line-dim"
                               >
                                 Closed
                               </td>

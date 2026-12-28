@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FeePaymentInput, PaymentMethod } from "@courtflex/api";
-import { ApiError, paymentMethodLabels } from "@courtflex/api";
+import { ApiError, newPaymentKey, paymentMethodLabels } from "@courtflex/api";
 import { Button, cn, Field, Input, useOnline } from "@courtflex/ui";
 import { pesos } from "./labels";
 
@@ -31,6 +31,7 @@ export function FeeForm({
   const [amount, setAmount] = useState(String(owed).replace(/\.0+$/, ""));
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   const [ref, setRef] = useState("");
+  const [key] = useState(newPaymentKey);
   const [step, setStep] = useState<"enter" | "confirm">("enter");
   const valid =
     /^\d+(\.\d{1,2})?$/.test(amount.trim()) && Number(amount) > 0 && Number(amount) <= owed && !!method;
@@ -49,7 +50,7 @@ export function FeeForm({
         </div>
         {error && (
           <p role="alert" className="text-sm text-signal-red">
-            {apiField("amount") ?? error.message}
+            {apiField("amount") ?? apiField("reference_number") ?? error.message}
           </p>
         )}
         <div className="flex gap-3">
@@ -60,7 +61,12 @@ export function FeeForm({
             loading={pending}
             disabled={!online}
             onClick={() =>
-              onSubmit({ amount: Number(amount).toFixed(2), method, reference_number: ref || undefined })
+              onSubmit({
+                amount: Number(amount).toFixed(2),
+                method,
+                reference_number: ref || undefined,
+                idempotency_key: key,
+              })
             }
           >
             Record payment

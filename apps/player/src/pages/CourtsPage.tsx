@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import type { CourtSort, VenueResult } from "@courtflex/api";
-import { formatTime, useCourtSearch, useMe } from "@courtflex/api";
+import { formatTime, useCourtSearch, useMe, formatPlace } from "@courtflex/api";
 import { Button, cn, EmptyState, ErrorState, Skeleton } from "@courtflex/ui";
 import { ClubCover, pesos } from "@courtflex/features";
 
@@ -655,7 +655,7 @@ function VenueCard({ venue: v, wide }: { venue: VenueResult; wide?: boolean }) {
         <p className="mt-2 flex gap-1.5 text-sm leading-relaxed text-line-dim">
           <MapPin className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
           <span className="line-clamp-2">
-            {v.address}, {v.city}, {v.province}
+            {formatPlace(v.address, v.city, v.province)}
             {v.distance_km !== null ? ` · ${v.distance_km} km away` : ""}
           </span>
         </p>
@@ -667,7 +667,7 @@ function VenueCard({ venue: v, wide }: { venue: VenueResult; wide?: boolean }) {
         <Amenities list={v.amenities} />
         <div className="mt-5 flex items-end justify-between gap-4 border-t court-line pt-4">
           <div className="shrink-0">
-            <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-line-dim uppercase">From</p>
+            <p className="text-2xs font-semibold tracking-[0.12em] text-line-dim uppercase">From</p>
             <p className="text-2xl font-extrabold font-condensed">
               {pesos(v.price_from)}
               <span className="text-sm font-normal text-line-dim">/hr</span>
@@ -693,7 +693,7 @@ function VenueListRow({ venue: v }: { venue: VenueResult }) {
         </h3>
         <p className="mt-1 flex gap-1.5 text-sm text-line-dim">
           <MapPin className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-          {v.address}, {v.city}, {v.province}
+          {formatPlace(v.address, v.city, v.province)}
           {v.distance_km !== null ? ` · ${v.distance_km} km away` : ""}
         </p>
         <p className="mt-3 text-sm">
@@ -752,7 +752,7 @@ function MainAction({ venue: v, className }: { venue: VenueResult; className?: s
 function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <div className="min-w-0 px-1 py-2.5">
-      <dt className="text-[0.65rem] font-semibold tracking-wide text-line-dim uppercase">{label}</dt>
+      <dt className="text-2xs font-semibold tracking-wide text-line-dim uppercase">{label}</dt>
       <dd
         className={cn(
           "mt-0.5 text-[0.8rem] font-bold font-condensed [overflow-wrap:anywhere] sm:text-sm",
