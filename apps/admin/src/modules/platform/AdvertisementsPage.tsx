@@ -316,7 +316,7 @@ export function AdvertisementsPage() {
         open={!!editing}
         onClose={() => setEditing(null)}
         title={editing === "new" ? "New advertisement post" : editing ? `Edit "${editing.title}"` : ""}
-        description={`Published as CourtFlex Official on the Community Feed and the player home carousel. Players, owners, staff and organizers can react, comment and share.`}
+        description="Published as CourtFlex Official on the Community Feed and home carousel."
       >
         {editing && (
           <AdvertisementForm
@@ -607,7 +607,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
   return (
     <form
       noValidate
-      className="flex flex-col gap-5"
+      className="flex min-w-0 flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         const trimmedBody = v.body.trim();
@@ -810,7 +810,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
             <p className="text-xs font-semibold text-line">No photo handy? Start from a sample</p>
             <span className="text-2xs text-line-dim">Ready to use</span>
           </div>
-          <div className="mt-2 grid grid-cols-3 gap-2">
+          <div className="mt-2 grid grid-cols-1 gap-2 min-[360px]:grid-cols-3">
             {SAMPLE_BANNERS.map((banner) => {
               const selected = sample === banner.src;
               return (
@@ -869,8 +869,8 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
         )}
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Sponsor / Advertiser label" hint="Optional brand or venue name." error={err?.field("advertiser")}>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Sponsor / Advertiser label" hint="Optional brand or venue name." error={err?.field("advertiser")} className="min-w-0">
           {(p) => (
             <Input
               {...p}
@@ -881,7 +881,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
             />
           )}
         </Field>
-        <Field label="Button label" hint="Defaults to 'Learn more'." error={err?.field("cta_label")}>
+        <Field label="Button label" hint="Defaults to 'Learn more'." error={err?.field("cta_label")} className="min-w-0">
           {(p) => (
             <Input
               {...p}
@@ -920,7 +920,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
         ]}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="flex flex-col gap-4">
         {timing === "schedule" && (
           <Field label="Goes live" hint="Manila time." error={err?.field("starts_at")}>
             {(p) => (
@@ -943,7 +943,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
             />
           )}
         </Field>
-        <Field label="Carousel slot" hint="Lower shows first, 0 to 99." error={err?.field("sort_order")}>
+        <Field label="Carousel slot" hint="Lower shows first, 0 to 99." error={err?.field("sort_order")} className="sm:max-w-44">
           {(p) => (
             <Input
               {...p}
@@ -965,10 +965,11 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
       <p className="text-xs text-line-dim">
         Tagged sponsors are notified once the advertisement is live.
       </p>
-      <div className="flex gap-2">
+      <div className="sticky -bottom-4 z-10 -mx-5 flex flex-wrap items-center gap-2 border-t border-line/12 bg-court-surface/95 px-5 py-3.5 backdrop-blur sm:-bottom-5 sm:-mx-6 sm:px-6">
         <Button
           type="submit"
           variant="primary"
+          className="flex-1 sm:flex-none"
           loading={save.isPending}
           disabled={!v.title.trim() || (timing === "schedule" && !v.starts)}
         >
@@ -980,7 +981,9 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
                 ? "Save advertisement"
                 : "Publish advertisement"}
         </Button>
-        <Button onClick={onDone}>Cancel</Button>
+        <Button onClick={onDone} className="sm:flex-none">
+          Cancel
+        </Button>
       </div>
     </form>
   );
