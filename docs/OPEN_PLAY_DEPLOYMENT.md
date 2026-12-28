@@ -42,9 +42,11 @@ They add tables and columns, and make a few existing columns optional. None dele
 
 | Setting | Value | Note |
 |---|---|---|
-| `COURTFLEX_SYNC_ENABLED` | `true` | It is `false` in the production file. While it is off, the server refuses every offline change. |
+| `COURTFLEX_SYNC_ENABLED` | `true` | `true` in the example file. **Check the server's own `.env.docker`**, which isn't updated by a deploy. While it is off, the server refuses every offline change. |
 | `COURTFLEX_SYNC_TRACKING_ENABLED` | `true` | Same |
-| `VITE_OFFLINE_SYNC_ENABLED` | `true` | Read when the apps are built |
+| `COURTFLEX_BRACKETS_ENABLED` | `true` | Same |
+| `VITE_OFFLINE_SYNC_ENABLED` | `true` | Read when the apps are built. The Docker build sets it to `true`; `.env` files are not copied into the image |
+| `VITE_BRACKETS_ENABLED` | `true` | Same |
 | `VITE_OFFLINE_FEATURES_OFF` | empty | Comma separated: `scoring`, `console`, `tournament`, `desk` |
 | `DUPR_ENABLED` | `false` | Leave off until DUPR gives official access |
 | `BROADCAST_CONNECTION` | `log` | Live screens refresh by asking the server every few seconds |

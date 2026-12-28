@@ -171,7 +171,7 @@ export function useMe() {
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { email: string; password: string }) =>
+    mutationFn: (input: { email: string; password: string; mfa_code?: string }) =>
       api<Me>("/auth/login", { method: "POST", body: input, schema: meSchema }),
     onSuccess: (me) => qc.setQueryData(queryKeys.me, me),
   });
@@ -226,6 +226,38 @@ export function useChangePassword() {
   return useMutation({
     mutationFn: (input: PasswordChangeInput) =>
       api<void>("/account/password", { method: "POST", body: input }),
+  });
+}
+
+const twoStepKeySchema = z.object({ secret: z.string(), uri: z.string() });
+
+/** Two-step sign-in for platform admins: get a key, then confirm a code from it. */
+export function useTwoStepSetup() {
+  return useMutation({
+    mutationFn: (input: { current_password: string }) =>
+      api<{ secret: string; uri: string }>("/account/two-step/setup", {
+        method: "POST",
+        body: input,
+        schema: twoStepKeySchema,
+      }),
+  });
+}
+
+export function useTwoStepConfirm() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { code: string }) =>
+      api<Me>("/account/two-step/confirm", { method: "POST", body: input, schema: meSchema }),
+    onSuccess: (me) => qc.setQueryData(queryKeys.me, me),
+  });
+}
+
+export function useTwoStepDisable() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { current_password: string; code: string }) =>
+      api<Me>("/account/two-step/disable", { method: "POST", body: input, schema: meSchema }),
+    onSuccess: (me) => qc.setQueryData(queryKeys.me, me),
   });
 }
 

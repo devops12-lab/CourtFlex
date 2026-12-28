@@ -108,7 +108,9 @@ const permission = z.enum([
  * dropped, so they can never grant anything.
  */
 const knownOnly = <T extends string>(values: z.ZodEnum<{ [K in T]: K }>) =>
-  z.array(z.string()).transform((list) => list.filter((value): value is T => values.safeParse(value).success));
+  z
+    .array(z.string())
+    .transform((list) => list.filter((value): value is T => values.safeParse(value).success));
 
 const membershipSchema = z.object({
   club_id: z.string(),
@@ -127,6 +129,7 @@ export const meSchema: z.ZodType<Me> = z.object({
   gender: z.enum(["male", "female"]).nullable().optional().catch(null),
   avatar_url: z.string().nullable(),
   auth_provider: authProvider.optional().catch(undefined),
+  two_step_enabled: z.boolean().optional(),
   global_roles: knownOnly(globalRole),
   is_organizer: z.boolean(),
   can_start_club: z.boolean(),

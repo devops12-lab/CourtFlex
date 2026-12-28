@@ -22,6 +22,7 @@ import {
   useUpdateAccount,
   useUploadAccountAvatar,
 } from "@courtflex/api";
+import { TwoStepSection } from "./TwoStepSheet";
 import {
   AvatarPreview,
   Button,
@@ -158,7 +159,7 @@ export function ProfilePage() {
             </p>
             <h1
               id="profile-name"
-              className="mt-2 text-3xl leading-tight font-extrabold [overflow-wrap:anywhere] tracking-[-0.04em] sm:text-4xl"
+              className="mt-2 text-3xl leading-tight font-extrabold tracking-[-0.04em] [overflow-wrap:anywhere] sm:text-4xl"
             >
               {person.name}
             </h1>
@@ -215,7 +216,7 @@ export function ProfilePage() {
             </ul>
             <Link
               to="/audit-log"
-              className="tap mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-line underline underline-offset-4"
+              className="mt-4 tap inline-flex items-center gap-1.5 text-sm font-semibold text-line underline underline-offset-4"
             >
               Review admin activity
               <ArrowUpRight className="size-3.5" aria-hidden />
@@ -242,9 +243,7 @@ export function ProfilePage() {
                 <dd className="mt-1 text-sm font-medium text-line">{providerLabel}</dd>
               </div>
               <div>
-                <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
-                  Password
-                </dt>
+                <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Password</dt>
                 <dd className="mt-1.5">
                   <Button variant="secondary" size="sm" onClick={() => setPasswordOpen(true)}>
                     <KeyRound className="size-4" aria-hidden />
@@ -252,6 +251,7 @@ export function ProfilePage() {
                   </Button>
                 </dd>
               </div>
+              <TwoStepSection enabled={person.two_step_enabled ?? false} />
             </dl>
           </ProfileSection>
 

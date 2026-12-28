@@ -14,6 +14,12 @@ services:
   web:
     build:
       context: .
+      # Feature switches, read when the image is built. Override one for a build like this:
+      # VITE_OFFLINE_FEATURES_OFF=console,tournament docker compose up -d --build
+      args:
+        VITE_OFFLINE_SYNC_ENABLED: ${VITE_OFFLINE_SYNC_ENABLED:-true}
+        VITE_OFFLINE_FEATURES_OFF: ${VITE_OFFLINE_FEATURES_OFF:-}
+        VITE_BRACKETS_ENABLED: ${VITE_BRACKETS_ENABLED:-true}
     image: courtflex-frontend:latest
     restart: unless-stopped
     ports:

@@ -10,7 +10,10 @@ export function useFeedBadge(): { text?: string; label?: string } {
   const unread = useFeedUnreadCount(!!me.data);
   const text = feedUnreadLabel(unread.data);
   return useMemo(
-    () => (text ? { text, label: `${text} new ${text === "1" ? "post" : "posts"} in the community feed` } : {}),
+    () =>
+      text
+        ? { text, label: `${text} new ${text === "1" ? "advertisement" : "advertisements"} in the community feed` }
+        : {},
     [text],
   );
 }

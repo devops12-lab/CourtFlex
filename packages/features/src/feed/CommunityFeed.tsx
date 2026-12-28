@@ -1,30 +1,23 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { ChevronLeft, PenLine } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { ChevronLeft } from "lucide-react";
 import {
-  feedCategories,
   useAdvertisements,
-  useFeed,
   useFeedOptions,
   useFeedPost,
   useMarkFeedSeen,
   useMe,
 } from "@courtflex/api";
 import {
-  Button,
   EmptyState,
   ErrorState,
-  Field,
   PageHeader,
-  Select,
   Skeleton,
   useOnline,
 } from "@courtflex/ui";
-import { categoryLabels, withSponsored } from "./feed-rules";
 import { FeedPlaceProvider, useFeedPlace, type FeedPlace } from "./feed-context";
-import { PostCard, signInFor, SponsoredCard } from "./PostCard";
+import { PostCard, SponsoredCard } from "./PostCard";
 import { PostComments } from "./PostComments";
-import { PostComposer } from "./PostComposer";
 
 export interface CommunityFeedProps {
   /** Where the feed lives in this app. "/feed" in the player app. */
@@ -47,7 +40,7 @@ function usePlace({ basePath = "/feed", isSeparateApp = false }: CommunityFeedPr
   };
 }
 
-/** The community feed: posts from players, venues, clubs and CourtFlex. */
+/** The community feed: live advertisements visible to everyone. */
 export function CommunityFeedPage(props: CommunityFeedProps) {
   const place = usePlace(props);
   return (
@@ -59,139 +52,44 @@ export function CommunityFeedPage(props: CommunityFeedProps) {
 
 function Feed() {
   const { isSignedIn } = useFeedPlace();
-  const [params, setParams] = useSearchParams();
-  const show = params.get("show") ?? "";
-  const category = feedCategories.find((value) => value === show);
-  const isMine = show === "mine" && isSignedIn;
-  const feed = useFeed({ category, mine: isMine });
-  const ads = useAdvertisements(!show);
-  const options = useFeedOptions(isSignedIn);
+  const ads = useAdvertisements();
   const online = useOnline();
-  const [writing, setWriting] = useState(false);
-  const posts = feed.data?.pages.flatMap((page) => page.data) ?? [];
-  // Once the posts are on screen they're no longer new: clear the Feed tab's count.
+  const items = ads.data ?? [];
+  // Once the advertisements are on screen they're no longer new: clear the Feed tab's count.
   const { mutate: markFeedSeen } = useMarkFeedSeen();
   const markedSeen = useRef(false);
   useEffect(() => {
-    if (!isSignedIn || !online || !feed.isSuccess || markedSeen.current) return;
+    if (!isSignedIn || !online || !ads.isSuccess || markedSeen.current) return;
     markedSeen.current = true;
     markFeedSeen();
-  }, [isSignedIn, online, feed.isSuccess, markFeedSeen]);
-  const items = withSponsored(posts, show ? [] : (ads.data ?? []));
-  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = feed;
-
-  // The next page loads a little before the end is reached. The button stays for keyboards.
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const node = end.current;
-    if (!node || !hasNextPage || isFetchingNextPage || isFetchNextPageError) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) void fetchNextPage();
-      },
-      { rootMargin: "600px" },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
-
-  const canWrite = options.data?.can_write ?? false;
+  }, [isSignedIn, online, ads.isSuccess, markFeedSeen]);
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
       <PageHeader
         title="Community feed"
-        description="Announcements, events and offers from CourtFlex. React, comment and share."
-        actions={
-          !isSignedIn ? (
-            <Link
-              to={signInFor()}
-              className="inline-flex h-11 items-center rounded-full bg-ball px-5 text-sm font-bold text-ball-ink hover:bg-ball-bright"
-            >
-              Sign in to react and comment
-            </Link>
-          ) : canWrite ? (
-            // Only CourtFlex administrators write posts.
-            <Button variant="primary" disabled={!online} onClick={() => setWriting(true)}>
-              <PenLine className="size-4" aria-hidden />
-              Write a post
-            </Button>
-          ) : undefined
-        }
+        description="Featured announcements, events and offers from CourtFlex."
       />
-      {options.data?.blocked_reason && (
-        <p className="rounded-xl border border-signal-amber/40 bg-signal-amber/8 px-3 py-2 text-sm">
-          {options.data.blocked_reason}
-        </p>
-      )}
 
-      <Field label="Show" className="sm:w-56">
-        {(p) => (
-          <Select
-            {...p}
-            value={category ?? (isMine ? "mine" : "")}
-            onChange={(e) => setParams(e.target.value ? { show: e.target.value } : {}, { replace: true })}
-          >
-            <option value="">All posts</option>
-            {canWrite && <option value="mine">My posts</option>}
-            {feedCategories.map((value) => (
-              <option key={value} value={value}>
-                {categoryLabels[value]}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
-
-      {feed.isPending ? (
-        <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading posts">
+      {ads.isPending ? (
+        <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading advertisements">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-52 rounded-3xl" />
           ))}
         </div>
-      ) : feed.error && posts.length === 0 ? (
-        <ErrorState message={feed.error.message} onRetry={() => void feed.refetch()} />
-      ) : posts.length === 0 ? (
+      ) : ads.error && items.length === 0 ? (
+        <ErrorState message={ads.error.message} onRetry={() => void ads.refetch()} />
+      ) : items.length === 0 ? (
         <EmptyState
-          title={isMine ? "You haven't posted yet" : show ? "Nothing here yet" : "No posts yet"}
-          body={
-            isMine
-              ? "Your posts will be listed here."
-              : show
-                ? "Choose another type, or check back later."
-                : "Posts from players, clubs and venues will show here."
-          }
-          action={show && !isMine ? <Button onClick={() => setParams({})}>Show all posts</Button> : undefined}
+          title="No advertisements yet"
+          body="Featured announcements, events and offers will show here."
         />
       ) : (
-        <>
-          <div className="flex flex-col gap-4">
-            {items.map((item) =>
-              item.kind === "ad" ? (
-                <SponsoredCard key={item.key} ad={item.ad} />
-              ) : (
-                <PostCard key={item.key} post={item.post} />
-              ),
-            )}
-          </div>
-          <div ref={end}>
-            {isFetchNextPageError && (
-              <p role="alert" className="mb-2 text-center text-sm text-line-dim">
-                Couldn't load more posts.
-              </p>
-            )}
-            {hasNextPage ? (
-              <Button className="w-full" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
-                Show more posts
-              </Button>
-            ) : (
-              <p className="py-2 text-center text-sm text-line-dim">That's everything.</p>
-            )}
-          </div>
-        </>
-      )}
-      {options.data && (
-        <PostComposer open={writing} onClose={() => setWriting(false)} options={options.data} />
+        <div className="flex flex-col gap-4">
+          {items.map((ad) => (
+            <SponsoredCard key={ad.id} ad={ad} />
+          ))}
+        </div>
       )}
     </div>
   );

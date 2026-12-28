@@ -159,6 +159,8 @@ export interface Me {
   avatar_url: string | null;
   /** Which sign-in identity owns this account ("password" or "google"). */
   auth_provider?: AuthProvider;
+  /** Platform admins only: a code from an authenticator app is needed to sign in. */
+  two_step_enabled?: boolean;
   global_roles: GlobalRole[];
   /**
    * An organizer account: it works in the organizer app at /organizer and is not a player

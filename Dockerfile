@@ -26,6 +26,17 @@ COPY packages/mocks/package.json packages/mocks/
 RUN pnpm install --frozen-lockfile
 
 COPY . .
+
+# Read while the apps are built. They must be set here: .dockerignore keeps every .env file
+# out of the image, and a feature with no value is left out of the build. Each one also needs
+# its server setting (COURTFLEX_SYNC_ENABLED, COURTFLEX_BRACKETS_ENABLED).
+ARG VITE_OFFLINE_SYNC_ENABLED=true
+ARG VITE_OFFLINE_FEATURES_OFF=
+ARG VITE_BRACKETS_ENABLED=true
+ENV VITE_OFFLINE_SYNC_ENABLED=$VITE_OFFLINE_SYNC_ENABLED \
+    VITE_OFFLINE_FEATURES_OFF=$VITE_OFFLINE_FEATURES_OFF \
+    VITE_BRACKETS_ENABLED=$VITE_BRACKETS_ENABLED
+
 RUN pnpm build
 
 FROM nginx:1.29-alpine AS runtime

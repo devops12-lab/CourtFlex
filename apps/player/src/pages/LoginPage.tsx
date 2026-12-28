@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { ApiError, useLogin, useMe, type Me } from "@courtflex/api";
-import { LockKeyhole, Mail } from "lucide-react";
+import { LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { Button, useOnline } from "@courtflex/ui";
 import { AuthField, AuthFooter, AuthInput, AuthShell, authSubmit, PasswordInput } from "./auth/AuthShell";
 import { GoogleAuthButton, GoogleAuthErrorBanner } from "./auth/GoogleAuthButton";
@@ -77,6 +77,8 @@ export function LoginPage() {
     null;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
 
   const go = (who: Me) => {
     const to = destinationFor(who, asked);
@@ -92,8 +94,10 @@ export function LoginPage() {
     }
     return <Navigate to={to} replace />;
   }
-  const error =
-    login.error instanceof ApiError
+  const codeError = login.error instanceof ApiError ? login.error.field("mfa_code") : undefined;
+  const error = codeError
+    ? undefined
+    : login.error instanceof ApiError
       ? (login.error.field("email") ?? login.error.message)
       : login.error?.message;
 
@@ -117,7 +121,19 @@ export function LoginPage() {
           e.preventDefault();
           // Enter pressed again while the first try is on its way: one sign-in is enough.
           if (login.isPending) return;
-          login.mutate({ email: email.trim(), password }, { onSuccess: go });
+          login.mutate(
+            { email: email.trim(), password, ...(needsCode && code.trim() ? { mfa_code: code.trim() } : {}) },
+            {
+              onSuccess: go,
+              // Admins with two-step sign-in: the password was right, now the code.
+              onError: (err) => {
+                if (err instanceof ApiError && err.field("mfa_code")) {
+                  setNeedsCode(true);
+                  setCode("");
+                }
+              },
+            },
+          );
         }}
       >
         <AuthField label="Email address" icon={Mail}>
@@ -151,6 +167,21 @@ export function LoginPage() {
             Forgot password?
           </Link>
         </div>
+        {needsCode && (
+          <AuthField label="Authenticator code" icon={ShieldCheck} error={codeError}>
+            {(p) => (
+              <AuthInput
+                {...p}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={7}
+                placeholder="123456"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            )}
+          </AuthField>
+        )}
         <Button
           type="submit"
           variant="primary"
@@ -162,12 +193,7 @@ export function LoginPage() {
           Sign in
         </Button>
       </form>
-      <GoogleAuthButton
-        role="player"
-        intent="login"
-        label="Continue with Google"
-        className="mt-4"
-      />
+      <GoogleAuthButton role="player" intent="login" label="Continue with Google" className="mt-4" />
       <AuthFooter prompt="New to CourtFlex?" to="/join" action="Join CourtFlex" />
     </AuthShell>
   );

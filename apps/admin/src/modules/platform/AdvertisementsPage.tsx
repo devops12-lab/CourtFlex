@@ -196,7 +196,7 @@ export function AdvertisementsPage() {
               </p>
               <h1 className="app-page-title mt-2">Advertisements</h1>
               <p className="mt-1.5 max-w-prose text-sm text-line-dim">
-                The photo carousel at the top of the player home. Ads also show between posts in the community feed, marked Sponsored. A venue can pay for a slot; you set the
+                The photo carousel at the top of the player home and the community feed, marked Sponsored. A venue can pay for a slot; you set the
                 photo, the line of copy and the link it opens. Banners are 16:9, so a{" "}
                 <span className="font-semibold text-line">
                   {PHOTO.width} × {PHOTO.height} px
