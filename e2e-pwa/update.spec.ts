@@ -76,13 +76,11 @@ test("Update now activates the waiting worker and reloads the new build", async 
   expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 
   await page.request.get(`http://localhost:${port}/__swap`);
-  await page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration();
-    await registration?.update();
-  });
 
-  await expect(page.getByText("A new version of CourtFlex is ready.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Update now" })).toBeVisible();
+  // The automatic poll must detect the new build and show "Update now" within 1–5 seconds
+  // without requiring a manual registration.update() call or page reload.
+  await expect(page.getByText("A new version of CourtFlex is ready.")).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByRole("button", { name: "Update now" })).toBeVisible({ timeout: 5_000 });
   await page.getByRole("button", { name: "Update now" }).click();
   await expect.poll(() => page.title()).toBe("CourtFlex B");
   expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);

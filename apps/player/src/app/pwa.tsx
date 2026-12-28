@@ -4,10 +4,10 @@ import { Loader2, ShieldCheck } from "lucide-react";
 import { isOfflineSyncEnabled, offlineManager, syncEngine, useMe } from "@courtflex/api";
 import { Button } from "@courtflex/ui";
 
-const HOUR = 60 * 60 * 1000;
-// A focus can happen often (switching tabs, clicking back into the window).
-// Polling at most once a minute keeps that quiet without missing an update.
-const FOCUS_COOLDOWN = 60 * 1000;
+// Poll frequently while the tab is visible so new frontend builds pop up within 1–5 seconds.
+const UPDATE_POLL_MS = 3_000;
+const INITIAL_CHECK_MS = 1_500;
+const FOCUS_COOLDOWN_MS = 1_000;
 // While draining the offline queue before an update: poll interval and cap.
 const DRAIN_POLL_MS = 1_500;
 const DRAIN_TIMEOUT_MS = 20_000;
@@ -36,40 +36,55 @@ function RegisteredUpdatePrompt() {
 
   const [phase, setPhase] = useState<UpdatePhase>({ step: "offer" });
   const timers = useRef<Array<number>>([]);
+  const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
+  const dismissedWorkerRef = useRef<ServiceWorker | null>(null);
 
   useEffect(() => {
-    let registration: ServiceWorkerRegistration | null = null;
     let lastCheck = 0;
+    let checking = false;
     let disposed = false;
     // Snapshot the ref so the cleanup reads the same array it populated.
     const timerList = timers.current;
 
+    const notifyIfWaiting = (reg: ServiceWorkerRegistration | null) => {
+      if (disposed || !reg?.waiting) return;
+      if (dismissedWorkerRef.current === reg.waiting) return;
+      setNeedRefresh(true);
+    };
+
     const check = async (force = false) => {
-      if (disposed || !navigator.onLine) return;
+      if (disposed || checking || !navigator.onLine) return;
+      if (!force && document.visibilityState !== "visible") return;
       const now = Date.now();
-      if (!force && now - lastCheck < FOCUS_COOLDOWN) return;
+      if (!force && now - lastCheck < FOCUS_COOLDOWN_MS) return;
       lastCheck = now;
+      checking = true;
       try {
-        registration = (await navigator.serviceWorker.getRegistration()) ?? registration;
-        if (!registration) return;
-        // Ask the browser for a new worker; if one is waiting, show the prompt
-        // again even after someone chose "Later" earlier in this session.
-        await registration.update();
-        if (!disposed && registration.waiting) setNeedRefresh(true);
+        const reg = (await navigator.serviceWorker.getRegistration()) ?? registrationRef.current;
+        if (!reg) return;
+        registrationRef.current = reg;
+        // Ask the browser for a new worker; if one is waiting (and not already dismissed),
+        // show the Update now prompt immediately.
+        await reg.update();
+        notifyIfWaiting(reg);
       } catch {
         // Network/browser hiccups just mean the next scheduled check tries again.
+      } finally {
+        checking = false;
       }
     };
 
     const onFocus = () => void check();
     const onVisibility = () => {
-      if (document.visibilityState === "visible") void check();
+      if (document.visibilityState === "visible") void check(true);
     };
     const onOnline = () => void check(true);
 
-    // The first check catches a worker that was already waiting when the app opened.
-    const initial = window.setTimeout(() => void check(true), 5_000);
-    const interval = window.setInterval(() => void check(true), HOUR);
+    // Quick initial check + 3s poll while visible so frontend changes pop up in 1–5 seconds.
+    const initial = window.setTimeout(() => void check(true), INITIAL_CHECK_MS);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void check(true);
+    }, UPDATE_POLL_MS);
     window.addEventListener("focus", onFocus);
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisibility);
@@ -83,6 +98,11 @@ function RegisteredUpdatePrompt() {
       window.removeEventListener("online", onOnline);
       document.removeEventListener("visibilitychange", onVisibility);
     };
+  }, [setNeedRefresh]);
+
+  const dismissPrompt = useCallback(() => {
+    dismissedWorkerRef.current = registrationRef.current?.waiting ?? null;
+    setNeedRefresh(false);
   }, [setNeedRefresh]);
 
   /**
@@ -182,7 +202,7 @@ function RegisteredUpdatePrompt() {
           <Button size="sm" variant="secondary" onClick={() => void applyUpdate()}>
             Try syncing again
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setNeedRefresh(false)}>
+          <Button size="sm" variant="ghost" onClick={dismissPrompt}>
             Later
           </Button>
         </div>
@@ -206,7 +226,7 @@ function RegisteredUpdatePrompt() {
       <Button size="sm" variant="primary" onClick={() => void applyUpdate()}>
         Update now
       </Button>
-      <Button size="sm" variant="ghost" onClick={() => setNeedRefresh(false)}>
+      <Button size="sm" variant="ghost" onClick={dismissPrompt}>
         Later
       </Button>
     </div>

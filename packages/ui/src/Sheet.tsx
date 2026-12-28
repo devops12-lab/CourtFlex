@@ -39,6 +39,8 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
         if (open) onClose();
       }}
       onCancel={(e) => {
+        // A file picker inside the sheet sends its own "cancel" up here; only the sheet's own closes it.
+        if (e.target !== ref.current) return;
         e.preventDefault();
         onClose();
       }}
@@ -78,9 +80,11 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
               <X className="size-5" aria-hidden />
             </button>
           </header>
+          {/* `relative` keeps visually hidden inputs inside this scroll area. Without it, focusing one
+              (choosing a file does) scrolls the whole sheet and pushes its header out of reach. */}
           <div
             className={cn(
-              "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5",
+              "relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5",
               !footer && "pb-[max(1.25rem,env(safe-area-inset-bottom))]",
             )}
           >

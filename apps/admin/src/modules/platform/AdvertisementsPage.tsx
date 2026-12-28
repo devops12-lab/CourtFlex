@@ -777,7 +777,11 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
               accept="image/jpeg,image/png,image/webp"
               className="sr-only"
               onChange={(e) => {
-                pickFile(e.target.files?.[0] ?? null);
+                const next = e.target.files?.[0];
+                // Emptied so the same photo can be picked again after "Clear upload".
+                e.target.value = "";
+                if (!next) return;
+                pickFile(next);
                 setSample(null);
               }}
             />
