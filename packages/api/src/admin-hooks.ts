@@ -432,9 +432,17 @@ export function useSaveAdvertisement(id?: string) {
     mutationFn: (input: AdvertisementInput) => {
       const form = new FormData();
       form.append("title", input.title);
-      if (input.tagline) form.append("tagline", input.tagline);
-      if (input.advertiser) form.append("advertiser", input.advertiser);
-      if (input.link_url) form.append("link_url", input.link_url);
+      if (input.tagline !== undefined) form.append("tagline", input.tagline ?? "");
+      if (input.body !== undefined) form.append("body", input.body ?? "");
+      if (input.advertiser !== undefined) form.append("advertiser", input.advertiser ?? "");
+      if (input.tags !== undefined) {
+        if (input.tags.length === 0) {
+          form.append("tags_cleared", "1");
+        } else {
+          input.tags.forEach((tagId) => form.append("tags[]", tagId));
+        }
+      }
+      if (input.link_url !== undefined) form.append("link_url", input.link_url ?? "");
       if (input.cta_label) form.append("cta_label", input.cta_label);
       if (input.is_active !== undefined) form.append("is_active", input.is_active ? "1" : "0");
       if (input.sort_order !== undefined) form.append("sort_order", String(input.sort_order));
@@ -457,6 +465,7 @@ export function useSaveAdvertisement(id?: string) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: adminKeys.all });
       void qc.invalidateQueries({ queryKey: ["platform"] });
+      void qc.invalidateQueries({ queryKey: ["feed"] });
     },
   });
 }
@@ -472,6 +481,7 @@ export function useDeleteAdvertisement() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: adminKeys.all });
       void qc.invalidateQueries({ queryKey: ["platform"] });
+      void qc.invalidateQueries({ queryKey: ["feed"] });
     },
   });
 }

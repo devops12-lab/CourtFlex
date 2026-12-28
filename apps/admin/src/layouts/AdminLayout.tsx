@@ -112,7 +112,7 @@ const navGroups: Array<{ label: string; items: NavItem[]; roles?: Role[] }> = [
       { to: "/competition", label: "Competition", icon: Swords, tourId: "admin-competition" },
       { to: "/announcements", label: "Announcements", icon: Megaphone },
       { to: "/community-feed", label: "Community feed", icon: MessagesSquare, roles: ["admin", "sysadmin"] },
-      { to: "/advertisements", label: "Advertisements", icon: Images },
+      { to: "/advertisements", label: "Advertisements", icon: Images, roles: ["admin", "sysadmin"] },
       { to: "/feedback", label: "Feedback", icon: MessageSquareHeart },
       { to: "/audit-log", label: "Audit log", icon: ScrollText },
       { to: "/sync-health", label: "Offline sync", icon: CloudCog, roles: ["admin", "sysadmin"] },

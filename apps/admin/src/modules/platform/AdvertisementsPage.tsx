@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Check,
   Clock3,
+  ExternalLink,
   ImageOff,
   ImagePlus,
   Images,
@@ -16,7 +17,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import type { Advertisement, AdvertisementInput, AdvertisementStatus } from "@courtflex/api";
+import type { Advertisement, AdvertisementInput, AdvertisementStatus, FeedTaggedPerson } from "@courtflex/api";
 import {
   ApiError,
   useAdminAdvertisements,
@@ -37,6 +38,8 @@ import {
   Textarea,
   useToast,
 } from "@courtflex/ui";
+import { OfficialBadge, officialIcon, PlayerAvatar } from "@courtflex/features";
+import { TagPicker } from "./FeedPostEditor";
 import { HeroStat } from "../../shared/detail";
 import { Pager, paginate, usePageParam } from "../../shared/pagination";
 import { fromLocalInput, toLocalInput, TZ } from "../../shared/time";
@@ -312,8 +315,8 @@ export function AdvertisementsPage() {
       <Sheet
         open={!!editing}
         onClose={() => setEditing(null)}
-        title={editing === "new" ? "New advertisement" : editing ? `Edit "${editing.title}"` : ""}
-        description={`It appears on the player home carousel for as long as it is showing. Recommended photo: ${PHOTO.width} × ${PHOTO.height} px (16:9).`}
+        title={editing === "new" ? "New advertisement post" : editing ? `Edit "${editing.title}"` : ""}
+        description={`Published as CourtFlex Official on the Community Feed and the player home carousel. Players, owners, staff and organizers can react, comment and share.`}
       >
         {editing && (
           <AdvertisementForm
@@ -340,6 +343,7 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
       {
         title: a.title,
         tagline: a.tagline,
+        body: a.body,
         advertiser: a.advertiser,
         link_url: a.link_url,
         cta_label: a.cta_label,
@@ -402,11 +406,24 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
           </div>
 
           <div className="min-w-0 px-4 pt-2 sm:px-5">
-            <h2 className="truncate font-semibold">{a.advertiser ?? "CourtFlex"}</h2>
-            {a.tagline ? (
-              <p className="mt-0.5 line-clamp-2 text-sm text-line-dim">{a.tagline}</p>
+            <h2 className="truncate font-semibold">{a.advertiser ?? "CourtFlex Official"}</h2>
+            {a.body || a.tagline ? (
+              <p className="mt-0.5 line-clamp-2 text-sm text-line-dim">{a.body ?? a.tagline}</p>
             ) : (
               <p className="mt-0.5 text-sm text-line-dim">No supporting line</p>
+            )}
+            {a.tags.length > 0 && (
+              <p className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-line-dim">
+                <span>Sponsored by:</span>
+                {a.tags.map((person) => (
+                  <span
+                    key={person.id}
+                    className="inline-flex items-center rounded-full border border-line/12 bg-court-raised/35 px-2 py-0.5 font-semibold text-line"
+                  >
+                    {person.name}
+                  </span>
+                ))}
+              </p>
             )}
           </div>
 
@@ -429,6 +446,9 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
                   <ArrowUpRight className="size-3.5" aria-hidden />
                 </a>
               )}
+            </p>
+            <p className="text-xs text-line-dim">
+              {a.reactions_count} reactions · {a.comments_count} comments · {a.shares_count} shares
             </p>
           </div>
 
@@ -458,6 +478,15 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
             </div>
           ) : (
             <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-line/10 px-4 py-3 sm:px-5">
+              {a.status === "live" && a.feed_post_id && (
+                <a
+                  href={`/feed/${a.feed_post_id}`}
+                  className="mr-auto inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-accent hover:underline"
+                >
+                  <ExternalLink className="size-3.5" aria-hidden />
+                  Open in feed
+                </a>
+              )}
               <Button size="sm" onClick={onEdit}>
                 Edit
               </Button>
@@ -497,6 +526,8 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
   );
 }
 
+type AdTiming = "now" | "schedule" | "paused";
+
 function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => void }) {
   const save = useSaveAdvertisement(a?.id);
   const toast = useToast();
@@ -507,15 +538,19 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
   // The preview that failed, so a new photo or link gets a clean attempt.
   const [failedPreview, setFailedPreview] = useState<string | null>(null);
   const fileUrlRef = useRef<string | null>(null);
+  const [tags, setTags] = useState<FeedTaggedPerson[]>(a?.tags ?? []);
+  const [timing, setTiming] = useState<AdTiming>(
+    !a ? "now" : !a.is_active ? "paused" : a.status === "scheduled" ? "schedule" : "now",
+  );
   const [v, setV] = useState({
     title: a?.title ?? "",
+    body: a?.body ?? a?.tagline ?? "",
     tagline: a?.tagline ?? "",
     advertiser: a?.advertiser ?? "",
     link_url: a?.link_url ?? "",
     cta_label: a?.cta_label ?? "Learn more",
     image_url: a?.image_url?.startsWith("http") ? a.image_url : "",
     sort_order: String(a?.sort_order ?? 1),
-    active: a?.is_active ?? true,
     starts: a ? toLocalInput(a.starts_at) : "",
     ends: a ? toLocalInput(a.ends_at) : "",
   });
@@ -555,8 +590,10 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
   const preview = fileUrl ?? (v.image_url || (a?.image_url ?? ""));
   const fieldErrors = [
     "title",
+    "body",
     "tagline",
     "advertiser",
+    "tags",
     "link_url",
     "cta_label",
     "image",
@@ -573,15 +610,26 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
+        const trimmedBody = v.body.trim();
+        const trimmedTagline = v.tagline.trim() || (trimmedBody ? trimmedBody.slice(0, 160) : "");
+        const wasLive = a?.status === "live" || a?.status === "ended";
+        const startsAt =
+          timing === "schedule"
+            ? (fromLocalInput(v.starts) ?? new Date().toISOString())
+            : timing === "now" && wasLive && a
+              ? new Date(a.starts_at).toISOString()
+              : new Date().toISOString();
         const input: AdvertisementInput = {
           title: v.title.trim(),
-          tagline: v.tagline.trim() || null,
+          body: trimmedBody || null,
+          tagline: trimmedTagline || null,
           advertiser: v.advertiser.trim() || null,
+          tags: tags.map((person) => person.id),
           link_url: v.link_url.trim() || null,
           cta_label: v.cta_label.trim() || "Learn more",
-          is_active: v.active,
+          is_active: timing !== "paused",
           sort_order: Number(v.sort_order) || 0,
-          starts_at: fromLocalInput(v.starts) ?? new Date().toISOString(),
+          starts_at: startsAt,
           ends_at: fromLocalInput(v.ends),
           image: file,
           // A pasted link only travels when no file was picked.
@@ -589,12 +637,92 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
         };
         save.mutate(input, {
           onSuccess: (r) => {
-            toast({ tone: "success", message: a ? `Saved "${r.title}".` : `Added "${r.title}".` });
+            toast({
+              tone: "success",
+              message:
+                timing === "paused"
+                  ? `Saved "${r.title}" as paused.`
+                  : timing === "schedule"
+                    ? `Scheduled "${r.title}".`
+                    : a
+                      ? `Updated "${r.title}".`
+                      : `Published "${r.title}" to the Community Feed.`,
+            });
             onDone();
           },
         });
       }}
     >
+      <div className="flex items-center gap-3 rounded-2xl border border-line/12 bg-court-raised/35 px-4 py-3">
+        <PlayerAvatar name="CourtFlex Official" src={officialIcon} size="sm" preview={false} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">
+            CourtFlex Official
+            <OfficialBadge />
+          </p>
+          <p className="text-xs text-line-dim">
+            Published under CourtFlex Official. Your admin or sysadmin credentials are never shown.
+          </p>
+        </div>
+      </div>
+
+      <Field
+        label="Headline"
+        hint="Up to 80 characters. Shown as the post title and banner headline."
+        error={err?.field("title")}
+      >
+        {(p) => (
+          <Input
+            {...p}
+            maxLength={80}
+            value={v.title}
+            placeholder="Night play under the lights"
+            onChange={(e) => setV({ ...v, title: e.target.value })}
+          />
+        )}
+      </Field>
+
+      <Field
+        label="Post message"
+        hint={`${v.body.trim().length} of 2,000 characters. Shown in the Community Feed where players, owners, staff and organizers can react, comment and share.`}
+        error={err?.field("body")}
+      >
+        {(p) => (
+          <Textarea
+            {...p}
+            rows={5}
+            maxLength={2000}
+            placeholder="Share the offer, event details, or announcement just like a community feed post…"
+            value={v.body}
+            onChange={(e) => setV({ ...v, body: e.target.value })}
+          />
+        )}
+      </Field>
+
+      <Field
+        label="Banner subtitle (optional)"
+        hint={`${v.tagline.trim().length} of 160 characters. Short line for the home carousel — defaults to the start of your post message.`}
+        error={err?.field("tagline")}
+      >
+        {(p) => (
+          <Input
+            {...p}
+            maxLength={160}
+            placeholder="Floodlit courts until 11 PM, Monday to Thursday."
+            value={v.tagline}
+            onChange={(e) => setV({ ...v, tagline: e.target.value })}
+          />
+        )}
+      </Field>
+
+      <TagPicker
+        tags={tags}
+        onChange={setTags}
+        label="Tag / mention sponsors"
+        hint="Tag the venue owner, organizer or player sponsoring this advertisement. They will be mentioned on the post and notified when it goes live."
+        error={err?.field("tags") ?? err?.field("tags.0")}
+      />
+
       <div>
         <p className="mb-2 text-sm font-semibold text-line">Photo</p>
         <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-line/12 bg-court-deep">
@@ -741,41 +869,8 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
         )}
       </Field>
 
-      <Field
-        label="Headline"
-        hint="Up to 80 characters. Keep it short: it sits on the photo."
-        error={err?.field("title")}
-      >
-        {(p) => (
-          <Input
-            {...p}
-            maxLength={80}
-            value={v.title}
-            placeholder="Night play under the lights"
-            onChange={(e) => setV({ ...v, title: e.target.value })}
-          />
-        )}
-      </Field>
-
-      <Field
-        label="Supporting line"
-        hint={`${v.tagline.trim().length} of 160 characters.`}
-        error={err?.field("tagline")}
-      >
-        {(p) => (
-          <Textarea
-            {...p}
-            rows={2}
-            maxLength={160}
-            placeholder="Floodlit courts until 11 PM, Monday to Thursday."
-            value={v.tagline}
-            onChange={(e) => setV({ ...v, tagline: e.target.value })}
-          />
-        )}
-      </Field>
-
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Advertiser" hint="Shown as the sponsor name." error={err?.field("advertiser")}>
+        <Field label="Sponsor / Advertiser label" hint="Optional brand or venue name." error={err?.field("advertiser")}>
           {(p) => (
             <Input
               {...p}
@@ -799,7 +894,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
       </div>
 
       <Field
-        label="Link"
+        label="Button link"
         hint="A venue page like /venues/my-club, or a full https:// address."
         error={err?.field("link_url")}
       >
@@ -814,8 +909,41 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
         )}
       </Field>
 
+      <Segmented<AdTiming>
+        label="When to publish"
+        value={timing}
+        onChange={setTiming}
+        options={[
+          { value: "now", label: "Publish now" },
+          { value: "schedule", label: "Schedule" },
+          { value: "paused", label: "Paused" },
+        ]}
+      />
+
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Order" hint="Lower shows first, 0 to 99." error={err?.field("sort_order")}>
+        {timing === "schedule" && (
+          <Field label="Goes live" hint="Manila time." error={err?.field("starts_at")}>
+            {(p) => (
+              <Input
+                {...p}
+                type="datetime-local"
+                value={v.starts}
+                onChange={(e) => setV({ ...v, starts: e.target.value })}
+              />
+            )}
+          </Field>
+        )}
+        <Field label="Ends" hint="Optional. Manila time. Leaves the feed then." error={err?.field("ends_at")}>
+          {(p) => (
+            <Input
+              {...p}
+              type="datetime-local"
+              value={v.ends}
+              onChange={(e) => setV({ ...v, ends: e.target.value })}
+            />
+          )}
+        </Field>
+        <Field label="Carousel slot" hint="Lower shows first, 0 to 99." error={err?.field("sort_order")}>
           {(p) => (
             <Input
               {...p}
@@ -827,38 +955,6 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
             />
           )}
         </Field>
-        <Segmented<"showing" | "paused">
-          label="Status"
-          value={v.active ? "showing" : "paused"}
-          onChange={(next) => setV({ ...v, active: next === "showing" })}
-          options={[
-            { value: "showing", label: "Showing" },
-            { value: "paused", label: "Paused" },
-          ]}
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Starts" hint="Manila time. Empty: now." error={err?.field("starts_at")}>
-          {(p) => (
-            <Input
-              {...p}
-              type="datetime-local"
-              value={v.starts}
-              onChange={(e) => setV({ ...v, starts: e.target.value })}
-            />
-          )}
-        </Field>
-        <Field label="Ends" hint="Empty: until you pause it." error={err?.field("ends_at")}>
-          {(p) => (
-            <Input
-              {...p}
-              type="datetime-local"
-              value={v.ends}
-              onChange={(e) => setV({ ...v, ends: e.target.value })}
-            />
-          )}
-        </Field>
       </div>
 
       {err && !fieldErrors.some((k) => err.field(k)) && (
@@ -866,9 +962,23 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
           {err.message}
         </p>
       )}
+      <p className="text-xs text-line-dim">
+        Tagged sponsors are notified once the advertisement is live.
+      </p>
       <div className="flex gap-2">
-        <Button type="submit" variant="primary" loading={save.isPending}>
-          {a ? "Save advertisement" : "Add advertisement"}
+        <Button
+          type="submit"
+          variant="primary"
+          loading={save.isPending}
+          disabled={!v.title.trim() || (timing === "schedule" && !v.starts)}
+        >
+          {timing === "paused"
+            ? "Save as paused"
+            : timing === "schedule"
+              ? "Schedule advertisement"
+              : a
+                ? "Save advertisement"
+                : "Publish advertisement"}
         </Button>
         <Button onClick={onDone}>Cancel</Button>
       </div>

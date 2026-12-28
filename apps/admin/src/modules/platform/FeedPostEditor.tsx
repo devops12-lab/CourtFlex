@@ -241,14 +241,18 @@ export function FeedPostEditor({ post, onDone }: { post?: FeedPost; onDone: () =
 }
 
 /** Find players, venue owners and organizers by name. Private profiles never show. */
-function TagPicker({
+export function TagPicker({
   tags,
   onChange,
   error,
+  label = "Tag people",
+  hint,
 }: {
   tags: FeedTaggedPerson[];
   onChange: (next: FeedTaggedPerson[]) => void;
   error?: string;
+  label?: string;
+  hint?: string;
 }) {
   const [q, setQ] = useState("");
   const search = useTagSearch(q);
@@ -258,8 +262,12 @@ function TagPicker({
   return (
     <div className="flex flex-col gap-2">
       <Field
-        label="Tag people"
-        hint={isFull ? `You've tagged ${MAX_TAGS}, the most a post can have.` : "Players, venue owners and organizers. Type 2 letters or more."}
+        label={label}
+        hint={
+          isFull
+            ? `You've tagged ${MAX_TAGS}, the most a post can have.`
+            : (hint ?? "Players, venue owners and organizers. Type 2 letters or more.")
+        }
         error={error}
       >
         {(p) => (

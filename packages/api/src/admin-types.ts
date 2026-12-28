@@ -12,6 +12,7 @@ import type {
   UUID,
 } from "./types";
 import type { MatchSummary } from "./match-types";
+import type { FeedTaggedPerson } from "./feed";
 
 /** What an admin looks after: a venue (court business) or a community club (player group). */
 export type OrgKind = "venue" | "club";
@@ -324,10 +325,14 @@ export type AdvertisementStatus = "live" | "scheduled" | "paused" | "ended";
 
 export interface AdvertisementInput {
   title: string;
-  /** The supporting line under the headline, up to 160 characters. */
+  /** The supporting line under the headline, up to 160 characters (home carousel). */
   tagline?: string | null;
+  /** Full post message shown in the Community Feed, up to 2,000 characters. */
+  body?: string | null;
   /** Who is advertising, shown as the sponsor line. */
   advertiser?: string | null;
+  /** User ids of tagged sponsors (players, venue owners, organizers). */
+  tags?: string[];
   /** A new photo to upload; leave out to keep the current one. */
   image?: File | null;
   /** A hosted photo instead of an upload (https://…). */
@@ -354,8 +359,14 @@ export interface AdvertisementBanner {
   cta_label: string;
 }
 
-/** What the Super Admin desk reads: the banner plus its scheduling and order. */
+/** What the Admin & Sysadmin desk reads: the banner plus its feed post, tags, scheduling and order. */
 export interface Advertisement extends AdvertisementBanner {
+  body: string | null;
+  feed_post_id: UUID | null;
+  tags: FeedTaggedPerson[];
+  reactions_count: number;
+  comments_count: number;
+  shares_count: number;
   is_active: boolean;
   sort_order: number;
   starts_at: ISODateTime;

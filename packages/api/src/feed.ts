@@ -49,7 +49,7 @@ const personShape = {
 };
 
 /** A tagged player, venue owner or organizer: no email, phone or location. */
-const taggedPersonSchema = z.object({
+export const taggedPersonSchema = z.object({
   ...personShape,
   role: z.enum(["player", "owner", "organizer"]),
   affiliation: z.string().nullable(),
@@ -89,6 +89,7 @@ export const feedPostSchema = z.object({
   category: z.enum(feedCategories).catch("community"),
   title: z.string().nullish(),
   body: z.string(),
+  advertiser: z.string().nullish(),
   images: z.array(z.object({ url: z.string(), width: z.number(), height: z.number() })),
   visibility: z.enum(["public", "members", "club"]),
   status: z.enum(["draft", "published", "hidden", "archived"]).catch("published"),

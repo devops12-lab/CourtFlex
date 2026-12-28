@@ -150,6 +150,7 @@ export function PostCard({
             >
               <time dateTime={post.published_at}>{postedAt(post.published_at)}</time>
             </Link>
+            {post.advertiser && <span> · {post.advertiser}</span>}
             {post.edited_at && <span> · Edited</span>}
             {post.visibility === "members" && <span> · Members</span>}
             {post.visibility === "club" && <span> · Club only</span>}
@@ -470,7 +471,7 @@ function AuthorName({ post }: { post: FeedPost }) {
 function TaggedPeople({ post }: { post: FeedPost }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 px-4 pt-3 text-sm sm:px-5">
-      <span className="text-line-dim">With</span>
+      <span className="text-line-dim">{post.is_sponsored ? "Sponsored by" : "With"}</span>
       {post.tags.map((person) => {
         const content = (
           <>

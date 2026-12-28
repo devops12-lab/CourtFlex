@@ -8,3 +8,4 @@ export {
   taggedRoleLabels,
 } from "./feed-rules";
 export { TabCountBadge, useFeedBadge } from "./FeedBadge";
+export { OfficialBadge, officialIcon } from "./OfficialAuthor";

@@ -26,6 +26,7 @@ import type {
   RatingRulesInput,
 } from "./admin-types";
 import { matchSummarySchema } from "./match-schemas";
+import { taggedPersonSchema } from "./feed";
 
 const iso = z.iso.datetime({ offset: true });
 const money = z.string().regex(/^-?\d+\.\d{2}$/);
@@ -302,6 +303,12 @@ export const advertisementBannerSchema: z.ZodType<AdvertisementBanner> = z.objec
 
 export const advertisementSchema: z.ZodType<Advertisement> = z.object({
   ...advertisementBannerShape,
+  body: z.string().nullable().default(null),
+  feed_post_id: z.string().nullable().default(null),
+  tags: z.array(taggedPersonSchema).default([]),
+  reactions_count: z.number().int().nonnegative().default(0),
+  comments_count: z.number().int().nonnegative().default(0),
+  shares_count: z.number().int().nonnegative().default(0),
   is_active: z.boolean(),
   sort_order: z.number().int(),
   starts_at: iso,

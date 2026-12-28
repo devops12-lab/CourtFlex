@@ -2,13 +2,14 @@ import { useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import {
-  useAdvertisements,
+  useFeed,
   useFeedOptions,
   useFeedPost,
   useMarkFeedSeen,
   useMe,
 } from "@courtflex/api";
 import {
+  Button,
   EmptyState,
   ErrorState,
   PageHeader,
@@ -16,7 +17,7 @@ import {
   useOnline,
 } from "@courtflex/ui";
 import { FeedPlaceProvider, useFeedPlace, type FeedPlace } from "./feed-context";
-import { PostCard, SponsoredCard } from "./PostCard";
+import { PostCard, signInFor } from "./PostCard";
 import { PostComments } from "./PostComments";
 
 export interface CommunityFeedProps {
@@ -40,7 +41,7 @@ function usePlace({ basePath = "/feed", isSeparateApp = false }: CommunityFeedPr
   };
 }
 
-/** The community feed: live advertisements visible to everyone. */
+/** The community feed: live advertisements posted as CourtFlex Official, visible to everyone. */
 export function CommunityFeedPage(props: CommunityFeedProps) {
   const place = usePlace(props);
   return (
@@ -52,44 +53,87 @@ export function CommunityFeedPage(props: CommunityFeedProps) {
 
 function Feed() {
   const { isSignedIn } = useFeedPlace();
-  const ads = useAdvertisements();
+  const feed = useFeed();
   const online = useOnline();
-  const items = ads.data ?? [];
+  const posts = feed.data?.pages.flatMap((page) => page.data) ?? [];
   // Once the advertisements are on screen they're no longer new: clear the Feed tab's count.
   const { mutate: markFeedSeen } = useMarkFeedSeen();
   const markedSeen = useRef(false);
   useEffect(() => {
-    if (!isSignedIn || !online || !ads.isSuccess || markedSeen.current) return;
+    if (!isSignedIn || !online || !feed.isSuccess || markedSeen.current) return;
     markedSeen.current = true;
     markFeedSeen();
-  }, [isSignedIn, online, ads.isSuccess, markFeedSeen]);
+  }, [isSignedIn, online, feed.isSuccess, markFeedSeen]);
+
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = feed;
+
+  // The next page loads a little before the end is reached. The button stays for keyboards.
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = end.current;
+    if (!node || !hasNextPage || isFetchingNextPage || isFetchNextPageError) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) void fetchNextPage();
+      },
+      { rootMargin: "600px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
       <PageHeader
         title="Community feed"
-        description="Featured announcements, events and offers from CourtFlex."
+        description="Featured announcements, events and offers from CourtFlex. React, comment and share."
+        actions={
+          !isSignedIn ? (
+            <Link
+              to={signInFor()}
+              className="inline-flex h-11 items-center rounded-full bg-ball px-5 text-sm font-bold text-ball-ink hover:bg-ball-bright"
+            >
+              Sign in to react and comment
+            </Link>
+          ) : undefined
+        }
       />
 
-      {ads.isPending ? (
+      {feed.isPending ? (
         <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading advertisements">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-52 rounded-3xl" />
           ))}
         </div>
-      ) : ads.error && items.length === 0 ? (
-        <ErrorState message={ads.error.message} onRetry={() => void ads.refetch()} />
-      ) : items.length === 0 ? (
+      ) : feed.error && posts.length === 0 ? (
+        <ErrorState message={feed.error.message} onRetry={() => void feed.refetch()} />
+      ) : posts.length === 0 ? (
         <EmptyState
           title="No advertisements yet"
           body="Featured announcements, events and offers will show here."
         />
       ) : (
-        <div className="flex flex-col gap-4">
-          {items.map((ad) => (
-            <SponsoredCard key={ad.id} ad={ad} />
-          ))}
-        </div>
+        <>
+          <div className="flex flex-col gap-4">
+            {posts.map((post) => (
+              <PostCard key={post.id} post={post} />
+            ))}
+          </div>
+          <div ref={end}>
+            {isFetchNextPageError && (
+              <p role="alert" className="mb-2 text-center text-sm text-line-dim">
+                Couldn't load more advertisements.
+              </p>
+            )}
+            {hasNextPage ? (
+              <Button className="w-full" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+                Show more
+              </Button>
+            ) : (
+              <p className="py-2 text-center text-sm text-line-dim">That's everything.</p>
+            )}
+          </div>
+        </>
       )}
     </div>
   );
