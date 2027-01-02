@@ -304,8 +304,13 @@ export default defineConfig({
             },
           },
           {
+            // Same-origin only: media URLs can point at the API host (for example
+            // https://api.courtflex.online/storage/...), and the worker's CSP blocks
+            // cross-origin fetches. Let the browser load those images directly.
             urlPattern: ({ url, request }) =>
-              url.pathname.startsWith("/storage/") && request.destination === "image",
+              url.origin === self.location.origin &&
+              url.pathname.startsWith("/storage/") &&
+              request.destination === "image",
             handler: "StaleWhileRevalidate",
             options: {
               cacheName: "courtflex-static-media-v1",
