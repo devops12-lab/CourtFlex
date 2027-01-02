@@ -332,8 +332,10 @@ describe("registration", () => {
   test("no duplicates, no overbooking, waitlist promotes in order", async () => {
     await login(JAMIE);
     const created = await api<OpenPlaySession>("/open-play", { method: "POST", body: taraSession() });
-    expect(created.status).toBe("published");
+    expect(created.status).toBe("pending_approval");
     const id = created.id;
+    await login(OWNER);
+    await api(`/open-play/${id}/approve`, { method: "POST", body: {} });
 
     const regs: string[] = [];
     // Not the host or a club admin: they register players from the club side.

@@ -64,6 +64,7 @@ export function TodayPage() {
         today={today}
         now={now}
         day={calendar.data}
+        loading={calendar.isLoading}
         summary={summary.data}
         presence={presence}
         timeZone={tz}
@@ -82,7 +83,7 @@ export function TodayPage() {
 
       <ReceiptsToCheck onOpen={openBooking} />
 
-      {presence && presence.length > 0 && (
+      {(calendar.isLoading || (presence && presence.length > 0)) && (
         <PortalSection
           className="mt-4 sm:mt-6"
           title="Courts right now"
@@ -90,15 +91,26 @@ export function TodayPage() {
           icon={LayoutGrid}
           bodyClassName="p-3 sm:p-4"
         >
-          <CourtsNow
-            presence={presence}
-            timeZone={tz}
-            canWalkIn={canWalkIn}
-            onBook={(courtId) => openWalkIn({ date: today, courtId })}
-          />
+          {presence ? (
+            <CourtsNow
+              presence={presence}
+              timeZone={tz}
+              canWalkIn={canWalkIn}
+              onBook={(courtId) => openWalkIn({ date: today, courtId })}
+            />
+          ) : (
+            <Skeleton className="h-41" />
+          )}
         </PortalSection>
       )}
 
+      {summary.isLoading && (
+        <div className={glanceGrid}>
+          {[0, 1, 2, 3].map((tile) => (
+            <Skeleton key={tile} className="h-32" />
+          ))}
+        </div>
+      )}
       {summary.data && <Glance summary={summary.data} />}
 
       <PortalSection
@@ -205,6 +217,7 @@ function TodayHero({
   today,
   now,
   day,
+  loading,
   summary,
   presence,
   timeZone,
@@ -214,6 +227,7 @@ function TodayHero({
   today: string;
   now: Date;
   day: CalendarDay | undefined;
+  loading: boolean;
   summary: DailySummary | undefined;
   presence: CourtPresence[] | null;
   timeZone: string;
@@ -275,9 +289,13 @@ function TodayHero({
           )}
         </p>
 
-        {presence && (
-          <dl className="mt-5 grid grid-cols-3 gap-2 border-t border-line/12 pt-4">
-            <HeroMetric label="Free now" value={`${free}/${presence.length}`} detail="Courts" />
+        {(presence || loading) && (
+          <dl className="mt-5 grid grid-cols-[repeat(3,auto)] gap-1 border-t border-line/12 pt-4 sm:grid-cols-3 sm:gap-2">
+            <HeroMetric
+              label="Free now"
+              value={presence ? `${free}/${presence.length}` : "–"}
+              detail="Courts"
+            />
             <HeroMetric
               label="Bookings"
               value={summary ? String(summary.bookings_count) : "–"}
@@ -316,9 +334,9 @@ function TodayHero({
 
 function HeroMetric({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="min-w-0 px-2.5 first:pl-0 last:pr-0 sm:px-3">
+    <div className="min-w-0 px-1 first:pl-0 last:pr-0 sm:px-3">
       {/* One line even on 320px phones, so the three figures stay level. */}
-      <dt className="text-2xs font-bold tracking-[0.08em] whitespace-nowrap text-line-dim uppercase">
+      <dt className="text-2xs font-bold tracking-[0.03em] whitespace-nowrap text-line-dim uppercase sm:tracking-[0.08em]">
         {label}
       </dt>
       <dd className="mt-1.5 text-xl leading-none font-extrabold font-condensed tabular-nums sm:text-2xl">
@@ -397,13 +415,15 @@ function CourtsNow({
   );
 }
 
+const glanceGrid = "mt-4 grid grid-cols-2 gap-2.5 sm:mt-6 sm:grid-cols-4 sm:gap-3";
+
 function Glance({ summary }: { summary: DailySummary }) {
   const booked = Math.round(summary.booked_hours * 10) / 10;
   const share = summary.open_hours > 0 ? Math.min(booked / summary.open_hours, 1) : 0;
   const owes = Number(summary.balance_due_total) > 0;
 
   return (
-    <dl className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-6 sm:grid-cols-4 sm:gap-3">
+    <dl className={glanceGrid}>
       <GlanceTile
         label="Bookings"
         value={String(summary.bookings_count)}
@@ -465,12 +485,12 @@ function GlanceTile({
   const t = glanceTones[tone];
   return (
     <div className="app-card p-3.5 sm:p-4">
-      <div className="flex items-start justify-between gap-2">
-        <dt className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">{label}</dt>
+      <dt className="flex min-h-7 items-start justify-between gap-2 text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
+        {label}
         <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border", t.icon)}>
           <Icon className="size-3.5" aria-hidden />
         </span>
-      </div>
+      </dt>
       <dd
         className={cn(
           "mt-2.5 text-lg leading-none font-extrabold font-condensed tabular-nums min-[24rem]:text-xl",
@@ -480,7 +500,7 @@ function GlanceTile({
         {value}
       </dd>
       <dd className="mt-1.5 text-[0.7rem] text-line-dim">{detail}</dd>
-      {children}
+      {children && <dd>{children}</dd>}
     </div>
   );
 }
@@ -594,9 +614,7 @@ function Ledger({ summary }: { summary: DailySummary }) {
   return (
     <div>
       <div className="rounded-2xl border border-field/20 bg-[linear-gradient(150deg,rgb(13_148_136/0.1),transparent_65%)] p-4">
-        <p className="text-2xs font-bold tracking-[0.14em] text-success/80 uppercase">
-          Recorded at the venue
-        </p>
+        <p className="text-2xs font-bold tracking-[0.14em] text-success uppercase">Recorded at the venue</p>
         <p className="mt-2 text-[2.1rem] leading-none font-extrabold font-condensed tracking-[-0.03em]">
           {formatMoney(summary.collected_total)}
         </p>
@@ -608,10 +626,10 @@ function Ledger({ summary }: { summary: DailySummary }) {
         )}
       </div>
 
-      <dl className="mt-3 flex flex-col">
-        {summary.by_method.length === 0 && (
-          <p className="py-2 text-sm text-line-dim">No payments recorded yet today.</p>
-        )}
+      {summary.by_method.length === 0 && (
+        <p className="mt-3 py-2 text-sm text-line-dim">No payments recorded yet today.</p>
+      )}
+      <dl className={cn("flex flex-col", summary.by_method.length > 0 && "mt-3")}>
         {summary.by_method.map((m) => (
           <div
             key={m.method}

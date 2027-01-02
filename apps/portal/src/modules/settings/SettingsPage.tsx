@@ -172,8 +172,8 @@ function SettingsForm() {
               {(p) => <Input {...p} value={v.address} onChange={(e) => set("address", e.target.value)} />}
             </Field>
             <p className="text-sm text-line-dim">
-              {club.city}, {club.province}. The city and province decide which local rankings your matches
-              count toward, so changing them needs a support request.
+              {[club.city, club.province].filter(Boolean).join(", ")}. The city and province decide which
+              local rankings your matches count toward, so changing them needs a support request.
             </p>
           </Section>
 
@@ -428,4 +428,3 @@ function Toggle({
     </label>
   );
 }
-

@@ -228,7 +228,7 @@ export function NotificationCenterProvider({ children }: { children: ReactNode }
       setOpen(false);
       // Bare `/open-play/:id` alerts target the session detail screen in the player app,
       // while `/open-play/:id/courts/:cid/score` and `/open-play/:id/matches/:mid` route directly.
-      navigate(item.link.replace(/^\/open-play\/(\d+)$/, "/sessions/$1"));
+      navigate(item.link.replace(/^\/open-play\/([^/?#]+)$/, "/sessions/$1"));
     }
   };
 

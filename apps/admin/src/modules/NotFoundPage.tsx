@@ -2,7 +2,7 @@ import { Link } from "react-router";
 
 export function NotFoundPage() {
   return (
-    <div className="app-card max-w-lg p-7">
+    <div data-no-guide className="app-card max-w-lg p-7">
       <p className="app-eyebrow">Super Admin</p>
       <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em]">Page not found</h1>
       <p className="mt-2 text-line-dim">This admin page doesn't exist, or it has moved.</p>

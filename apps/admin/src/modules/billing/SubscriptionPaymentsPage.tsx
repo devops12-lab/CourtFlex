@@ -328,7 +328,12 @@ export function SubscriptionPaymentsPage() {
           )}
         </>
       )}{" "}
-      <Sheet open={!!current} onClose={() => setOpen(null)} title={current ? current.invoice_number : ""}>
+      <Sheet
+        open={!!current}
+        onClose={() => setOpen(null)}
+        title={current ? current.invoice_number : ""}
+        guide="Invoice"
+      >
         {current && <InvoicePanel inv={current} onChanged={setOpen} />}
       </Sheet>
     </div>

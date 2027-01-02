@@ -40,7 +40,7 @@ export function EventAccessField({
   error?: string;
 }) {
   return (
-    <fieldset disabled={disabled} className="min-w-0">
+    <fieldset data-guide={legend} disabled={disabled} className="min-w-0">
       <legend className="text-sm font-semibold">{legend}</legend>
       <div className="mt-2 flex flex-col gap-2">
         {choices.map(({ value: option, label, hint, icon: Icon }) => (

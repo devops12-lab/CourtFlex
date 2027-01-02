@@ -4,10 +4,16 @@ import { cn } from "./cn";
 // Every status pairs color with a shape or line style so it reads without color.
 
 const bookingStyles: Record<BookingStatus, { label: string; className: string }> = {
-  pending: { label: "Pending", className: "border-dashed border-signal-amber/60 bg-signal-amber/10 text-signal-amber" },
+  pending: {
+    label: "Pending",
+    className: "border-dashed border-signal-amber/60 bg-signal-amber/10 text-signal-amber",
+  },
   confirmed: { label: "Confirmed", className: "border-info/45 bg-info/10 text-info" },
-  completed: { label: "Completed", className: "border-field/40 bg-field/10 text-field" },
-  cancelled: { label: "Cancelled", className: "border-line-faint bg-court-raised/60 text-line-dim line-through" },
+  completed: { label: "Completed", className: "border-field/40 bg-field/10 text-success" },
+  cancelled: {
+    label: "Cancelled",
+    className: "border-line-faint bg-court-raised/60 text-line-dim line-through",
+  },
   expired: { label: "Expired", className: "border-line-faint bg-court-raised/60 text-line-dim line-through" },
   no_show: { label: "No-show", className: "border-signal-red/50 bg-signal-red/10 text-signal-red" },
 };

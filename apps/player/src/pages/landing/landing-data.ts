@@ -1,4 +1,5 @@
 import type { OpenPlaySession, TournamentSummary } from "@courtflex/api";
+import { pagePath } from "@courtflex/api";
 
 export interface LiveEvent {
   to: string;
@@ -19,7 +20,7 @@ export function liveNow(
     ...(sessions ?? [])
       .filter((s) => s.status === "live")
       .map((s) => ({
-        to: `/sessions/${s.id}`,
+        to: pagePath("sessions", s.id),
         title: s.title,
         kind: "Open play" as const,
         place: s.venue.name,

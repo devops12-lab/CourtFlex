@@ -1,21 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ChevronLeft } from "lucide-react";
-import {
-  useFeed,
-  useFeedOptions,
-  useFeedPost,
-  useMarkFeedSeen,
-  useMe,
-} from "@courtflex/api";
-import {
-  Button,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  Skeleton,
-  useOnline,
-} from "@courtflex/ui";
+import { useFeed, useFeedOptions, useFeedPost, useMarkFeedSeen, useMe } from "@courtflex/api";
+import { Button, EmptyState, ErrorState, PageHeader, Skeleton, useOnline } from "@courtflex/ui";
+import { usePageRecord } from "../usePageRecord";
 import { FeedPlaceProvider, useFeedPlace, type FeedPlace } from "./feed-context";
 import { PostCard, signInFor } from "./PostCard";
 import { PostComments } from "./PostComments";
@@ -100,7 +88,12 @@ function Feed() {
       />
 
       {feed.isPending ? (
-        <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading advertisements">
+        <div
+          className="flex flex-col gap-4"
+          role="status"
+          aria-busy="true"
+          aria-label="Loading advertisements"
+        >
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-52 rounded-3xl" />
           ))}
@@ -142,7 +135,7 @@ function Feed() {
 /** One post with its comments: where shared links and notifications lead. */
 export function FeedPostPage(props: CommunityFeedProps) {
   const place = usePlace(props);
-  const { postId = "" } = useParams();
+  const postId = usePageRecord("feed", useParams().postId) ?? "";
   return (
     <FeedPlaceProvider value={place}>
       <SinglePost key={postId} id={postId} />

@@ -449,7 +449,7 @@ function ChannelForm({
       </Field>
 
       {v.type !== "cash" && (
-        <div>
+        <div data-guide="QR code (optional)">
           <p className="mb-2 text-sm font-medium text-line">QR code (optional)</p>
           <div className="flex items-center gap-4">
             <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl border border-line/12 bg-court-deep/40">

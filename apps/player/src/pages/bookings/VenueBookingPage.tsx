@@ -39,8 +39,19 @@ import {
   useSendGuestCode,
   useVenueBookingDay,
   formatPlace,
+  pagePath,
 } from "@courtflex/api";
-import { Button, cn, ErrorState, Field, Input, SearchSelect, Skeleton, Textarea, useOnline } from "@courtflex/ui";
+import {
+  Button,
+  cn,
+  ErrorState,
+  Field,
+  Input,
+  SearchSelect,
+  Skeleton,
+  Textarea,
+  useOnline,
+} from "@courtflex/ui";
 import { ClubCover, pesos } from "@courtflex/features";
 import { NotFound } from "../NotFound";
 import { TZ } from "./booking-labels";
@@ -363,6 +374,7 @@ function Booker({
       {/* Sticky bar: what's chosen, the total, and the next step. */}
       {v.bookable && (
         <div
+          data-action-bar
           className={cn(
             "fixed inset-x-0 z-30 border-t border-line/12 bg-court-deep/88 px-4 py-3 shadow-[0_-18px_50px_-30px_rgb(0_0_0/0.95)] backdrop-blur-xl",
             // Signed in: stay above the phone tab bar, then beside the desktop sidebar.
@@ -389,7 +401,8 @@ function Booker({
                     {selection.court.name} · {formatTimeRange(selection.startsAt, selection.endsAt, TZ)}
                   </p>
                   <p className="truncate text-xs text-line-dim">
-                    {formatDateLong(day.date, TZ)} · {hours} {hours === 1 ? "hour" : "hours"} · {pesos(selection.court.base_price)}/hr
+                    {formatDateLong(day.date, TZ)} · {hours} {hours === 1 ? "hour" : "hours"} ·{" "}
+                    {pesos(selection.court.base_price)}/hr
                   </p>
                 </>
               ) : (
@@ -432,13 +445,7 @@ function Booker({
 function CourtPhoto({ url, name, className }: { url?: string | null; name: string; className?: string }) {
   if (url) {
     return (
-      <img
-        src={url}
-        alt={name}
-        loading="lazy"
-        decoding="async"
-        className={cn("object-cover", className)}
-      />
+      <img src={url} alt={name} loading="lazy" decoding="async" className={cn("object-cover", className)} />
     );
   }
 
@@ -481,9 +488,7 @@ function VenueHeader({ day }: { day: VenueBookingDay }) {
           </h1>
           <p className="mt-2.5 flex gap-1.5 text-xs leading-relaxed text-line-dim sm:mt-3 sm:text-sm">
             <MapPin className="mt-0.5 size-3.5 shrink-0 text-success sm:size-4" aria-hidden />
-            <span>
-              {formatPlace(v.address, v.city, v.province)}
-            </span>
+            <span>{formatPlace(v.address, v.city, v.province)}</span>
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <a
@@ -643,12 +648,7 @@ function Schedule({
                   <span className="text-sm font-bold font-condensed">
                     {dt.toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: TZ })}
                   </span>
-                  <span
-                    className={cn(
-                      "mt-0.5 text-2xs font-bold uppercase",
-                      on ? "opacity-70" : "text-line-dim",
-                    )}
-                  >
+                  <span className={cn("mt-0.5 text-2xs font-bold uppercase", !on && "text-line-dim")}>
                     {d === today ? "Today" : "Open"}
                   </span>
                 </button>
@@ -728,9 +728,7 @@ function Schedule({
               {activeCourt && (
                 <>
                   <div className="mt-5 flex items-center justify-between gap-3">
-                    <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
-                      Start time
-                    </p>
+                    <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Start time</p>
                     <p className="text-xs text-line-dim">Prices per hour</p>
                   </div>
                   <div className="mt-2 grid grid-cols-3 gap-2 min-[400px]:grid-cols-4">
@@ -745,7 +743,7 @@ function Schedule({
                         return (
                           <div
                             key={row}
-                            className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-transparent bg-court-deep/20 text-2xs text-line-dim/60"
+                            className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-transparent bg-court-deep/20 text-2xs text-line-dim"
                           >
                             <span className="font-condensed">{clockLabel(row)}</span>
                             <span>Closed</span>
@@ -756,7 +754,7 @@ function Schedule({
                         return (
                           <div
                             key={row}
-                            className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-transparent bg-court-raised/30 text-2xs text-line-dim/60"
+                            className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-transparent bg-court-raised/30 text-2xs text-line-dim"
                           >
                             <span className="font-condensed">{formatTime(cell.starts_at, TZ)}</span>
                             <span>{cell.state === "booked" ? "Booked" : "Unavailable"}</span>
@@ -873,7 +871,9 @@ function Schedule({
                                   onClick={() => onChoose(ci, r)}
                                   className={cn(
                                     "flex h-11 w-full items-center justify-center gap-1.5 rounded-xl font-semibold transition-colors",
-                                    on ? "bg-ball text-ball-ink" : "bg-field/10 text-success hover:bg-field/20",
+                                    on
+                                      ? "bg-ball text-ball-ink"
+                                      : "bg-field/10 text-success hover:bg-field/20",
                                   )}
                                 >
                                   {on ? (
@@ -901,10 +901,7 @@ function Schedule({
           </>
         )}
         {selection && (
-          <div
-            role="status"
-            className="mt-4 rounded-2xl border border-field/25 bg-field/8 px-3.5 py-3"
-          >
+          <div role="status" className="mt-4 rounded-2xl border border-field/25 bg-field/8 px-3.5 py-3">
             <div className="flex items-center gap-3">
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-field text-court-deep">
                 <Check className="size-4" aria-hidden />
@@ -924,11 +921,15 @@ function Schedule({
               </div>
               <div>
                 <span className="font-medium text-line-dim">Time</span>
-                <p className="mt-0.5 font-semibold">{formatTimeRange(selection.startsAt, selection.endsAt, TZ)}</p>
+                <p className="mt-0.5 font-semibold">
+                  {formatTimeRange(selection.startsAt, selection.endsAt, TZ)}
+                </p>
               </div>
               <div>
                 <span className="font-medium text-line-dim">Duration</span>
-                <p className="mt-0.5 font-semibold">{hours} {hours === 1 ? "hour" : "hours"}</p>
+                <p className="mt-0.5 font-semibold">
+                  {hours} {hours === 1 ? "hour" : "hours"}
+                </p>
               </div>
               <div>
                 <span className="font-medium text-line-dim">Rate</span>
@@ -1183,7 +1184,7 @@ function Review({
       return;
     }
     asPlayer.mutate(input, {
-      onSuccess: (b) => navigate(`/bookings/${b.id}?new=1`, { replace: true }),
+      onSuccess: (b) => navigate(`${pagePath("bookings", b.id)}?new=1`, { replace: true }),
       onError: onCreateError,
     });
   };
@@ -1231,7 +1232,9 @@ function Review({
           </div>
           <div>
             <span className="text-line-dim">Duration</span>
-            <p className="font-semibold">{q.duration_minutes / 60} {q.duration_minutes === 60 ? "hour" : "hours"}</p>
+            <p className="font-semibold">
+              {q.duration_minutes / 60} {q.duration_minutes === 60 ? "hour" : "hours"}
+            </p>
           </div>
         </div>
       </div>

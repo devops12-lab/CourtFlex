@@ -1,0 +1,87 @@
+1
+00:00:00,250 --> 00:00:01,258
+Join a club.
+
+2
+00:00:01,258 --> 00:00:04,326
+The four steps of the join form, and what happens next.
+
+3
+00:00:04,683 --> 00:00:05,789
+Fill in the form.
+
+4
+00:00:07,083 --> 00:00:10,591
+Open the club's page and press Join club, or Apply to join.
+
+5
+00:00:10,591 --> 00:00:14,425
+Check your name and fill in your mobile number, birthday and gender.
+
+6
+00:00:14,425 --> 00:00:16,299
+Only the club's admins see this.
+
+7
+00:00:16,650 --> 00:00:18,880
+Add someone the club can call if you get hurt.
+
+8
+00:00:20,117 --> 00:00:23,396
+Pick the level that feels closest, so you get fair games.
+
+9
+00:00:23,396 --> 00:00:26,008
+Then your hand, why you play, and when.
+
+10
+00:00:29,117 --> 00:00:30,233
+Choose a plan.
+
+11
+00:00:30,233 --> 00:00:33,641
+The card says what it costs, how long it lasts and what you get.
+
+12
+00:00:33,983 --> 00:00:35,388
+Then choose how you pay.
+
+13
+00:00:35,388 --> 00:00:37,569
+You pay the club, not CourtFlex.
+
+14
+00:00:37,917 --> 00:00:40,499
+Read the agreement to the end and tick the box.
+
+15
+00:00:40,499 --> 00:00:43,572
+Then sign with your full name, exactly as in step one.
+
+16
+00:00:45,483 --> 00:00:46,871
+Send your application.
+
+17
+00:00:48,883 --> 00:00:50,083
+What happens next.
+
+18
+00:00:51,283 --> 00:00:53,000
+This page shows where you are.
+
+19
+00:00:53,000 --> 00:00:55,320
+The club checks your form and your payment.
+
+20
+00:00:55,320 --> 00:00:57,191
+Once both are done, you're in.
+
+21
+00:00:57,550 --> 00:00:58,762
+That's all there is to it.
+
+22
+00:00:58,762 --> 00:01:01,573
+Press How it works on this page to see it step by step.

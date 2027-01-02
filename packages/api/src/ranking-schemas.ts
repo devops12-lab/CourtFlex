@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { avatarFrameSchema } from "./schemas";
 import type { Leaderboard, PlayerRank, RankingArea, RankingEntry } from "./ranking-types";
 
 const matchType = z.enum(["singles", "doubles"]);
@@ -18,7 +19,7 @@ export const rankingEntrySchema: z.ZodType<RankingEntry> = z.object({
     city: z.string().nullable(),
     avatar_url: z.string().nullable().optional(),
     avatar_style: z.enum(["male", "female"]).nullable().optional(),
-    avatar_frame: z.enum(["classic", "champion", "emerald", "cobalt", "prism"]).nullable().optional(),
+    avatar_frame: avatarFrameSchema,
   }),
   rating: z.number(),
   games: z.number().int().nonnegative(),

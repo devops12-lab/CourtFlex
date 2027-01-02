@@ -24,14 +24,14 @@ export function InfoRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex gap-3.5 px-4 py-3.5 sm:px-5">
-      <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border border-line/12 bg-court-raised/30 text-line-dim">
-        <Icon className="size-4" aria-hidden />
-      </span>
-      <div className="min-w-0 flex-1">
-        <dt className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">{label}</dt>
-        <dd className="mt-1 text-sm leading-relaxed break-words">{children}</dd>
-      </div>
+    <div className="relative min-h-16 py-3.5 pr-4 pl-[4.125rem] sm:pr-5 sm:pl-[4.375rem]">
+      <dt className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">
+        <span className="absolute top-4 left-4 grid size-9 place-items-center rounded-xl border border-line/12 bg-court-raised/30 text-line-dim sm:left-5">
+          <Icon className="size-4" aria-hidden />
+        </span>
+        {label}
+      </dt>
+      <dd className="mt-1 text-sm leading-relaxed break-words">{children}</dd>
     </div>
   );
 }

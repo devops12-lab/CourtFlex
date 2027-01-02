@@ -16,6 +16,7 @@ export function PublicOpenPlayMatchesPage() {
     description: query.data
       ? `Follow live court assignments, scores, and rotation queue for ${query.data.session.title} at ${query.data.session.venue.name}.`
       : "Follow live Open Play matches and court queues on CourtFlex.",
+    noIndex: !query.data || !!token,
   });
 
   if (query.isPending) {
@@ -40,11 +41,7 @@ export function PublicOpenPlayMatchesPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <OpenPlayMatchBoard
-        data={query.data}
-        canManage={false}
-        onRefresh={() => void query.refetch()}
-      />
+      <OpenPlayMatchBoard data={query.data} canManage={false} onRefresh={() => void query.refetch()} />
     </div>
   );
 }

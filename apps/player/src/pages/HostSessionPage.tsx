@@ -1,35 +1,60 @@
-import { Link, useNavigate, useParams } from "react-router";
-import { Clock3, MapPin, Users } from "lucide-react";
-import { useClubDirectory, useMe, useOrganizerClubs, useSession } from "@courtflex/api";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Clock3, Users } from "lucide-react";
+import { useMe, useOrganizerClubs, useSession, pagePath, pageAddress } from "@courtflex/api";
 import { ErrorState, Skeleton } from "@courtflex/ui";
-import { SessionEditor } from "@courtflex/features";
+import { CreateSession, EditSession, OpenPlayGuide, usePageRecord } from "@courtflex/features";
 import { PageBack } from "../components/PageBack";
 
-/** Community hosts create sessions at a venue. The venue may approve them first. */
+/**
+ * Clubs, organizers and players host sessions here. The venue approves them first unless
+ * the courts are already booked. Served under /organizer and, for players, /sessions.
+ */
 export function HostSessionPage() {
-  const { sessionId } = useParams();
-  const editing = !!sessionId;
+  const { sessionId: address } = useParams();
+  const sessionId = usePageRecord("sessions", address);
+  const editing = !!address;
   const existing = useSession(sessionId);
   const me = useMe();
-  const myClubs = useOrganizerClubs();
-  const venues = useClubDirectory({ type: "venue" });
   const navigate = useNavigate();
+  const inOrganizer = useLocation().pathname.startsWith("/organizer");
+  // Only organizer accounts may read this.
+  const myClubs = useOrganizerClubs(inOrganizer);
+  const base = inOrganizer ? "/organizer/sessions" : "/sessions";
 
   const clubHosts = (myClubs.data ?? [])
     .filter((c) => c.can_host)
     .map((c) => ({ type: c.club.type, id: c.club.id, name: c.club.name }));
   // An organizer with no approved club hosts under their own account.
+  // So does a player, with casual sessions only.
+  const casualOnly = !inOrganizer;
   const hosts =
-    clubHosts.length === 0 && me.data?.can_start_club
+    me.data && (casualOnly || (clubHosts.length === 0 && me.data.can_start_club))
       ? [{ type: "personal" as const, id: me.data.id, name: me.data.name }]
       : clubHosts;
-  const loading = myClubs.isPending || venues.isPending || (editing && existing.isPending);
-  const error = myClubs.error ?? venues.error ?? existing.error;
+  const leaveEditing = () =>
+    void navigate(
+      inOrganizer
+        ? `${base}/${pageAddress("sessions", sessionId ?? "")}/run`
+        : pagePath("sessions", sessionId ?? ""),
+    );
+  const loading = (inOrganizer && myClubs.isPending) || (editing && existing.isPending);
+  const error = myClubs.error ?? existing.error;
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col">
-      <PageBack to={editing ? "/organizer/sessions" : "/organizer"} className="mb-0">
-        {editing ? "Open Play" : "Organizer"}
+      <PageBack
+        to={
+          inOrganizer
+            ? editing
+              ? base
+              : "/organizer"
+            : editing
+              ? pagePath("sessions", sessionId ?? "")
+              : "/sessions"
+        }
+        className="mb-0"
+      >
+        {inOrganizer && !editing ? "Organizer" : !inOrganizer && editing ? "Session page" : "Open Play"}
       </PageBack>
 
       <section className="app-hero mt-3" aria-labelledby="host-session-h">
@@ -46,28 +71,16 @@ export function HostSessionPage() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-line/75">
             {editing
-              ? "Update the details, courts or fees. Changes are checked against the venue's schedule when you save."
-              : "Set up open play at a CourtFlex venue or anywhere else. Players pay you directly."}
+              ? "Open any step, change what you like and save."
+              : "Pick a time, choose a free court and invite players. It takes about a minute."}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-surface/35 px-2.5 py-1 text-line-dim">
-              <MapPin className="size-3.5 text-success" aria-hidden />
-              No court booking needed
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-surface/35 px-2.5 py-1 text-line-dim">
-              <Users className="size-3.5 text-success" aria-hidden />
-              Players register in the player app
-            </span>
-            {editing && (
-              <span className="inline-flex items-center rounded-full border border-ball/25 bg-ball/8 px-2.5 py-1 font-semibold text-accent">
-                Editing
-              </span>
-            )}
-          </div>
         </div>
       </section>
 
-      <div className="mt-5 sm:mt-6">
+      {!loading && !error && (hosts.length > 0 || editing) && (
+        <OpenPlayGuide page="form" role={inOrganizer ? "organizer" : "player"} />
+      )}
+      <div className="mt-4">
         {loading && <Skeleton className="h-[34rem] rounded-3xl" />}
         {!loading && error && <ErrorState message={error.message} />}
 
@@ -104,16 +117,26 @@ export function HostSessionPage() {
           <ErrorState message="Only the host can edit this session." />
         )}
 
-        {!loading && !error && (hosts.length > 0 || editing) && existing.data?.can_edit !== false && (
-          <SessionEditor
-            key={existing.data?.id ?? "new"}
-            hosts={editing && existing.data ? [{ ...existing.data.organizer }] : hosts}
-            venues={venues.data ?? []}
-            existing={existing.data}
-            onCancel={() =>
-              navigate(editing ? `/organizer/sessions/${sessionId}/run` : "/organizer/sessions")
+        {!loading && !error && hosts.length > 0 && !editing && (
+          <CreateSession
+            hosts={hosts}
+            casualOnly={casualOnly}
+            onCancel={() => navigate(base)}
+            onDone={(s) =>
+              navigate(
+                inOrganizer ? `${base}/${pageAddress("sessions", s.id)}/run` : pagePath("sessions", s.id),
+              )
             }
-            onDone={(s) => navigate(`/organizer/sessions/${s.id}/run`)}
+          />
+        )}
+
+        {!loading && !error && editing && existing.data && existing.data.can_edit !== false && (
+          <EditSession
+            key={existing.data.id}
+            session={existing.data}
+            casualOnly={casualOnly}
+            onCancel={leaveEditing}
+            onDone={leaveEditing}
           />
         )}
       </div>

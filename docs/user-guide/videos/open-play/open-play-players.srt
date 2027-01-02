@@ -1,0 +1,259 @@
+1
+00:00:00,250 --> 00:00:01,811
+Open Play for players.
+
+2
+00:00:01,811 --> 00:00:05,712
+Find a session, register, play your matches and see your results.
+
+3
+00:00:06,050 --> 00:00:07,131
+Find a session.
+
+4
+00:00:08,450 --> 00:00:10,527
+Open Play is where you join games.
+
+5
+00:00:10,527 --> 00:00:12,757
+Every session you can join is listed here.
+
+6
+00:00:13,117 --> 00:00:15,567
+Search by session, host or city.
+
+7
+00:00:15,567 --> 00:00:19,695
+The filter button narrows it down by day, price, level and distance.
+
+8
+00:00:20,050 --> 00:00:21,779
+Joined has the sessions you're in.
+
+9
+00:00:21,779 --> 00:00:25,057
+Hosting has the ones you run, and Past has the finished ones.
+
+10
+00:00:25,417 --> 00:00:30,138
+Each card shows the time, the courts, the level, the free spots and the fee.
+
+11
+00:00:30,138 --> 00:00:31,347
+Tap one to open it.
+
+12
+00:00:31,683 --> 00:00:36,472
+At the top, you see when it is, how many spots are left, what it costs and where to go.
+
+13
+00:00:36,817 --> 00:00:43,053
+Further down, How it works explains the game: the points, how partners change, and the bracket at the end.
+
+14
+00:00:43,053 --> 00:00:44,929
+The host's own rules are here too.
+
+15
+00:00:45,283 --> 00:00:46,637
+Register and pay.
+
+16
+00:00:47,683 --> 00:00:49,544
+Tap Register to take a spot.
+
+17
+00:00:49,544 --> 00:00:53,257
+For some sessions, the host says yes first, and you're told their answer.
+
+18
+00:00:53,617 --> 00:00:56,391
+This session costs 150 pesos.
+
+19
+00:00:56,391 --> 00:00:58,675
+You pay the host in cash when you arrive.
+
+20
+00:00:58,675 --> 00:01:00,508
+CourtFlex doesn't hold your money.
+
+21
+00:01:00,850 --> 00:01:03,357
+Confirm, and your spot is held right away.
+
+22
+00:01:03,717 --> 00:01:07,896
+This card now says you're in, how much to bring, and whether you can still cancel.
+
+23
+00:01:08,250 --> 00:01:09,732
+Waitlist and cancelling.
+
+24
+00:01:10,650 --> 00:01:12,042
+This session is full.
+
+25
+00:01:12,042 --> 00:01:14,953
+Join the waitlist, and you're next when someone cancels.
+
+26
+00:01:15,617 --> 00:01:17,480
+The card shows your place in line.
+
+27
+00:01:17,817 --> 00:01:19,497
+Another player just cancelled.
+
+28
+00:01:19,497 --> 00:01:23,125
+You moved up by yourself, and CourtFlex sent you a notification.
+
+29
+00:01:23,483 --> 00:01:28,241
+If you can't come, cancel here as early as you can, so the next player gets your spot.
+
+30
+00:01:28,583 --> 00:01:29,410
+On the day.
+
+31
+00:01:30,983 --> 00:01:32,820
+When you arrive, tell the host.
+
+32
+00:01:32,820 --> 00:01:34,852
+They check you in and take the fee.
+
+33
+00:01:34,852 --> 00:01:36,356
+That puts you in line to play.
+
+34
+00:01:36,717 --> 00:01:39,780
+Once the session starts, this page shows where to go.
+
+35
+00:01:39,780 --> 00:01:41,182
+You don't need to refresh it.
+
+36
+00:01:41,517 --> 00:01:43,606
+When it's your turn, it names your court.
+
+37
+00:01:43,606 --> 00:01:45,277
+Here, that's Court 2.
+
+38
+00:01:45,277 --> 00:01:47,836
+Go there right away, and say hello to your partner.
+
+39
+00:01:48,183 --> 00:01:49,758
+Results and the bracket.
+
+40
+00:01:50,583 --> 00:01:55,979
+The host records the score, and your result shows here: your wins, your losses and your place.
+
+41
+00:01:56,317 --> 00:01:59,596
+After everyone's games, the best players go into the bracket.
+
+42
+00:01:59,596 --> 00:02:01,038
+Lose, and you're out.
+
+43
+00:02:01,038 --> 00:02:03,036
+Keep winning, and you play for the title.
+
+44
+00:02:03,383 --> 00:02:06,530
+When the final is over, the winners show here for everyone.
+
+45
+00:02:06,530 --> 00:02:07,853
+This time, that's you.
+
+46
+00:02:08,217 --> 00:02:09,623
+Host a casual game.
+
+47
+00:02:10,617 --> 00:02:11,829
+You can host too.
+
+48
+00:02:11,829 --> 00:02:14,581
+Where a venue allows it, tap Host open play.
+
+49
+00:02:14,581 --> 00:02:16,239
+It takes four short steps.
+
+50
+00:02:16,583 --> 00:02:17,891
+First, when.
+
+51
+00:02:17,891 --> 00:02:20,313
+Choose a day, then when it starts and ends.
+
+52
+00:02:21,250 --> 00:02:22,534
+Next, where.
+
+53
+00:02:22,534 --> 00:02:25,072
+Search for a venue, and tap a free court.
+
+54
+00:02:25,417 --> 00:02:26,965
+Then, how you play.
+
+55
+00:02:26,965 --> 00:02:31,115
+Mix partners works for almost any group, and everything is filled in for you.
+
+56
+00:02:31,450 --> 00:02:33,155
+Last, the details.
+
+57
+00:02:33,155 --> 00:02:36,768
+Give it a name, set the spots and the fee, then check it over.
+
+58
+00:02:40,650 --> 00:02:41,946
+Send it for approval.
+
+59
+00:02:41,946 --> 00:02:44,975
+The venue says yes first, and then players can join.
+
+60
+00:02:44,975 --> 00:02:46,776
+You're told as soon as they answer.
+
+61
+00:02:47,117 --> 00:02:52,097
+On its page, your host tools let you check players in, run the courts and record the scores.
+
+62
+00:02:52,450 --> 00:02:53,626
+That's Open Play.
+
+63
+00:02:53,626 --> 00:02:55,967
+Whenever you're unsure, tap How it works.
+
+64
+00:02:56,317 --> 00:02:57,517
+See you on court.
+
+65
+00:02:57,517 --> 00:03:00,786
+Tap How it works on any Open Play page to take the tour.

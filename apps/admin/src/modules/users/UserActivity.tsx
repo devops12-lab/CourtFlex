@@ -8,18 +8,36 @@ import { ago, TZ } from "../../shared/time";
 
 const when = (iso: string | null | undefined) => (iso ? formatDateShort(iso, TZ) : "—");
 const rankingLabels = { unranked: "Unranked", provisional: "Provisional", ranked: "Ranked" } as const;
-const staffRoleLabels: Record<string, string> = { manager: "Manager", frontdesk: "Front desk", scorer: "Scorer" };
+const staffRoleLabels: Record<string, string> = {
+  manager: "Manager",
+  frontdesk: "Front desk",
+  scorer: "Umpire / Scorer",
+};
 const card = "app-card p-4 sm:p-5";
 const table = "w-full text-left text-sm";
 const th = "py-2 pr-3 text-xs font-semibold text-line-dim";
 const td = "py-2 pr-3 align-top";
 
 /** A short list with a heading, or a sentence saying it's empty. */
-function Block({ title, empty, children, count }: { title: string; empty: string; count: number; children: React.ReactNode }) {
+function Block({
+  title,
+  empty,
+  children,
+  count,
+}: {
+  title: string;
+  empty: string;
+  count: number;
+  children: React.ReactNode;
+}) {
   return (
     <section className={card} aria-label={title}>
       <SectionHeader title={title} />
-      {count === 0 ? <p className="mt-2 text-sm text-line-dim">{empty}</p> : <div className="mt-3 overflow-x-auto">{children}</div>}
+      {count === 0 ? (
+        <p className="mt-2 text-sm text-line-dim">{empty}</p>
+      ) : (
+        <div className="mt-3 overflow-x-auto">{children}</div>
+      )}
     </section>
   );
 }
@@ -38,11 +56,15 @@ export function AccountActivity({ activity }: { activity: UserActivity }) {
           </div>
           <div>
             <dt className="text-xs text-line-dim">Email confirmed</dt>
-            <dd className="font-semibold">{activity.email_verified_at ? when(activity.email_verified_at) : "Not yet"}</dd>
+            <dd className="font-semibold">
+              {activity.email_verified_at ? when(activity.email_verified_at) : "Not yet"}
+            </dd>
           </div>
           <div>
             <dt className="text-xs text-line-dim">Last active</dt>
-            <dd className="font-semibold">{activity.last_active_at ? ago(activity.last_active_at) : "Not since tracking began"}</dd>
+            <dd className="font-semibold">
+              {activity.last_active_at ? ago(activity.last_active_at) : "Not since tracking began"}
+            </dd>
           </div>
         </dl>
       </section>
@@ -94,8 +116,12 @@ export function AccountActivity({ activity }: { activity: UserActivity }) {
                     <td className={`${td} capitalize`}>{row.type}</td>
                     <td className={td}>
                       {row.result === "win" ? "Win" : row.result === "loss" ? "Loss" : "—"}
-                      {row.kind === "reversal" && <span className="block text-xs text-line-dim">Undone ({row.reason})</span>}
-                      {row.reason === "qualifying" && <span className="block text-xs text-line-dim">First match, no change</span>}
+                      {row.kind === "reversal" && (
+                        <span className="block text-xs text-line-dim">Undone ({row.reason})</span>
+                      )}
+                      {row.reason === "qualifying" && (
+                        <span className="block text-xs text-line-dim">First match, no change</span>
+                      )}
                     </td>
                     <td className={`${td} tabular-nums`}>{row.change > 0 ? `+${row.change}` : row.change}</td>
                     <td className={`${td} tabular-nums`}>{row.new}</td>
@@ -109,9 +135,7 @@ export function AccountActivity({ activity }: { activity: UserActivity }) {
             <ul className="divide-y divide-line/10 text-sm">
               {player.matches.map((match) => (
                 <li key={match.id} className="flex flex-wrap justify-between gap-2 py-2">
-                  <span>
-                    {match.teams.map((team) => team.map((p) => p.name).join(" & ")).join(" vs ")}
-                  </span>
+                  <span>{match.teams.map((team) => team.map((p) => p.name).join(" & ")).join(" vs ")}</span>
                   <span className="text-line-dim">
                     {match.score || match.status} · {when(match.ended_at ?? null)}
                   </span>
@@ -148,7 +172,11 @@ export function AccountActivity({ activity }: { activity: UserActivity }) {
             </table>
           </Block>
 
-          <Block title="Open play" empty="Hasn't joined an open play session." count={player.open_play.length}>
+          <Block
+            title="Open play"
+            empty="Hasn't joined an open play session."
+            count={player.open_play.length}
+          >
             <ul className="divide-y divide-line/10 text-sm">
               {player.open_play.map((row) => (
                 <li key={row.id} className="flex flex-wrap justify-between gap-2 py-2">
@@ -196,7 +224,9 @@ export function AccountActivity({ activity }: { activity: UserActivity }) {
                 <dd className="font-semibold">{when(venue.subscription.starts_at)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-line-dim">{venue.subscription.status === "trialing" ? "Trial ends" : "Period ends"}</dt>
+                <dt className="text-xs text-line-dim">
+                  {venue.subscription.status === "trialing" ? "Trial ends" : "Period ends"}
+                </dt>
                 <dd className="font-semibold">{when(venue.subscription.ends_at)}</dd>
               </div>
               <div>
@@ -243,7 +273,9 @@ export function AccountActivity({ activity }: { activity: UserActivity }) {
                       <td className={`${td} tabular-nums`}>₱{invoice.amount}</td>
                       <td className={`${td} capitalize`}>
                         {invoice.status}
-                        {invoice.paid_at && <span className="block text-xs text-line-dim">Paid {when(invoice.paid_at)}</span>}
+                        {invoice.paid_at && (
+                          <span className="block text-xs text-line-dim">Paid {when(invoice.paid_at)}</span>
+                        )}
                       </td>
                       <td className={td}>{invoice.payment_reference ?? "—"}</td>
                     </tr>
@@ -296,7 +328,9 @@ export function AccountActivity({ activity }: { activity: UserActivity }) {
                   {place.status !== "active" && ` · ${place.status}`}
                 </span>
                 {place.permissions.length > 0 && (
-                  <span className="block text-xs text-line-dim">Extra permissions: {place.permissions.join(", ")}</span>
+                  <span className="block text-xs text-line-dim">
+                    Extra permissions: {place.permissions.join(", ")}
+                  </span>
                 )}
               </li>
             ))}
@@ -311,7 +345,9 @@ export function AccountActivity({ activity }: { activity: UserActivity }) {
             <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
               <div>
                 <dt className="text-xs text-line-dim">Organization</dt>
-                <dd className="font-semibold">{organizer.clubs.map((club) => club.name).join(", ") || "None yet"}</dd>
+                <dd className="font-semibold">
+                  {organizer.clubs.map((club) => club.name).join(", ") || "None yet"}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-line-dim">Events run</dt>
@@ -332,10 +368,18 @@ export function AccountActivity({ activity }: { activity: UserActivity }) {
           <Block title="Upcoming events" empty="Nothing scheduled." count={organizer.upcoming.length}>
             <EventList events={organizer.upcoming} />
           </Block>
-          <Block title="Open play history" empty="No sessions yet." count={organizer.open_play_history.length}>
+          <Block
+            title="Open play history"
+            empty="No sessions yet."
+            count={organizer.open_play_history.length}
+          >
             <EventList events={organizer.open_play_history} />
           </Block>
-          <Block title="Tournament history" empty="No tournaments yet." count={organizer.tournament_history.length}>
+          <Block
+            title="Tournament history"
+            empty="No tournaments yet."
+            count={organizer.tournament_history.length}
+          >
             <EventList events={organizer.tournament_history} />
           </Block>
         </>
@@ -393,10 +437,23 @@ export function VerifyEmailPanel({ id, name }: { id: string; name: string }) {
           }}
         >
           <Field label="How you checked" error={err?.field("reason") ?? (err ? err.message : undefined)}>
-            {(p) => <Textarea {...p} rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}
+            {(p) => (
+              <Textarea
+                {...p}
+                rows={3}
+                maxLength={300}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            )}
           </Field>
           <div className="flex gap-2">
-            <Button type="submit" variant="primary" loading={verify.isPending} disabled={reason.trim().length < 10}>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={verify.isPending}
+              disabled={reason.trim().length < 10}
+            >
               Confirm email
             </Button>
             <Button onClick={() => setOpen(false)}>Cancel</Button>
@@ -406,4 +463,3 @@ export function VerifyEmailPanel({ id, name }: { id: string; name: string }) {
     </section>
   );
 }
-

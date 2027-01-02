@@ -119,7 +119,7 @@ export function DataTable<Row>({
                         // The first cell carries a real button so rows work from the keyboard.
                         <button
                           type="button"
-                          className="tap text-left font-semibold hover:underline max-sm:w-full"
+                          className="tap text-left font-semibold hover:underline max-sm:w-full max-sm:*:min-w-0"
                           aria-label={rowActionLabel?.(row)}
                           onClick={(e) => {
                             e.stopPropagation();

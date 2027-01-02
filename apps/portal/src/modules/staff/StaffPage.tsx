@@ -7,6 +7,7 @@ import {
   useRemoveStaff,
   useStaff,
   useSubscription,
+  useUpdateStaffCredentials,
   useUpdateStaffRole,
 } from "@courtflex/api";
 import {
@@ -31,7 +32,14 @@ import { PortalEyebrow, PortalPage } from "../../shared/PageChrome";
 export const roleDescriptions: Record<StaffRole, string> = {
   manager: "Coordinates shift operations, walk-in bookings, payments, cancellations and open play.",
   frontdesk: "Books walk-ins, records payments at the counter, checks receipts and cancels bookings.",
-  scorer: "Views the schedule and scores live matches.",
+  scorer: "Views the schedule, umpires matches and keeps the live score.",
+};
+
+/** The same, at a glance. */
+const roleAbilities: Record<StaffRole, string[]> = {
+  manager: ["Courts", "Bookings", "Payments", "Open play"],
+  frontdesk: ["Walk-ins", "Payments", "Cancellations"],
+  scorer: ["Schedule", "Live scoring"],
 };
 
 const assignable: StaffRole[] = ["manager", "frontdesk", "scorer"];
@@ -53,7 +61,7 @@ export function StaffPage() {
       <PageHeader
         eyebrow={<PortalEyebrow icon={Users}>Your team</PortalEyebrow>}
         title="Staff"
-        description={`Everyone who works at ${club.name}. Each front desk account signs in with its own email and password.`}
+        description={`Everyone who works at ${club.name}. Each person signs in with their own email and password.`}
         actions={
           !club.read_only ? (
             <Button variant="primary" onClick={() => setCreating(true)}>
@@ -265,6 +273,79 @@ function RolePicker({
   );
 }
 
+function PasswordField({
+  label,
+  placeholder,
+  value,
+  onChange,
+  error,
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (password: string) => void;
+  error?: string;
+}) {
+  const [showPassword, setShowPassword] = useState(false);
+  const passwordChecks = [
+    { label: "8+ characters", met: value.length >= 8 },
+    { label: "A letter", met: /[A-Za-z]/.test(value) },
+    { label: "A number", met: /\d/.test(value) },
+  ];
+  return (
+    <div>
+      <Field label={label} error={error}>
+        {(p) => (
+          <div className="relative">
+            <Lock
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
+              aria-hidden
+            />
+            <Input
+              {...p}
+              className="h-12 pr-12 pl-10"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder={placeholder}
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword((shown) => !shown)}
+              className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-full text-line-dim transition hover:bg-court-raised hover:text-line"
+            >
+              {showPassword ? (
+                <EyeOff className="size-4" aria-hidden />
+              ) : (
+                <Eye className="size-4" aria-hidden />
+              )}
+            </button>
+          </div>
+        )}
+      </Field>
+      <div className="mt-2 flex flex-wrap gap-1.5" aria-live="polite">
+        {passwordChecks.map((check) => (
+          <span
+            key={check.label}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-2xs font-semibold transition-colors",
+              check.met
+                ? "border-field/25 bg-field/10 text-success"
+                : "border-line/10 bg-court-deep/25 text-line-dim",
+            )}
+          >
+            <Check className={cn("size-3", !check.met && "text-line-dim/35")} aria-hidden />
+            {check.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const createStaffFormId = "create-staff-form";
 
 function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -275,7 +356,7 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [role, setRole] = useState<StaffRole>("frontdesk");
   const initials =
     name
       .trim()
@@ -284,17 +365,12 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase())
       .join("") || "";
-  const passwordChecks = [
-    { label: "8+ characters", met: password.length >= 8 },
-    { label: "A letter", met: /[A-Za-z]/.test(password) },
-    { label: "A number", met: /\d/.test(password) },
-  ];
   const close = () => {
     create.reset();
     setName("");
     setEmail("");
     setPassword("");
-    setShowPassword(false);
+    setRole("frontdesk");
     onClose();
   };
 
@@ -302,8 +378,8 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
     <Sheet
       open={open}
       onClose={close}
-      title="Create front desk staff"
-      description="Set up a ready-to-use account for the person at the counter. No invite email needed."
+      title="Create staff"
+      description="Choose what they do, then set the email and password they sign in with. No invite email needed."
       footer={
         <div className="flex flex-col gap-2.5">
           <Button
@@ -317,7 +393,9 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
           >
             <span className="inline-flex items-center gap-2">
               <UserPlus className="size-4" aria-hidden />
-              {create.isPending ? "Creating account…" : "Create front desk account"}
+              {create.isPending
+                ? "Creating account…"
+                : `Create ${staffRoleLabels[role].toLowerCase()} account`}
             </span>
             <ArrowRight className="size-4" aria-hidden />
           </Button>
@@ -347,12 +425,12 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
           onSubmit={(e) => {
             e.preventDefault();
             create.mutate(
-              { name, email, password },
+              { name, email, password, staff_role: role },
               {
                 onSuccess: (m) => {
                   toast({
                     tone: "success",
-                    message: `Front desk account created for ${m.user.email}.`,
+                    message: `${staffRoleLabels[m.staff_role]} account created for ${m.user.email}.`,
                   });
                   close();
                 },
@@ -375,20 +453,16 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-2xs font-bold tracking-[0.16em] text-accent uppercase">
-                  Front desk access
+                  {staffRoleLabels[role]} access
                 </p>
                 <p className="mt-1 truncate text-base font-bold">{name.trim() || "New team member"}</p>
                 <p className="mt-0.5 truncate text-xs text-line-dim">
                   {email.trim() || "Their sign-in email"}
                 </p>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line/15 bg-court-deep/45 px-2.5 py-1 text-2xs font-bold text-line-dim">
-                <Lock className="size-3" aria-hidden />
-                Fixed
-              </span>
             </div>
             <ul className="relative mt-3 flex flex-wrap gap-1.5">
-              {["Walk-ins", "Payments", "Cancellations"].map((ability) => (
+              {roleAbilities[role].map((ability) => (
                 <li
                   key={ability}
                   className="inline-flex items-center gap-1 rounded-full border border-line/10 bg-court-deep/30 px-2 py-1 text-2xs font-semibold text-line-dim"
@@ -398,6 +472,10 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 </li>
               ))}
             </ul>
+          </div>
+
+          <div className="mt-6">
+            <RolePicker value={role} onChange={setRole} name="new-staff-role" />
           </div>
 
           <div className="mt-6 flex items-center gap-3">
@@ -450,56 +528,13 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
               )}
             </Field>
 
-            <div>
-              <Field label="Password" error={fieldError(create.error, "password")}>
-                {(p) => (
-                  <div className="relative">
-                    <Lock
-                      className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
-                      aria-hidden
-                    />
-                    <Input
-                      {...p}
-                      className="h-12 pr-12 pl-10"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="new-password"
-                      placeholder="Create a password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      aria-pressed={showPassword}
-                      onClick={() => setShowPassword((shown) => !shown)}
-                      className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-full text-line-dim transition hover:bg-court-raised hover:text-line"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="size-4" aria-hidden />
-                      ) : (
-                        <Eye className="size-4" aria-hidden />
-                      )}
-                    </button>
-                  </div>
-                )}
-              </Field>
-              <div className="mt-2 flex flex-wrap gap-1.5" aria-live="polite">
-                {passwordChecks.map((check) => (
-                  <span
-                    key={check.label}
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-2xs font-semibold transition-colors",
-                      check.met
-                        ? "border-field/25 bg-field/10 text-success"
-                        : "border-line/10 bg-court-deep/25 text-line-dim",
-                    )}
-                  >
-                    <Check className={cn("size-3", !check.met && "text-line-dim/35")} aria-hidden />
-                    {check.label}
-                  </span>
-                ))}
-              </div>
-            </div>
+            <PasswordField
+              label="Password"
+              placeholder="Create a password"
+              value={password}
+              onChange={setPassword}
+              error={fieldError(create.error, "password")}
+            />
           </div>
 
           {create.error && (
@@ -510,6 +545,95 @@ function CreateStaffSheet({ open, onClose }: { open: boolean; onClose: () => voi
         </form>
       )}
     </Sheet>
+  );
+}
+
+/** How a staff member signs in. The owner sets it only for accounts made for this job. */
+function SignInDetails({ member }: { member: StaffMember }) {
+  const { club } = useClubContext();
+  const update = useUpdateStaffCredentials(club.id);
+  const toast = useToast();
+  const online = useOnline();
+  const [email, setEmail] = useState(member.user.email);
+  const [password, setPassword] = useState("");
+  const newEmail = email.trim().toLowerCase() !== member.user.email.toLowerCase();
+  if (member.can_update_sign_in === undefined) return null;
+  return (
+    <section
+      aria-labelledby="sign-in-details-h"
+      data-guide="Sign-in details"
+      className="mt-7 border-t court-line pt-5"
+    >
+      <h3 id="sign-in-details-h" className="font-bold">
+        Sign-in details
+      </h3>
+      {!member.can_update_sign_in ? (
+        <p className="mt-1 text-sm text-line-dim">
+          {member.user.name.split(" ")[0]} also uses this account outside your venue, so only they can change
+          it. If they forgot their password, ask them to use “Forgot it?” on the sign-in page.
+        </p>
+      ) : (
+        <form
+          noValidate
+          className="mt-1 flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            update.mutate(
+              {
+                membershipId: member.membership_id,
+                ...(newEmail && { email }),
+                ...(password && { password }),
+              },
+              {
+                onSuccess: (m) => {
+                  setPassword("");
+                  setEmail(m.user.email);
+                  toast({
+                    tone: "success",
+                    message: `${m.user.name} signs in with the new details from now on.`,
+                  });
+                },
+              },
+            );
+          }}
+        >
+          <p className="text-sm text-line-dim">
+            Saving signs them out everywhere. Give them the new details yourself.
+          </p>
+          <Field label="Email" error={fieldError(update.error, "email")}>
+            {(p) => (
+              <Input
+                {...p}
+                type="email"
+                inputMode="email"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            )}
+          </Field>
+          <PasswordField
+            label="New password"
+            placeholder="Leave empty to keep the old one"
+            value={password}
+            onChange={setPassword}
+            error={fieldError(update.error, "password")}
+          />
+          <FormError error={update.error} fields={["email", "password"]} />
+          <Button
+            type="submit"
+            size="lg"
+            className="self-start"
+            loading={update.isPending}
+            disabled={!online || (!newEmail && !password)}
+          >
+            Save sign-in details
+          </Button>
+        </form>
+      )}
+    </section>
   );
 }
 
@@ -535,6 +659,7 @@ function MemberSheet({ member, onClose }: { member: StaffMember | null; onClose:
       open={!!member}
       onClose={close}
       title={member?.user.name ?? ""}
+      guide="Staff member"
       description={
         member
           ? `${member.user.email}. ${member.status === "invited" ? "Setup pending." : "Active."}`
@@ -542,41 +667,44 @@ function MemberSheet({ member, onClose }: { member: StaffMember | null; onClose:
       }
     >
       {member && !confirmRemove && (
-        <form
-          className="flex flex-col gap-5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            updateRole.mutate(
-              { membershipId: member.membership_id, staff_role: current },
-              {
-                onSuccess: (m) => {
-                  toast({
-                    tone: "success",
-                    message: `${m.user.name} is now ${staffRoleLabels[m.staff_role].toLowerCase()}.`,
-                  });
-                  close();
+        <>
+          <form
+            className="flex flex-col gap-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              updateRole.mutate(
+                { membershipId: member.membership_id, staff_role: current },
+                {
+                  onSuccess: (m) => {
+                    toast({
+                      tone: "success",
+                      message: `${m.user.name} is now ${staffRoleLabels[m.staff_role].toLowerCase()}.`,
+                    });
+                    close();
+                  },
                 },
-              },
-            );
-          }}
-        >
-          <RolePicker value={current} onChange={setRole} name="member-role" />
-          <FormError error={updateRole.error} />
-          <div className="flex flex-wrap gap-3">
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              loading={updateRole.isPending}
-              disabled={!online || current === member.staff_role}
-            >
-              Save role
-            </Button>
-            <Button variant="danger" size="lg" onClick={() => setConfirmRemove(true)}>
-              Remove from venue
-            </Button>
-          </div>
-        </form>
+              );
+            }}
+          >
+            <RolePicker value={current} onChange={setRole} name="member-role" />
+            <FormError error={updateRole.error} />
+            <div className="flex flex-wrap gap-3">
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                loading={updateRole.isPending}
+                disabled={!online || current === member.staff_role}
+              >
+                Save role
+              </Button>
+              <Button variant="danger" size="lg" onClick={() => setConfirmRemove(true)}>
+                Remove from venue
+              </Button>
+            </div>
+          </form>
+          <SignInDetails key={member.membership_id} member={member} />
+        </>
       )}
       {member && confirmRemove && (
         <div className="flex flex-col gap-5">

@@ -1,8 +1,10 @@
 import { Link } from "react-router";
 import { useLogout, useMe } from "@courtflex/api";
+import { loadVenueGuides, PageGuide } from "@courtflex/features";
 import { ArrowRight, Building2 } from "lucide-react";
 import { Button, EmptyState, PageHeader, ThemeToggle, Wordmark } from "@courtflex/ui";
 import { membershipRoleLabel } from "../../app/club-context";
+import { isStaffPortal } from "../../app/portal-base";
 import { PortalEyebrow } from "../../shared/PageChrome";
 
 export function ClubPickerPage() {
@@ -27,6 +29,7 @@ export function ClubPickerPage() {
       </header>
 
       <main className="mt-12 sm:mt-16">
+        <PageGuide load={loadVenueGuides} role={isStaffPortal() ? "staff" : "owner"} />
         <PageHeader
           eyebrow={<PortalEyebrow icon={Building2}>Your workspace</PortalEyebrow>}
           title="Choose a venue"

@@ -409,6 +409,7 @@ function PaymentSheet({
             : `Choose ${plan.name}`
           : `Pay ${invoice?.invoice_number ?? "invoice"}`
       }
+      guide="Pay for a plan"
       description={`${formatMoney(amount)} for ${club.name}, ${termWord} ${renewing ? "renewal" : "plan"}.`}
     >
       <form

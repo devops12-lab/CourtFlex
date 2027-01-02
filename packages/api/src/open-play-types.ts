@@ -346,6 +346,8 @@ export interface OpenPlaySession {
   dupr?: { available: boolean; enabled: boolean };
   /** False for a co-host, who runs the session but can't change its setup. Missing from older servers. */
   can_edit?: boolean;
+  /** The viewer can answer this session's request; only true while it waits. */
+  can_approve?: boolean;
   cover_url?: string | null;
   co_hosts?: PersonWithAvatar[];
   /** Fewest players the host needs. The session isn't cancelled by itself below it. */
@@ -375,6 +377,8 @@ export interface OpenPlayTeam {
     player: PersonRef;
     status: ParticipantStatus;
   }>;
+  /** False when a partner left. Missing from an older server. */
+  complete?: boolean;
 }
 
 export type ParticipantStatus =
@@ -642,6 +646,8 @@ export interface MyScorerAssignment {
 export interface SessionDetail extends OpenPlaySession {
   /** Channels the host accepts for the fee; the venue's list while they have none. */
   payment_channels: ClubPaymentMethod[];
+  /** Hosted by a player without an organizer account: fees are paid in cash. */
+  cash_only?: boolean;
   /** Full list with fees. Only for people who run the session; empty for everyone else. */
   participants: SessionParticipant[];
   /** Who's coming, as players see it: names and status only. */
@@ -677,6 +683,19 @@ export interface SessionDetail extends OpenPlaySession {
   series?: Array<{ id: UUID; starts_at: ISODateTime; draft: boolean }>;
   /** What the edit form starts from. Null for people who can't edit. */
   setup?: SessionSetup | null;
+  /** How it's played, for everyone who can open it. Missing from an older server. */
+  game?: {
+    match_format: MatchmakingFormat;
+    target_score: number;
+    win_by: number;
+    time_limit_minutes: number | null;
+    max_wins: number;
+    by_level: boolean;
+    /** Each skill group and the names of its courts. */
+    levels?: Array<{ name: string; courts: string[] }>;
+    /** Null without a bracket. Its players are null when everyone goes through. */
+    bracket: { players: number | null; straight?: boolean; games?: number | null } | null;
+  };
 }
 
 export interface SessionSetup {
@@ -852,6 +871,8 @@ export type PlayoffPairingStrategy = "balanced_seed" | "ranked" | "random" | "sk
 
 export interface PlayoffConfig {
   enabled: boolean;
+  /** Games first, or everyone who checked in goes straight in. */
+  entry?: "stats" | "straight" | null;
   auto_generate?: boolean;
   qualify_mode?: "all_checked_in" | "top_n";
   qualify_count?: number | null;
@@ -867,6 +888,7 @@ export type GroupTieBreaker = "win_pct" | "wins" | "point_diff" | "points_for" |
 /** One skill group's own playoffs. Off until the host turns them on. */
 export interface GroupPlayoffConfig {
   enabled: boolean;
+  entry?: "stats" | "straight" | null;
   name?: string;
   /** Players, also in doubles. */
   qualify_count?: number | null;

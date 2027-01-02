@@ -40,7 +40,7 @@ async function expectApiError(promise: Promise<unknown>, status: number) {
 /** Each session lands on its own day so the mock's court-availability check never trips. */
 let slot = 5;
 
-/** A doubles session hosted by Jamie's club at Quezon (no approval needed). */
+/** A doubles session hosted by Jamie's club at Quezon, whose owner approves it first. */
 const rally = (overrides: Partial<SessionInput> = {}): SessionInput => {
   // Court B at Quezon is closed for resurfacing on today+7 (mock seed); skip it.
   if (++slot === 7) ++slot;
@@ -68,7 +68,12 @@ const rally = (overrides: Partial<SessionInput> = {}): SessionInput => {
 };
 
 async function createSession(input: SessionInput): Promise<OpenPlaySession> {
-  return api<OpenPlaySession>("/open-play", { method: "POST", body: input });
+  const created = await api<OpenPlaySession>("/open-play", { method: "POST", body: input });
+  expect(created.status).toBe("pending_approval");
+  await login("owner@example.test");
+  await api(`/open-play/${created.id}/approve`, { method: "POST", body: {} });
+  await login(JAMIE);
+  return created;
 }
 
 async function sessionDetail(id: string): Promise<SessionDetail> {
@@ -134,10 +139,7 @@ it("registers a player and holds a waitlist place when the session is full", asy
   expect(beaDetail.my_registration?.waitlist_position).toBe(1);
 
   // Registering twice changes nothing.
-  await expectApiError(
-    api<SessionDetail>(`/open-play/${created.id}/register`, { method: "POST" }),
-    409,
-  );
+  await expectApiError(api<SessionDetail>(`/open-play/${created.id}/register`, { method: "POST" }), 409);
 });
 
 it("promotes the next waitlisted player when a seat frees up", async () => {
@@ -168,10 +170,7 @@ it("keeps the host off the player register", async () => {
   await login(JAMIE);
   const created = await createSession(rally());
 
-  await expectApiError(
-    api<SessionDetail>(`/open-play/${created.id}/register`, { method: "POST" }),
-    403,
-  );
+  await expectApiError(api<SessionDetail>(`/open-play/${created.id}/register`, { method: "POST" }), 403);
 });
 
 it("registers fixed-partner teams from registered players", async () => {
@@ -203,6 +202,24 @@ it("registers fixed-partner teams from registered players", async () => {
     method: "DELETE",
   });
   expect(removed.deleted).toBe(true);
+});
+
+it("pairs everyone left, and changing one part keeps the rest", async () => {
+  await login(JAMIE);
+  const created = await createSession(rally({ title: "Pair Everyone", team_mode: "fixed_partners" }));
+  for (const player of [SAM, CARLA, BEA]) {
+    await login(player);
+    await api<SessionDetail>(`/open-play/${created.id}/register`, { method: "POST" });
+  }
+  await login(JAMIE);
+  const pairRest = () => api(`/open-play/${created.id}/teams/pair-rest`, { method: "POST" });
+  expect(await pairRest()).toEqual({ made: 1, left: 1 });
+  expect(await pairRest()).toEqual({ made: 0, left: 1 });
+
+  const before = await sessionDetail(created.id);
+  await api(`/open-play/${created.id}`, { method: "PATCH", body: { title: "Renamed" } });
+  const after = await sessionDetail(created.id);
+  expect(after).toEqual({ ...before, title: "Renamed" });
 });
 
 it("refuses teams for ad-hoc sessions, double-pairing and over-capacity", async () => {

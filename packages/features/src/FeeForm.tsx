@@ -14,6 +14,7 @@ export function FeeForm({
   owed,
   payer,
   what,
+  cashOnly = false,
   pending,
   error,
   onSubmit,
@@ -22,6 +23,8 @@ export function FeeForm({
   owed: number;
   payer: string;
   what: string;
+  /** Hides the other ways to pay. */
+  cashOnly?: boolean;
   pending: boolean;
   error: Error | null;
   onSubmit: (input: FeePaymentInput) => void;
@@ -29,7 +32,7 @@ export function FeeForm({
 }) {
   const online = useOnline();
   const [amount, setAmount] = useState(String(owed).replace(/\.0+$/, ""));
-  const [method, setMethod] = useState<PaymentMethod | null>(null);
+  const [method, setMethod] = useState<PaymentMethod | null>(cashOnly ? "cash" : null);
   const [ref, setRef] = useState("");
   const [key] = useState(newPaymentKey);
   const [step, setStep] = useState<"enter" | "confirm">("enter");
@@ -112,31 +115,33 @@ export function FeeForm({
           </div>
         )}
       </Field>
-      <fieldset>
-        <legend className="mb-1.5 text-sm font-medium">How did they pay?</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {methods.map((m) => (
-            <label
-              key={m}
-              className={cn(
-                "flex h-11 cursor-pointer items-center rounded-sm border px-3 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
-                method === m
-                  ? "border-line bg-line text-court-deep"
-                  : "border-line-faint text-line-dim hover:text-line",
-              )}
-            >
-              <input
-                type="radio"
-                name="fee-method"
-                className="sr-only"
-                checked={method === m}
-                onChange={() => setMethod(m)}
-              />
-              {paymentMethodLabels[m]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {!cashOnly && (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium">How did they pay?</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {methods.map((m) => (
+              <label
+                key={m}
+                className={cn(
+                  "flex h-11 cursor-pointer items-center rounded-sm border px-3 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
+                  method === m
+                    ? "border-line bg-line text-court-deep"
+                    : "border-line-faint text-line-dim hover:text-line",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="fee-method"
+                  className="sr-only"
+                  checked={method === m}
+                  onChange={() => setMethod(m)}
+                />
+                {paymentMethodLabels[m]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {method && method !== "cash" && (
         <Field label="Reference number (optional)">
           {(p) => <Input {...p} autoComplete="off" value={ref} onChange={(e) => setRef(e.target.value)} />}

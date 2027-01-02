@@ -17,7 +17,7 @@ import {
 import { isPermanentSyncError } from "./retry-manager";
 import { touchOfflineSession } from "./offline-repository";
 import { syncEvents } from "./sync-events";
-import { broadcastSyncEvent, subscribeSyncBroadcast, withSyncLeaderLock } from "./sync-lock";
+import { broadcastSyncEvent, subscribeSyncBroadcast, SYNC_TAB_ID, withSyncLeaderLock } from "./sync-lock";
 import { getEligiblePendingOperations, markOperationStatus, scheduleOperationRetry } from "./sync-queue";
 import { syncStatusStore } from "./sync-status";
 
@@ -69,6 +69,11 @@ const MAX_BATCH_SIZE = 25;
  * Orchestrates connectivity verification, dependency-ordered push, incremental pull,
  * checkpoint advancement, conflict fetching, and TanStack Query invalidation.
  */
+/** Syncs that run by themselves. The others follow something the person did, or a lost connection. */
+const ROUTINE_SYNCS = new Set(["startup", "foreground", "periodic"]);
+/** What a routine sync with nothing new leaves alone: anything loaded this recently. */
+const RECENT_MS = 30_000;
+
 class SyncEngine {
   private activeUserId: string | null = null;
   private queryClient: QueryClient | null = null;
@@ -90,7 +95,7 @@ class SyncEngine {
       this.unsubBroadcast = subscribeSyncBroadcast((msg) => {
         if (msg.type === "sync_completed" && (!msg.userId || msg.userId === this.activeUserId)) {
           void this.refreshCounters();
-          if (this.queryClient) {
+          if (this.queryClient && msg.tabId !== SYNC_TAB_ID && msg.changed !== false) {
             void this.queryClient.invalidateQueries();
           }
         }
@@ -177,6 +182,8 @@ class SyncEngine {
     this.abortController = new AbortController();
 
     try {
+      const before = syncStatusStore.getSnapshot();
+      const wasCutOff = !before.browserOnline || !before.backendReachable;
       const status = await connectivityManager.probeBackend(true);
       if (!status?.available) {
         return false;
@@ -187,7 +194,9 @@ class SyncEngine {
       // Check if permissions changed on the server
       const db = getOfflineDb();
       const prevPermMeta = await db.sync_metadata.get(`permission_version:${userId}`);
+      let changed = !ROUTINE_SYNCS.has(reason) || (wasCutOff && reason !== "startup");
       if (typeof prevPermMeta?.value === "number" && prevPermMeta.value !== status.permission_version) {
+        changed = true;
         syncEvents.emit("permission_changed", "Your permissions were updated. Refreshing local data.");
       }
 
@@ -229,6 +238,7 @@ class SyncEngine {
         .filter((u) => u.status === "pending")
         .toArray();
 
+      changed ||= pendingUploads.length > 0;
       for (const upload of pendingUploads) {
         if (this.abortController.signal.aborted) break;
         await db.pending_uploads.update(upload.id, {
@@ -269,6 +279,7 @@ class SyncEngine {
       let completedOps = 0;
       let conflictDetected = false;
 
+      changed ||= pendingOps.length > 0;
       if (pendingOps.length > 0) {
         syncStatusStore.update({ progress: { completed: 0, total: pendingOps.length } });
 
@@ -398,6 +409,7 @@ class SyncEngine {
             boot.coverage_window ?? null,
           );
           syncStatusStore.update({ provisioningState: "ready" });
+          changed = true;
           cursor = boot.cursor;
           hasMore = false;
           break;
@@ -411,6 +423,7 @@ class SyncEngine {
           pullRes.permission_version,
         );
 
+        changed ||= pullRes.changes.length > 0 || pullRes.tombstones.length > 0;
         cursor = pullRes.next_cursor;
         hasMore = pullRes.has_more;
         pages += 1;
@@ -418,15 +431,24 @@ class SyncEngine {
 
       // Step 4: Refresh open conflicts if any exist
       if (conflictDetected || status.open_conflicts > 0) {
+        changed ||= conflictDetected;
         await fetchAndStoreConflicts(userId);
       }
 
       // Step 5: Background cache hygiene (never deletes unsynced data)
       await pruneStaleCache();
 
-      // Step 6: Invalidate TanStack Query caches so live screens reflect authoritative server state
+      // Step 6: Refresh live screens. A routine sync with nothing new only refreshes what is
+      // getting old, so opening a page doesn't load everything again straight away.
       if (this.queryClient) {
-        await this.queryClient.invalidateQueries();
+        const oldest = Date.now() - RECENT_MS;
+        await this.queryClient.invalidateQueries(
+          changed
+            ? undefined
+            : {
+                predicate: ({ state }) => state.fetchStatus !== "fetching" && state.dataUpdatedAt < oldest,
+              },
+        );
       }
 
       await appendSyncLog("info", "sync_completed", `Synchronization completed (${reason}).`, {
@@ -434,7 +456,7 @@ class SyncEngine {
         cursor,
       });
 
-      broadcastSyncEvent({ type: "sync_completed", userId });
+      broadcastSyncEvent({ type: "sync_completed", userId, tabId: SYNC_TAB_ID, changed });
       syncEvents.emit("sync_completed", "Synchronization completed.", { completedOps, cursor });
       return true;
     } catch (err) {

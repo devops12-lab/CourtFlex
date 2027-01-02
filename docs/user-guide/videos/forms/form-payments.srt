@@ -1,0 +1,95 @@
+1
+00:00:00,250 --> 00:00:01,811
+Payments and refunds.
+
+2
+00:00:01,811 --> 00:00:05,158
+Record what you collected, and put it right when something changes.
+
+3
+00:00:05,517 --> 00:00:06,641
+Record a payment.
+
+4
+00:00:07,917 --> 00:00:09,537
+Open the booking first.
+
+5
+00:00:09,537 --> 00:00:12,696
+There you see the price, what was collected and what's still open.
+
+6
+00:00:13,050 --> 00:00:15,224
+Press Record payment when you have the money.
+
+7
+00:00:15,224 --> 00:00:16,894
+The full amount is filled in.
+
+8
+00:00:16,894 --> 00:00:19,656
+Type less only if your venue accepts part payments.
+
+9
+00:00:20,017 --> 00:00:21,349
+Choose how they paid.
+
+10
+00:00:21,349 --> 00:00:24,390
+For an e-wallet, type the reference number from their receipt.
+
+11
+00:00:24,750 --> 00:00:27,200
+Press Review payment and check it once more.
+
+12
+00:00:27,200 --> 00:00:28,186
+Then record it.
+
+13
+00:00:28,550 --> 00:00:29,979
+Refund or correct.
+
+14
+00:00:30,950 --> 00:00:33,328
+Gave money back, or typed the wrong amount?
+
+15
+00:00:33,328 --> 00:00:37,479
+A manager or the owner opens the booking and presses Refund or correct.
+
+16
+00:00:37,817 --> 00:00:39,978
+Money returned means you gave it back.
+
+17
+00:00:39,978 --> 00:00:42,661
+Recorded wrong means the amount was never right.
+
+18
+00:00:43,017 --> 00:00:44,854
+Type the amount and the reason.
+
+19
+00:00:44,854 --> 00:00:46,738
+Both stay in the payment history.
+
+20
+00:00:47,083 --> 00:00:48,656
+Give the money back first.
+
+21
+00:00:48,656 --> 00:00:50,964
+Then review and record the refund.
+
+22
+00:00:50,964 --> 00:00:54,337
+The first payment stays in the history, with the refund under it.
+
+23
+00:00:54,683 --> 00:00:55,895
+That's all there is to it.
+
+24
+00:00:55,895 --> 00:00:58,706
+Press How it works on this page to see it step by step.

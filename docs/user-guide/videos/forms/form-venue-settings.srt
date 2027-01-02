@@ -1,0 +1,87 @@
+1
+00:00:00,250 --> 00:00:01,510
+Venue settings.
+
+2
+00:00:01,510 --> 00:00:05,331
+Your venue profile, your booking rules and the ways people can pay.
+
+3
+00:00:05,683 --> 00:00:07,533
+Profile and booking rules.
+
+4
+00:00:08,083 --> 00:00:14,742
+At the top is what players see about your venue: the name, one line about it, photos, contact and address.
+
+5
+00:00:15,083 --> 00:00:20,731
+Under Bookings, turn on the ways people can book: at the counter, in the app, or without an account.
+
+6
+00:00:21,083 --> 00:00:25,137
+Say how many days ahead people can book, and until when they can cancel in the app.
+
+7
+00:00:25,483 --> 00:00:28,294
+Write your cancellation policy and payment notes.
+
+8
+00:00:28,294 --> 00:00:30,102
+Players read them before they book.
+
+9
+00:00:30,850 --> 00:00:32,290
+Press Save settings.
+
+10
+00:00:32,290 --> 00:00:34,157
+Players see the changes right away.
+
+11
+00:00:34,517 --> 00:00:35,691
+Payment methods.
+
+12
+00:00:36,917 --> 00:00:39,006
+Further down are your payment methods.
+
+13
+00:00:39,006 --> 00:00:42,538
+Players need at least one e-wallet or bank account to pay in the app.
+
+14
+00:00:42,883 --> 00:00:45,526
+Give it a name players understand and choose the type.
+
+15
+00:00:45,526 --> 00:00:48,256
+Then fill in the account exactly as in your e-wallet.
+
+16
+00:00:50,350 --> 00:00:54,036
+Tell them what to write in the message, and upload your QR code if you have one.
+
+17
+00:00:55,750 --> 00:00:58,188
+Save it, and players can choose it right away.
+
+18
+00:00:58,188 --> 00:01:00,462
+The money goes to you, not to CourtFlex.
+
+19
+00:01:00,817 --> 00:01:02,269
+Press Edit to change it.
+
+20
+00:01:02,269 --> 00:01:04,952
+Untick Offer this at checkout to hide it for a while.
+
+21
+00:01:05,550 --> 00:01:06,762
+That's all there is to it.
+
+22
+00:01:06,762 --> 00:01:09,573
+Press How it works on this page to see it step by step.

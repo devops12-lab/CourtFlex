@@ -697,12 +697,22 @@ html[data-theme="dark"] .cf-rally-hit-right,
     transform: translateX(24px);
   }
 }
+/* The install offer waits above a page's own bar with the next step, never on its button. */
+body:has([data-action-bar]) [data-install-alert] {
+  margin-bottom: 5.25rem;
+}
+
+/* There is nothing to explain on a page that isn't there. */
+body:has([data-no-guide]) [data-guide-launcher] :is(button, section) {
+  display: none;
+}
+
 .cf-sheet-enter {
-  animation: cf-sheet-up 240ms var(--ease-out-soft) both;
+  animation: cf-sheet-up 240ms var(--ease-out-soft) backwards;
 }
 @media (width >= 40rem) {
   .cf-sheet-enter {
-    animation: cf-sheet-right 240ms var(--ease-out-soft) both;
+    animation: cf-sheet-right 240ms var(--ease-out-soft) backwards;
   }
 }
 
@@ -717,22 +727,22 @@ html[data-theme="light"] {
   --color-court-outer: #d1fae5;
   --color-court-outer-bright: #0d9488;
   --color-line: #0f172a;
-  --color-line-dim: #64748b;
+  --color-line-dim: #566579;
   --color-line-faint: #e2e8f0;
 
   /* Brand Actions */
   --color-ball: #059669;
   --color-ball-bright: #047857;
   --color-ball-ink: #ffffff;
-  --color-accent: #059669;
+  --color-accent: #047857;
   --color-accent-strong: #065f46;
   --color-field: #0d9488;
-  --color-success: #15803d;
+  --color-success: #166534;
 
   /* Semantic Status */
-  --color-info: #2563eb;
-  --color-signal-amber: #b45309;
-  --color-signal-red: #dc2626;
+  --color-info: #1d4ed8;
+  --color-signal-amber: #92400e;
+  --color-signal-red: #b91c1c;
   --color-neutral: #64748b;
   --color-on-warning: #ffffff;
   --color-scrim: #020617;

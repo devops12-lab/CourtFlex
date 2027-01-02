@@ -1,0 +1,587 @@
+1
+00:00:00,250 --> 00:00:02,267
+Open Play for owners and staff.
+
+2
+00:00:02,267 --> 00:00:06,208
+Make a session, take sign-ups, run the courts and finish with a bracket.
+
+3
+00:00:06,550 --> 00:00:08,467
+Make a session: when and where.
+
+4
+00:00:08,950 --> 00:00:10,739
+This is Open Play in your portal.
+
+5
+00:00:10,739 --> 00:00:14,065
+It lists every session on your courts, yours and other hosts'.
+
+6
+00:00:14,417 --> 00:00:15,653
+Press New session.
+
+7
+00:00:15,653 --> 00:00:19,987
+Making one takes four steps: when, where, play and details.
+
+8
+00:00:20,350 --> 00:00:21,610
+Step one is when.
+
+9
+00:00:21,610 --> 00:00:25,464
+Choose today, tomorrow or this Saturday, or pick any other date.
+
+10
+00:00:25,817 --> 00:00:27,461
+Set when it starts and ends.
+
+11
+00:00:27,461 --> 00:00:30,629
+Next, you only see courts that are free for that whole time.
+
+12
+00:00:30,983 --> 00:00:35,945
+Repeat makes the same session every week or every two weeks, for as many dates as you choose.
+
+13
+00:00:35,945 --> 00:00:37,856
+This date counts as the first one.
+
+14
+00:00:38,217 --> 00:00:39,549
+Step two is where.
+
+15
+00:00:39,549 --> 00:00:41,604
+Tap every court this session uses.
+
+16
+00:00:41,604 --> 00:00:43,677
+Courts that are taken can't be chosen.
+
+17
+00:00:44,017 --> 00:00:45,899
+Make a session: how you play.
+
+18
+00:00:46,417 --> 00:00:48,061
+Step three is how you play.
+
+19
+00:00:48,061 --> 00:00:50,934
+Mix partners gives everyone a new partner each game.
+
+20
+00:00:50,934 --> 00:00:53,097
+Fixed partners keeps pairs together.
+
+21
+00:00:53,097 --> 00:00:55,537
+With Winners stay, the winners keep the court.
+
+22
+00:00:55,537 --> 00:00:57,138
+Singles is one against one.
+
+23
+00:00:57,483 --> 00:01:00,715
+Who plays next decides how CourtFlex fills a free court.
+
+24
+00:01:00,715 --> 00:01:02,986
+Everyone plays everyone mixes the group.
+
+25
+00:01:02,986 --> 00:01:05,555
+Longest wait calls whoever has waited longest.
+
+26
+00:01:05,917 --> 00:01:09,340
+Then the points to win, and how far ahead the winner has to be.
+
+27
+00:01:09,340 --> 00:01:12,888
+With 11, win by 2, a game at 10-10 goes on.
+
+28
+00:01:13,250 --> 00:01:16,325
+With two or more courts, you can split them by level.
+
+29
+00:01:16,325 --> 00:01:18,663
+Beginners then never meet advanced players.
+
+30
+00:01:19,017 --> 00:01:21,142
+Tap the levels that play on each court.
+
+31
+00:01:21,142 --> 00:01:26,034
+Here, Court 1 is for beginners and novices, and Court 2 for intermediate and up.
+
+32
+00:01:26,034 --> 00:01:28,628
+Each group has its own matches and standings.
+
+33
+00:01:28,983 --> 00:01:30,063
+Want a champion?
+
+34
+00:01:30,063 --> 00:01:32,323
+Choose how many teams go into the bracket.
+
+35
+00:01:32,323 --> 00:01:33,765
+Lose, and you're out.
+
+36
+00:01:33,765 --> 00:01:37,459
+With levels, each group gets its own bracket and its own champion.
+
+37
+00:01:37,817 --> 00:01:42,454
+By stats means everyone plays regular games first, and the best results go through.
+
+38
+00:01:42,454 --> 00:01:44,655
+Straight to playoffs skips those games.
+
+39
+00:01:45,017 --> 00:01:48,572
+This is how many regular games each player gets before the bracket.
+
+40
+00:01:48,572 --> 00:01:51,183
+Two or three is fair for a two-hour session.
+
+41
+00:01:51,517 --> 00:01:57,176
+Automatic pairs the best player with the lowest, so teams are even, and the bracket starts by itself.
+
+42
+00:01:57,176 --> 00:01:58,822
+Or pick the teams yourself.
+
+43
+00:01:58,822 --> 00:02:02,976
+The first 2 players you tap are Team 1, and the next 2 are Team 2.
+
+44
+00:02:03,317 --> 00:02:05,923
+How it works shows your choices in plain words.
+
+45
+00:02:05,923 --> 00:02:07,668
+Players see the same lines.
+
+46
+00:02:08,017 --> 00:02:09,866
+Make a session: details.
+
+47
+00:02:10,417 --> 00:02:12,230
+Step four is the details.
+
+48
+00:02:12,230 --> 00:02:13,780
+Change the name if you like.
+
+49
+00:02:13,780 --> 00:02:16,931
+About says who it's for, and Rules are your house rules.
+
+50
+00:02:17,717 --> 00:02:20,058
+Add a wide photo for the top of the page.
+
+51
+00:02:20,058 --> 00:02:21,525
+Co-hosts help you run it.
+
+52
+00:02:21,525 --> 00:02:24,378
+They can't edit it, cancel it or handle payments.
+
+53
+00:02:24,717 --> 00:02:26,998
+Spots is the most players who can join.
+
+54
+00:02:26,998 --> 00:02:29,270
+After that, they join the waitlist.
+
+55
+00:02:29,270 --> 00:02:31,397
+Fewest players is only shown to them.
+
+56
+00:02:31,397 --> 00:02:33,333
+Nothing is cancelled by itself.
+
+57
+00:02:33,683 --> 00:02:38,717
+Skill level says who it's for, and Only players at this level stops everyone else from joining.
+
+58
+00:02:38,717 --> 00:02:41,386
+Sign-ups close is the last moment to register.
+
+59
+00:02:41,750 --> 00:02:44,573
+First come, first served gives a spot at once.
+
+60
+00:02:44,573 --> 00:02:47,426
+With You approve, you say yes or no to each player.
+
+61
+00:02:47,783 --> 00:02:52,890
+When someone cancels, the next player can move in by themselves, or get an offer first.
+
+62
+00:02:52,890 --> 00:02:54,853
+Or nothing happens until you choose.
+
+63
+00:02:55,217 --> 00:02:58,508
+For offered spots, set how long the player has to answer.
+
+64
+00:02:58,508 --> 00:03:00,864
+And choose how many guests each player can bring.
+
+65
+00:03:00,864 --> 00:03:02,395
+Every guest takes a spot.
+
+66
+00:03:02,750 --> 00:03:04,323
+Everyone means it's listed.
+
+67
+00:03:04,323 --> 00:03:07,571
+Or keep it to people with the link, or only those you invite.
+
+68
+00:03:07,917 --> 00:03:09,585
+Set the fee for each player.
+
+69
+00:03:09,585 --> 00:03:10,944
+Zero is free.
+
+70
+00:03:10,944 --> 00:03:14,381
+Players pay you directly, and CourtFlex never holds the money.
+
+71
+00:03:14,717 --> 00:03:16,986
+Time to pay gives unpaid players a limit.
+
+72
+00:03:16,986 --> 00:03:21,638
+When it passes, their spot goes to the next player, also if they planned to pay cash.
+
+73
+00:03:21,638 --> 00:03:23,965
+The refund policy is your own text.
+
+74
+00:03:24,317 --> 00:03:27,656
+Turn this on only when the results should move players' ratings.
+
+75
+00:03:27,656 --> 00:03:29,915
+It can't change after the first result.
+
+76
+00:03:30,250 --> 00:03:32,267
+Check it over, then publish.
+
+77
+00:03:32,267 --> 00:03:35,389
+The courts are held for you, and players can join right away.
+
+78
+00:03:35,750 --> 00:03:37,175
+Update and approve.
+
+79
+00:03:38,150 --> 00:03:39,386
+Need to change something?
+
+80
+00:03:39,386 --> 00:03:40,624
+Press Edit session.
+
+81
+00:03:40,624 --> 00:03:43,016
+Tap any step, change it and save.
+
+82
+00:03:43,016 --> 00:03:45,050
+Save changes works from every step.
+
+83
+00:03:47,383 --> 00:03:49,545
+Sessions made by your staff wait for you.
+
+84
+00:03:49,545 --> 00:03:52,057
+So do sessions other hosts want on your courts.
+
+85
+00:03:52,057 --> 00:03:53,839
+You find them under Needs approval.
+
+86
+00:03:54,183 --> 00:03:58,400
+Open it, look at the time and the courts, then approve it or turn it down.
+
+87
+00:03:58,400 --> 00:04:00,096
+The host is told right away.
+
+88
+00:04:00,450 --> 00:04:02,373
+Sign-ups, fees and check-in.
+
+89
+00:04:02,850 --> 00:04:04,567
+This is the front desk's screen.
+
+90
+00:04:04,567 --> 00:04:08,460
+The Players tab shows who's confirmed, who's waiting and who cancelled.
+
+91
+00:04:08,817 --> 00:04:10,930
+When a player pays, press Take.
+
+92
+00:04:10,930 --> 00:04:12,420
+The amount is filled in.
+
+93
+00:04:12,420 --> 00:04:15,590
+Choose how they paid, check it, and record the payment.
+
+94
+00:04:15,950 --> 00:04:18,244
+Add player is for someone who has an account.
+
+95
+00:04:18,244 --> 00:04:20,338
+Add guest is for a walk-in without one.
+
+96
+00:04:20,683 --> 00:04:23,410
+When players start to arrive, open check-in.
+
+97
+00:04:23,410 --> 00:04:25,452
+Registered players are told to see you.
+
+98
+00:04:25,817 --> 00:04:27,509
+Check in each player who's here.
+
+99
+00:04:27,509 --> 00:04:29,108
+That puts them in line to play.
+
+100
+00:04:29,108 --> 00:04:30,745
+Or check in everyone at once.
+
+101
+00:04:31,083 --> 00:04:32,783
+Start and run the courts.
+
+102
+00:04:33,483 --> 00:04:36,763
+The owner, a manager or the host starts the session.
+
+103
+00:04:36,763 --> 00:04:39,279
+The card at the top always shows your next step.
+
+104
+00:04:39,617 --> 00:04:42,869
+CourtFlex calls the first players to each court by itself.
+
+105
+00:04:43,217 --> 00:04:45,967
+Full-Auto calls the next players when a court is free.
+
+106
+00:04:45,967 --> 00:04:49,080
+Semi-Auto suggests matches, and you say yes.
+
+107
+00:04:49,080 --> 00:04:50,731
+Manual leaves it all to you.
+
+108
+00:04:51,083 --> 00:04:53,317
+Every court can be scored in two ways.
+
+109
+00:04:53,317 --> 00:04:54,363
+Press Assign.
+
+110
+00:04:54,363 --> 00:04:57,808
+With Manual Scoring, you type the final score on this page.
+
+111
+00:04:58,150 --> 00:05:02,042
+With Live Scorer, you choose someone, and they score on their own phone.
+
+112
+00:05:02,042 --> 00:05:03,953
+They keep the court for the whole session.
+
+113
+00:05:04,517 --> 00:05:06,919
+When the players are ready, press Start Match.
+
+114
+00:05:07,283 --> 00:05:10,587
+After the game, type both scores and record the result.
+
+115
+00:05:10,587 --> 00:05:14,089
+The standings update, and the court is free for the next match.
+
+116
+00:05:14,450 --> 00:05:15,705
+The scorer's screen.
+
+117
+00:05:16,850 --> 00:05:19,805
+The scorer gets a notification when the match starts.
+
+118
+00:05:19,805 --> 00:05:21,434
+They open their court's scorer.
+
+119
+00:05:21,783 --> 00:05:23,452
+Tap the team that won the rally.
+
+120
+00:05:23,452 --> 00:05:25,820
+CourtFlex keeps the points and the serve.
+
+121
+00:05:25,820 --> 00:05:26,914
+Made a mistake?
+
+122
+00:05:26,914 --> 00:05:28,255
+Undo the last rally.
+
+123
+00:05:28,617 --> 00:05:30,321
+At 11 the match is over.
+
+124
+00:05:30,321 --> 00:05:33,126
+Check the score, then submit the result to the host.
+
+125
+00:05:34,550 --> 00:05:37,769
+Back on the owner's screen, the submitted score is waiting.
+
+126
+00:05:37,769 --> 00:05:39,986
+Check it, then press Record Result.
+
+127
+00:05:40,350 --> 00:05:41,847
+The bracket and the end.
+
+128
+00:05:42,750 --> 00:05:45,945
+Everyone has played, so the bracket starts by itself.
+
+129
+00:05:45,945 --> 00:05:49,273
+The best player is paired with the lowest, and the teams are ready.
+
+130
+00:05:49,617 --> 00:05:51,946
+Record the bracket's scores the same way.
+
+131
+00:05:51,946 --> 00:05:55,206
+Winners move on, and the podium shows the champions.
+
+132
+00:05:55,550 --> 00:05:57,291
+When you're done, press End.
+
+133
+00:05:57,291 --> 00:06:01,568
+CourtFlex checks that nothing is left open, and then the standings become final.
+
+134
+00:06:04,283 --> 00:06:08,210
+The Report tab keeps the winners, the final standings and every match.
+
+135
+00:06:09,717 --> 00:06:11,297
+What each staff role can do.
+
+136
+00:06:12,117 --> 00:06:18,114
+A manager can do almost everything: make, edit, start and cancel sessions, take fees,
+
+137
+00:06:18,114 --> 00:06:20,396
+and approve sessions from outside hosts.
+
+138
+00:06:20,396 --> 00:06:23,196
+Sessions a manager makes still need the owner's yes.
+
+139
+00:06:23,550 --> 00:06:28,224
+Front desk staff check players in, take fees, run the courts and record scores.
+
+140
+00:06:28,224 --> 00:06:31,216
+They can make their own sessions, and the owner approves them.
+
+141
+00:06:31,216 --> 00:06:33,571
+They can't edit or cancel someone else's.
+
+142
+00:06:33,917 --> 00:06:36,691
+Scorers check players in and keep the scores.
+
+143
+00:06:36,691 --> 00:06:38,226
+They don't handle payments.
+
+144
+00:06:38,583 --> 00:06:40,673
+That's Open Play from start to finish.
+
+145
+00:06:40,673 --> 00:06:43,865
+Whenever you're unsure, press How it works for a tour of the page.
+
+146
+00:06:44,217 --> 00:06:45,837
+You're ready to run Open Play.
+
+147
+00:06:45,837 --> 00:06:49,155
+Press How it works on any Open Play page to take the tour.

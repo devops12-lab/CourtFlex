@@ -206,6 +206,17 @@ function RunSession() {
   return <RunSessionPage />;
 }
 
+/** Organizers create and edit in the organizer area. Players host under their own name here. */
+function HostSession() {
+  const me = useMe();
+  const { sessionId } = useParams();
+  if (!me.data) return <PageLoader />;
+  if (me.data.is_organizer || me.data.can_organize) {
+    return sessionId ? <OrganizerRedirect to="edit" /> : <Navigate to="/organizer/sessions/new" replace />;
+  }
+  return <HostSessionPage />;
+}
+
 /** Shared with main.tsx so the home's banner feed can be warmed at boot. */
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -248,6 +259,8 @@ const router = createBrowserRouter([
           { path: "/courts", element: <CourtsPage /> },
           { path: "/courts/:courtId", element: <CourtPage /> },
           { path: "/venues/:slug", element: <ClubPage venue /> },
+          // Old venue addresses: venues aren't clubs.
+          { path: "/clubs/venue/:slug", element: <VenueRedirect /> },
           { path: "/clubs/:type/:slug", element: <ClubPage /> },
           { path: "/venues/:slug/book", element: <VenueBookingPage /> },
           { path: "/find-booking", element: <FindBookingPage /> },
@@ -275,6 +288,8 @@ const router = createBrowserRouter([
           { path: "/live/:slug", element: <PublicLiveBoardPage /> },
           // Old address for booking one court: opens the venue booking page with that court picked.
           { path: "/courts/:courtId/book", element: <CourtBookRedirect /> },
+          // A wrong address says so, instead of asking a visitor to sign in first.
+          { path: "*", element: <NotFound /> },
         ],
       },
       {
@@ -347,19 +362,15 @@ const router = createBrowserRouter([
                   { path: "/matches/new", element: <NewMatchPage /> },
                   { path: "/players/:playerId", element: <PlayerStatsPage /> },
                   { path: "/tournaments/new", element: <Navigate to="/organizer/tournaments/new" replace /> },
-                  { path: "/sessions/new", element: <Navigate to="/organizer/sessions/new" replace /> },
+                  { path: "/sessions/new", element: <HostSession /> },
                   { path: "/sessions/:sessionId/run", element: <RunSession /> },
-                  { path: "/sessions/:sessionId/edit", element: <OrganizerRedirect to="edit" /> },
+                  { path: "/sessions/:sessionId/edit", element: <HostSession /> },
                   { path: "/clubs", element: <ClubsPage /> },
                   { path: "/clubs/new", element: <Navigate to="/organizer/clubs/new" replace /> },
-
-                  // Old venue addresses: venues aren't clubs.
-                  { path: "/clubs/venue/:slug", element: <VenueRedirect /> },
                   { path: "/clubs/community/:slug/join", element: <JoinClubPage /> },
                   { path: "/clubs/community/:slug/membership", element: <MembershipPage /> },
                   { path: "/clubs/:type/:slug/manage", element: <OrganizerRedirect to="manage" /> },
                   { path: "/me", element: <MePage /> },
-                  { path: "*", element: <NotFound /> },
                 ],
               },
             ],

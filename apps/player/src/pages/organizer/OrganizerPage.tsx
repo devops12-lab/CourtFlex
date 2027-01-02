@@ -20,6 +20,7 @@ import {
   useOrganizerClubs,
   usePaymentReviews,
   useSessions,
+  pagePath,
 } from "@courtflex/api";
 import { cn, ErrorState, Skeleton } from "@courtflex/ui";
 import { ClubLogo } from "@courtflex/features";
@@ -62,7 +63,12 @@ export function OrganizerPage() {
                 Your dashboard: the clubs, sessions and tournaments your account runs.
               </p>
             </div>
-            <div className={cn("grid shrink-0 gap-2 sm:flex", canStart ? "min-[22.5rem]:grid-cols-2" : "grid-cols-1")}>
+            <div
+              className={cn(
+                "grid shrink-0 gap-2 sm:flex",
+                canStart ? "min-[22.5rem]:grid-cols-2" : "grid-cols-1",
+              )}
+            >
               <Link
                 to="/organizer/sessions/new"
                 className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-line/20 bg-court-raised/45 px-3.5 text-sm font-semibold text-line transition hover:border-line/35 hover:bg-court-raised/70 sm:px-5"
@@ -83,7 +89,7 @@ export function OrganizerPage() {
           </div>
 
           <dl
-            className="mt-5 grid gap-2 rounded-2xl sm:grid-cols-3 border border-line/12 bg-court-deep/25 p-2"
+            className="mt-5 grid gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2 sm:grid-cols-3"
             aria-label="Your numbers"
           >
             <HeroStat
@@ -178,7 +184,7 @@ function ReceiptsPanel({
             <Link
               to={
                 review.kind === "session"
-                  ? `/organizer/sessions/${review.event_id}/run`
+                  ? `/organizer${pagePath("sessions", review.event_id)}/run`
                   : `/organizer/tournaments/${review.event_slug ?? review.event_id}`
               }
               className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-court-raised/35 sm:px-5"
@@ -250,7 +256,7 @@ function HeroStat({
         <Icon className="size-3.5 shrink-0 text-success" aria-hidden />
         <span className="truncate">{label}</span>
       </dt>
-      <dd className="flex items-baseline sm:mt-1.5 gap-x-1.5">
+      <dd className="flex items-baseline gap-x-1.5 sm:mt-1.5">
         <span className="text-2xl leading-none font-extrabold font-condensed tabular-nums">{value}</span>
         <span className="hidden truncate text-2xs text-line-dim sm:inline">{note}</span>
       </dd>

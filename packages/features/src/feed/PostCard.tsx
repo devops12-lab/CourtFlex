@@ -19,7 +19,15 @@ import {
   Trash2,
 } from "lucide-react";
 import type { AdvertisementBanner, FeedPost, FeedReaction } from "@courtflex/api";
-import { feedReactions, useDeletePost, useEditPost, useReactToPost, useSharePost } from "@courtflex/api";
+import {
+  feedReactions,
+  useDeletePost,
+  useEditPost,
+  useReactToPost,
+  useSharePost,
+  pagePath,
+  pageAddress,
+} from "@courtflex/api";
 import {
   Button,
   cn,
@@ -64,7 +72,7 @@ const asReaction = (value: string | null): FeedReaction | null =>
 
 /** Where to send a visitor who tries to like or comment. They come back to the post. */
 export const signInFor = (postId?: string) =>
-  `/login?next=${encodeURIComponent(postId ? `/feed/${postId}` : "/feed")}`;
+  `/login?next=${encodeURIComponent(postId ? pagePath("feed", postId) : "/feed")}`;
 
 export function PostCard({
   post,
@@ -93,10 +101,10 @@ export function PostCard({
   const note = post.can_manage ? statusNote(post) : null;
   const isSponsored = post.is_sponsored || isPromotion(post.category);
   const isLong = !isOpenPage && (post.body.length > 420 || post.body.split("\n").length > 8);
-  const permalink = `${place.basePath}/${post.id}`;
+  const permalink = `${place.basePath}/${pageAddress("feed", post.id)}`;
 
   const share = async () => {
-    const url = `${window.location.origin}/feed/${post.id}`;
+    const url = `${window.location.origin}${pagePath("feed", post.id)}`;
     // Phones have their own share sheet; everywhere else the link is copied.
     const count = (channel: "native" | "copy_link") => {
       if (place.isSignedIn && online) recordShare.mutate(channel);
@@ -259,7 +267,7 @@ export function PostCard({
               to={
                 post.event.type === "tournament"
                   ? `/tournaments/${post.event.slug}`
-                  : `/sessions/${post.event.id}`
+                  : pagePath("sessions", post.event.id)
               }
               className="flex min-h-14 items-center gap-3 rounded-2xl border border-line/12 bg-court-raised/35 px-3 py-2 transition-colors hover:border-ball/40"
             >
@@ -283,7 +291,7 @@ export function PostCard({
               <MapPin className="size-4 shrink-0" aria-hidden />
               {post.court && (
                 <SiteLink
-                  to={`/courts/${post.court.id}`}
+                  to={pagePath("courts", post.court.id)}
                   className="tap font-semibold text-accent hover:underline"
                 >
                   {post.court.name}
@@ -382,7 +390,9 @@ export function PostCard({
               >
                 <Icon className="size-6" aria-hidden />
                 {reactionLabels[type]}
-                <span className="text-xs font-normal text-line-dim tabular-nums">{post.reaction_counts[type]}</span>
+                <span className="text-xs font-normal text-line-dim tabular-nums">
+                  {post.reaction_counts[type]}
+                </span>
               </button>
             );
           })}
@@ -448,7 +458,7 @@ function AuthorName({ post }: { post: FeedPost }) {
       : author.type === "club" && author.slug
         ? `/clubs/community/${author.slug}`
         : author.type === "user" && author.profile_open && canOpenProfiles
-          ? `/players/${author.id}`
+          ? pagePath("players", author.id)
           : null;
   if (isOfficialAuthor(author)) {
     return (
@@ -490,11 +500,16 @@ function TaggedPeople({ post }: { post: FeedPost }) {
         const chip =
           "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-line/12 bg-court-raised/35 py-1 pr-3 pl-1 font-semibold";
         return person.link ? (
-          <SiteLink key={person.id} to={person.link} className={cn(chip, "hover:border-ball/40")} aria-label={label}>
+          <SiteLink
+            key={person.id}
+            to={person.link}
+            className={cn(chip, "hover:border-ball/40")}
+            aria-label={label}
+          >
             {content}
           </SiteLink>
         ) : (
-          <span key={person.id} className={chip} aria-label={label}>
+          <span key={person.id} className={chip} role="img" aria-label={label}>
             {content}
           </span>
         );

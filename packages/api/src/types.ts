@@ -356,6 +356,8 @@ export interface StaffMember {
   joined_at: ISODateTime | null;
   /** The signed-in person, who can't remove or demote themselves. */
   is_you: boolean;
+  /** False when the person also uses the account elsewhere, so only they change how they sign in. */
+  can_update_sign_in?: boolean;
 }
 
 export interface Booking {
@@ -629,6 +631,12 @@ export interface StaffCreateInput {
   name: string;
   password: string;
   staff_role?: StaffRole;
+}
+
+/** What the owner changes about how a staff member signs in. A field left out stays as it is. */
+export interface StaffCredentialsInput {
+  email?: string;
+  password?: string;
 }
 
 export interface AdjustmentInput {

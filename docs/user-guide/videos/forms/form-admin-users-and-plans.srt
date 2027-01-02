@@ -1,0 +1,107 @@
+1
+00:00:00,250 --> 00:00:01,738
+Users and plans.
+
+2
+00:00:01,738 --> 00:00:05,198
+Add a person, fix an account, and set what venues pay.
+
+3
+00:00:05,550 --> 00:00:06,445
+Users.
+
+4
+00:00:07,950 --> 00:00:10,112
+Users lists everyone with an account.
+
+5
+00:00:10,112 --> 00:00:12,420
+Press New user to make an account for someone.
+
+6
+00:00:12,783 --> 00:00:14,368
+Choose their role first.
+
+7
+00:00:14,368 --> 00:00:18,346
+An admin sees every venue and account, so choose that one with care.
+
+8
+00:00:18,683 --> 00:00:20,304
+Type their name and email.
+
+9
+00:00:20,304 --> 00:00:21,818
+They sign in with this email.
+
+10
+00:00:22,183 --> 00:00:25,162
+Set a temporary password and give it to them in a safe way.
+
+11
+00:00:25,162 --> 00:00:26,583
+Then create the account.
+
+12
+00:00:27,350 --> 00:00:29,223
+Open a person to change something.
+
+13
+00:00:29,223 --> 00:00:32,654
+Press Edit to fix a name, email, number or role.
+
+14
+00:00:33,017 --> 00:00:34,457
+Press Save changes.
+
+15
+00:00:34,457 --> 00:00:36,779
+Every change goes in the audit log with your name.
+
+16
+00:00:37,117 --> 00:00:38,617
+Subscription plans.
+
+17
+00:00:39,517 --> 00:00:42,796
+Under Billing, the Plans tab has what venues can choose from.
+
+18
+00:00:42,796 --> 00:00:43,946
+Press New plan.
+
+19
+00:00:47,017 --> 00:00:49,226
+Give it a name and a monthly price.
+
+20
+00:00:49,226 --> 00:00:52,195
+Courts and Staff accounts are the most a venue can have.
+
+21
+00:00:52,195 --> 00:00:53,823
+Leave one empty for no limit.
+
+22
+00:00:54,183 --> 00:00:56,585
+Choose what's included and create the plan.
+
+23
+00:00:56,585 --> 00:00:59,050
+Owners see it on their Plan and billing page.
+
+24
+00:00:59,417 --> 00:01:00,869
+Press Edit to change it.
+
+25
+00:01:00,869 --> 00:01:05,298
+A new price counts from each venue's next invoice, but new limits count right away.
+
+26
+00:01:05,650 --> 00:01:06,862
+That's all there is to it.
+
+27
+00:01:06,862 --> 00:01:09,673
+Press How it works on this page to see it step by step.

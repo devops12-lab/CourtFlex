@@ -17,7 +17,7 @@ import type {
   GroupPlayoffConfig,
   PlayoffConfig,
 } from "./open-play-types";
-import { avatarShape, clubPaymentMethodSchema, personWithAvatarSchema } from "./schemas";
+import { avatarFrameSchema, avatarShape, clubPaymentMethodSchema, personWithAvatarSchema } from "./schemas";
 
 const money = z.string().regex(/^-?\d+\.\d{2}$/);
 const iso = z.iso.datetime({ offset: true });
@@ -221,7 +221,7 @@ const memberShape = {
     skill_level: skill,
     avatar_url: z.string().nullable().optional(),
     avatar_style: z.enum(["male", "female"]).nullable().optional(),
-    avatar_frame: z.enum(["classic", "champion", "emerald", "cobalt", "prism"]).nullable().optional(),
+    avatar_frame: avatarFrameSchema,
     is_organizer: z.boolean().optional(),
   }),
   requested_at: iso,
@@ -336,6 +336,7 @@ const sessionShape = {
   is_ranked: z.boolean().optional(),
   dupr: z.object({ available: z.boolean(), enabled: z.boolean() }).optional(),
   can_edit: z.boolean().optional(),
+  can_approve: z.boolean().optional(),
   cover_url: z.string().nullish(),
   co_hosts: z.array(personWithAvatarSchema).optional(),
   min_participants: z.number().int().nullish(),
@@ -362,6 +363,7 @@ export const teamSchema: z.ZodType<OpenPlayTeam> = z.object({
       status: participantStatus,
     }),
   ),
+  complete: z.boolean().optional(),
 });
 
 const playerLevel = z.enum(["beginner", "novice", "intermediate", "advanced", "pro"]);
@@ -409,8 +411,25 @@ const skillGroupSetup = z.object({
   my_full_options: z.array(z.string()).optional(),
 });
 
+const matchFormat = z.preprocess(
+  (v) => (v === "random" ? "random_fair" : v),
+  z
+    .enum([
+      "fair_queue",
+      "fifo",
+      "random_fair",
+      "winners_stay",
+      "winners_vs_winners",
+      "king_of_court",
+      "round_robin",
+      "skill_based",
+    ])
+    .catch("fair_queue"),
+);
+
 export const sessionDetailSchema: z.ZodType<SessionDetail> = z.object({
   ...sessionShape,
+  cash_only: z.boolean().optional(),
   payment_channels: z.array(clubPaymentMethodSchema),
   can_handle_payments: z.boolean().optional(),
   can_refund_payments: z.boolean().optional(),
@@ -502,21 +521,7 @@ export const sessionDetailSchema: z.ZodType<SessionDetail> = z.object({
     .object({
       automation_mode: z.enum(["manual", "semi_auto", "full_auto"]),
       // "random" is the server's older name for it.
-      match_format: z.preprocess(
-        (v) => (v === "random" ? "random_fair" : v),
-        z
-          .enum([
-            "fair_queue",
-            "fifo",
-            "random_fair",
-            "winners_stay",
-            "winners_vs_winners",
-            "king_of_court",
-            "round_robin",
-            "skill_based",
-          ])
-          .catch("fair_queue"),
-      ),
+      match_format: matchFormat,
       min_qualifying_games: z.number().int().nullable(),
       max_qualifying_games: z.number().int().nullable(),
       max_consecutive_games: z.number().int().nullable(),
@@ -528,6 +533,24 @@ export const sessionDetailSchema: z.ZodType<SessionDetail> = z.object({
       time_limit_minutes: z.number().int().nullish(),
     })
     .nullish(),
+  game: z
+    .object({
+      match_format: matchFormat,
+      target_score: z.number().int(),
+      win_by: z.number().int(),
+      time_limit_minutes: z.number().int().nullable(),
+      max_wins: z.number().int(),
+      by_level: z.boolean(),
+      levels: z.array(z.object({ name: z.string(), courts: z.array(z.string()) })).optional(),
+      bracket: z
+        .object({
+          players: z.number().int().nullable(),
+          straight: z.boolean().optional(),
+          games: z.number().int().nullish(),
+        })
+        .nullable(),
+    })
+    .optional(),
 });
 
 const game = z.object({

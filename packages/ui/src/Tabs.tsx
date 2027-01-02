@@ -171,6 +171,7 @@ export function Tabs<T extends string>({
                 type="button"
                 role="tab"
                 id={`${base}-tab-${item.value}`}
+                data-guide={`${item.label} tab`}
                 aria-selected={selected}
                 aria-controls={`${base}-panel-${item.value}`}
                 tabIndex={selected ? 0 : -1}

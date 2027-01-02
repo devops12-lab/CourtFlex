@@ -44,7 +44,7 @@ export function UpNextPanel({
   const pendingMatchId = matchAction.isPending ? matchAction.variables?.matchId : undefined;
 
   return (
-    <section aria-labelledby="upnext-h" className="app-card overflow-hidden">
+    <section aria-labelledby="upnext-h" data-guide="up next" className="app-card overflow-hidden">
       {/* ── Header ───────────────────────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
         <div className="flex items-center gap-2.5">

@@ -27,6 +27,7 @@ import {
   useProfile,
   type LogoutSafetyCheck,
   type Me,
+  pagePath,
 } from "@courtflex/api";
 import {
   AppSidebar,
@@ -54,6 +55,8 @@ import {
   OfflineSyncProvider,
   QuickJumpProvider,
   QuickJumpTrigger,
+  loadPlayerGuides,
+  PageGuide,
   RouteBreadcrumbs,
   RouteMemory,
   SyncStatusIndicator,
@@ -147,7 +150,11 @@ export function PublicOrPlayer() {
       <SkipLink />
       <OfflineBanner />
       <SiteHeader />
-      <main id="main-content" className="flex-1 px-4 pt-6 pb-16 sm:px-6">
+      {/* At least a screen tall, so the footer isn't in view to jump when the page loads. */}
+      <main id="main-content" className="min-h-dvh flex-1 px-4 pt-6 pb-16 sm:px-6">
+        <div className="mx-auto w-full max-w-6xl">
+          <PageGuide load={loadPlayerGuides} role="guest" />
+        </div>
         <div key={pathname} className={keepFixed ? undefined : "page-enter"}>
           <Outlet />
         </div>
@@ -263,10 +270,10 @@ function playerBreadcrumbs(pathname: string, state?: unknown, search = ""): Brea
   const openPlaySession = new URLSearchParams(search).get("session");
   const openPlayMatch = /^\/open-play\/([^/]+)\/matches\/[^/]+/.exec(pathname);
   if (openPlayMatch) {
-    return [{ label: "Open Play", to: `/sessions/${openPlayMatch[1]}` }, { label: "Live scorer" }];
+    return [{ label: "Open Play", to: pagePath("sessions", openPlayMatch[1]!) }, { label: "Live scorer" }];
   }
   if (/^\/matches\/[^/]+/.test(pathname) && openPlaySession) {
-    return [{ label: "Open Play", to: `/sessions/${openPlaySession}` }, { label: "Live scorer" }];
+    return [{ label: "Open Play", to: pagePath("sessions", openPlaySession) }, { label: "Live scorer" }];
   }
   if (/^\/bookings\/[^/]+/.test(pathname))
     return [{ label: "My bookings", to: "/bookings" }, { label: "Booking details" }];
@@ -296,7 +303,8 @@ function playerBreadcrumbs(pathname: string, state?: unknown, search = ""): Brea
     ];
   }
   if (/^\/clubs\/[^/]+/.test(pathname)) return [{ label: "Clubs", to: "/clubs" }, { label: "Club" }];
-  if (pathname === "/me/payments") return [{ label: "My bookings", to: "/bookings" }, { label: "My payments" }];
+  if (pathname === "/me/payments")
+    return [{ label: "My bookings", to: "/bookings" }, { label: "My payments" }];
   if (pathname === "/me/profile") return [{ label: "Profile & games", to: "/me" }, { label: "Edit profile" }];
   if (/^\/players\/[^/]+/.test(pathname)) {
     const fromClub = (state as ClubOriginState | null)?.fromClub;
@@ -354,9 +362,16 @@ export function PlayerLayout() {
   };
 
   const feedBadge = useFeedBadge();
-  const moreActive = ["/sessions", "/matches", "/umpire", "/rankings", "/tournaments", "/clubs", "/me", "/players"].some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  const moreActive = [
+    "/sessions",
+    "/matches",
+    "/umpire",
+    "/rankings",
+    "/tournaments",
+    "/clubs",
+    "/me",
+    "/players",
+  ].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
   const quickItems = useMemo<QuickJumpItem[]>(
     () => [
@@ -688,7 +703,9 @@ export function PlayerLayout() {
                 id="main-content"
                 className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:px-8 md:pt-8 md:pb-10 lg:px-10 lg:pb-12"
               >
-                <RouteBreadcrumbs crumbs={crumbs} />
+                <PageGuide load={loadPlayerGuides} role="player">
+                  <RouteBreadcrumbs crumbs={crumbs} />
+                </PageGuide>
                 {/* Keyed by page, so each new page settles in. */}
                 <div key={pathname} className={keepFixed ? undefined : "page-enter"}>
                   <Outlet />

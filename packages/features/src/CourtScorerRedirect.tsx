@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Clock3, RefreshCw, ShieldCheck } from "lucide-react";
-import { useCourtLiveMatch } from "@courtflex/api";
+import { useCourtLiveMatch, pagePath } from "@courtflex/api";
 import { Button, ErrorState, PageLoader } from "@courtflex/ui";
 
 /**
@@ -26,7 +26,7 @@ export function CourtScorerRedirect({
     const gameMatchId = q.data?.game_match_id;
     if (!gameMatchId || !sessionId) return;
     const prefix = basePrefix.replace(/\/+$/, "");
-    navigate(`${prefix}/matches/${gameMatchId}?session=${sessionId}`, { replace: true });
+    navigate(`${prefix}${pagePath("matches", gameMatchId)}?session=${sessionId}`, { replace: true });
   }, [q.data?.game_match_id, sessionId, basePrefix, navigate]);
 
   if (q.isPending) {
@@ -46,7 +46,11 @@ export function CourtScorerRedirect({
     return <PageLoader />;
   }
 
-  const backTo = sessionId ? (sessionPath ? sessionPath(sessionId) : `/sessions/${sessionId}`) : "/sessions";
+  const backTo = sessionId
+    ? sessionPath
+      ? sessionPath(sessionId)
+      : pagePath("sessions", sessionId)
+    : "/sessions";
 
   return (
     <div className="mx-auto max-w-lg py-10">

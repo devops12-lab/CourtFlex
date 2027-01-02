@@ -461,6 +461,7 @@ export function DatabaseBackupsPage() {
         open={!!restoring}
         onClose={() => setRestoring(null)}
         title={restoring ? `Restore ${restoring.filename}` : "Restore"}
+        guide="Restore"
       >
         {restoring && <RestoreForm backup={restoring} onDone={() => setRestoring(null)} />}
       </Sheet>
@@ -609,7 +610,9 @@ const restoreStatusMeta: Record<string, { badge: string; icon: LucideIcon }> = {
 };
 
 function restoreStatusMetaFor(status: string) {
-  return restoreStatusMeta[status] ?? { badge: "border-line/15 bg-court-raised/30 text-line-dim", icon: RotateCcw };
+  return (
+    restoreStatusMeta[status] ?? { badge: "border-line/15 bg-court-raised/30 text-line-dim", icon: RotateCcw }
+  );
 }
 
 /** Recent restore operations, with the entry point pointing back at the snapshots. */
@@ -636,7 +639,10 @@ function RestoreList({
             disabled={restores.isFetching}
             aria-label="Refresh restore history"
           >
-            <RefreshCw className={cn("size-4", restores.isFetching && !restores.isPending && "animate-spin")} aria-hidden />
+            <RefreshCw
+              className={cn("size-4", restores.isFetching && !restores.isPending && "animate-spin")}
+              aria-hidden
+            />
             Refresh
           </Button>
         }
@@ -681,19 +687,21 @@ function RestoreCard({ restore }: { restore: DatabaseRestoreRow }) {
   const meta = restoreStatusMetaFor(restore.restore_status);
   const Icon = meta.icon;
   const statusLabel = restore.restore_status.replace(/_/g, " ");
-  const source = restore.original_filename ?? restore.backup?.filename ?? `#${restore.database_backup_id ?? "—"}`;
+  const source =
+    restore.original_filename ?? restore.backup?.filename ?? `#${restore.database_backup_id ?? "—"}`;
 
   return (
     <article className="app-card flex h-full min-w-0 flex-col p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span
-            className={cn(
-              "grid size-11 shrink-0 place-items-center rounded-xl border",
-              meta.badge,
-            )}
-          >
-            <Icon className={cn("size-5", ["running", "processing"].includes(restore.restore_status) && "animate-spin")} aria-hidden />
+          <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl border", meta.badge)}>
+            <Icon
+              className={cn(
+                "size-5",
+                ["running", "processing"].includes(restore.restore_status) && "animate-spin",
+              )}
+              aria-hidden
+            />
           </span>
           <div className="min-w-0">
             <h3 className="truncate text-sm font-bold" title={source}>

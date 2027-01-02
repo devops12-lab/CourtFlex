@@ -14,7 +14,7 @@ import {
   UsersRound,
   Wallet,
 } from "lucide-react";
-import { offlineManager, useLogout, useMe, type LogoutSafetyCheck } from "@courtflex/api";
+import { offlineManager, useLogout, useMe, type LogoutSafetyCheck, pagePath } from "@courtflex/api";
 import {
   AppSidebar,
   cn,
@@ -42,6 +42,8 @@ import {
   OfflineSyncProvider,
   QuickJumpProvider,
   QuickJumpTrigger,
+  loadOrganizerGuides,
+  PageGuide,
   RouteBreadcrumbs,
   RouteMemory,
   SyncStatusIndicator,
@@ -118,13 +120,13 @@ function organizerBreadcrumbs(pathname: string, search = ""): BreadcrumbCrumb[] 
   if (openPlayMatch) {
     return [
       { label: "Open Play", to: "/organizer/sessions" },
-      { label: "Run console", to: `/organizer/sessions/${openPlayMatch[1]}/run` },
+      { label: "Run console", to: `/organizer${pagePath("sessions", openPlayMatch[1]!)}/run` },
     ];
   }
   if (/^\/organizer\/matches\/[^/]+/.test(pathname) && openPlaySession) {
     return [
       { label: "Open Play", to: "/organizer/sessions" },
-      { label: "Run console", to: `/organizer/sessions/${openPlaySession}/run` },
+      { label: "Run console", to: `/organizer${pagePath("sessions", openPlaySession)}/run` },
     ];
   }
   if (pathname === "/organizer/sessions/new")
@@ -153,12 +155,12 @@ const initials = (name: string | undefined) =>
     .join("") || "O";
 
 /**
- * Notifications store player-app links (`/open-play/2`). The organizer area serves
+ * Notifications store player-app links (`/open-play/friday-dinks-x7k9qp`, or a number in older ones). The organizer area serves
  * the same sessions and tournaments at its own addresses, so point them there.
  */
 const organizerLink = (link: string) => {
-  const bareSession = /^\/open-play\/(\d+)$/.exec(link);
-  if (bareSession) return `/organizer/sessions/${bareSession[1]}/run`;
+  const bareSession = /^\/open-play\/([^/?#]+)$/.exec(link);
+  if (bareSession) return `/organizer${pagePath("sessions", bareSession[1]!)}/run`;
   if (
     link.startsWith("/matches/") ||
     link.startsWith("/open-play/") ||
@@ -286,9 +288,12 @@ function OrganizerShell() {
   );
 
   const feedBadge = useFeedBadge();
-  const moreActive = ["/organizer/sessions", "/organizer/tournaments", "/organizer/payments", "/organizer/profile"].some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  const moreActive = [
+    "/organizer/sessions",
+    "/organizer/tournaments",
+    "/organizer/payments",
+    "/organizer/profile",
+  ].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   const crumbs = organizerBreadcrumbs(pathname, search);
 
   if (me.isPending) return <PageLoader />;
@@ -530,7 +535,9 @@ function OrganizerShell() {
             id="main-content"
             className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:px-8 md:pt-8 md:pb-10 lg:px-10 lg:pb-12"
           >
-            <RouteBreadcrumbs crumbs={crumbs} />
+            <PageGuide load={loadOrganizerGuides} role="organizer">
+              <RouteBreadcrumbs crumbs={crumbs} />
+            </PageGuide>
             {/* Keyed by page, so each new page settles in. */}
             <div key={pathname} className="page-enter">
               <Outlet />

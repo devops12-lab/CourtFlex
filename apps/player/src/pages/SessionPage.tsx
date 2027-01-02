@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import type { SessionDetail, SessionStatus } from "@courtflex/api";
 import {
+  ApiError,
   formatDateShort,
   formatTime,
   formatTimeRange,
@@ -31,6 +32,7 @@ import {
   useSession,
   useSessionAction,
   useSessionLeaderboard,
+  pagePath,
 } from "@courtflex/api";
 import { Button, cn, ErrorState, Field, Select, Skeleton, useOnline, useToast } from "@courtflex/ui";
 import {
@@ -43,9 +45,13 @@ import {
   PlayerSchedule,
   BoardPicker,
   GroupBoardTable,
+  OpenPlayGuide,
   PlayoffBracketPanel,
+  SessionRequestNote,
   breadcrumbSchema,
   groupLevels,
+  HowItWorks,
+  sessionHowItWorks,
   participantStatusLabels,
   payMethodLabel,
   pesos,
@@ -53,7 +59,9 @@ import {
   shortDay,
   skillLabels,
   sportsEventSchema,
+  SeoHead,
   useSeo,
+  usePageRecord,
 } from "@courtflex/features";
 import { PageBack } from "../components/PageBack";
 import { FeePaymentSheet } from "../components/FeePaymentSheet";
@@ -83,14 +91,18 @@ function payPhrase(channels: SessionDetail["payment_channels"]): string {
 }
 
 export function SessionPage() {
-  const { sessionId } = useParams();
+  const { sessionId: address } = useParams();
   const [params] = useSearchParams();
   const token = params.get("token");
+  const sessionId = usePageRecord("sessions", address, token);
   const session = useSession(sessionId, token);
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageBack to="/sessions">Open play</PageBack>
       {session.isPending && <SessionSkeleton />}
+      {session.error instanceof ApiError && session.error.status === 404 && (
+        <SeoHead title="Page Not Found" noIndex />
+      )}
       {session.error && <ErrorState message={session.error.message} onRetry={() => session.refetch()} />}
       {session.data && (
         <View session={session.data} token={token} discussionOpen={params.has("discussion")} />
@@ -116,13 +128,13 @@ function View({
     description:
       s.description?.trim() ||
       `Join ${s.title} pickleball open play at ${s.venue.name}${s.venue.city ? ` in ${s.venue.city}` : ""}. Hosted by ${s.organizer.name} on CourtFlex.`,
-    canonicalPath: `/sessions/${s.id}`,
+    canonicalPath: pagePath("sessions", s.id),
     noIndex: (s.access ?? "public") !== "public",
     jsonLd: [
       sportsEventSchema({
         name: s.title,
         description: s.description,
-        path: `/sessions/${s.id}`,
+        path: pagePath("sessions", s.id),
         startDate: s.starts_at,
         endDate: s.ends_at,
         locationName: s.venue.name,
@@ -132,23 +144,40 @@ function View({
       breadcrumbSchema([
         { name: "Home", path: "/" },
         { name: "Open Play", path: "/sessions" },
-        { name: s.title, path: `/sessions/${s.id}` },
+        { name: s.title, path: pagePath("sessions", s.id) },
       ]),
     ],
   });
 
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
+      <OpenPlayGuide page="session" role="player" />
       <SessionHero session={s} />
+
+      <SessionRequestNote
+        session={s}
+        action={
+          <Link
+            to={`${pagePath("sessions", s.id)}/edit`}
+            className="inline-flex h-11 items-center justify-center rounded-full bg-ball px-5 text-sm font-bold text-ball-ink transition hover:brightness-105"
+          >
+            Choose another time or court
+          </Link>
+        }
+      />
 
       {/* Nobody outside a private session could open its link. */}
       {s.access !== "private" && (
-        <ShareLinkButton title={s.title} path={`/sessions/${s.id}${query}`} className="self-start" />
+        <ShareLinkButton
+          title={s.title}
+          path={`${pagePath("sessions", s.id)}${query}`}
+          className="self-start"
+        />
       )}
 
       {s.status === "completed" && (
         <Link
-          to={`/sessions/${s.id}/report${query}`}
+          to={`${pagePath("sessions", s.id)}/report${query}`}
           className="app-card app-card-hover flex min-h-12 items-center gap-3 px-4 py-3 text-sm font-semibold"
         >
           <Trophy className="size-4 shrink-0 text-accent" aria-hidden />
@@ -174,7 +203,11 @@ function View({
         <ScorerAssignmentBanner assignments={s.my_scorer_assignments!} />
       )}
 
-      {s.status === "live" && s.my_registration && !s.can_manage && <LiveStatusBanner session={s} />}
+      {s.status === "live" && s.my_registration && !s.can_manage && (
+        <div data-guide="your match" className="empty:hidden">
+          <LiveStatusBanner session={s} />
+        </div>
+      )}
 
       <div
         className={cn(
@@ -191,15 +224,19 @@ function View({
         )}
 
         <div className={cn("flex min-w-0 flex-col gap-5", !s.can_manage && "xl:col-start-1 xl:row-start-1")}>
-          {s.can_manage && <ManageCard session={s} />}
+          {s.can_manage && s.status !== "rejected" && <ManageCard session={s} />}
           {s.my_registration && (s.status === "live" || s.status === "completed") && (
             <PlayerOpenPlayLeaderboard session={s} viewerId={me.data?.id} />
           )}
           {s.has_schedule && <PlayerSchedule session={s} viewerId={me.data?.id} />}
           {/* Everyone else follows the bracket on the live page. */}
-          {(!!s.my_registration || s.can_manage) && (s.status === "live" || s.status === "completed") && (
-            <PlayoffBracketPanel session={s} canManage={false} />
-          )}
+          {s.game?.bracket !== null &&
+            (!!s.my_registration || s.can_manage) &&
+            (s.status === "live" || s.status === "completed") && (
+              <div data-guide="bracket">
+                <PlayoffBracketPanel session={s} canManage={false} />
+              </div>
+            )}
           {me.data && <EventDiscussion type="open_play" eventId={s.id} openAtStart={discussionOpen} />}
           <AboutCard session={s} />
           <DetailsCard session={s} />
@@ -279,7 +316,11 @@ function PlayerOpenPlayLeaderboard({ session: s, viewerId }: { session: SessionD
   const shown = groups.find((g) => g.name === groupName) ?? myGroup ?? groups[0];
 
   return (
-    <section aria-label="Session stats and leaderboard" className="flex flex-col gap-4">
+    <section
+      aria-label="Session stats and leaderboard"
+      data-guide="standings"
+      className="flex flex-col gap-4"
+    >
       {mine && (
         <div className="app-panel border-ball/30 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -492,7 +533,7 @@ function SessionHero({ session: s }: { session: SessionDetail }) {
   const left = s.open_spots ?? Math.max(s.capacity - s.registered_count, 0);
 
   return (
-    <header className="app-hero">
+    <header data-guide="session facts" className="app-hero">
       {s.cover_url && (
         <img src={s.cover_url} alt="" className="relative z-10 aspect-[3/1] w-full object-cover" />
       )}
@@ -556,7 +597,7 @@ function SessionHero({ session: s }: { session: SessionDetail }) {
           <DateTicket session={s} />
         </div>
 
-        {s.status_reason && (s.status === "cancelled" || s.status === "rejected") && (
+        {s.status_reason && s.status === "cancelled" && (
           <div className="flex items-start gap-2.5 rounded-2xl border border-signal-red/30 bg-signal-red/8 px-4 py-3 text-sm text-line">
             <Info className="mt-0.5 size-4 shrink-0 text-signal-red" aria-hidden />
             <p>{s.status_reason}</p>
@@ -583,7 +624,9 @@ function SessionHero({ session: s }: { session: SessionDetail }) {
             detail={
               Number(s.member_fee) < Number(s.fee)
                 ? `Members ${pesos(s.member_fee)}`
-                : `Pay ${payPhrase(s.payment_channels)}`
+                : Number(s.fee) > 0
+                  ? `Pay ${payPhrase(s.payment_channels)}`
+                  : "Nothing to pay"
             }
           />
           <HeroMetric
@@ -655,8 +698,9 @@ function Tag({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }
 }
 
 function AboutCard({ session: s }: { session: SessionDetail }) {
+  const rules = sessionHowItWorks(s);
   return (
-    <section aria-labelledby="about-session-h" className="app-panel p-5 sm:p-6">
+    <section aria-labelledby="about-session-h" data-guide="about" className="app-panel p-5 sm:p-6">
       <SectionIntro eyebrow="The session" title="About this game" id="about-session-h" />
 
       <p className="mt-4 max-w-prose leading-relaxed text-line-dim">
@@ -672,6 +716,12 @@ function AboutCard({ session: s }: { session: SessionDetail }) {
           value={s.courts.map((court) => court.name).join(", ") || "Assigned by the host"}
         />
       </div>
+
+      {rules && (
+        <div className="mt-5">
+          <HowItWorks lines={rules} />
+        </div>
+      )}
 
       {(s.skill_groups?.groups.length ?? 0) > 0 && (
         <div className="mt-5">
@@ -776,7 +826,7 @@ function DetailsCard({ session: s }: { session: SessionDetail }) {
             {s.series.map((date) => (
               <li key={date.id}>
                 <Link
-                  to={`/sessions/${date.id}`}
+                  to={pagePath("sessions", date.id)}
                   className="inline-flex min-h-10 items-center rounded-full border border-line/15 px-3.5 text-sm font-semibold transition-colors hover:border-line/35"
                 >
                   {shortDay(date.starts_at, TZ)}
@@ -793,14 +843,14 @@ function DetailsCard({ session: s }: { session: SessionDetail }) {
 
 function DetailTile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
-    <div className="flex gap-3 rounded-2xl border border-line/10 bg-court-deep/25 p-3.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line/15 bg-court-raised/45 text-accent">
-        <Icon className="size-4" aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <dt className="text-2xs font-bold tracking-[0.13em] text-line-dim uppercase">{label}</dt>
-        <dd className="mt-1 text-sm leading-relaxed font-medium">{value}</dd>
-      </div>
+    <div className="relative min-h-16 rounded-2xl border border-line/10 bg-court-deep/25 p-3.5 pl-[3.875rem]">
+      <dt className="text-2xs font-bold tracking-[0.13em] text-line-dim uppercase">
+        <span className="absolute top-3.5 left-3.5 grid size-9 place-items-center rounded-full border border-line/15 bg-court-raised/45 text-accent">
+          <Icon className="size-4" aria-hidden />
+        </span>
+        {label}
+      </dt>
+      <dd className="mt-1 text-sm leading-relaxed font-medium">{value}</dd>
     </div>
   );
 }
@@ -978,9 +1028,13 @@ function ManageCard({ session: s }: { session: SessionDetail }) {
   const navigate = useNavigate();
   const canSetUp = s.can_edit !== false;
   // This page is public; organizer accounts run their sessions from the organizer area.
-  const base = me.data?.is_organizer ? `/organizer/sessions/${s.id}` : `/sessions/${s.id}`;
+  const base = me.data?.is_organizer ? `/organizer${pagePath("sessions", s.id)}` : pagePath("sessions", s.id);
   return (
-    <section aria-labelledby="manage-session-h" className="app-panel border-ball/25 p-5 sm:p-6">
+    <section
+      aria-labelledby="manage-session-h"
+      data-guide="host tools"
+      className="app-panel border-ball/25 p-5 sm:p-6"
+    >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="app-eyebrow">
@@ -1040,7 +1094,7 @@ function RosterCard({ session: s, viewerId }: { session: SessionDetail; viewerId
   const roster = s.roster;
 
   return (
-    <section aria-labelledby="roster-h" className="app-panel overflow-hidden">
+    <section aria-labelledby="roster-h" data-guide="who's coming" className="app-panel overflow-hidden">
       <div className="p-5 sm:p-6">
         <SectionIntro
           eyebrow="The group"
@@ -1216,7 +1270,9 @@ function RegistrationBox({
     body = <SpotOffer session={s} spot={registration} />;
   } else if (registration) {
     const checkedIn = registration.status === "checked_in";
-    const played = registration.status === "completed";
+    const over = s.status === "completed";
+    const played = registration.status === "completed" || (over && checkedIn);
+    const owes = registration.fee_status === "unpaid" && Number(registration.fee_due) > 0;
 
     body = (
       <div className="flex flex-col gap-4">
@@ -1260,7 +1316,9 @@ function RegistrationBox({
                       ? "If a spot opens, the host chooses who gets it."
                       : "If a spot opens, you move in automatically and it shows here."
                   : played
-                    ? "This session is finished. Your spot is part of the record."
+                    ? owes
+                      ? `This session is finished. The host hasn't marked your ${pesos(registration.fee_due)} fee as paid.`
+                      : "This session is finished. Your spot is part of the record."
                     : registration.fee_status === "free"
                       ? "No fee for you. Just show up ready to play."
                       : registration.fee_status === "paid"
@@ -1330,7 +1388,7 @@ function RegistrationBox({
       </div>
     );
   } else if (!signedIn && open) {
-    const next = encodeURIComponent(`/sessions/${s.id}`);
+    const next = encodeURIComponent(pagePath("sessions", s.id));
     body = (
       <div className="flex flex-col gap-4">
         <div>
@@ -1504,6 +1562,7 @@ function RegistrationBox({
       />
       <aside
         aria-label="Your registration"
+        data-guide="your spot"
         className={cn(
           "app-panel overflow-hidden",
           waitlisted || requested
@@ -1598,14 +1657,16 @@ function RegistrationBox({
             )}
           </div>
 
-          <div className="mt-4 flex items-start gap-2 border-t border-line/8 pt-3 text-xs leading-relaxed text-line-dim">
-            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
-            <p>
-              {s.cancellation_hours > 0
-                ? `Free cancellation until ${s.cancellation_hours} hours before the start.`
-                : "Check the host's cancellation policy before registering."}
-            </p>
-          </div>
+          {s.status !== "completed" && (
+            <div className="mt-4 flex items-start gap-2 border-t border-line/8 pt-3 text-xs leading-relaxed text-line-dim">
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
+              <p>
+                {s.cancellation_hours > 0
+                  ? `Free cancellation until ${s.cancellation_hours} hours before the start.`
+                  : "Check the host's cancellation policy before registering."}
+              </p>
+            </div>
+          )}
         </div>
       </aside>
     </>

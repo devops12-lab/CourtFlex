@@ -20,6 +20,10 @@ export default defineConfig({
       "/api/v1": { target: "http://127.0.0.1:8000" },
       "/sanctum": { target: "http://127.0.0.1:8000" },
       "/storage": { target: "http://127.0.0.1:8000" },
+      // The player app has the only manifest.
+      "/manifest.webmanifest": { target: "http://127.0.0.1:5174" },
+      // So are the tutorial videos.
+      "/guides": { target: "http://127.0.0.1:5174" },
     },
   },
 });

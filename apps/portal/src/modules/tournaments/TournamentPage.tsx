@@ -365,8 +365,8 @@ function Fact({
       <dd className="mt-1.5 line-clamp-2 text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
         {value}
       </dd>
-      {hint && <p className="mt-0.5 truncate text-[0.7rem] text-line-dim">{hint}</p>}
-      {extra}
+      {hint && <dd className="mt-0.5 truncate text-[0.7rem] text-line-dim">{hint}</dd>}
+      {extra && <dd>{extra}</dd>}
     </div>
   );
 }

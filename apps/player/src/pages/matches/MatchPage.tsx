@@ -17,6 +17,7 @@ import {
   useDisputeResult,
   useVerifyResult,
   useVoidMatch,
+  pagePath,
 } from "@courtflex/api";
 import {
   Button,
@@ -39,6 +40,7 @@ import {
   MatchClock,
   ReportResultButton,
   ScorerSyncStatus,
+  usePageRecord,
 } from "@courtflex/features";
 import { PageBack } from "../../components/PageBack";
 
@@ -66,7 +68,7 @@ export const sideTone = [
  * The server's score is the official one; this screen shows what the server says.
  */
 export function MatchPage() {
-  const { matchId } = useParams();
+  const matchId = usePageRecord("matches", useParams().matchId);
   return <MatchPanel matchId={matchId} />;
 }
 
@@ -101,8 +103,8 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
   const isOpenPlay = openPlaySessionId !== null;
   const backTo = isOpenPlay
     ? inOrganizer
-      ? `/organizer/sessions/${openPlaySessionId}/run`
-      : `/sessions/${openPlaySessionId}`
+      ? `/organizer${pagePath("sessions", openPlaySessionId)}/run`
+      : pagePath("sessions", openPlaySessionId)
     : inOrganizer
       ? "/organizer/tournaments"
       : "/matches";
@@ -827,7 +829,7 @@ function ResultPanel({ m }: { m: MatchDetail }) {
           <ul className="mt-2 divide-y divide-line-faint border-y border-line-faint">
             {m.ratings.map((x) => (
               <li key={x.player.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <Link to={`/players/${x.player.id}`} className="font-semibold hover:text-accent">
+                <Link to={pagePath("players", x.player.id)} className="font-semibold hover:text-accent">
                   {x.player.name}
                 </Link>
                 <span className="flex items-center gap-3 text-base font-condensed tabular-nums">

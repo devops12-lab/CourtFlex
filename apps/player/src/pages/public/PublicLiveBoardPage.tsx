@@ -8,7 +8,7 @@ import type {
   PublicStanding,
   StandingsTieBreaker,
 } from "@courtflex/api";
-import { ApiError, formatDateShort, formatTime, usePublicLiveBoard } from "@courtflex/api";
+import { ApiError, formatDateShort, formatTime, usePublicLiveBoard, pagePath } from "@courtflex/api";
 import {
   AvatarStack,
   BoardPicker,
@@ -47,7 +47,7 @@ export function PublicLiveBoardPage() {
     description: d
       ? `Live courts, scores and standings for ${d.session.title} at ${d.session.venue.name}.`
       : "Follow a live Open Play session on CourtFlex.",
-    noIndex: !!token,
+    noIndex: !d || !!token,
   });
 
   if (query.isPending) {
@@ -426,7 +426,7 @@ function GroupStandings({ boards }: { boards: NonNullable<PublicLiveBoard["group
         board={board}
         renderName={(p) =>
           p.profile_open && p.id ? (
-            <Link to={`/players/${p.id}`} className="hover:text-accent hover:underline">
+            <Link to={pagePath("players", p.id)} className="hover:text-accent hover:underline">
               {p.name}
             </Link>
           ) : (
@@ -503,7 +503,7 @@ function Standings({
                   <span className="min-w-0">
                     {r.player.profile_open && r.player.id ? (
                       <Link
-                        to={`/players/${r.player.id}`}
+                        to={pagePath("players", r.player.id)}
                         className="block truncate font-semibold hover:text-accent hover:underline"
                       >
                         {r.name}

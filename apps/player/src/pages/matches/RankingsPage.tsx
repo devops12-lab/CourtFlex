@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react
 import { Link, useSearchParams } from "react-router";
 import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, Crown, Minus, Search, Trophy } from "lucide-react";
 import type { Leaderboard, MatchType, RankingArea, RankingEntry, RankingScope } from "@courtflex/api";
-import { ApiError, useLeaderboard, useMe, useRankingAreas } from "@courtflex/api";
+import { ApiError, useLeaderboard, useMe, useRankingAreas, pagePath } from "@courtflex/api";
 import { cn, EmptyState, ErrorState, Input, PageHeader, Segmented, Skeleton } from "@courtflex/ui";
 import { PlayerAvatar } from "../../components/PlayerAvatar";
 
@@ -430,7 +430,7 @@ function Board({ b }: { b: Leaderboard }) {
             {b.provisional.map((e) => (
               <li key={e.player.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                 <Link
-                  to={`/players/${e.player.id}`}
+                  to={pagePath("players", e.player.id)}
                   className="flex min-w-0 items-center gap-2.5 font-semibold hover:text-accent"
                 >
                   <PlayerAvatar
@@ -623,7 +623,7 @@ function PodiumPlayer({ rank, entry }: { rank: 1 | 2 | 3; entry: RankingEntry | 
 
   return (
     <Link
-      to={`/players/${entry.player.id}`}
+      to={pagePath("players", entry.player.id)}
       aria-label={`Rank ${rank}: ${entry.player.name}`}
       className={cn(
         "group flex min-w-0 flex-col items-center justify-end rounded-t-2xl text-center transition-transform duration-200 outline-none hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ball/60",
@@ -743,7 +743,7 @@ function Row({ e, mine }: { e: RankingEntry; mine: boolean }) {
       <span className="inline-flex items-center justify-center text-lg font-bold font-condensed text-line-dim tabular-nums">
         #{e.rank}
       </span>
-      <Link to={`/players/${e.player.id}`} className="flex min-w-0 items-center gap-3">
+      <Link to={pagePath("players", e.player.id)} className="flex min-w-0 items-center gap-3">
         <PlayerAvatar
           name={e.player.name}
           src={e.player.avatar_url}

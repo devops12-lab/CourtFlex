@@ -129,21 +129,22 @@ describe("the tournament routes", () => {
     if (!matches) throw new Error(`${path} matches nothing`);
     return matches[matches.length - 1]!.route;
   };
-  /** Which page a route renders. */
-  const page = (path: string) => {
+  /** Which page a route renders, once its file is loaded. */
+  const page = async (path: string) => {
     const { element } = leaf(path);
-    return isValidElement(element) ? element.type : undefined;
+    if (!isValidElement(element)) return undefined;
+    return (element.type as unknown as { load: () => Promise<unknown> }).load();
   };
 
-  it("mounts the new pages under a venue, at both portals", () => {
-    expect(page(`${PATH}/new`)).toBe(NewTournamentPage);
-    expect(page(`${PATH}/lapu-lapu-open-2026`)).toBe(TournamentPage);
-    expect(page(PATH)).toBe(TournamentsPage);
+  it("mounts the new pages under a venue, at both portals", async () => {
+    expect(await page(`${PATH}/new`)).toBe(NewTournamentPage);
+    expect(await page(`${PATH}/lapu-lapu-open-2026`)).toBe(TournamentPage);
+    expect(await page(PATH)).toBe(TournamentsPage);
   });
 
-  it("keeps the editor a fixed path, ahead of the slug route", () => {
+  it("keeps the editor a fixed path, ahead of the slug route", async () => {
     // `/tournaments/new` must never be read as a tournament slug.
-    expect(page(`${PATH}/new`)).not.toBe(TournamentPage);
+    expect(await page(`${PATH}/new`)).not.toBe(TournamentPage);
   });
 
   it("has no tournament page outside a venue, so nothing serves the player app's path", () => {

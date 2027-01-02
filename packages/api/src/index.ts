@@ -1,5 +1,6 @@
 export * from "./types";
 export * from "./client";
+export * from "./page-addresses";
 export * from "./hooks";
 export * from "./format";
 export * from "./schemas";

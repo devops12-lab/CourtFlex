@@ -757,6 +757,19 @@ export function canManageSession(userId: string | undefined, s: MockSession) {
   return canManageOrganizer(userId, "community", s.organizer_id);
 }
 
+/** Only a venue's owner hosts there without asking. */
+export function ownsVenue(userId: string | undefined, venueId: string) {
+  return !!userId && activeMembership(venueId, userId)?.role_key === "owner";
+}
+
+/** Owners answer every request; managers answer the ones from outside the venue's own team. */
+function canApproveSession(userId: string | undefined, s: MockSession) {
+  if (!userId || s.status !== "pending_approval") return false;
+  if (ownsVenue(userId, s.venue_id)) return true;
+  const fromTeam = s.organizer_type === "venue" || !!activeMembership(s.venue_id, s.host_id);
+  return !fromTeam && s.host_id !== userId && activeMembership(s.venue_id, userId)?.staff_role === "manager";
+}
+
 export function sessionView(s: MockSession, viewerId: string | undefined): OpenPlaySession {
   const venue = clubs.find((c) => c.id === s.venue_id)!;
   const active = activeParticipants(s.id);
@@ -812,6 +825,7 @@ export function sessionView(s: MockSession, viewerId: string | undefined): OpenP
     court_fee_paid: paidFor(s.id, "court_fee").toFixed(2),
     my_registration: my,
     can_manage: canManageSession(viewerId, s),
+    can_approve: canApproveSession(viewerId, s),
     play_mode: s.play_mode,
     team_mode: s.team_mode,
     lifecycle_stage: s.lifecycle_stage ?? null,

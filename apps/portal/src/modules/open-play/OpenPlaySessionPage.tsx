@@ -2,14 +2,23 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import type { SessionDetail } from "@courtflex/api";
-import { ApiError, useRecordCourtFee, useSession, useSessionAction } from "@courtflex/api";
+import { ApiError, useMe, useRecordCourtFee, useSession, useSessionAction } from "@courtflex/api";
 import { Button, ErrorState, Field, Sheet, Skeleton, Textarea, useOnline, useToast } from "@courtflex/ui";
-import { FeeForm, SessionConsole, SessionFacts, SessionHeading, pesos } from "@courtflex/features";
+import {
+  FeeForm,
+  OpenPlayGuide,
+  SessionConsole,
+  SessionFacts,
+  SessionHeading,
+  SessionRequestNote,
+  pesos,
+  usePageRecord,
+} from "@courtflex/features";
 import { useClubContext } from "../../app/club-context";
 import { PortalPage } from "../../shared/PageChrome";
 
 export function OpenPlaySessionPage() {
-  const { sessionId } = useParams();
+  const sessionId = usePageRecord("sessions", useParams().sessionId);
   const session = useSession(sessionId);
 
   return (
@@ -32,9 +41,10 @@ export function OpenPlaySessionPage() {
 }
 
 function SessionView({ session }: { session: SessionDetail }) {
-  const { club, can } = useClubContext();
+  const { club, membership, can } = useClubContext();
   const { clubSlug } = useParams();
   const navigate = useNavigate();
+  const me = useMe();
   const venueOwn = session.organizer.type === "venue";
   const actions = <VenueActions session={session} />;
 
@@ -43,12 +53,14 @@ function SessionView({ session }: { session: SessionDetail }) {
   if (session.can_manage) {
     return (
       <div className="app-panel p-4 sm:p-6">
+        <OpenPlayGuide page="run" role={membership.role_key === "owner" ? "owner" : "staff"} />
         <SessionConsole
           session={session}
           canRefund={can("adjustOnsitePayment")}
           actions={actions}
           openMatch={(matchId) => navigate(`/v/${clubSlug}/open-play/${session.id}/matches/${matchId}`)}
-          canEdit={venueOwn && can("manageOpenPlay") && !club.read_only}
+          // Front desk and scorers set up only the sessions they host.
+          canEdit={venueOwn && !club.read_only && (can("manageOpenPlay") || session.host.id === me.data?.id)}
           onDeleted={() => navigate("/open-play")}
           openSession={(id) => navigate(`/v/${clubSlug}/open-play/${id}`)}
           editLink={
@@ -56,7 +68,7 @@ function SessionView({ session }: { session: SessionDetail }) {
               to="edit"
               className="inline-flex h-11 items-center rounded-full border border-line/25 bg-court-raised/40 px-4 text-sm font-semibold transition hover:border-line/40 hover:bg-court-raised"
             >
-              Edit session
+              {session.status === "rejected" ? "Choose another time or court" : "Edit session"}
             </Link>
           }
         />
@@ -68,6 +80,7 @@ function SessionView({ session }: { session: SessionDetail }) {
       <SessionHeading session={session}>
         <div className="flex flex-wrap gap-3">{actions}</div>
       </SessionHeading>
+      <SessionRequestNote session={session} />
       <SessionFacts session={session} />
       <section aria-labelledby="roster-h">
         <h2 id="roster-h" className="mb-3 text-lg font-bold tracking-[-0.02em]">
@@ -114,7 +127,7 @@ function VenueActions({ session }: { session: SessionDetail }) {
 
   return (
     <>
-      {session.status === "pending_approval" && can("approvePlayerOpenPlay") && !club.read_only && (
+      {session.status === "pending_approval" && session.can_approve && !club.read_only && (
         <>
           <Button
             variant="primary"
@@ -177,7 +190,7 @@ function VenueActions({ session }: { session: SessionDetail }) {
               { action: "reject", reason },
               {
                 onSuccess: () => {
-                  toast({ tone: "success", message: "Session turned down. The courts are free again." });
+                  toast({ tone: "success", message: "Session turned down. The host was told." });
                   close();
                 },
               },

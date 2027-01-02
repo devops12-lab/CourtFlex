@@ -75,7 +75,10 @@ export function RouteBreadcrumbs({
   if (crumbs.length < 2) return null;
 
   return (
-    <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap items-center gap-1.5 text-xs lg:mb-4 text-line-dim">
+    <nav
+      aria-label="Breadcrumb"
+      className="flex min-h-10 min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-line-dim"
+    >
       {crumbs.map((crumb, index) => {
         const isLast = index === crumbs.length - 1;
         const displayLabel = isLast && shouldResolve && resolvedHeading ? resolvedHeading : crumb.label;
@@ -83,14 +86,11 @@ export function RouteBreadcrumbs({
           <span key={`${crumb.label}-${index}`} className="inline-flex min-w-0 items-center gap-1.5">
             {index > 0 && <ChevronRight className="size-3.5 shrink-0 text-line-dim/60" aria-hidden />}
             {isLast || !crumb.to ? (
-              <span
-                className="truncate font-semibold text-line"
-                aria-current={isLast ? "page" : undefined}
-              >
+              <span className="truncate font-semibold text-line" aria-current={isLast ? "page" : undefined}>
                 {displayLabel}
               </span>
             ) : (
-              <Link to={crumb.to} className="tap shrink-0 transition-colors hover:text-accent">
+              <Link to={crumb.to} className="-my-3 tap shrink-0 transition-colors hover:text-accent">
                 {displayLabel}
               </Link>
             )}

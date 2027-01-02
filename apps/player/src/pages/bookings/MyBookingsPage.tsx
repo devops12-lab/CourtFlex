@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from "react-router";
 import { ArrowRight, CalendarCheck, CalendarDays, MapPin, Ticket } from "lucide-react";
 import type { PlayerBooking, PlayerBookingTab } from "@courtflex/api";
-import { formatTimeRange, usePlayerBookings } from "@courtflex/api";
+import { formatTimeRange, usePlayerBookings, pagePath } from "@courtflex/api";
 import {
   BookingStatusBadge,
   EmptyState,
@@ -140,7 +140,7 @@ function BookingRow({ booking: b }: { booking: PlayerBooking }) {
 
   return (
     <Link
-      to={`/bookings/${b.id}`}
+      to={pagePath("bookings", b.id)}
       aria-label={`${b.court.name} at ${b.venue.name}, ${formatTimeRange(b.starts_at, b.ends_at, TZ)}. Open booking.`}
       className={cn(
         "app-card app-card-hover group relative grid grid-cols-[3.8rem_minmax(0,1fr)] gap-4 overflow-hidden p-4 sm:grid-cols-[4.2rem_minmax(0,1fr)_auto] sm:items-center sm:p-5",

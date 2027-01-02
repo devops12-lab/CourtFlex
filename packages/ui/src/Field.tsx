@@ -10,7 +10,7 @@ import { cn } from "./cn";
 
 /** The shared look of text inputs, selects and the searchable select's trigger. */
 export const fieldControlClass =
-  "w-full rounded-sm border border-[var(--color-input-border)] bg-[var(--color-input-bg)] px-3.5 text-base text-line transition-[border-color,box-shadow,background-color] placeholder:text-line-dim/70 " +
+  "w-full rounded-sm border border-[var(--color-input-border)] bg-[var(--color-input-bg)] px-3.5 text-base text-line transition-[border-color,box-shadow,background-color] placeholder:text-line-dim " +
   "hover:border-line-dim/65 focus:border-[var(--color-focus-ring)] focus:shadow-[0_0_0_3px_rgb(5_150_105/0.18)] focus:outline-none focus-visible:outline-none aria-invalid:border-signal-red disabled:opacity-60";
 
 export interface FieldControlProps {
@@ -34,7 +34,7 @@ export function Field({ label, hint, error, children, className }: FieldProps) {
   const errorId = `${id}-error`;
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div data-guide={label} className={cn("flex flex-col gap-2", className)}>
       <label htmlFor={id} className="text-sm font-semibold text-line">
         {label}
       </label>

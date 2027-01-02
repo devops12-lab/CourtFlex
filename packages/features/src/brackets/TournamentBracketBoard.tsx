@@ -7,8 +7,8 @@ import { RecordSyncBadge } from "../offline/RecordSyncBadge";
 import { ShareBracketSheet } from "./ShareBracketSheet";
 
 const STATUS_BADGE: Record<string, string> = {
-  completed: "border-field/40 bg-field/12 text-field",
-  walkover: "border-field/40 bg-field/12 text-field",
+  completed: "border-field/40 bg-field/12 text-success",
+  walkover: "border-field/40 bg-field/12 text-success",
   in_progress: "border-ball/45 bg-ball/15 text-accent",
   ready: "border-info/40 bg-info/12 text-info",
   disputed: "border-signal-amber/45 bg-signal-amber/12 text-signal-amber",
@@ -116,7 +116,7 @@ export function TournamentBracketBoard({
               {data.tournament.status.replace(/_/g, " ")}
             </span>
           </div>
-          <h2 className="mt-2 text-xl font-extrabold tracking-tight sm:text-2xl">{data.tournament.name}</h2>
+          <h1 className="mt-2 text-xl font-extrabold tracking-tight sm:text-2xl">{data.tournament.name}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-line-dim">
             <span className="inline-flex items-center gap-1">
               <MapPin className="size-3.5" aria-hidden />
@@ -142,7 +142,8 @@ export function TournamentBracketBoard({
             <button
               type="button"
               onClick={() => setZoom(1)}
-              className="px-2 text-xs font-semibold text-line-dim hover:text-line"
+              aria-label="Reset zoom to 100%"
+              className="h-8 px-2 text-xs font-semibold text-line-dim hover:text-line"
             >
               {Math.round(zoom * 100)}%
             </button>

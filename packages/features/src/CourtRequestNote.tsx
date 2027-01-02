@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Hourglass, OctagonX } from "lucide-react";
-import type { CourtRequest, TournamentDetail } from "@courtflex/api";
+import type { CourtRequest, OpenPlaySession, TournamentDetail } from "@courtflex/api";
 import { ApiError, formatDateShort, formatTime, useDecideTournamentCourts } from "@courtflex/api";
 import { Button, cn, Field, Sheet, Textarea, useOnline, useToast } from "@courtflex/ui";
 
@@ -53,6 +53,67 @@ export function CourtRequestNote({
               : "The host is choosing another time or place."}
         </p>
         {isHost && request.reason && <p className="mt-1">“{request.reason}”</p>}
+      </div>
+    </div>
+  );
+}
+
+/** A session waiting for a yes, or told no: what that means, and what the host can do next. */
+export function SessionRequestNote({
+  session: s,
+  action,
+  className,
+}: {
+  session: OpenPlaySession;
+  /** Shown to the host of a declined session, to choose again. */
+  action?: ReactNode;
+  className?: string;
+}) {
+  const waiting = s.status === "pending_approval";
+  if (!waiting && s.status !== "rejected") return null;
+  const isHost = s.can_edit ?? s.can_manage;
+  const byOwner = s.organizer.type === "venue";
+  const reason = s.court_request?.reason ?? s.status_reason;
+  const Icon = waiting ? Hourglass : OctagonX;
+
+  return (
+    <div
+      role="status"
+      className={cn(
+        "flex items-start gap-3 rounded-2xl border p-4 text-sm",
+        waiting ? "border-signal-amber/60 bg-signal-amber/10" : "border-signal-red/45 bg-signal-red/8",
+        className,
+      )}
+    >
+      <Icon
+        className={cn("mt-0.5 size-4 shrink-0", waiting ? "text-signal-amber" : "text-signal-red")}
+        aria-hidden
+      />
+      <div className="min-w-0">
+        <p className="font-semibold">
+          {waiting
+            ? byOwner
+              ? "Waiting for the owner"
+              : "Waiting for the venue"
+            : byOwner
+              ? "The owner turned this down"
+              : `${s.venue.name} turned this down`}
+        </p>
+        <p className="mt-0.5 leading-relaxed text-line-dim">
+          {!waiting
+            ? isHost
+              ? "Choose another time or court to send it again."
+              : "The host can choose another time or court."
+            : s.can_approve
+              ? "Players can join once you approve it."
+              : isHost
+                ? `Players can join once ${byOwner ? "the owner" : s.venue.name} approves it. You're told when they answer.${
+                    s.court_request ? " Until then the courts stay open to other bookings." : ""
+                  }`
+                : "Sign-ups open once it's approved."}
+        </p>
+        {!waiting && reason && <p className="mt-1 break-words">“{reason}”</p>}
+        {!waiting && isHost && action && <div className="mt-3">{action}</div>}
       </div>
     </div>
   );

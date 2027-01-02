@@ -9,6 +9,7 @@ export function NotFoundPage({ message }: { message?: string }) {
 
   return (
     <div
+      data-no-guide
       className={cn(
         "flex flex-col items-center gap-6",
         insideClub

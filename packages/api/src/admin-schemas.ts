@@ -281,7 +281,8 @@ export const announcementSchema: z.ZodType<Announcement> = z.object({
   title: z.string(),
   message: z.string(),
   audience: z.enum(["players", "owners", "everyone"]),
-  tone: z.enum(["info", "warning"]),
+  // A tone this app doesn't know still shows, as information.
+  tone: z.enum(["info", "warning"]).catch("info"),
   starts_at: iso,
   ends_at: iso.nullable(),
   created_by: person,

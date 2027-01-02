@@ -328,7 +328,7 @@ function MethodForm({ method, onDone }: { method?: ClubPaymentMethod; onDone: ()
       </Field>
 
       {needsAccount && (
-        <div>
+        <div data-guide="QR code (optional)">
           <p className="text-sm font-medium text-line">QR code (optional)</p>
           <div className="mt-2 flex items-center gap-4">
             <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-xl border border-line/15 bg-court-deep/40">

@@ -184,7 +184,7 @@ export function ProfilePage() {
             </p>
             <h1
               id="profile-name"
-              className="mt-2 text-3xl leading-tight font-extrabold [overflow-wrap:anywhere] tracking-[-0.04em] sm:text-4xl"
+              className="mt-2 text-3xl leading-tight font-extrabold tracking-[-0.04em] [overflow-wrap:anywhere] sm:text-4xl"
             >
               {person.name}
             </h1>
@@ -264,9 +264,7 @@ export function ProfilePage() {
                 <dd className="mt-1 text-sm font-medium text-line">{providerLabel}</dd>
               </div>
               <div>
-                <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
-                  Password
-                </dt>
+                <dt className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Password</dt>
                 <dd className="mt-1.5">
                   {isGoogle ? (
                     <span className="text-sm text-line-dim">
@@ -312,7 +310,7 @@ export function ProfilePage() {
                         className={cn(
                           "grid size-9 shrink-0 place-items-center rounded-xl border text-2xs font-extrabold tracking-wide",
                           current
-                            ? "border-ball/30 bg-ball/12 text-accent"
+                            ? "border-ball/30 bg-ball/12 text-accent-strong"
                             : "border-line/15 bg-court-deep/40 text-line-dim",
                         )}
                       >

@@ -14,7 +14,8 @@ import { matchFormatLabels, skillLabels } from "./labels";
 
 export type PlayerLevel = Exclude<SkillLevel, "all">;
 
-const LEVELS: PlayerLevel[] = ["beginner", "novice", "intermediate", "advanced", "pro"];
+/** From new to strongest. */
+export const LEVELS: PlayerLevel[] = ["beginner", "novice", "intermediate", "advanced", "pro"];
 
 export const assignments: Array<{ value: GroupAssignment; label: string; detail: string }> = [
   {

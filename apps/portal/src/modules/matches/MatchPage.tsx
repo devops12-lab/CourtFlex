@@ -17,6 +17,8 @@ import {
   useDisputeResult,
   useVerifyResult,
   useVoidMatch,
+  pagePath,
+  pageAddress,
 } from "@courtflex/api";
 import {
   Button,
@@ -38,6 +40,7 @@ import {
   MatchClock,
   ReportResultButton,
   ScorerSyncStatus,
+  usePageRecord,
 } from "@courtflex/features";
 import { useClubContext } from "../../app/club-context";
 import { PortalPage } from "../../shared/PageChrome";
@@ -66,7 +69,8 @@ const sideTone = [
  * server's score is the official one; this screen shows what the server says.
  */
 export function MatchPage() {
-  const { matchId, clubSlug, sessionId: routeSessionId } = useParams();
+  const { matchId: address, clubSlug, sessionId: routeSessionId } = useParams();
+  const matchId = usePageRecord("matches", address);
   const { search } = useLocation();
   const sessionId = routeSessionId ?? new URLSearchParams(search).get("session");
 
@@ -170,8 +174,8 @@ function Match({ m, embedded = false }: { m: MatchDetail; embedded?: boolean }) 
   const share = async () => {
     const url =
       m.session === null
-        ? `${window.location.origin}/matches/${m.id}`
-        : `${window.location.origin}/open-play/${m.session.id}/matches/${m.id}`;
+        ? `${window.location.origin}${pagePath("matches", m.id)}`
+        : `${window.location.origin}/open-play/${pageAddress("sessions", m.session.id)}${pagePath("matches", m.id)}`;
     if (navigator.share)
       await navigator.share({ title: "Live pickleball match", url }).catch(() => undefined);
     else {

@@ -127,7 +127,7 @@ export function LeaderboardSheet({
               setPage(1);
             }}
             placeholder="Search a player"
-            className="h-10 w-full rounded-full border border-line/15 bg-court-deep/40 pr-3 pl-9 text-sm placeholder:text-line-dim/70 focus-visible:border-ball focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ball"
+            className="h-10 w-full rounded-full border border-line/15 bg-court-deep/40 pr-3 pl-9 text-sm placeholder:text-line-dim focus-visible:border-ball focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ball"
           />
         </label>
 

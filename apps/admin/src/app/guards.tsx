@@ -41,13 +41,14 @@ export function RequireSystemAccess() {
   }
   const roles = me.data.global_roles;
   if (!roles.includes("admin") && !roles.includes("sysadmin")) {
-    const homeHref = me.data.memberships.length > 0
-      ? me.data.memberships.some((m) => m.role_key === "owner")
-        ? "/owner/"
-        : "/staff/"
-      : me.data.is_organizer
-        ? "/organizer"
-        : "/home";
+    const homeHref =
+      me.data.memberships.length > 0
+        ? me.data.memberships.some((m) => m.role_key === "owner")
+          ? "/owner/"
+          : "/staff/"
+        : me.data.is_organizer
+          ? "/organizer"
+          : "/home";
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6">
         <Wordmark />
@@ -124,9 +125,7 @@ export function RequireAdmin() {
         <Wordmark />
         <div className="app-card p-7">
           <p className="app-eyebrow">Admin</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em]">
-            This area is for Admins
-          </h1>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em]">This area is for Admins</h1>
           <p className="mt-2 text-line-dim">
             You're signed in as {me.data.email}, which doesn't have Admin access.
           </p>
@@ -162,10 +161,12 @@ export function RequireAdminPage() {
   if (me.data && !me.data.global_roles.includes("admin")) {
     if (location.pathname === "/") return <Navigate to="/community-feed" replace />;
     return (
-      <EmptyState
-        title="This page is for Admins"
-        body="Your account runs the community feed and the system pages. Ask an Admin if you need something from here."
-      />
+      <div data-no-guide>
+        <EmptyState
+          title="This page is for Admins"
+          body="Your account runs the community feed and the system pages. Ask an Admin if you need something from here."
+        />
+      </div>
     );
   }
   return <Outlet />;
@@ -176,10 +177,12 @@ export function RequireSystemAdmin() {
   const me = useMe();
   if (me.data && !me.data.global_roles.includes("sysadmin")) {
     return (
-      <EmptyState
-        title="This page is for system administrators"
-        body="Your admin account can't open backups or error logs. Ask a system administrator if you need something from here."
-      />
+      <div data-no-guide>
+        <EmptyState
+          title="This page is for system administrators"
+          body="Your admin account can't open backups or error logs. Ask a system administrator if you need something from here."
+        />
+      </div>
     );
   }
   return <Outlet />;

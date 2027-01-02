@@ -27,6 +27,7 @@ import {
   useProfile,
   useSaveProfile,
   useSessions,
+  pagePath,
 } from "@courtflex/api";
 import {
   AvatarPreview,
@@ -145,7 +146,9 @@ export function MePage() {
           </button>
           <div className="min-w-0 flex-1">
             <p className="app-eyebrow">CourtFlex player</p>
-            <h2 className="mt-1 text-2xl leading-tight font-extrabold [overflow-wrap:anywhere] tracking-[-0.03em]">{me.data?.name}</h2>
+            <h2 className="mt-1 text-2xl leading-tight font-extrabold tracking-[-0.03em] [overflow-wrap:anywhere]">
+              {me.data?.name}
+            </h2>
             <p className="mt-0.5 truncate text-sm text-line-dim">{me.data?.email}</p>
             <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-line-dim">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-field/10 px-2.5 py-1 font-semibold text-success">
@@ -216,7 +219,7 @@ export function MePage() {
           loading={joined.isPending}
           error={joined.error}
           onRetry={() => joined.refetch()}
-          linkTo={(s) => `/sessions/${s.id}`}
+          linkTo={(s) => pagePath("sessions", s.id)}
           empty={{
             title: "Nothing booked",
             body: "Open play is the easiest way to get a game today.",

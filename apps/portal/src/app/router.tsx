@@ -1,57 +1,60 @@
-import { createBrowserRouter, Outlet, useParams } from "react-router";
-import { CommunityFeedPage, CourtScorerRedirect, FeedPostPage, ScrollToTop, UmpireDashboard } from "@courtflex/features";
+import { createBrowserRouter, Outlet } from "react-router";
+import { lazyPage, PageSuspense, ScrollToTop } from "@courtflex/features";
 import { RequirePermission, RequireSession, HomeRedirect, SignInRedirect } from "./guards";
 import { portalBase } from "./portal-base";
 import { ClubLayout } from "../layouts/ClubLayout";
 import { ClubPickerPage } from "../modules/clubs/ClubPickerPage";
 import { TodayPage } from "../modules/today/TodayPage";
-import { BookingsPage } from "../modules/bookings/BookingsPage";
-import { SubscriptionPage } from "../modules/subscription/SubscriptionPage";
 import { NotFoundPage } from "../modules/clubs/NotFoundPage";
-import { StylePage } from "../modules/style/StylePage";
-import { CourtsPage } from "../modules/courts/CourtsPage";
-import { CourtDetailPage } from "../modules/courts/CourtDetailPage";
-import { StaffPage } from "../modules/staff/StaffPage";
-import { SettingsPage } from "../modules/settings/SettingsPage";
-import { ProfilePage } from "../modules/profile/ProfilePage";
-import { FeedbackPage } from "../modules/feedback/FeedbackPage";
-import { NotificationSettings } from "@courtflex/features";
-import { OpenPlayPage } from "../modules/open-play/OpenPlayPage";
-import { OpenPlaySessionPage } from "../modules/open-play/OpenPlaySessionPage";
-import { SessionEditorPage } from "../modules/open-play/SessionEditorPage";
-import { PaymentsPage } from "../modules/payments/PaymentsPage";
-import { MatchesPage } from "../modules/matches/MatchesPage";
-import { NewMatchPage } from "../modules/matches/NewMatchPage";
-import { MatchPage } from "../modules/matches/MatchPage";
-import { TournamentsPage } from "../modules/tournaments/TournamentsPage";
-import { NewTournamentPage } from "../modules/tournaments/NewTournamentPage";
-import { TournamentPage } from "../modules/tournaments/TournamentPage";
 
-function PortalCourtScorerRedirect() {
-  const { clubSlug = "" } = useParams();
-  return (
-    <CourtScorerRedirect
-      basePrefix={`/v/${clubSlug}`}
-      sessionPath={(sid) => `/v/${clubSlug}/open-play/${sid}`}
-    />
-  );
-}
-
-/** The same feed players see. Its links to courts and events open the player app. */
-function PortalFeedPage() {
-  const { clubSlug = "" } = useParams();
-  return <CommunityFeedPage basePath={`/v/${clubSlug}/feed`} isSeparateApp />;
-}
-
-function PortalFeedPostPage() {
-  const { clubSlug = "" } = useParams();
-  return <FeedPostPage basePath={`/v/${clubSlug}/feed`} isSeparateApp />;
-}
-
-function PortalUmpirePage() {
-  const { clubSlug = "" } = useParams();
-  return <UmpireDashboard basePrefix={`/v/${clubSlug}`} />;
-}
+// Each page is its own download. The first page of the portal and the pages shown outside its
+// layout stay in the main file; `keepPortalOffline` fetches the rest once the browser is quiet.
+const StylePage = lazyPage(() => import("../modules/style/StylePage").then((m) => m.StylePage));
+const BookingsPage = lazyPage(() => import("../modules/bookings/BookingsPage").then((m) => m.BookingsPage));
+const SubscriptionPage = lazyPage(() =>
+  import("../modules/subscription/SubscriptionPage").then((m) => m.SubscriptionPage),
+);
+const CourtsPage = lazyPage(() => import("../modules/courts/CourtsPage").then((m) => m.CourtsPage));
+const CourtDetailPage = lazyPage(() =>
+  import("../modules/courts/CourtDetailPage").then((m) => m.CourtDetailPage),
+);
+const StaffPage = lazyPage(() => import("../modules/staff/StaffPage").then((m) => m.StaffPage));
+const SettingsPage = lazyPage(() => import("../modules/settings/SettingsPage").then((m) => m.SettingsPage));
+const ProfilePage = lazyPage(() => import("../modules/profile/ProfilePage").then((m) => m.ProfilePage));
+const FeedbackPage = lazyPage(() => import("../modules/feedback/FeedbackPage").then((m) => m.FeedbackPage));
+const PortalFeedPage = lazyPage(() => import("../modules/shared/FeedPages").then((m) => m.PortalFeedPage));
+const PortalFeedPostPage = lazyPage(() =>
+  import("../modules/shared/FeedPages").then((m) => m.PortalFeedPostPage),
+);
+const PortalCourtScorerRedirect = lazyPage(() =>
+  import("../modules/shared/UmpirePages").then((m) => m.PortalCourtScorerRedirect),
+);
+const PortalUmpirePage = lazyPage(() =>
+  import("../modules/shared/UmpirePages").then((m) => m.PortalUmpirePage),
+);
+const NotificationSettingsPage = lazyPage(() =>
+  import("../modules/shared/NotificationSettingsPage").then((m) => m.NotificationSettingsPage),
+);
+const OpenPlayPage = lazyPage(() => import("../modules/open-play/OpenPlayPage").then((m) => m.OpenPlayPage));
+const OpenPlaySessionPage = lazyPage(() =>
+  import("../modules/open-play/OpenPlaySessionPage").then((m) => m.OpenPlaySessionPage),
+);
+const SessionEditorPage = lazyPage(() =>
+  import("../modules/open-play/SessionEditorPage").then((m) => m.SessionEditorPage),
+);
+const PaymentsPage = lazyPage(() => import("../modules/payments/PaymentsPage").then((m) => m.PaymentsPage));
+const MatchesPage = lazyPage(() => import("../modules/matches/MatchesPage").then((m) => m.MatchesPage));
+const NewMatchPage = lazyPage(() => import("../modules/matches/NewMatchPage").then((m) => m.NewMatchPage));
+const MatchPage = lazyPage(() => import("../modules/matches/MatchPage").then((m) => m.MatchPage));
+const TournamentsPage = lazyPage(() =>
+  import("../modules/tournaments/TournamentsPage").then((m) => m.TournamentsPage),
+);
+const NewTournamentPage = lazyPage(() =>
+  import("../modules/tournaments/NewTournamentPage").then((m) => m.NewTournamentPage),
+);
+const TournamentPage = lazyPage(() =>
+  import("../modules/tournaments/TournamentPage").then((m) => m.TournamentPage),
+);
 
 /**
  * The same routes at both bases: /owner for owners and managers, /staff for the rest of a
@@ -72,7 +75,14 @@ export const router = createBrowserRouter(
           element: <RequireSession />,
           children: [
             { path: "/", element: <HomeRedirect /> },
-            { path: "/style", element: <StylePage /> },
+            {
+              path: "/style",
+              element: (
+                <PageSuspense>
+                  <StylePage />
+                </PageSuspense>
+              ),
+            },
             { path: "/venues", element: <ClubPickerPage /> },
             {
               path: "/v/:clubSlug",
@@ -82,7 +92,10 @@ export const router = createBrowserRouter(
                 { path: "umpire", element: <PortalUmpirePage /> },
                 { path: "feed", element: <PortalFeedPage /> },
                 { path: "feed/:postId", element: <PortalFeedPostPage /> },
-                { path: "open-play/:sessionId/courts/:courtId/score", element: <PortalCourtScorerRedirect /> },
+                {
+                  path: "open-play/:sessionId/courts/:courtId/score",
+                  element: <PortalCourtScorerRedirect />,
+                },
                 {
                   element: <RequirePermission anyOf={["viewBookings"]} />,
                   children: [
@@ -103,6 +116,9 @@ export const router = createBrowserRouter(
                   ),
                   children: [
                     { path: "open-play", element: <OpenPlayPage /> },
+                    // Everyone who works here can host; the owner approves sessions by staff.
+                    { path: "open-play/new", element: <SessionEditorPage /> },
+                    { path: "open-play/:sessionId/edit", element: <SessionEditorPage /> },
                     { path: "open-play/:sessionId", element: <OpenPlaySessionPage /> },
                     { path: "open-play/:sessionId/matches/:matchId", element: <MatchPage /> },
                   ],
@@ -111,14 +127,10 @@ export const router = createBrowserRouter(
                   element: (
                     <RequirePermission
                       anyOf={["manageOpenPlay"]}
-                      message="Your role can't create or edit sessions or tournaments."
+                      message="Your role can't create tournaments."
                     />
                   ),
-                  children: [
-                    { path: "open-play/new", element: <SessionEditorPage /> },
-                    { path: "open-play/:sessionId/edit", element: <SessionEditorPage /> },
-                    { path: "tournaments/new", element: <NewTournamentPage /> },
-                  ],
+                  children: [{ path: "tournaments/new", element: <NewTournamentPage /> }],
                 },
                 {
                   element: (
@@ -152,7 +164,7 @@ export const router = createBrowserRouter(
                 },
                 { path: "profile", element: <ProfilePage /> },
                 { path: "feedback", element: <FeedbackPage /> },
-                { path: "notifications", element: <NotificationSettings /> },
+                { path: "notifications", element: <NotificationSettingsPage /> },
                 {
                   element: (
                     <RequirePermission

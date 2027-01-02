@@ -106,7 +106,7 @@ export function SiteHeader() {
             : "border-transparent bg-court-deep/45",
         )}
       >
-        <div className="flex h-16 items-center gap-4 px-3 sm:h-18 sm:px-6">
+        <div className="flex h-16 items-center gap-4 px-3 sm:h-18 sm:px-6 lg:gap-2 lg:px-4 xl:gap-4 xl:px-6">
           <Link to="/" aria-label="CourtFlex home" className="inline-flex min-h-11 shrink-0 items-center">
             <Wordmark size="md" />
           </Link>
@@ -118,7 +118,7 @@ export function SiteHeader() {
                 end={to === "/"}
                 className={({ isActive }) =>
                   cn(
-                    "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-court-raised/60 hover:text-line",
+                    "inline-flex min-h-11 items-center rounded-full px-2 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-court-raised/60 hover:text-line xl:px-3",
                     isActive ? "text-accent" : "text-line-dim",
                   )
                 }

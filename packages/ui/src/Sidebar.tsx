@@ -87,12 +87,7 @@ export function SidebarHeader({
         collapsed ? "px-2 pt-4 pb-3.5" : "px-4 pt-4 pb-3.5",
       )}
     >
-      <div
-        className={cn(
-          "flex items-center",
-          collapsed ? "flex-col gap-2.5" : "justify-between gap-2",
-        )}
-      >
+      <div className={cn("flex items-center", collapsed ? "flex-col gap-2.5" : "justify-between gap-2")}>
         <div className={cn("min-w-0", !collapsed && "flex-1")}>{brand}</div>
         {actions && (
           <div className={cn("flex shrink-0 items-center gap-1", collapsed && "flex-col gap-2")}>
@@ -102,7 +97,9 @@ export function SidebarHeader({
       </div>
 
       {!collapsed && meta && <div className="mt-3">{meta}</div>}
-      {children && <div className={cn(collapsed ? "mt-2.5 flex flex-col items-center gap-2" : "mt-3")}>{children}</div>}
+      {children && (
+        <div className={cn(collapsed ? "mt-2.5 flex flex-col items-center gap-2" : "mt-3")}>{children}</div>
+      )}
     </div>
   );
 }
@@ -121,7 +118,7 @@ export function SidebarNav({
     <nav
       aria-label={label}
       className={cn(
-        "flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden py-4",
+        "flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto py-4",
         collapsed ? "gap-3 px-2" : "gap-4.5 px-3",
       )}
     >
@@ -147,7 +144,7 @@ export function SidebarNavGroup({
       {collapsed ? (
         showDivider && <div className="mx-auto mb-2 h-px w-6 rounded-full bg-line/12" aria-hidden />
       ) : (
-        <p className="mb-1.5 px-2.5 text-2xs font-bold tracking-[0.16em] text-line-dim/65 uppercase select-none">
+        <p className="mb-1.5 px-2.5 text-2xs font-bold tracking-[0.16em] text-line-dim uppercase select-none">
           {label}
         </p>
       )}
@@ -212,13 +209,7 @@ export function SidebarNavItemContent({
 }
 
 /** Class helper for sidebar NavLink / Link elements. */
-export function sidebarNavItemClass({
-  active,
-  collapsed,
-}: {
-  active?: boolean;
-  collapsed: boolean;
-}): string {
+export function sidebarNavItemClass({ active, collapsed }: { active?: boolean; collapsed: boolean }): string {
   return cn(
     "group/nav relative flex h-10 shrink-0 items-center rounded-xl text-[0.84rem] transition-[background-color,color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ball",
     collapsed ? "mx-auto w-11 justify-center px-0" : "gap-2.5 px-2.5",
@@ -229,13 +220,7 @@ export function sidebarNavItemClass({
 }
 
 /** Sticky footer area of the sidebar (theme, install button, account card). */
-export function SidebarFooter({
-  collapsed,
-  children,
-}: {
-  collapsed: boolean;
-  children: ReactNode;
-}) {
+export function SidebarFooter({ collapsed, children }: { collapsed: boolean; children: ReactNode }) {
   return (
     <div
       className={cn(

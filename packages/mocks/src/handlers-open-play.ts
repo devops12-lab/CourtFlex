@@ -74,6 +74,7 @@ import {
   sessionDetail,
   sessionStatus,
   sessionTeams,
+  ownsVenue,
   sessionView,
   sessions,
   startGame,
@@ -1015,7 +1016,7 @@ export const openPlayHandlers = [
     const v = validateSession(body, auth.user.id);
     if (v.forbidden) return v.forbidden === "read-only" ? readOnlyError() : fail(403, v.forbidden);
     if (Object.keys(v.errors).length) return invalid(v.errors);
-    const needsApproval = body.organizer_type !== "venue" && v.venue!.settings.require_open_play_approval;
+    const needsApproval = !ownsVenue(auth.user.id, v.venue!.id);
     const s: MockSession = {
       id: nextId("op"),
       // The mock fixtures only model venue and community hosts.
@@ -1066,7 +1067,28 @@ export const openPlayHandlers = [
     const st = sessionStatus(s);
     if (st !== "published" && st !== "pending_approval")
       return fail(409, "Only upcoming sessions can be edited.");
-    const body = (await request.json()) as SessionInput;
+    const sent = (await request.json()) as Partial<SessionInput>;
+    const moved = sent.starts_at ? Date.parse(sent.starts_at) - Date.parse(s.starts_at) : 0;
+    const fee = String(sent.fee ?? s.fee);
+    // What isn't sent stays as it is. The deadline moves with the start, and members never pay more.
+    const body = {
+      organizer_type: s.organizer_type,
+      organizer_id: s.organizer_id,
+      venue_id: s.venue_id,
+      court_ids: s.court_ids,
+      title: s.title,
+      description: s.description,
+      session_type: s.session_type,
+      skill_level: s.skill_level,
+      starts_at: s.starts_at,
+      ends_at: s.ends_at,
+      registration_deadline: new Date(Date.parse(s.registration_deadline) + moved).toISOString(),
+      capacity: s.capacity,
+      member_fee: String(Math.min(s.member_fee, Number(fee))),
+      members_only: s.members_only,
+      ...sent,
+      fee,
+    } as SessionInput;
     if (
       body.organizer_type !== s.organizer_type ||
       body.organizer_id !== s.organizer_id ||
@@ -1307,6 +1329,33 @@ export const openPlayHandlers = [
     return ok(view, 201);
   }),
 
+  http.post(`${API}/open-play/:id/teams/pair-rest`, async ({ params }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const s = findSession(String(params.id));
+    if (!s || !canSee(s, auth.user.id)) return fail(404, "Session not found.");
+    if (!canManageSession(auth.user.id, s))
+      return fail(403, "Only the session's organizers can register teams.");
+    if (s.team_mode !== "fixed_partners")
+      return invalid({ team_mode: ["This session doesn't use fixed partner teams."] });
+    const paired = teams.filter((t) => t.session_id === s.id).flatMap((t) => teamMemberships[t.id] ?? []);
+    const alone = participants.filter(
+      (p) =>
+        p.session_id === s.id &&
+        (p.status === "registered" || p.status === "checked_in") &&
+        !paired.includes(p.id),
+    );
+    const made = Math.floor(alone.length / 2);
+    for (let i = 0; i < made; i++) {
+      const id = nextId("team");
+      const number = teams.filter((t) => t.session_id === s.id).length + 1;
+      teams.push({ id, session_id: s.id, name: `Team ${number}`, seed: null, status: "active" });
+      teamMemberships[id] = [alone[i]!.id, alone[made * 2 - 1 - i]!.id];
+    }
+    return ok({ made, left: alone.length - made * 2 });
+  }),
+
   http.delete(`${API}/open-play/:id/teams/:teamId`, async ({ params }) => {
     await latency();
     const auth = signedIn();
@@ -1443,6 +1492,9 @@ export const openPlayHandlers = [
         }
         if (clubs.find((c) => c.id === s.venue_id)!.read_only) return readOnlyError();
         if (s.status !== "pending_approval") return fail(409, "This session isn't waiting for approval.");
+        if (!sessionView(s, uid).can_approve) {
+          return fail(403, "Only the venue's owner can answer a session hosted by staff.");
+        }
         if (action === "reject") {
           if (!body.reason?.trim())
             return invalid({ reason: ["Tell the host why, so they can choose another time."] });
@@ -1868,6 +1920,46 @@ export const openPlayHandlers = [
   }),
 
   // ── Courts for hosting ──────────────────────────────────
+  http.get(`${API}/open-play/court-search`, async ({ request }) => {
+    await latency();
+    const auth = signedIn();
+    if (auth.error) return auth.error;
+    const query = new URL(request.url).searchParams;
+    const startsAt = new Date(query.get("starts_at") ?? "").toISOString();
+    const endsAt = new Date(query.get("ends_at") ?? "").toISOString();
+    const text = (query.get("q") ?? "").trim().toLowerCase();
+    const isFree = (courtId: string) =>
+      !reservations.some(
+        (r) =>
+          r.court_id === courtId &&
+          ["held", "confirmed", "active"].includes(r.status) &&
+          r.starts_at < endsAt &&
+          r.ends_at > startsAt,
+      );
+    const venues = clubs
+      .filter((c) => !c.read_only && c.settings.allow_player_open_play)
+      .filter((c) => `${c.name} ${c.address} ${c.city}`.toLowerCase().includes(text))
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        address: c.address,
+        city: c.city,
+        distance_km: null,
+        courts: courts
+          .filter((x) => x.club_id === c.id && !unbookableReason(x, startsAt, endsAt) && isFree(x.id))
+          .map((x) => ({
+            id: x.id,
+            name: x.name,
+            indoor_outdoor: x.indoor_outdoor,
+            price: priceFor(x, startsAt, endsAt).toFixed(2),
+            booked: false,
+            needs_approval: !ownsVenue(auth.user.id, c.id),
+          })),
+      }))
+      .filter((c) => c.courts.length > 0);
+    return ok({ venues, page: 1, has_more: false });
+  }),
+
   http.get(`${API}/venues/:venue/court-options`, async ({ params, request }) => {
     await latency();
     const auth = signedIn();

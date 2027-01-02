@@ -148,7 +148,11 @@ export function EventFilterPanel({
     extraCount;
 
   return (
-    <section aria-label={title} className="app-card flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+    <section
+      aria-label={title}
+      data-guide="search"
+      className="app-card flex min-w-0 flex-col gap-4 p-4 sm:p-5"
+    >
       <div className="flex min-w-0 gap-2">
         <div className="relative min-w-0 flex-1">
           <Search

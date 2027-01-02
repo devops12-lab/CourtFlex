@@ -1,4 +1,5 @@
 import { useCanCheckInOffline } from "./offline/useRunsSessionOffline";
+import { canCheckIn, LifecycleButton } from "./SessionLifecycle";
 import { useMemo, useState } from "react";
 import { Check, Plus, Search, UserPlus, Wallet } from "lucide-react";
 import { PlayerAvatar } from "./avatar/PlayerAvatar";
@@ -99,6 +100,7 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
   // Older payloads don't say, and then the server decides.
   const handlesMoney = session.can_handle_payments !== false;
   const open = session.status === "published" || session.status === "live";
+  const checksIn = canCheckIn(session);
 
   const byTab = useMemo(() => {
     const lists: Record<Tab, SessionParticipant[]> = {
@@ -146,7 +148,7 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
+      <div data-guide="player tools" className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-0 flex-1 basis-52">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-line-dim"
@@ -160,7 +162,7 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
             className="pl-9"
           />
         </div>
-        {open && tab === "confirmed" && byTab.confirmed.length > 0 && (
+        {open && checksIn && tab === "confirmed" && byTab.confirmed.length > 0 && (
           <Button
             variant="primary"
             loading={checkInAll.isPending}
@@ -197,6 +199,15 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
         )}
       </div>
 
+      {open && !checksIn && byTab.confirmed.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line/12 p-3.5 text-sm">
+          <p className="min-w-0 flex-1 basis-56 text-line-dim">
+            Open check-in when players start to arrive. Then you can check them in here.
+          </p>
+          <LifecycleButton session={session} action="open_check_in" variant="secondary" />
+        </div>
+      )}
+
       <Tabs
         label="Players"
         value={tab}
@@ -229,7 +240,7 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
               }
             />
           ) : (
-            <ul className="border-t court-line">
+            <ul data-guide="player list" className="border-t court-line">
               {visible.map((p) => (
                 <li
                   key={p.id}
@@ -383,7 +394,7 @@ export function PlayersPanel({ session, canRefund }: { session: SessionDetail; c
                         Take {pesos(Number(p.fee_due) - Number(p.fee_paid))}
                       </Button>
                     )}
-                    {p.status === "registered" && open && (
+                    {p.status === "registered" && open && checksIn && (
                       <Button
                         size="md"
                         variant="primary"
@@ -575,6 +586,7 @@ function PayFeeSheet({
           owed={Number(participant.fee_due) - Number(participant.fee_paid)}
           payer={participant.player.name}
           what={session.title}
+          cashOnly={session.cash_only}
           pending={record.isPending}
           error={record.error}
           onCancel={close}

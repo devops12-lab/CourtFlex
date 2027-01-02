@@ -104,7 +104,7 @@ export function AvatarPreview({
               </p>
             </div>
 
-            <p className="mt-5 text-[0.62rem] font-semibold tracking-[0.16em] text-line-dim/60 uppercase">
+            <p className="mt-5 text-[0.62rem] font-semibold tracking-[0.16em] text-line-dim uppercase">
               CourtFlex
             </p>
           </div>

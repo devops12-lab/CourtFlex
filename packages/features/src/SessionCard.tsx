@@ -204,7 +204,7 @@ export function SessionGrid({
   if (error) return <ErrorState message={error.message} onRetry={onRetry} />;
   if (!sessions?.length) return <EmptyState title={empty.title} body={empty.body} action={empty.action} />;
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div data-guide="session list" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {sessions.map((s) => (
         <SessionCard key={s.id} session={s} to={linkTo(s)} />
       ))}

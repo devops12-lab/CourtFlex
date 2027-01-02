@@ -11,13 +11,15 @@ interface SheetProps {
   footer?: ReactNode;
   /** A wider side panel for scoreboards and other two-up content. */
   wide?: boolean;
+  /** Names its "How it works" guide when the title changes, such as a person's name. */
+  guide?: string;
 }
 
 /**
  * Side panel on wide screens, bottom sheet on phones. Built on <dialog> so
  * focus trapping, Escape and the backdrop come from the browser.
  */
-export function Sheet({ open, onClose, title, description, children, footer, wide }: SheetProps) {
+export function Sheet({ open, onClose, title, description, children, footer, wide, guide }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -71,6 +73,11 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
                 <div className="mt-1 text-xs leading-relaxed text-line-dim sm:text-sm">{description}</div>
               )}
             </div>
+            {/* The app puts "How it works" here when it has a guide for this panel. */}
+            <div
+              data-guide-slot={guide ?? title}
+              className="flex h-11 shrink-0 items-center empty:hidden sm:h-9"
+            />
             <button
               type="button"
               onClick={onClose}
@@ -80,6 +87,7 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
               <X className="size-5" aria-hidden />
             </button>
           </header>
+          <div data-guide-question className="shrink-0 px-5 pt-4 empty:hidden sm:px-6" />
           {/* `relative` keeps visually hidden inputs inside this scroll area. Without it, focusing one
               (choosing a file does) scrolls the whole sheet and pushes its header out of reach. */}
           <div

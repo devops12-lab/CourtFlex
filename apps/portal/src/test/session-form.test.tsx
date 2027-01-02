@@ -1,16 +1,30 @@
-import type { SaveSessionInput } from "@courtflex/api";
-import { SessionForm } from "@courtflex/features";
+import { CreateSession } from "@courtflex/features";
+import { ToastProvider } from "@courtflex/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+interface Sent {
+  path: string;
+  body: Record<string, unknown>;
+}
+const sent: Sent[] = [];
+
+// These fill in the whole form, which takes a while when every test file runs at once.
+vi.setConfig({ testTimeout: 20_000 });
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 beforeEach(() => {
+  sent.length = 0;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response(JSON.stringify({ data: [] }), { status: 200 })),
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST")
+        sent.push({ path: String(input), body: JSON.parse(String(init.body)) as Sent["body"] });
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    }),
   );
 });
 afterEach(() => {
@@ -24,67 +38,67 @@ const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 function open() {
-  const onSubmit = vi.fn<(input: SaveSessionInput) => void>();
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <SessionForm
-        hosts={[{ type: "personal", id: "7", name: "Ana Host" }]}
-        venues={[]}
-        pending={false}
-        error={null}
-        onSubmit={onSubmit}
-        onCancel={() => undefined}
-      />
+      <ToastProvider>
+        <CreateSession
+          hosts={[{ type: "personal", id: "7", name: "Ana Host" }]}
+          onDone={() => undefined}
+          onCancel={() => undefined}
+        />
+      </ToastProvider>
     </QueryClientProvider>,
   );
-  return onSubmit;
 }
 
-/** Fills in the steps up to the players, at a place that isn't on CourtFlex. */
-function upToPlayers() {
-  type("Session name", "Friday Games");
+/** Up to Play, at a place that isn't on CourtFlex. */
+function toPlay() {
+  type("Or pick a date", new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
   next();
   fireEvent.click(screen.getByRole("radio", { name: /Somewhere else/ }));
   type("Venue name", "San Roque Gym");
   type("Complete address", "12 Mabini Street");
   type("City or municipality", "Marikina");
-  const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
-  type("Or pick a date", later);
 }
 
-describe("the session form", () => {
+describe("the session form at a place that isn't on CourtFlex", () => {
   it("stays on a step until it's filled in, and says what's missing", () => {
     open();
+    type("Or pick a date", "");
     next();
-    expect(screen.getByRole("alert").textContent).toMatch(/Give your session a name/);
-    expect(heading("Event information")).toBeTruthy();
-    type("Session name", "Friday Games");
+    expect(screen.getByRole("alert").textContent).toMatch(/Choose a date/);
+    expect(heading("When do you want to play?")).toBeTruthy();
+    type("Or pick a date", new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
     next();
-    expect(heading("Schedule and venue")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /Somewhere else/ }));
+    next();
+    expect(screen.getByRole("alert").textContent).toMatch(/Enter the venue name/);
     // Steps not reached yet can't be opened.
-    expect(screen.getByRole("button", { name: "Step 8: Review" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Step 4: Details" })).toHaveProperty("disabled", true);
   });
 
-  it("publishes rotating-partner doubles by default, with its groups and weekly dates", () => {
-    const onSubmit = open();
-    upToPlayers();
-    type("Repeats", "1");
+  it("publishes doubles with changing partners by default, with its levels and weekly dates", async () => {
+    open();
+    type("Repeat", "1");
     type("How many dates", "3");
-    next();
+    toPlay();
     fireEvent.click(screen.getByRole("button", { name: /Add court/ }));
     next();
-    fireEvent.click(screen.getByRole("button", { name: "Split by level" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Split the courts by level/ }));
+    const boxes = within(screen.getByRole("group", { name: "Court 1" })).getAllByRole("checkbox", {
+      checked: true,
+    });
+    boxes.forEach((box) => fireEvent.click(box));
     next();
-    expect(screen.getByRole("alert").textContent).toMatch(/at least one court for every group/);
-    fireEvent.click(screen.getAllByRole("button", { name: "Court 1" })[0]!);
-    fireEvent.click(screen.getAllByRole("button", { name: "Court 2" })[1]!);
-    for (let i = 0; i < 4; i++) next();
+    expect(screen.getByRole("alert").textContent).toMatch(/at least one level for Court 1/);
+    boxes.forEach((box) => fireEvent.click(box));
+    next();
+    type("Session name", "Friday Games");
+    expect(screen.getByRole("region", { name: "Check it over" }).textContent).toContain("3 dates");
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 
-    const { input, dates, cover } = onSubmit.mock.calls[0]![0];
-    expect(dates).toHaveLength(2);
-    expect(cover).toBeUndefined();
-    expect(input).toMatchObject({
+    await waitFor(() => expect(sent.length).toBeGreaterThan(0));
+    expect(sent[0]!.body).toMatchObject({
       status: "published",
       title: "Friday Games",
       venue_mode: "external",
@@ -93,27 +107,7 @@ describe("the session form", () => {
       match_format: "round_robin",
       target_score: 11,
       win_by: 2,
-    });
-    expect(input.group_setup?.groups.map((g) => g.courts)).toEqual([[0], [1]]);
-    // Walks through all eight steps, which is slow on a busy machine.
-  }, 20_000);
-
-  it("saves a draft", () => {
-    const onSubmit = open();
-    upToPlayers();
-    next();
-    next();
-    type("Guests each player can bring", "2");
-    for (let i = 0; i < 4; i++) next();
-    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-    const { input } = onSubmit.mock.calls[0]![0];
-    expect(input.status).toBe("draft");
-    // Everyone gets in at once unless the host says otherwise.
-    expect(input.join_rules).toMatchObject({
-      approval: "automatic",
-      waitlist: "automatic",
-      guests_per_player: 2,
-      payment_hours: null,
+      group_setup: { groups: [{ courts: [0] }, { courts: [1] }] },
     });
   });
 });

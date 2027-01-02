@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, Plus, Sparkles } from "lucide-react";
 import type { MatchmakingFormat, SessionScope } from "@courtflex/api";
-import { useMe, useMyClubs, useSessionDiscovery } from "@courtflex/api";
+import { useMe, useMyClubs, useSessionDiscovery, pagePath } from "@courtflex/api";
 import { Field, PageHeader, PaginationBar, Select, Tabs } from "@courtflex/ui";
 import {
   EventFilterPanel,
   matchFormatLabels,
+  OpenPlayGuide,
   noEventFilters,
   SessionGrid,
   useDebouncedValue,
@@ -48,8 +49,12 @@ export function SessionsPage() {
   });
   const myClubs = useMyClubs(isPlayerAccount);
   // Organizers can host under their own name even before they run a club.
+  // Players host too: a venue approves the courts first.
   const canHost =
-    myClubs.data?.some((c) => c.can_host) || !!me.data?.can_start_club || !!me.data?.can_organize;
+    isPlayerAccount ||
+    myClubs.data?.some((c) => c.can_host) ||
+    !!me.data?.can_start_club ||
+    !!me.data?.can_organize;
   const total = sessions.data?.meta.total;
   const isFiltered = JSON.stringify(filters) !== JSON.stringify(noEventFilters) || !!format || !!playMode;
 
@@ -74,7 +79,7 @@ export function SessionsPage() {
         loading={sessions.isPending}
         error={sessions.data ? null : sessions.error}
         onRetry={() => sessions.refetch()}
-        linkTo={(s) => `/sessions/${s.id}`}
+        linkTo={(s) => pagePath("sessions", s.id)}
         empty={isFiltered ? noMatch : empty}
       />
       <PaginationBar
@@ -107,11 +112,12 @@ export function SessionsPage() {
         actions={
           canHost ? (
             <Link
-              to="/organizer/sessions/new"
+              to="/sessions/new"
+              data-guide="New session"
               className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(5_150_105/0.6)] transition hover:brightness-105"
             >
               <Plus className="size-4" aria-hidden />
-              Host a session
+              Host open play
             </Link>
           ) : !signedIn ? (
             <Link
@@ -125,7 +131,9 @@ export function SessionsPage() {
         }
       />
 
-      <div className="mt-6">
+      <OpenPlayGuide page="list" role="player" />
+
+      <div className="mt-4">
         <EventFilterPanel
           title="Search sessions"
           placeholder="Search by session, host, venue or city"

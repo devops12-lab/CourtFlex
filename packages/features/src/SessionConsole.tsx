@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Play, Users } from "lucide-react";
-import type { LifecycleStage, SessionDetail, SessionLifecycleAction } from "@courtflex/api";
+import type { SessionDetail } from "@courtflex/api";
 import {
   ApiError,
   formatDateShort,
@@ -10,23 +10,26 @@ import {
   useDeleteSession,
   useSessionAction,
   useSessionControl,
-  useSessionLifecycle,
+  useQualifyingStatus,
 } from "@courtflex/api";
 import { Button, cn, Field, Sheet, Tabs, Textarea, useOnline, useToast } from "@courtflex/ui";
-import { CourtRequestNote } from "./CourtRequestNote";
+import { SessionRequestNote } from "./CourtRequestNote";
 import { CapacityPips } from "./SessionCard";
 import { CoHostsPanel } from "./CoHosts";
 import { CopySessionButton } from "./CopySession";
 import { PlayersPanel } from "./PlayersPanel";
+import { canCheckIn, LifecycleButton } from "./SessionLifecycle";
 import { LiveDashboard } from "./LiveDashboard";
 import { PlayoffBracketPanel } from "./PlayoffBracketPanel";
-import { SessionTeamsPanel } from "./SessionTeamsPanel";
+import { bracketPlan, gamesFirst } from "./play-styles";
+import { SessionTeamsPanel, usePairs } from "./SessionTeamsPanel";
 import { SchedulePanel } from "./SchedulePanel";
 import { SkillGroupsPanel } from "./SkillGroupsPanel";
 import { EventDiscussion } from "./events/EventDiscussion";
 import { EventReportPanel } from "./events/EventReportView";
 import { EventShareButton } from "./live/EventSharePanel";
 import { PrepareOffline } from "./offline/PrepareOffline";
+import { sessionHowItWorks } from "./play-styles";
 import {
   pesos,
   playModeLabels,
@@ -38,7 +41,16 @@ import {
 } from "./labels";
 
 type Tab =
-  "players" | "teams" | "groups" | "schedule" | "queue" | "playoffs" | "discussion" | "report" | "details";
+  | "players"
+  | "teams"
+  | "groups"
+  | "schedule"
+  | "queue"
+  | "playoffs"
+  | "setup"
+  | "discussion"
+  | "report"
+  | "details";
 
 /** The header every session page shares: what, when, where, how full. */
 export function SessionHeading({ session: s, children }: { session: SessionDetail; children?: ReactNode }) {
@@ -70,12 +82,19 @@ export function SessionHeading({ session: s, children }: { session: SessionDetai
 }
 
 export function SessionFacts({ session: s }: { session: SessionDetail }) {
+  const rules = sessionHowItWorks(s);
   return (
     <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
       <Fact label="Courts" value={`${s.venue.name}: ${s.courts.map((c) => c.name).join(", ")}`} />
       <Fact label="Level" value={skillLabels[s.skill_level]} />
       <Fact label="Type" value={sessionTypeLabels[s.session_type]} />
-      {(s.play_mode || s.team_mode) && (
+      {rules && (
+        <div className="sm:col-span-2">
+          <dt className="text-sm text-line-dim">How it works</dt>
+          <dd className="mt-0.5">{rules.join(" ")}</dd>
+        </div>
+      )}
+      {!rules && (s.play_mode || s.team_mode) && (
         <Fact
           label="Format"
           value={[
@@ -170,18 +189,32 @@ export function SessionConsole({
   // Co-hosts run the session; its setup stays with the host.
   const canSetUp = canEdit && session.can_edit !== false;
   const canStartNow = canEdit && session.status === "published";
-  const hasTeams = session.team_mode === "fixed_partners";
+  const hasTeams = session.team_mode === "fixed_partners" && session.play_mode !== "singles";
+  const groups = session.skill_groups?.groups ?? [];
+  const closed = ["pending_approval", "cancelled", "rejected"].includes(session.status);
+  // An older server doesn't say what the session uses, so everything keeps its own tab.
+  const has = {
+    groups: groups.length > 0,
+    schedule: session.has_schedule === true,
+    bracket: !session.game || session.game.bracket !== null,
+  };
+  const canSet = {
+    groups: session.can_manage && !!session.skill_groups,
+    schedule: session.can_manage && session.has_schedule !== undefined,
+    bracket: canEdit && !closed,
+  };
+  const over = session.status === "completed" || session.status === "cancelled";
+  const extras = (["groups", "schedule", "bracket"] as const).filter((key) => canSet[key] && !has[key]);
+  const showSetup = canEdit && !over && (extras.length > 0 || session.lifecycle_stage === "check_in_open");
 
   return (
     <div className="flex flex-col gap-6">
       <SessionHeading session={session}>
-        <div className="flex flex-wrap gap-3">
+        <div data-guide="session actions" className="flex flex-wrap gap-3">
           {actions}
           {canEdit && session.status !== "cancelled" && (
             <EventShareButton kind="session" eventId={session.id} />
           )}
-          {canStartNow && <StartSessionButton session={session} onStarted={() => setTab("queue")} />}
-          {!isActive && canEdit && <LifecycleControls session={session} />}
           {canSetUp && (upcoming || session.status === "live") && editLink}
           {canSetUp && session.can_edit && <CopySessionButton session={session} onCopied={openSession} />}
           {!isActive && canSetUp && upcoming && <CancelSessionButton session={session} />}
@@ -190,6 +223,8 @@ export function SessionConsole({
           )}
         </div>
       </SessionHeading>
+      <SessionRequestNote session={session} action={canSetUp ? editLink : undefined} />
+      {canEdit && <NextStep session={session} onGoTo={setTab} />}
       {/* Before and during play the host can save the whole session on this device. */}
       {session.status !== "completed" && session.status !== "cancelled" && session.status !== "rejected" && (
         <PrepareOffline
@@ -200,12 +235,6 @@ export function SessionConsole({
           extra={(qc) => prefetchSessionForOffline(qc, session.id, session.can_manage)}
         />
       )}
-      <CourtRequestNote
-        request={session.court_request}
-        venueName={session.venue.name}
-        isHost={session.can_manage}
-        noun="session"
-      />
       {/* The player list stays reachable while the session runs, so the host can
           still add walk-ins and take fees once play starts. */}
       <Tabs
@@ -214,29 +243,18 @@ export function SessionConsole({
         onChange={setTab}
         items={[
           { value: "players", label: "Players", count: session.registered_count },
-          ...(hasTeams ? [{ value: "teams" as const, label: "Teams" }] : []),
-          ...(session.can_manage && session.skill_groups
-            ? [{ value: "groups" as const, label: "Groups", count: session.skill_groups.groups.length }]
+          ...(hasTeams ? [{ value: "teams" as const, label: "Pairs" }] : []),
+          ...(canSet.groups && has.groups
+            ? [{ value: "groups" as const, label: "Groups", count: groups.length }]
             : []),
-          ...(session.can_manage && session.has_schedule !== undefined
-            ? [{ value: "schedule" as const, label: "Schedule" }]
-            : []),
+          ...(canSet.schedule && has.schedule ? [{ value: "schedule" as const, label: "Schedule" }] : []),
           {
             value: "queue",
             label: "Courts and queue",
-            disabled:
-              session.status === "pending_approval" ||
-              session.status === "cancelled" ||
-              session.status === "rejected",
+            disabled: closed,
           },
-          {
-            value: "playoffs",
-            label: "Playoffs",
-            disabled:
-              session.status === "pending_approval" ||
-              session.status === "cancelled" ||
-              session.status === "rejected",
-          },
+          ...(has.bracket ? [{ value: "playoffs" as const, label: "Bracket", disabled: closed }] : []),
+          ...(showSetup ? [{ value: "setup" as const, label: "Setup" }] : []),
           { value: "discussion", label: "Discussion" },
           ...(session.status === "completed" ? [{ value: "report" as const, label: "Report" }] : []),
           { value: "details", label: "Details" },
@@ -263,6 +281,8 @@ export function SessionConsole({
             )
           ) : t === "playoffs" ? (
             <PlayoffBracketPanel session={session} canManage={canEdit} openMatch={openMatch} />
+          ) : t === "setup" ? (
+            <SetupPanel session={session} extras={extras} canEdit={canEdit} openMatch={openMatch} />
           ) : t === "discussion" ? (
             <EventDiscussion type="open_play" eventId={session.id} openAtStart />
           ) : t === "report" ? (
@@ -279,7 +299,219 @@ export function SessionConsole({
   );
 }
 
-function StartSessionButton({ session, onStarted }: { session: SessionDetail; onStarted?: () => void }) {
+/** The one thing to do now, from publishing to the bracket. */
+function NextStep({ session, onGoTo }: { session: SessionDetail; onGoTo: (tab: Tab) => void }) {
+  const { alone } = usePairs(session);
+  const live = session.status === "live";
+  const groups = session.skill_groups?.groups ?? [];
+  const wantsBracket = !!session.game?.bracket;
+  const mode = session.play_mode ?? "doubles";
+  const leveled = groups.find((g) => g.playoff_config?.enabled);
+  const config = leveled?.playoff_config ?? session.setup?.playoff_config;
+  const plan = leveled
+    ? bracketPlan(config, leveled.games_per_player, mode, false)
+    : bracketPlan(config, session.setup?.max_qualifying_games, mode);
+  const isAuto = config?.auto_generate !== false;
+  const stage = useQualifyingStatus(session.id, live && wantsBracket && groups.length === 0).data?.status
+    ?.competition_stage;
+  if (!live && session.status !== "published") return null;
+
+  const needPartner = `${alone.length} ${alone.length === 1 ? "player needs" : "players need"} a partner`;
+  const pairThem = (
+    <Button variant="primary" onClick={() => onGoTo("teams")}>
+      Pair players
+    </Button>
+  );
+
+  if (live) {
+    if (alone.length > 1)
+      return (
+        <StepCard title={needPartner} body="They aren't put in matches until they have one.">
+          {pairThem}
+        </StepCard>
+      );
+    if (alone.length === 1 && wantsBracket)
+      return (
+        <StepCard
+          title={needPartner}
+          body={`The bracket waits until ${alone[0]!.player.name} has one. Check in another player to pair them, or take them out.`}
+        >
+          <Button onClick={() => onGoTo("players")}>Go to players</Button>
+        </StepCard>
+      );
+    const stages = groups.length
+      ? groups.filter((g) => g.playoff_config?.enabled).map((g) => g.competition_stage)
+      : [stage];
+    if (!wantsBracket || !stages.some((s) => s && (s.startsWith("qualifying") || s === "playoff_pending")))
+      return null;
+    return (
+      <StepCard
+        title="Next: the bracket"
+        body={
+          plan.teams === "host"
+            ? "When the games are done, you pick the teams."
+            : gamesFirst(plan) && plan.entry === "stats" && isAuto
+              ? "It starts by itself after everyone's games. You can make it sooner."
+              : "Make it when the regular games are done."
+        }
+      >
+        <Button onClick={() => onGoTo("playoffs")}>
+          {plan.teams === "host" ? "Pick the teams" : "Make the bracket"}
+        </Button>
+      </StepCard>
+    );
+  }
+
+  if (session.lifecycle_stage === "draft")
+    return (
+      <StepCard title="Publish your session" body="Only the people who run it can see it now.">
+        <LifecycleButton session={session} action="publish" variant="primary" />
+      </StepCard>
+    );
+
+  const perMatch = session.play_mode === "singles" ? 2 : 4;
+  const enough = session.checked_in_count >= perMatch;
+  const start = (
+    <StartSessionButton
+      session={session}
+      variant={enough && alone.length < 2 ? "primary" : "secondary"}
+      onStarted={() => onGoTo("queue")}
+    />
+  );
+  const opened = canCheckIn(session);
+  const waiting = session.registered_count > 0 && !opened;
+  const letThemIn = !opened && (
+    <LifecycleButton
+      session={session}
+      action="open_check_in"
+      variant={waiting && alone.length < 2 ? "primary" : "secondary"}
+      onDone={() => onGoTo("players")}
+    />
+  );
+
+  if (alone.length > 1)
+    return (
+      <StepCard title={needPartner} body="Pair them now, or let CourtFlex pair everyone.">
+        {pairThem}
+        {letThemIn}
+        {start}
+      </StepCard>
+    );
+  if (!enough)
+    return (
+      <StepCard
+        title={
+          session.registered_count === 0
+            ? "Waiting for players"
+            : waiting
+              ? "Open check-in when players arrive"
+              : "Check players in"
+        }
+        body={
+          session.registered_count === 0
+            ? "Share the session so people can join."
+            : waiting
+              ? `${session.registered_count} registered. They're told check-in is open, then you check each one in.`
+              : `${session.checked_in_count} of ${session.registered_count} are here. A match needs ${perMatch}.`
+        }
+      >
+        {session.registered_count > 0 && opened && (
+          <Button variant="primary" onClick={() => onGoTo("players")}>
+            Check in players
+          </Button>
+        )}
+        {letThemIn}
+        {start}
+      </StepCard>
+    );
+  return (
+    <StepCard
+      title="Ready to start"
+      body={`${session.checked_in_count} of ${session.registered_count} are here. Anyone who comes later joins the line.`}
+    >
+      {start}
+      {letThemIn}
+    </StepCard>
+  );
+}
+
+function StepCard({ title, body, children }: { title: string; body: string; children: ReactNode }) {
+  return (
+    <section
+      aria-label="Next step"
+      data-guide="next step"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ball/45 bg-ball/8 p-4"
+    >
+      <div className="min-w-0 flex-1 basis-56">
+        <h2 className="font-bold">{title}</h2>
+        <p className="mt-0.5 text-sm text-line-dim">{body}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </section>
+  );
+}
+
+const extraLabels = {
+  groups: ["Split the courts by level", "Give beginners and stronger players their own courts."],
+  schedule: ["Schedule", "Plan every round in advance."],
+  bracket: ["Bracket", "Finish with a knockout."],
+} as const;
+
+/** What this session doesn't use yet, out of the way until the host wants it. */
+function SetupPanel({
+  session,
+  extras,
+  canEdit,
+  openMatch,
+}: {
+  session: SessionDetail;
+  extras: Array<keyof typeof extraLabels>;
+  canEdit: boolean;
+  openMatch?: (matchId: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      {extras.map((key) => (
+        <details key={key} className="rounded-2xl border border-line/12 p-4">
+          <summary className="tap cursor-pointer">
+            <span className="font-semibold">{extraLabels[key][0]}</span>
+            <span className="mt-0.5 block text-sm text-line-dim">{extraLabels[key][1]}</span>
+          </summary>
+          <div className="mt-4">
+            {key === "groups" ? (
+              <SkillGroupsPanel session={session} />
+            ) : key === "schedule" ? (
+              <SchedulePanel session={session} />
+            ) : (
+              <PlayoffBracketPanel session={session} canManage={canEdit} openMatch={openMatch} />
+            )}
+          </div>
+        </details>
+      ))}
+      {session.status === "published" && session.lifecycle_stage === "check_in_open" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/12 p-4">
+          <div>
+            <p className="font-semibold">Mark ready</p>
+            <p className="mt-0.5 text-sm text-line-dim">
+              Optional. Tells your co-hosts that everything is set.
+            </p>
+          </div>
+          <LifecycleButton session={session} action="mark_ready" variant="secondary" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StartSessionButton({
+  session,
+  variant = "primary",
+  onStarted,
+}: {
+  session: SessionDetail;
+  variant?: "primary" | "secondary";
+  onStarted?: () => void;
+}) {
   const control = useSessionControl(session.id);
   const toast = useToast();
   const online = useOnline();
@@ -307,13 +539,13 @@ function StartSessionButton({ session, onStarted }: { session: SessionDetail; on
   return (
     <>
       <Button
-        variant="primary"
+        variant={variant}
         loading={control.isPending}
         disabled={!online}
         onClick={() => (checks.length > 0 ? setAsking(true) : start())}
       >
         <Play className="size-4" aria-hidden />
-        Start Session
+        Start session
       </Button>
       <Sheet
         open={asking}
@@ -358,7 +590,7 @@ function PreStartCourtsCard({
   onGoToPlayers: () => void;
 }) {
   return (
-    <section className="app-panel flex flex-col items-start gap-4 p-5 sm:p-6">
+    <section data-guide="start session" className="app-panel flex flex-col items-start gap-4 p-5 sm:p-6">
       <div className="flex items-center gap-2.5">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-ball/25 bg-ball/10 text-accent">
           <Users className="size-5" aria-hidden />
@@ -381,59 +613,6 @@ function PreStartCourtsCard({
         </Button>
       </div>
     </section>
-  );
-}
-
-/** The next step of the v2 lifecycle: publish → registration → check-in → ready. */
-const lifecycleNext: Record<
-  Exclude<LifecycleStage, "ready">,
-  { action: SessionLifecycleAction; label: string; done: string }
-> = {
-  draft: { action: "publish", label: "Publish session", done: "Session published. Players can see it now." },
-  // Publishing already opens registration, so check-in is the next step.
-  published: {
-    action: "open_check_in",
-    label: "Open check-in",
-    done: "Check-in is open. Players can check in when they arrive.",
-  },
-  registration_open: {
-    action: "open_check_in",
-    label: "Open check-in",
-    done: "Check-in is open. Players can check in when they arrive.",
-  },
-  check_in_open: {
-    action: "mark_ready",
-    label: "Mark ready",
-    done: "Session marked ready. Start it when everyone's on court.",
-  },
-};
-
-function LifecycleControls({ session }: { session: SessionDetail }) {
-  const stage = session.lifecycle_stage;
-  const lifecycle = useSessionLifecycle(session.id);
-  const toast = useToast();
-  const online = useOnline();
-
-  // Sessions outside the v2 lifecycle (legacy data) have no stage controls.
-  if (!stage || stage === "ready") return null;
-  const next = lifecycleNext[stage];
-
-  return (
-    <div className="flex flex-col items-start gap-1">
-      <Button
-        variant="secondary"
-        loading={lifecycle.isPending}
-        disabled={!online}
-        onClick={() =>
-          lifecycle.mutate(next.action, {
-            onSuccess: () => toast({ tone: "success", message: next.done }),
-          })
-        }
-      >
-        {next.label}
-      </Button>
-      {lifecycle.error && <p className="text-xs text-signal-red">{lifecycle.error.message}</p>}
-    </div>
   );
 }
 

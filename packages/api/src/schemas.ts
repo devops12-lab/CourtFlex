@@ -31,11 +31,18 @@ const isoDate = z.iso.date();
 const currency = z.literal("PHP");
 const person = z.object({ id: z.string(), name: z.string() });
 
+/** A frame this app doesn't know shows as no frame, so one person never closes a whole page. */
+export const avatarFrameSchema = z
+  .enum(["classic", "champion", "emerald", "cobalt", "prism"])
+  .nullable()
+  .optional()
+  .catch(null);
+
 /** Optional avatar photo, illustrated style and frame on any listed person. */
 export const avatarShape = {
   avatar_url: z.string().nullable().optional(),
   avatar_style: z.enum(["male", "female"]).nullable().optional(),
-  avatar_frame: z.enum(["classic", "champion", "emerald", "cobalt", "prism"]).nullable().optional(),
+  avatar_frame: avatarFrameSchema,
 };
 
 /** A person with their avatar, for rosters, queues, member and staff lists. */
@@ -257,6 +264,7 @@ export const staffMemberSchema: z.ZodType<StaffMember> = z.object({
   invited_by: person.nullable(),
   joined_at: isoDateTime.nullable(),
   is_you: z.boolean(),
+  can_update_sign_in: z.boolean().optional(),
 });
 
 export const paymentAdjustmentSchema: z.ZodType<PaymentAdjustment> = z.object({

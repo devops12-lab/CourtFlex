@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { personWithAvatarSchema } from "./schemas";
+import { avatarFrameSchema, personWithAvatarSchema } from "./schemas";
 import type {
   MatchDetail,
   MatchResultView,
@@ -158,7 +158,7 @@ export const playerStatsSchema: z.ZodType<PlayerStats> = z.object({
     skill: z.string(),
     avatar_url: z.string().nullable().optional(),
     avatar_style: z.enum(["male", "female"]).nullable().optional(),
-    avatar_frame: z.enum(["classic", "champion", "emerald", "cobalt", "prism"]).nullable().optional(),
+    avatar_frame: avatarFrameSchema,
     is_organizer: z.boolean().optional(),
   }),
   ratings: z.object({ singles: ratingSummary, doubles: ratingSummary }),

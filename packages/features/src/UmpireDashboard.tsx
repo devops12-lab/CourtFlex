@@ -8,6 +8,8 @@ import {
   useUmpireBoard,
   type UmpireAssignment,
   type UmpireMatch,
+  pagePath,
+  pageAddress,
 } from "@courtflex/api";
 import { cn, ErrorState, Skeleton } from "@courtflex/ui";
 
@@ -36,7 +38,10 @@ export function umpireAction(assignment: UmpireAssignment): { label: string; to:
   }
   // The host starts open play matches; this page opens the scoreboard as soon as they do.
   return assignment.event_type === "open_play"
-    ? { label: "Open court", to: `/open-play/${assignment.event_id}/courts/${assignment.court_id}/score` }
+    ? {
+        label: "Open court",
+        to: `/open-play/${pageAddress("sessions", assignment.event_id)}${pagePath("courts", assignment.court_id)}/score`,
+      }
     : null;
 }
 

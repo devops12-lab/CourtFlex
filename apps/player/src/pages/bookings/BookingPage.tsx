@@ -29,6 +29,7 @@ import {
   useGuestCancel,
   usePlayerBooking,
   formatPlace,
+  pagePath,
 } from "@courtflex/api";
 import {
   BookingStatusBadge,
@@ -44,14 +45,14 @@ import {
   useOnline,
   useToast,
 } from "@courtflex/ui";
-import { pesos, shortDay } from "@courtflex/features";
+import { pesos, shortDay, usePageRecord } from "@courtflex/features";
 import { NotFound } from "../NotFound";
 import { BookingTicket } from "./BookingTicket";
 import { WalletPayment } from "./WalletPayment";
 import { TZ, cancelDeadline } from "./booking-labels";
 
 export function BookingPage() {
-  const { bookingId } = useParams();
+  const bookingId = usePageRecord("bookings", useParams().bookingId);
   const [params] = useSearchParams();
   const booking = usePlayerBooking(bookingId);
 
@@ -309,9 +310,7 @@ function HoldHero({
                 <Hourglass className="size-5" aria-hidden />
               </span>
               <div>
-                <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">
-                  Receipt sent
-                </p>
+                <p className="text-2xs font-bold tracking-[0.14em] text-line-dim uppercase">Receipt sent</p>
                 <p className="mt-0.5 text-xl font-extrabold font-condensed text-success">{submitted}</p>
                 <p className="text-2xs text-line-dim">Waiting for approval</p>
               </div>
@@ -491,7 +490,7 @@ function VenueCard({ booking: b, upcoming }: { booking: PlayerBooking; upcoming:
           Call venue
         </a>
         <Link
-          to={`/courts/${b.court.id}`}
+          to={pagePath("courts", b.court.id)}
           className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line/20 px-3.5 text-xs font-semibold transition hover:border-line/35 hover:bg-court-raised/40"
         >
           {upcoming ? "Court page" : "Book again"}

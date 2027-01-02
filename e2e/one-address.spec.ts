@@ -70,3 +70,17 @@ test("signing in from an owner page returns there", async ({ page }) => {
   await expect(page).toHaveURL(/\/owner\/v\/mauban-pickleball-courts\/courts$/);
   await expect(page.getByRole("heading", { name: "Courts" })).toBeVisible();
 });
+
+test("a wrong address says so instead of asking a visitor to sign in", async ({ page }) => {
+  await page.goto("/no-such-page");
+  await expect(page.getByText("Page not found", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/no-such-page$/);
+  await expect(page.getByRole("link", { name: "Find a court" })).toBeVisible();
+});
+
+test("the site header fits a tablet held sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/courts");
+  await expect(page.getByRole("link", { name: "Register" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+});

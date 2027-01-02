@@ -61,8 +61,11 @@ import {
   NotificationBell,
   NotificationInboxProvider,
   OfflineSyncProvider,
+  PageSuspense,
   QuickJumpProvider,
   QuickJumpTrigger,
+  loadVenueGuides,
+  PageGuide,
   RouteBreadcrumbs,
   RouteMemory,
   SyncStatusIndicator,
@@ -474,9 +477,13 @@ export function ClubLayout() {
                   id="main-content"
                   className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:px-8 md:pt-8 md:pb-10 lg:px-10 lg:pb-12"
                 >
-                  <RouteBreadcrumbs crumbs={crumbs} />
+                  <PageGuide load={loadVenueGuides} role={isStaffPortal() ? "staff" : "owner"}>
+                    <RouteBreadcrumbs crumbs={crumbs} />
+                  </PageGuide>
                   <div key={pathname} className="page-enter">
-                    <Outlet />
+                    <PageSuspense>
+                      <Outlet />
+                    </PageSuspense>
                   </div>
                 </main>
               </div>

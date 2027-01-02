@@ -1,4 +1,5 @@
 import type { ZodType } from "zod";
+import { learnPageAddresses } from "./page-addresses";
 import type { ApiEnvelope, ApiValidationBody } from "./types";
 
 let baseUrl = "/api/v1";
@@ -289,6 +290,9 @@ export async function api<T>(
       details: body.details,
     });
   }
+
+  // Read before the schema, which drops what it doesn't name.
+  learnPageAddresses(json);
 
   const data = init.paged ? (json as T) : (json as ApiEnvelope<T>).data;
   if (!init.schema) return data;

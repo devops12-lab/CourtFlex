@@ -382,7 +382,6 @@ function AllAccounts() {
           </p>
         </>
       )}
-
     </div>
   );
 }
@@ -991,7 +990,8 @@ function EditUserPanel({
     setOpen(false);
   };
   const roleOrVenueChanged =
-    canChangeRole && (form.role !== initialRole || (needsVenue(form.role) && form.venueId !== initialVenueId));
+    canChangeRole &&
+    (form.role !== initialRole || (needsVenue(form.role) && form.venueId !== initialVenueId));
   return (
     <section aria-labelledby="edit-user-h" className="app-card p-5">
       <h2 id="edit-user-h" className="text-lg font-bold tracking-[-0.02em]">
@@ -1019,6 +1019,7 @@ function EditUserPanel({
         open={open}
         onClose={close}
         title={`Edit ${name}`}
+        guide="Edit user"
         description="Changes are recorded in the audit log."
         footer={
           <div className="flex justify-end gap-2">

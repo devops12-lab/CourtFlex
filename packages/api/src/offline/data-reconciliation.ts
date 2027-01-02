@@ -1,3 +1,4 @@
+import { learnServerIds } from "../page-addresses";
 import { markCachedRecordDeleted, upsertCachedRecords } from "./cache-manager";
 import { getOfflineDb } from "./database";
 import type { CachedTableName } from "./database-schema";
@@ -123,6 +124,8 @@ export async function applyIdMappings(idMappings: Record<string, string>): Promi
       }
     }
   }
+
+  learnServerIds(idMappings);
 }
 
 /**

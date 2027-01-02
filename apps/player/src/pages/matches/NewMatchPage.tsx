@@ -26,6 +26,7 @@ import {
   useCreateMatch,
   useMe,
   usePlayerDirectory,
+  pagePath,
 } from "@courtflex/api";
 import { Button, cn, Field, Input, PageHeader, Select, Skeleton, useOnline } from "@courtflex/ui";
 import { PageBack } from "../../components/PageBack";
@@ -169,7 +170,7 @@ export function NewMatchPage() {
               scorer_id: scorerValue || undefined,
               court_id: courtId || undefined,
             },
-            { onSuccess: (m) => navigate(`/matches/${m.id}`) },
+            { onSuccess: (m) => navigate(pagePath("matches", m.id)) },
           );
         }}
       >

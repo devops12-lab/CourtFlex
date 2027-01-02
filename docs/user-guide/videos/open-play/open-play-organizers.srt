@@ -1,0 +1,323 @@
+1
+00:00:00,250 --> 00:00:02,123
+Open Play for organizers.
+
+2
+00:00:02,123 --> 00:00:06,362
+Host at a venue or at your own place, run the day and crown a champion.
+
+3
+00:00:06,717 --> 00:00:08,413
+Host at a CourtFlex venue.
+
+4
+00:00:09,117 --> 00:00:11,038
+This is your organizer page.
+
+5
+00:00:11,038 --> 00:00:12,925
+It lists every session you host.
+
+6
+00:00:12,925 --> 00:00:15,917
+The filters show what's open, live or closed.
+
+7
+00:00:16,283 --> 00:00:18,072
+Press the button to host a new one.
+
+8
+00:00:18,072 --> 00:00:21,957
+It takes four steps: when, where, play and details.
+
+9
+00:00:22,317 --> 00:00:23,625
+First, when.
+
+10
+00:00:23,625 --> 00:00:26,906
+Choose a day or pick a date, then when it starts and ends.
+
+11
+00:00:26,906 --> 00:00:29,599
+Repeat makes the same session every week or two.
+
+12
+00:00:29,950 --> 00:00:31,234
+Next, where.
+
+13
+00:00:31,234 --> 00:00:35,120
+For a CourtFlex venue, search for it and tap the free courts you want.
+
+14
+00:00:35,617 --> 00:00:37,165
+Then, how you play.
+
+15
+00:00:37,165 --> 00:00:41,023
+Mix partners, fixed partners, winners stay or singles.
+
+16
+00:00:41,023 --> 00:00:44,146
+Below it, choose who plays next and the points to win.
+
+17
+00:00:44,483 --> 00:00:46,188
+Last, the details.
+
+18
+00:00:46,188 --> 00:00:49,646
+Name it, set the spots and your fee, then check it over.
+
+19
+00:00:55,683 --> 00:00:56,979
+Send it for approval.
+
+20
+00:00:56,979 --> 00:01:00,369
+The venue answers first, because you're asking for their courts.
+
+21
+00:01:00,369 --> 00:01:02,076
+You agree on the court rent with them.
+
+22
+00:01:02,076 --> 00:01:03,694
+CourtFlex doesn't charge you.
+
+23
+00:01:04,050 --> 00:01:06,656
+The venue finds your session under Needs approval.
+
+24
+00:01:06,656 --> 00:01:09,817
+They approve it or turn it down, and you're told right away.
+
+25
+00:01:10,150 --> 00:01:11,600
+Host at your own place.
+
+26
+00:01:12,550 --> 00:01:15,865
+Playing at a gym or a village court that isn't on CourtFlex?
+
+27
+00:01:15,865 --> 00:01:17,212
+Choose Somewhere else.
+
+28
+00:01:17,212 --> 00:01:20,551
+It needs no approval in the app, but do ask the place first.
+
+29
+00:01:20,917 --> 00:01:24,220
+Type the venue's name, the complete address and the city.
+
+30
+00:01:24,220 --> 00:01:26,249
+Barangay and province are optional.
+
+31
+00:01:27,017 --> 00:01:29,503
+A Google Maps link helps players find it.
+
+32
+00:01:29,503 --> 00:01:32,844
+Latitude and longitude put the exact spot on the map.
+
+33
+00:01:32,844 --> 00:01:35,919
+In the directions, say which gate to use and where to park.
+
+34
+00:01:36,283 --> 00:01:38,000
+Then name each court you'll use.
+
+35
+00:01:38,000 --> 00:01:39,787
+Add another when you have more than one.
+
+36
+00:01:40,150 --> 00:01:42,528
+In step three, you can finish with a bracket.
+
+37
+00:01:42,528 --> 00:01:44,163
+Choose how many teams get in.
+
+38
+00:01:44,163 --> 00:01:47,416
+By stats means the best results from the first games go through.
+
+39
+00:01:47,783 --> 00:01:50,149
+CourtFlex can make the bracket teams for you.
+
+40
+00:01:50,149 --> 00:01:53,130
+Or choose I pick the teams, and pair the players yourself.
+
+41
+00:01:53,483 --> 00:01:58,566
+In the details, choose who gets a spot, what happens when one opens up, and who can find it.
+
+42
+00:01:58,566 --> 00:02:00,955
+Add your house rules and refund policy too.
+
+43
+00:02:03,350 --> 00:02:05,926
+Press Publish, and players can join right away.
+
+44
+00:02:09,483 --> 00:02:13,844
+Share gives you a link to send to your players, and a live page anyone can watch.
+
+45
+00:02:13,844 --> 00:02:16,278
+To change something later, press Edit session.
+
+46
+00:02:16,617 --> 00:02:18,581
+Players, fees and check-in.
+
+47
+00:02:19,017 --> 00:02:20,938
+On the day, open your session.
+
+48
+00:02:20,938 --> 00:02:23,197
+The card at the top shows your next step.
+
+49
+00:02:23,197 --> 00:02:25,021
+First, open check-in.
+
+50
+00:02:25,383 --> 00:02:26,920
+Players pay you directly.
+
+51
+00:02:26,920 --> 00:02:30,393
+When one does, press Take, check the amount and record it.
+
+52
+00:02:30,393 --> 00:02:32,263
+CourtFlex never holds the money.
+
+53
+00:02:32,617 --> 00:02:35,571
+Check in each player who's here, or everyone at once.
+
+54
+00:02:35,571 --> 00:02:38,166
+Only players who are checked in get called to a court.
+
+55
+00:02:38,517 --> 00:02:39,616
+Run the games.
+
+56
+00:02:40,917 --> 00:02:44,791
+Start the session, and CourtFlex calls the first players to each court.
+
+57
+00:02:47,217 --> 00:02:49,414
+Full-Auto calls the next players for you.
+
+58
+00:02:49,414 --> 00:02:52,527
+Semi-Auto suggests matches, and you say yes.
+
+59
+00:02:52,527 --> 00:02:54,176
+Manual leaves it all to you.
+
+60
+00:02:54,517 --> 00:02:57,640
+You can give a court a scorer, who scores on their own phone.
+
+61
+00:02:57,640 --> 00:03:01,406
+To type the scores yourself, press Assign and choose Manual Scoring.
+
+62
+00:03:01,750 --> 00:03:02,962
+Start the match.
+
+63
+00:03:02,962 --> 00:03:06,134
+When it's over, type both scores and record the result.
+
+64
+00:03:08,217 --> 00:03:11,581
+The Leaderboard shows every player's wins and points as you go.
+
+65
+00:03:12,350 --> 00:03:14,200
+Pick the teams and play the bracket.
+
+66
+00:03:14,750 --> 00:03:16,046
+Everyone has played.
+
+67
+00:03:16,046 --> 00:03:18,407
+The card at the top takes you to the Bracket tab.
+
+68
+00:03:19,317 --> 00:03:23,070
+Check who goes through and who makes the teams, then press Pick the teams.
+
+69
+00:03:26,450 --> 00:03:30,426
+Tap two players for Team 1, then the next two for Team 2, and so on.
+
+70
+00:03:30,426 --> 00:03:31,628
+Tapped the wrong one?
+
+71
+00:03:31,628 --> 00:03:33,060
+Tap again to take them out.
+
+72
+00:03:40,083 --> 00:03:42,654
+Every team is ready, so start the bracket.
+
+73
+00:03:42,654 --> 00:03:44,747
+The first matches go to your courts.
+
+74
+00:03:45,083 --> 00:03:46,968
+Record its scores the same way.
+
+75
+00:03:46,968 --> 00:03:48,970
+The podium shows your champions.
+
+76
+00:03:49,317 --> 00:03:50,637
+Press End when you're done.
+
+77
+00:03:50,637 --> 00:03:54,919
+The standings become final, and the report keeps the winners and every match.
+
+78
+00:04:01,917 --> 00:04:03,597
+That's how you host Open Play.
+
+79
+00:04:03,597 --> 00:04:06,791
+Whenever you're unsure, press How it works for a tour of the page.
+
+80
+00:04:07,150 --> 00:04:08,362
+You're ready to host.
+
+81
+00:04:08,362 --> 00:04:11,680
+Press How it works on any Open Play page to take the tour.

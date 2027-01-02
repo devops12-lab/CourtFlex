@@ -295,6 +295,7 @@ export function AnnouncementsPage() {
         open={!!editing}
         onClose={() => setEditing(null)}
         title={editing === "new" ? "New announcement" : editing ? `Edit "${editing.title}"` : ""}
+        guide="Announcement"
       >
         {editing && (
           <AnnouncementForm

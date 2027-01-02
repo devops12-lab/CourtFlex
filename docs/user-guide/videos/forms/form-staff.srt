@@ -1,0 +1,111 @@
+1
+00:00:00,250 --> 00:00:01,498
+Staff accounts.
+
+2
+00:00:01,498 --> 00:00:05,942
+Give your manager, front desk and umpires their own sign-in, and change it later.
+
+3
+00:00:06,283 --> 00:00:07,458
+Create an account.
+
+4
+00:00:08,683 --> 00:00:11,241
+This page lists everyone who works at your venue.
+
+5
+00:00:11,241 --> 00:00:13,123
+Press Create staff to add someone.
+
+6
+00:00:13,483 --> 00:00:14,936
+First choose what they do.
+
+7
+00:00:14,936 --> 00:00:18,896
+A manager looks after the day, with bookings, payments and open play.
+
+8
+00:00:19,250 --> 00:00:21,760
+Front desk books walk-ins and takes payments.
+
+9
+00:00:21,760 --> 00:00:25,463
+An umpire, or scorer, only keeps the score of matches.
+
+10
+00:00:25,817 --> 00:00:27,858
+Then type their name and their email.
+
+11
+00:00:27,858 --> 00:00:30,505
+They sign in with this email, so check the spelling.
+
+12
+00:00:30,850 --> 00:00:32,483
+Set a first password.
+
+13
+00:00:32,483 --> 00:00:35,762
+It needs at least 8 characters, with a letter and a number.
+
+14
+00:00:36,117 --> 00:00:37,160
+Press Create.
+
+15
+00:00:37,160 --> 00:00:38,663
+No invite is needed.
+
+16
+00:00:38,663 --> 00:00:42,500
+Give them the email and password yourself, and they can sign in right away.
+
+17
+00:00:42,850 --> 00:00:43,975
+Change an account.
+
+18
+00:00:45,250 --> 00:00:48,175
+To change something later, open the person in the list.
+
+19
+00:00:48,517 --> 00:00:50,702
+Choose another role and press Save role.
+
+20
+00:00:50,702 --> 00:00:51,956
+It counts right away.
+
+21
+00:00:52,317 --> 00:00:56,065
+If they forget their password, set a new one under Sign-in details.
+
+22
+00:00:56,065 --> 00:00:57,893
+You can change the email here too.
+
+23
+00:00:58,250 --> 00:01:01,794
+Saving signs them out everywhere, so give them the new details.
+
+24
+00:01:01,794 --> 00:01:06,168
+If the person also plays on CourtFlex, they change their own password instead.
+
+25
+00:01:06,517 --> 00:01:09,784
+When someone stops working for you, press Remove from venue.
+
+26
+00:01:09,784 --> 00:01:13,416
+They can't open your venue any more, and what they recorded stays.
+
+27
+00:01:13,750 --> 00:01:14,962
+That's all there is to it.
+
+28
+00:01:14,962 --> 00:01:17,773
+Press How it works on this page to see it step by step.

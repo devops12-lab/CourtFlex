@@ -119,7 +119,7 @@ export function LedgerPanel({ type, id, kinds }: { type: HostType; id: string; k
               onChange={(e) => jumpTo(() => setSearch(e.target.value))}
               placeholder="Payer, description or reference"
               autoComplete="off"
-              className="h-10 w-full rounded-lg border border-line/15 bg-court-deep/40 px-3 pr-8 text-sm text-line placeholder:text-line-dim/60 focus:border-ball/60 focus:ring-2 focus:ring-ball/20 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-line/15 bg-court-deep/40 px-3 pr-8 text-sm text-line placeholder:text-line-dim focus:border-ball/60 focus:ring-2 focus:ring-ball/20 focus:outline-none"
             />
             {search !== "" && (
               <button
@@ -144,7 +144,7 @@ export function LedgerPanel({ type, id, kinds }: { type: HostType; id: string; k
         {revenue.data && (
           <div className="app-panel grid gap-5 p-5 sm:p-6 md:grid-cols-[minmax(15rem,0.75fr)_minmax(0,1.6fr)] md:gap-7">
             <div className="rounded-2xl border border-field/20 bg-field/6 p-5">
-              <p className="text-2xs font-bold tracking-[0.14em] text-success/80 uppercase">
+              <p className="text-2xs font-bold tracking-[0.14em] text-success uppercase">
                 Received, after refunds
               </p>
               <p className="mt-3 text-[2.5rem] leading-none font-extrabold font-condensed tracking-[-0.035em]">

@@ -91,6 +91,12 @@ function validateCourt(input: CourtInput, clubId: string, exceptId?: string) {
   return { errors, name, code };
 }
 
+/** Made for this job and used for nothing else, as the server decides it. */
+const isStaffOnly = (m: (typeof memberships)[number]) =>
+  m.role_key === "staff" &&
+  !users.find((u) => u.id === m.user_id)?.has_player_profile &&
+  memberships.every((x) => x.id === m.id || x.user_id !== m.user_id);
+
 function staffMember(m: (typeof memberships)[number], viewerId: string): StaffMember {
   const u = users.find((x) => x.id === m.user_id)!;
   return {
@@ -102,6 +108,7 @@ function staffMember(m: (typeof memberships)[number], viewerId: string): StaffMe
     invited_by: m.invited_by ? person(m.invited_by) : null,
     joined_at: m.joined_at,
     is_you: u.id === viewerId,
+    can_update_sign_in: isStaffOnly(m),
   };
 }
 
@@ -506,7 +513,9 @@ export const setupHandlers = [
       club_id: auth.club.id,
       user_id: user.id,
       role_key: "staff" as const,
-      staff_role: (body.staff_role && assignable.includes(body.staff_role) ? body.staff_role : "frontdesk") as StaffRole,
+      staff_role: (body.staff_role && assignable.includes(body.staff_role)
+        ? body.staff_role
+        : "frontdesk") as StaffRole,
       status: "active" as const,
       invited_by: null,
       joined_at: new Date().toISOString(),
@@ -531,6 +540,32 @@ export const setupHandlers = [
       return invalid({ staff_role: ["Choose manager, frontdesk, or scorer."] });
     m.role_key = "staff";
     m.staff_role = nextRole;
+    return ok(staffMember(m, auth.user.id));
+  }),
+
+  http.put(`${API}/clubs/:club/staff/:membership/credentials`, async ({ params, request }) => {
+    await latency();
+    const auth = authorizeChange(String(params.club), "manageClubStaff");
+    if (auth.error) return auth.error;
+    const m = memberships.find(
+      (x) => x.id === params.membership && x.club_id === auth.club.id && x.status !== "removed",
+    );
+    if (!m || m.role_key !== "staff") return fail(404, "Staff member not found.");
+    if (!isStaffOnly(m)) return fail(422, "This person also uses their account outside your venue.");
+    const body = (await request.json()) as { email?: string; password?: string };
+    const email = body.email?.trim().toLowerCase();
+    const errors: Record<string, string[]> = {};
+    if (email !== undefined && !EMAIL_RE.test(email)) errors.email = ["Enter a valid email address."];
+    else if (users.some((u) => u.email === email && u.id !== m.user_id))
+      errors.email = ["This email already has a CourtFlex account."];
+    if (
+      body.password !== undefined &&
+      (body.password.length < 8 || !/[A-Za-z]/.test(body.password) || !/\d/.test(body.password))
+    )
+      errors.password = ["Use at least 8 characters with a letter and a number."];
+    if (Object.keys(errors).length) return invalid(errors);
+    if (email) users.find((u) => u.id === m.user_id)!.email = email;
+    if (body.password) passwords[m.user_id] = body.password;
     return ok(staffMember(m, auth.user.id));
   }),
 

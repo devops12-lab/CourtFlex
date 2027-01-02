@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { api } from "./client";
 import type { Me } from "./types";
-import { meSchema } from "./schemas";
+import { avatarFrameSchema, meSchema } from "./schemas";
 import type {
   CourtPublic,
   CourtSearch,
@@ -55,7 +55,7 @@ export const profileSchema = z.object({
   gender: z.enum(["male", "female"]).nullable().optional(),
   avatar_url: z.string().nullable(),
   avatar_style: z.enum(["male", "female"]).nullable(),
-  avatar_frame: z.enum(["classic", "champion", "emerald", "cobalt", "prism"]).nullable().optional(),
+  avatar_frame: avatarFrameSchema,
   skill_level: skill,
   bio: z.string(),
   play_formats: z.array(z.enum(["singles", "doubles"])),

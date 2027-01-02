@@ -1,0 +1,111 @@
+1
+00:00:00,250 --> 00:00:01,258
+New match.
+
+2
+00:00:01,258 --> 00:00:04,056
+Set up a match in a minute and keep the score live.
+
+3
+00:00:04,417 --> 00:00:05,551
+Set up the match.
+
+4
+00:00:06,817 --> 00:00:08,870
+Open Matches and press New match.
+
+5
+00:00:08,870 --> 00:00:12,330
+First choose doubles or singles, and casual or competitive.
+
+6
+00:00:12,683 --> 00:00:14,088
+Casual is for fun.
+
+7
+00:00:14,088 --> 00:00:17,578
+Competitive counts for ratings, once the result is confirmed.
+
+8
+00:00:17,917 --> 00:00:20,006
+Staff choose the court it's played on.
+
+9
+00:00:20,006 --> 00:00:22,905
+Without a court, you have to be one of the players yourself.
+
+10
+00:00:23,250 --> 00:00:26,121
+Type at least two letters of a name and add the player.
+
+11
+00:00:26,121 --> 00:00:27,717
+They need a CourtFlex account.
+
+12
+00:00:28,183 --> 00:00:30,645
+Choose the points and the number of games.
+
+13
+00:00:30,645 --> 00:00:33,482
+Side-out means only the serving side can score.
+
+14
+00:00:33,482 --> 00:00:35,976
+With rally, every rally gives a point.
+
+15
+00:00:36,317 --> 00:00:39,031
+Say who serves first, and who keeps the score.
+
+16
+00:00:39,031 --> 00:00:41,026
+Only that person's screen counts.
+
+17
+00:00:41,026 --> 00:00:42,419
+Everyone else can watch.
+
+18
+00:00:42,783 --> 00:00:45,185
+Check the summary and press Create match.
+
+19
+00:00:45,185 --> 00:00:46,764
+The live scorer opens.
+
+20
+00:00:47,117 --> 00:00:48,112
+Keep the score.
+
+21
+00:00:49,517 --> 00:00:51,824
+Press Start match when both sides are ready.
+
+22
+00:00:52,183 --> 00:00:53,984
+Tap the side that won the rally.
+
+23
+00:00:53,984 --> 00:00:56,749
+The points and the serve follow by themselves.
+
+24
+00:00:56,749 --> 00:00:57,879
+Wrong side?
+
+25
+00:00:57,879 --> 00:00:58,815
+Press Undo.
+
+26
+00:00:59,150 --> 00:01:02,549
+When a side has won, check the score and press Submit result.
+
+27
+00:01:04,617 --> 00:01:05,829
+That's all there is to it.
+
+28
+00:01:05,829 --> 00:01:08,639
+Press How it works on this page to see it step by step.

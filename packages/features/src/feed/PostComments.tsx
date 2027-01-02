@@ -81,7 +81,12 @@ export function PostComments({ post, blockedReason }: { post: FeedPost; blockedR
       )}
 
       {list.isPending ? (
-        <div className="mt-5 flex flex-col gap-4" aria-busy="true" aria-label="Loading comments">
+        <div
+          className="mt-5 flex flex-col gap-4"
+          role="status"
+          aria-busy="true"
+          aria-label="Loading comments"
+        >
           {[0, 1].map((i) => (
             <Skeleton key={i} className="h-14 rounded-xl" />
           ))}

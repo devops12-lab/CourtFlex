@@ -142,4 +142,26 @@ describe("the players list", () => {
     expect(screen.queryByRole("button", { name: "Payments" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Take ₱/ })).toBeNull();
   });
+
+  it("asks to open check-in first, instead of offering buttons the server refuses", async () => {
+    const fetched = open(everyone, { lifecycle_stage: "published" });
+    tab(/^Confirmed/);
+    expect(screen.queryByRole("button", { name: /^Check in/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open check-in" }));
+    await vi.waitFor(
+      () =>
+        expect(fetched.mock.calls.map((call) => String((call as unknown[])[0])).join(" ")).toMatch(
+          /open-play\/9\/lifecycle/,
+        ),
+      { timeout: 5000 },
+    );
+  });
+
+  // An older server doesn't say, so it decides by itself.
+  it.each(["check_in_open", "ready", undefined] as const)("checks players in at stage %s", (stage) => {
+    open(everyone, { lifecycle_stage: stage });
+    tab(/^Confirmed/);
+    expect(screen.queryByRole("button", { name: "Open check-in" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Check in all (2)" })).toBeTruthy();
+  });
 });

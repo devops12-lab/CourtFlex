@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
+import { forgetPageAddresses } from "./page-addresses";
 import {
   connectivityManager,
   isOfflineSessionExpired,
@@ -71,6 +72,7 @@ import type {
   RenewSubscriptionInput,
   ScheduleException,
   StaffCreateInput,
+  StaffCredentialsInput,
   StaffMember,
   StaffRole,
   SubscriptionPaymentChannel,
@@ -185,6 +187,7 @@ export function useLogout() {
       if (isOfflineSyncEnabled()) {
         void offlineManager.handleLogout();
       }
+      forgetPageAddresses();
       qc.clear();
     },
   });
@@ -968,6 +971,22 @@ export function useUpdateStaffRole(clubId: UUID) {
       api<StaffMember>(`/clubs/${clubId}/staff/${membershipId}`, {
         method: "PATCH",
         body: { staff_role },
+        schema: staffMemberSchema,
+      }),
+    onSettled: () => invalidateClubDay(qc, clubId),
+  });
+}
+
+export function useUpdateStaffCredentials(clubId: UUID) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ membershipId, email, password }: StaffCredentialsInput & { membershipId: UUID }) =>
+      api<StaffMember>(`/clubs/${clubId}/staff/${membershipId}/credentials`, {
+        method: "PUT",
+        body: {
+          ...(email !== undefined && { email }),
+          ...(password !== undefined && { password, password_confirmation: password }),
+        },
         schema: staffMemberSchema,
       }),
     onSettled: () => invalidateClubDay(qc, clubId),

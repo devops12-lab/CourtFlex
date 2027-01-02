@@ -14,6 +14,7 @@ import {
   usePlatformSettings,
   usesClubSlot,
   formatPlace,
+  pagePath,
 } from "@courtflex/api";
 import { Button, cn, EmptyState, ErrorState, Input, Skeleton, Tabs, useToast } from "@courtflex/ui";
 import {
@@ -101,8 +102,7 @@ function ClubView({ club }: { club: ClubProfile }) {
         ]
       : undefined,
   });
-  const canSeeMembers =
-    !isVenue && (club.me.can_manage || club.me.membership?.status === "active");
+  const canSeeMembers = !isVenue && (club.me.can_manage || club.me.membership?.status === "active");
   const tabItems: Array<{ value: Tab; label: string; count?: number }> = [
     { value: "sessions", label: "Sessions", count: club.upcoming_session_count },
     ...(canSeeMembers ? [{ value: "members" as const, label: "Members", count: club.member_count }] : []),
@@ -128,9 +128,7 @@ function ClubView({ club }: { club: ClubProfile }) {
             </span>
             <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line/15 bg-court-deep/65 px-3 py-1.5 text-xs font-semibold backdrop-blur">
               <MapPin className="size-3.5 shrink-0 text-success" aria-hidden />
-              <span className="truncate">
-                {formatPlace(club.city, club.province) || "Location not set"}
-              </span>
+              <span className="truncate">{formatPlace(club.city, club.province) || "Location not set"}</span>
             </span>
           </div>
         </div>
@@ -210,13 +208,7 @@ function ClubView({ club }: { club: ClubProfile }) {
         )}
       </header>
 
-      <Tabs
-        className="mt-6"
-        label={club.name}
-        value={tab}
-        onChange={setTab}
-        items={tabItems}
-      >
+      <Tabs className="mt-6" label={club.name} value={tab} onChange={setTab} items={tabItems}>
         {(t) =>
           t === "sessions" ? (
             <div className="flex flex-col gap-4">
@@ -258,7 +250,7 @@ function ClubView({ club }: { club: ClubProfile }) {
                   loading={sessions.isPending}
                   error={sessions.error}
                   onRetry={() => sessions.refetch()}
-                  linkTo={(s) => `/sessions/${s.id}`}
+                  linkTo={(s) => pagePath("sessions", s.id)}
                   empty={{ title: when === "upcoming" ? "Nothing scheduled yet" : "No past sessions" }}
                 />
               )}
@@ -284,13 +276,16 @@ function ClubView({ club }: { club: ClubProfile }) {
 function ClubMembersTab({ club, linkProfiles }: { club: ClubProfile; linkProfiles: boolean }) {
   const [search, setSearch] = useState("");
   const me = useMe();
-  const members = useMembers("community", club.id, { status: "active", search: search.trim() || undefined }, true);
+  const members = useMembers(
+    "community",
+    club.id,
+    { status: "active", search: search.trim() || undefined },
+    true,
+  );
 
   const roleBadge = (role: "owner" | "admin" | "member") => {
-    if (role === "owner")
-      return "border-ball/35 bg-ball/15 text-accent";
-    if (role === "admin")
-      return "border-field/35 bg-field/12 text-success";
+    if (role === "owner") return "border-ball/35 bg-ball/15 text-accent";
+    if (role === "admin") return "border-field/35 bg-field/12 text-success";
     return "border-line/15 bg-court-raised/50 text-line-dim";
   };
 
@@ -380,7 +375,7 @@ function ClubMembersTab({ club, linkProfiles }: { club: ClubProfile; linkProfile
                 </div>
                 <span
                   className={cn(
-                    "shrink-0 rounded-full border px-2.5 py-0.5 text-2xs font-bold uppercase tracking-wide",
+                    "shrink-0 rounded-full border px-2.5 py-0.5 text-2xs font-bold tracking-wide uppercase",
                     roleBadge(m.role),
                   )}
                 >
@@ -392,7 +387,7 @@ function ClubMembersTab({ club, linkProfiles }: { club: ClubProfile; linkProfile
               <li key={m.id}>
                 {linkProfiles ? (
                   <Link
-                    to={`/players/${m.player.id}`}
+                    to={pagePath("players", m.player.id)}
                     state={{
                       fromClub: {
                         name: club.name,
@@ -461,7 +456,10 @@ function About({ club, linkProfiles }: { club: ClubProfile; linkProfiles: boolea
         {organizerContact && <p className="mt-0.5 truncate text-xs text-line-dim">{organizerContact}</p>}
       </div>
       {linkProfiles && (
-        <ArrowRight className="size-4 shrink-0 text-line-dim transition-transform group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden />
+        <ArrowRight
+          className="size-4 shrink-0 text-line-dim transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+          aria-hidden
+        />
       )}
     </>
   ) : null;
@@ -477,7 +475,7 @@ function About({ club, linkProfiles }: { club: ClubProfile; linkProfiles: boolea
             </h3>
             {linkProfiles ? (
               <Link
-                to={`/players/${organizer.id}`}
+                to={pagePath("players", organizer.id)}
                 state={{
                   fromClub: {
                     name: club.name,
@@ -506,7 +504,7 @@ function About({ club, linkProfiles }: { club: ClubProfile; linkProfiles: boolea
               {club.courts.map((c) => (
                 <li key={c.id}>
                   <Link
-                    to={`/courts/${c.id}`}
+                    to={pagePath("courts", c.id)}
                     className="group block overflow-hidden rounded-2xl border border-line-faint bg-court-deep/25 transition hover:border-line/40"
                   >
                     {c.image_url && (

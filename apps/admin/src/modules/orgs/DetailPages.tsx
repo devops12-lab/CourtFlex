@@ -135,7 +135,7 @@ export function VenueDetailPage() {
                 <span className="text-line-faint" aria-hidden>
                   ·
                 </span>
-                <span className="capitalize">{v.plan} plan</span>
+                <span className="capitalize">{v.plan ? `${v.plan} plan` : "No plan"}</span>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -215,7 +215,7 @@ export function VenueDetailPage() {
                   to={`/billing?tab=subscriptions&q=${encodeURIComponent(v.name)}`}
                   className="font-semibold text-accent underline underline-offset-4 hover:text-accent-strong"
                 >
-                  {v.plan}
+                  {v.plan || "No plan"}
                 </Link>
                 <span className="text-line-dim capitalize"> · {subscription}</span>
               </InfoRow>
@@ -305,8 +305,8 @@ export function ClubDetailPage() {
               This club was deleted
             </h1>
             <p className="mt-2 max-w-prose text-sm leading-relaxed text-line-dim">
-              It is gone from CourtFlex, along with its members and the sessions and tournaments it hosted. The
-              audit log keeps who removed it and why.
+              It is gone from CourtFlex, along with its members and the sessions and tournaments it hosted.
+              The audit log keeps who removed it and why.
             </p>
             <Button variant="primary" className="mt-5" onClick={() => navigate("/clubs")}>
               Back to all clubs

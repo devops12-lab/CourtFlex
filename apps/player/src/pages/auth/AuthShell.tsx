@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 import { CalendarCheck, Eye, EyeOff, Trophy, Users, Wallet } from "lucide-react";
+import { loadPlayerGuides, PageGuide } from "@courtflex/features";
 import { cn, OfflineBanner, Wordmark } from "@courtflex/ui";
 
 type Icon = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
@@ -93,18 +94,26 @@ export function AuthShell({
       <div
         className={cn(
           "mx-auto grid min-h-dvh max-w-6xl items-center gap-12 px-4 pt-[max(2.5rem,calc(env(safe-area-inset-top)+0.5rem))] pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+0.5rem))] sm:px-8",
-          // The installed app draws under the status bar and home indicator.
-          compact &&
-            "max-sm:pt-[max(0.75rem,calc(env(safe-area-inset-top)+0.25rem))] max-sm:pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.25rem))]",
+          // The installed app draws under the status bar and home indicator. On phones every sign-in page
+          // starts at the same height, so "How it works" doesn't move from one to the next.
+          "max-sm:pt-[max(0.75rem,calc(env(safe-area-inset-top)+0.25rem))]",
+          compact && "max-sm:pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.25rem))]",
           wide ? "lg:grid-cols-[4fr_7fr]" : "lg:grid-cols-[5fr_4fr] lg:gap-20",
         )}
       >
         <AsideCopy aside={aside} />
 
-        <div className={cn("page-enter mx-auto w-full max-w-[30rem] min-w-0 lg:max-w-none", cardClassName)}>
+        {/* The guide's button stays at the top, whatever the height of the card below it. */}
+        <div
+          className={cn(
+            "page-enter mx-auto flex w-full max-w-[30rem] min-w-0 flex-col self-stretch lg:mr-0 lg:max-w-none",
+            cardClassName,
+          )}
+        >
+          <PageGuide load={loadPlayerGuides} role="guest" />
           <main
             className={cn(
-              "rounded-[24px] border border-line-faint bg-court-surface px-6 py-8 shadow-[0_20px_50px_-30px_rgb(0_0_0/0.55)] sm:px-8",
+              "mt-auto rounded-[24px] border border-line-faint bg-court-surface px-6 py-8 shadow-[0_20px_50px_-30px_rgb(0_0_0/0.55)] sm:px-8",
               compact && "max-sm:rounded-[20px] max-sm:px-4 max-sm:py-4",
               fill && "flex h-[58rem] flex-col overflow-hidden lg:h-[52rem]",
             )}
@@ -148,7 +157,7 @@ export function AuthShell({
               .
             </p>
           </main>
-          {below}
+          <div className="mb-auto">{below}</div>
         </div>
       </div>
     </div>
@@ -228,7 +237,7 @@ export function AuthField({
 }
 
 const inputClass =
-  "h-[3.25rem] w-full rounded-2xl border border-line-faint bg-court-deep/70 px-4 text-base text-line placeholder:text-line-dim/60 transition-[border-color,box-shadow] duration-200 focus:border-ball/70 focus:shadow-[0_0_0_4px_rgb(5_150_105/0.12)] focus:outline-none focus-visible:outline-none aria-invalid:border-signal-red";
+  "h-[3.25rem] w-full rounded-2xl border border-line-faint bg-court-deep/70 px-4 text-base text-line placeholder:text-line-dim transition-[border-color,box-shadow] duration-200 focus:border-ball/70 focus:shadow-[0_0_0_4px_rgb(5_150_105/0.12)] focus:outline-none focus-visible:outline-none aria-invalid:border-signal-red";
 
 export function AuthInput({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(inputClass, className)} {...rest} />;

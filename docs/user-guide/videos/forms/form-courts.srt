@@ -1,0 +1,103 @@
+1
+00:00:00,250 --> 00:00:01,678
+Courts and prices.
+
+2
+00:00:01,678 --> 00:00:05,311
+Add a court, then set its photos, opening hours and rates.
+
+3
+00:00:05,650 --> 00:00:06,528
+Add a court.
+
+4
+00:00:08,050 --> 00:00:09,959
+These are the courts players can book.
+
+5
+00:00:09,959 --> 00:00:11,558
+Press Add court for a new one.
+
+6
+00:00:11,558 --> 00:00:13,530
+Your plan says how many you can have.
+
+7
+00:00:13,883 --> 00:00:15,528
+Name is what players see.
+
+8
+00:00:15,528 --> 00:00:17,976
+The code is a short label for your calendar.
+
+9
+00:00:18,317 --> 00:00:21,644
+Say if it's outdoor or indoor, and what the floor is made of.
+
+10
+00:00:21,644 --> 00:00:23,174
+Players filter on this.
+
+11
+00:00:23,517 --> 00:00:26,207
+The base rate is the normal price for one hour.
+
+12
+00:00:26,207 --> 00:00:28,184
+Only an active court can be booked.
+
+13
+00:00:28,550 --> 00:00:29,642
+Press Add court.
+
+14
+00:00:29,642 --> 00:00:32,584
+It starts with the same opening hours as your other courts.
+
+15
+00:00:33,817 --> 00:00:34,810
+Change a court.
+
+16
+00:00:36,217 --> 00:00:37,765
+Open a court to change it.
+
+17
+00:00:37,765 --> 00:00:39,707
+Each tab has its own Save button.
+
+18
+00:00:44,417 --> 00:00:47,588
+Under Opening hours, choose when it can be booked on each day.
+
+19
+00:00:47,588 --> 00:00:50,467
+Set Monday first, then copy it to every day.
+
+20
+00:00:50,817 --> 00:00:53,471
+Under Rates, add another price for busy hours.
+
+21
+00:00:53,471 --> 00:00:56,120
+Choose the days, the hours and the price.
+
+22
+00:00:59,250 --> 00:01:00,390
+Save the rates.
+
+23
+00:01:00,390 --> 00:01:01,748
+New bookings use them.
+
+24
+00:01:01,748 --> 00:01:03,918
+Bookings you already have keep their price.
+
+25
+00:01:04,283 --> 00:01:05,495
+That's all there is to it.
+
+26
+00:01:05,495 --> 00:01:08,306
+Press How it works on this page to see it step by step.

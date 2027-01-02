@@ -16,6 +16,9 @@ export function PublicTournamentBracketPage() {
     description: query.data
       ? `Follow live scores, brackets, and standings for ${query.data.tournament.name} at ${query.data.tournament.venue.name}.`
       : "Follow live pickleball tournament brackets and scores on CourtFlex.",
+    // The same event as its tournament page, so search engines keep that one.
+    canonicalPath: `/tournaments/${slug}`,
+    noIndex: !query.data || !!token,
   });
 
   if (query.isPending) {
@@ -40,11 +43,7 @@ export function PublicTournamentBracketPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <TournamentBracketBoard
-        data={query.data}
-        canManage={false}
-        onRefresh={() => void query.refetch()}
-      />
+      <TournamentBracketBoard data={query.data} canManage={false} onRefresh={() => void query.refetch()} />
     </div>
   );
 }

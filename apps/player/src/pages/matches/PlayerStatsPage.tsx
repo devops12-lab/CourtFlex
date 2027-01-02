@@ -4,6 +4,7 @@ import { ArrowRight, Mail, MapPin, Phone, ShieldCheck, Swords, UsersRound } from
 import type { MatchType, PlayerStats, RatingHistoryPoint, RatingSummary } from "@courtflex/api";
 import { usePlayerStats } from "@courtflex/api";
 import { cn, ErrorState, PageHeader, Segmented, Skeleton } from "@courtflex/ui";
+import { usePageRecord } from "@courtflex/features";
 import { PageBack } from "../../components/PageBack";
 import { PlayerAvatar } from "../../components/PlayerAvatar";
 import { MatchCard } from "./MatchesPages";
@@ -14,7 +15,7 @@ const skillLabel = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : "");
 
 /** A player's ratings, record, form, rating over time and recent matches. /players/me for your own. */
 export function PlayerStatsPage() {
-  const { playerId } = useParams();
+  const playerId = usePageRecord("players", useParams().playerId);
   const q = usePlayerStats(playerId);
   if (q.isPending) return <Skeleton className="mx-auto h-[36rem] max-w-6xl rounded-[28px]" />;
   if (q.error)
@@ -190,13 +191,7 @@ function Stats({ s, mine }: { s: PlayerStats; mine: boolean }) {
   );
 }
 
-function OrganizerProfile({
-  s,
-  fromClub,
-}: {
-  s: PlayerStats;
-  fromClub?: { name: string; to: string };
-}) {
+function OrganizerProfile({ s, fromClub }: { s: PlayerStats; fromClub?: { name: string; to: string } }) {
   const backTo = fromClub?.to ?? "/clubs";
   const backLabel = fromClub?.name ?? "Clubs";
   const clubs = s.organizer_clubs ?? [];
@@ -369,8 +364,8 @@ function RatingCard({ r }: { r: RatingSummary }) {
             />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-line-dim">
-            {r.matches_to_rank} more rated {r.matches_to_rank === 1 ? "match" : "matches"} to be ranked. The rating
-            starts moving from that match.
+            {r.matches_to_rank} more rated {r.matches_to_rank === 1 ? "match" : "matches"} to be ranked. The
+            rating starts moving from that match.
           </p>
         </div>
       )}

@@ -388,6 +388,7 @@ function SubscriptionsTab() {
         open={!!current}
         onClose={() => setOpen(null)}
         title={current ? `${current.club_name}: subscription` : ""}
+        guide="Subscription"
       >
         {current && <SubscriptionPanel key={current.id} sub={current} onChanged={setOpen} />}
       </Sheet>
@@ -888,7 +889,12 @@ function InvoicesTab() {
         </>
       )}
 
-      <Sheet open={!!current} onClose={() => setOpen(null)} title={current ? current.invoice_number : ""}>
+      <Sheet
+        open={!!current}
+        onClose={() => setOpen(null)}
+        title={current ? current.invoice_number : ""}
+        guide="Invoice"
+      >
         {current && <InvoicePanel inv={current} onChanged={setOpen} />}
       </Sheet>
     </div>
@@ -1184,6 +1190,7 @@ function PlansTab() {
         open={!!editing}
         onClose={() => setEditing(null)}
         title={editing === "new" ? "New plan" : editing ? `Edit ${editing.name}` : ""}
+        guide="Plan"
       >
         {editing && (
           <PlanForm

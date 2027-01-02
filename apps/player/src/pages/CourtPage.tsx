@@ -12,9 +12,17 @@ import {
   useCourtPublic,
   usePublicAvailability,
   formatPlace,
+  pagePath,
 } from "@courtflex/api";
 import { cn, ErrorState, Input, Segmented, Skeleton } from "@courtflex/ui";
-import { breadcrumbSchema, pesos, shortDay, sportsVenueSchema, useSeo } from "@courtflex/features";
+import {
+  breadcrumbSchema,
+  pesos,
+  shortDay,
+  sportsVenueSchema,
+  useSeo,
+  usePageRecord,
+} from "@courtflex/features";
 import { PageBack } from "../components/PageBack";
 import { clock } from "./CourtsPage";
 import { NotFound } from "./NotFound";
@@ -31,7 +39,7 @@ const days = [
 ] as const;
 
 export function CourtPage() {
-  const { courtId } = useParams();
+  const courtId = usePageRecord("courts", useParams().courtId);
   const court = useCourtPublic(courtId);
   if (court.isPending) {
     return (
@@ -57,13 +65,13 @@ function CourtView({ court: c }: { court: CourtPublic }) {
   useSeo({
     title: `${c.name} at ${c.venue.name}`,
     description: `Check availability, hourly rates, and operating hours for ${c.name} at ${c.venue.name}${place ? ` in ${place}` : ""}. Book online with CourtFlex.`,
-    canonicalPath: `/courts/${c.id}`,
+    canonicalPath: pagePath("courts", c.id),
     image: c.images[0]?.url,
     imageAlt: `${c.name} at ${c.venue.name}`,
     jsonLd: [
       sportsVenueSchema({
         name: `${c.name} — ${c.venue.name}`,
-        path: `/courts/${c.id}`,
+        path: pagePath("courts", c.id),
         image: c.images[0]?.url,
         address: c.venue.address,
         city: c.venue.city,
@@ -74,7 +82,7 @@ function CourtView({ court: c }: { court: CourtPublic }) {
         { name: "Home", path: "/" },
         { name: "Courts", path: "/courts" },
         { name: c.venue.name, path: `/venues/${c.venue.slug}` },
-        { name: c.name, path: `/courts/${c.id}` },
+        { name: c.name, path: pagePath("courts", c.id) },
       ]),
     ],
   });
@@ -101,14 +109,12 @@ function CourtView({ court: c }: { court: CourtPublic }) {
               </p>
               <p className="mt-4 flex max-w-2xl items-start gap-2 text-sm leading-relaxed text-line/75">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-                <span>
-                  {formatPlace(c.venue.address, c.venue.city)}
-                </span>
+                <span>{formatPlace(c.venue.address, c.venue.city)}</span>
               </p>
               {c.venue.contact_phone && (
                 <a
                   href={`tel:${c.venue.contact_phone.replace(/\s/g, "")}`}
-                  className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-line-dim transition-colors hover:text-line"
+                  className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-line-dim transition-colors hover:text-line"
                 >
                   <Phone className="size-3.5 text-success" aria-hidden />
                   {c.venue.contact_phone}
@@ -119,7 +125,7 @@ function CourtView({ court: c }: { court: CourtPublic }) {
             <div className="flex flex-col gap-2 sm:flex-row lg:flex-col lg:items-stretch">
               {c.venue.bookable && (
                 <Link
-                  to={`/courts/${c.id}/book`}
+                  to={`${pagePath("courts", c.id)}/book`}
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-b from-ball-bright to-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_28px_-14px_rgb(5_150_105/0.65)] transition hover:brightness-105"
                 >
                   Book this court
@@ -457,7 +463,7 @@ function Availability({ court: c }: { court: CourtPublic }) {
             </p>
           </div>
           <Link
-            to={`/courts/${c.id}/book?start=${encodeURIComponent(choice.starts_at)}&minutes=${minutes}`}
+            to={`${pagePath("courts", c.id)}/book?start=${encodeURIComponent(choice.starts_at)}&minutes=${minutes}`}
             className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-bold text-ball-ink shadow-[0_10px_28px_-10px_rgb(5_150_105/0.7)] transition hover:bg-ball-bright"
           >
             Review booking

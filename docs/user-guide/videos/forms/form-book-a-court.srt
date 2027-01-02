@@ -1,0 +1,91 @@
+1
+00:00:00,250 --> 00:00:01,222
+Book a court.
+
+2
+00:00:01,222 --> 00:00:04,583
+Pick a time, choose how to pay, and show your code at the desk.
+
+3
+00:00:04,917 --> 00:00:05,896
+Pick your time.
+
+4
+00:00:07,317 --> 00:00:09,695
+Find a venue and press Book a court.
+
+5
+00:00:09,695 --> 00:00:11,449
+First tap the day you want to play.
+
+6
+00:00:11,783 --> 00:00:13,825
+Tap a free hour on the court you like.
+
+7
+00:00:13,825 --> 00:00:16,246
+Tap the next hour too if you want to play longer.
+
+8
+00:00:16,583 --> 00:00:19,502
+Your court, time and total are always on screen.
+
+9
+00:00:19,502 --> 00:00:21,148
+Press Continue when it's right.
+
+10
+00:00:21,483 --> 00:00:22,668
+Pay and confirm.
+
+11
+00:00:23,883 --> 00:00:25,997
+Pay at the court is confirmed at once.
+
+12
+00:00:25,997 --> 00:00:30,027
+With an e-wallet, the court is held while you send the money and upload the receipt.
+
+13
+00:00:30,383 --> 00:00:32,616
+Add a note if the front desk should know something.
+
+14
+00:00:33,050 --> 00:00:35,512
+Check everything once more, then confirm.
+
+15
+00:00:35,512 --> 00:00:38,653
+CourtFlex checks that the time is still free before it's booked.
+
+16
+00:00:40,283 --> 00:00:41,796
+This is your booking code.
+
+17
+00:00:41,796 --> 00:00:43,731
+Show it at the desk when you arrive.
+
+18
+00:00:43,731 --> 00:00:45,668
+You also find it under My bookings.
+
+19
+00:00:46,017 --> 00:00:46,952
+Can't make it?
+
+20
+00:00:46,952 --> 00:00:50,846
+Open the booking and cancel it there, before the time the venue set.
+
+21
+00:00:50,846 --> 00:00:53,932
+To play at another time, cancel this one and book again.
+
+22
+00:00:54,283 --> 00:00:55,495
+That's all there is to it.
+
+23
+00:00:55,495 --> 00:00:58,306
+Press How it works on this page to see it step by step.

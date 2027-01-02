@@ -9,6 +9,7 @@ import {
   useCourtSearch,
   useSessions,
   useTournaments,
+  pagePath,
 } from "@courtflex/api";
 import { ClubCover, pesos, SessionGrid } from "@courtflex/features";
 import { EmptyState, ErrorState, Skeleton } from "@courtflex/ui";
@@ -99,7 +100,7 @@ export function OpenPlayPreview() {
         loading={sessions.isPending}
         error={sessions.error}
         onRetry={() => sessions.refetch()}
-        linkTo={(s: OpenPlaySession) => `/sessions/${s.id}`}
+        linkTo={(s: OpenPlaySession) => pagePath("sessions", s.id)}
         empty={{
           title: "No upcoming sessions yet",
           body: "Book a court for your own game, or check back when hosts post the next one.",

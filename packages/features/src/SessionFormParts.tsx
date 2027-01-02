@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { AlertCircle, Check, type LucideIcon } from "lucide-react";
 import { Button, cn, type FieldControlProps, Input } from "@courtflex/ui";
 
@@ -52,12 +52,15 @@ export function StepBar({
   onPick: (step: number) => void;
 }) {
   return (
-    <nav aria-label="Steps" className="app-panel px-3 py-3 sm:px-4">
+    <nav aria-label="Steps" data-guide="form steps" className="app-panel px-3 py-3 sm:px-4">
       <p className="px-1 text-xs font-semibold text-line-dim">
         Step {current + 1} of {steps.length}
         <span className="text-line"> · {steps[current]}</span>
       </p>
-      <ol className="mt-2 grid grid-cols-8 gap-1.5">
+      <ol
+        className="mt-2 grid gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
+      >
         {steps.map((label, i) => {
           const seen = i <= furthest;
           const wrong = seen && i !== current && !!problems[i];
@@ -118,16 +121,27 @@ export function Choices<T extends string>({
   options,
   onChange,
   className = "grid-cols-2",
+  disabled,
+  note,
 }: {
   legend: string;
   name: string;
   value: T;
-  options: Array<{ value: T; label: string; detail?: string }>;
+  options: Array<{ value: T; label: string; detail?: string; disabled?: boolean }>;
   onChange: (value: T) => void;
   className?: string;
+  disabled?: boolean;
+  /** A line under the choices, such as why they can't change. */
+  note?: string;
 }) {
+  const noteId = useId();
   return (
-    <fieldset className="min-w-0">
+    <fieldset
+      data-guide={legend}
+      className="min-w-0"
+      disabled={disabled}
+      aria-describedby={note ? noteId : undefined}
+    >
       <legend className="text-sm font-semibold">{legend}</legend>
       <div className={cn("mt-2 grid gap-2", className)}>
         {options.map((option) => (
@@ -136,6 +150,7 @@ export function Choices<T extends string>({
             className={cn(
               "flex min-h-10 cursor-pointer flex-col justify-center rounded-xl border px-3 py-2 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball",
               !option.detail && "items-center text-center",
+              "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60",
               value === option.value
                 ? "border-ball/55 bg-ball/8 text-accent"
                 : "border-line/12 bg-court-deep/20 text-line-dim hover:border-line/28 hover:text-line",
@@ -146,6 +161,7 @@ export function Choices<T extends string>({
               name={name}
               className="sr-only"
               checked={value === option.value}
+              disabled={option.disabled}
               onChange={() => onChange(option.value)}
             />
             <span className={option.detail ? "text-sm font-semibold" : "text-xs font-semibold"}>
@@ -157,6 +173,11 @@ export function Choices<T extends string>({
           </label>
         ))}
       </div>
+      {note && (
+        <p id={noteId} className="mt-2 text-xs leading-relaxed text-line-dim">
+          {note}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -167,14 +188,19 @@ export function Toggle({
   detail,
   checked,
   onChange,
+  disabled,
 }: {
   label: string;
   detail: string;
   checked: boolean;
   onChange: (on: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line/10 bg-court-deep/20 p-3.5">
+    <label
+      data-guide={label}
+      className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line/10 bg-court-deep/20 p-3.5 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+    >
       <span className="min-w-0">
         <span className="block text-sm font-semibold">{label}</span>
         <span className="mt-0.5 block text-xs leading-relaxed text-line-dim">{detail}</span>
@@ -184,6 +210,7 @@ export function Toggle({
           type="checkbox"
           className="peer sr-only"
           checked={checked}
+          disabled={disabled}
           onChange={(e) => onChange(e.target.checked)}
         />
         <span

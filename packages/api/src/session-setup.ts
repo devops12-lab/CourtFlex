@@ -14,7 +14,7 @@ import type {
 import type { ISODateTime, UUID } from "./types";
 
 /** How a session is played, as the host picks it. */
-export type SessionFormat = "rotating" | "fixed" | "singles" | "queue" | "casual" | "playoffs";
+export type SessionFormat = "rotating" | "fixed" | "winners" | "singles" | "queue" | "casual" | "playoffs";
 
 export interface FormatSettings {
   play_mode: PlayMode;
@@ -27,6 +27,7 @@ export interface FormatSettings {
 export const formatSettings: Record<SessionFormat, FormatSettings> = {
   rotating: { play_mode: "doubles", team_mode: "ad_hoc", match_format: "round_robin", playoffs: false },
   fixed: { play_mode: "doubles", team_mode: "fixed_partners", match_format: "round_robin", playoffs: false },
+  winners: { play_mode: "doubles", team_mode: "ad_hoc", match_format: "winners_stay", playoffs: false },
   singles: { play_mode: "singles", team_mode: "ad_hoc", match_format: "round_robin", playoffs: false },
   queue: { play_mode: "doubles", team_mode: "ad_hoc", match_format: "fair_queue", playoffs: false },
   casual: { play_mode: "doubles", team_mode: "ad_hoc", match_format: "fifo", playoffs: false },
@@ -38,6 +39,7 @@ export function sessionFormat(s: FormatSettings): SessionFormat {
   if (s.playoffs) return "playoffs";
   if (s.play_mode === "doubles" && s.team_mode === "fixed_partners") return "fixed";
   if (s.match_format === "round_robin") return s.play_mode === "singles" ? "singles" : "rotating";
+  if (s.play_mode === "doubles" && s.match_format === "winners_stay") return "winners";
   return s.match_format === "fifo" ? "casual" : "queue";
 }
 

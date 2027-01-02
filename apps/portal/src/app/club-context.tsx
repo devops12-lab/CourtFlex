@@ -24,13 +24,11 @@ export const roleLabels: Record<ClubMembershipSummary["role_key"], string> = {
 
 export const staffRoleLabels: Record<StaffRole, string> = {
   manager: "Manager",
-  frontdesk: "Frontdesk",
-  scorer: "Scorer",
+  frontdesk: "Front desk",
+  scorer: "Umpire / Scorer",
 };
 
-export function membershipRoleLabel(
-  m: Pick<ClubMembershipSummary, "role_key" | "staff_role">,
-): string {
+export function membershipRoleLabel(m: Pick<ClubMembershipSummary, "role_key" | "staff_role">): string {
   if (m.role_key === "staff" && m.staff_role) {
     return staffRoleLabels[m.staff_role];
   }

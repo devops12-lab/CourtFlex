@@ -8,6 +8,8 @@ import {
   useEligibleScorers,
   useMatchAction,
   useSessionUmpires,
+  pagePath,
+  pageAddress,
 } from "@courtflex/api";
 import { Button, cn, Input, Sheet, useOnline, useToast, ConfirmSheet } from "@courtflex/ui";
 import { courtHold, courtHoldLabel, CourtStatusSheet } from "./CourtStatusSheet";
@@ -222,7 +224,7 @@ function CourtCard({
 
   const shareLiveScorer = async () => {
     if (!gameMatchId) return;
-    const url = `${window.location.origin}/matches/${gameMatchId}?session=${encodeURIComponent(sessionId)}`;
+    const url = `${window.location.origin}${pagePath("matches", gameMatchId)}?session=${pageAddress("sessions", sessionId)}`;
     if (navigator.share) {
       await navigator
         .share({
@@ -327,7 +329,7 @@ function CourtCard({
             <button
               type="button"
               onClick={() => setScorerSheetOpen(true)}
-              className="rounded-full border border-line/15 bg-court-raised/50 px-2.5 py-0.5 text-2xs font-semibold text-accent transition-colors hover:border-ball/40 hover:bg-court-raised"
+              className="min-h-8 rounded-full border border-line/15 bg-court-raised/50 px-3 py-0.5 text-2xs font-semibold text-accent transition-colors hover:border-ball/40 hover:bg-court-raised"
             >
               Assign
             </button>
@@ -337,7 +339,7 @@ function CourtCard({
                 type="button"
                 onClick={() => setStatusOpen(true)}
                 aria-label={`Change the status of ${court.court_name}`}
-                className="rounded-full border border-line/15 bg-court-raised/50 px-2.5 py-0.5 text-2xs font-semibold text-accent transition-colors hover:border-ball/40 hover:bg-court-raised"
+                className="min-h-8 rounded-full border border-line/15 bg-court-raised/50 px-3 py-0.5 text-2xs font-semibold text-accent transition-colors hover:border-ball/40 hover:bg-court-raised"
               >
                 Status
               </button>
@@ -829,7 +831,7 @@ function AssignCourtScorerSheet({
               Live Scorer
             </span>
             <span className="text-2xs leading-snug text-line-dim">
-              Assign a registered user. Submitting auto-records the match.
+              They score on their own phone. You record the result here.
             </span>
           </button>
 

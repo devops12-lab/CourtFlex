@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import type {
   AutomationMode,
-  DashboardGroup,
   DashboardState,
   MatchRecommendation,
   SessionDetail,
@@ -31,11 +30,12 @@ import {
   useSessionControl,
   useUpdateAutomation,
 } from "@courtflex/api";
-import { Button, cn, ErrorState, Sheet, Skeleton, useMinuteTick, useOnline, useToast } from "@courtflex/ui";
+import { Button, cn, ErrorState, Skeleton, useMinuteTick, useOnline, useToast } from "@courtflex/ui";
 import { EndSessionSheet } from "./events/EndSessionSheet";
 import { GroupLines } from "./GroupLines";
 import { ScheduleProgress } from "./ScheduleRounds";
 import { LiveCourtGrid } from "./LiveCourtGrid";
+import { MatchMaker } from "./MatchMaker";
 import { UpNextPanel } from "./UpNextPanel";
 import { QueueButton, QueueSheet } from "./QueuePanel";
 import { CorrectResultSheet, ResultReviewPanel } from "./ResultReviews";
@@ -156,6 +156,7 @@ export function LiveDashboard({
       {manage && (
         <section
           aria-label="Automation controls"
+          data-guide="automation"
           className="app-panel flex flex-wrap items-center justify-between gap-3 px-4 py-3"
         >
           <div className="flex flex-wrap items-center gap-2.5">
@@ -365,7 +366,7 @@ export function LiveDashboard({
       </div>
 
       {/* ── Sidebar triggers: queue and leaderboard ── */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+      <div data-guide="queue and leaderboard" className="grid grid-cols-2 gap-2 sm:gap-2.5">
         <QueueButton waiting={d.queue.total_waiting} onOpen={() => setPanel("queue")} />
         <LeaderboardButton total={d.standings.length} onOpen={() => setPanel("leaderboard")} />
       </div>
@@ -383,20 +384,22 @@ export function LiveDashboard({
 
       {/* ── Courts + up next ── */}
       <div className="flex flex-col gap-4 sm:gap-5 lg:gap-6">
-        <LiveCourtGrid
-          courts={d.courts}
-          manage={runManage}
-          sessionId={session.id}
-          groups={groups}
-          waitingFor={(court) => {
-            const group = d.allow_mixed ? undefined : groups.find((g) => g.id === court.group_id);
-            return group ? group.waiting : d.queue.total_waiting;
-          }}
-          playersPerMatch={playersPerMatch}
-          openMatch={openMatch}
-          onPickPlayers={setPickingCourtId}
-          now={now}
-        />
+        <div data-guide="courts grid">
+          <LiveCourtGrid
+            courts={d.courts}
+            manage={runManage}
+            sessionId={session.id}
+            groups={groups}
+            waitingFor={(court) => {
+              const group = d.allow_mixed ? undefined : groups.find((g) => g.id === court.group_id);
+              return group ? group.waiting : d.queue.total_waiting;
+            }}
+            playersPerMatch={playersPerMatch}
+            openMatch={openMatch}
+            onPickPlayers={setPickingCourtId}
+            now={now}
+          />
+        </div>
 
         <UpNextPanel
           matches={d.up_next}
@@ -453,12 +456,13 @@ export function LiveDashboard({
         onClose={() => setPanel(null)}
       />
 
-      <PickPlayersSheet
+      <MatchMaker
         queue={d.queue}
         courts={d.courts}
         upNext={d.up_next}
         groups={groups}
         allowMixed={d.allow_mixed ?? true}
+        partnerPairs={d.session.partner_pairs}
         open={pickingCourtId !== null || planningUpcoming}
         courtId={pickingCourtId}
         playersPerMatch={playersPerMatch}
@@ -546,7 +550,10 @@ function SessionBar({
   const isPaused = d.session.status === "paused";
 
   return (
-    <div className="app-panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5 lg:p-6">
+    <div
+      data-guide="session clock"
+      className="app-panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5 lg:p-6"
+    >
       <div className="flex items-center gap-3">
         {isLive && (
           <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-ball/60 bg-ball px-3 text-xs font-bold text-ball-ink">
@@ -753,229 +760,5 @@ function RecentMatchesSection({
         />
       )}
     </section>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   PickPlayersSheet
-   ═══════════════════════════════════════════════════════════════════════ */
-function PickPlayersSheet({
-  queue,
-  courts,
-  upNext,
-  groups,
-  allowMixed,
-  open,
-  courtId,
-  playersPerMatch,
-  pending,
-  onClose,
-  onStart,
-}: {
-  queue: DashboardState["queue"];
-  courts: DashboardState["courts"];
-  upNext: DashboardState["up_next"];
-  groups: DashboardGroup[];
-  /** Whether the host lets one match mix groups. */
-  allowMixed: boolean;
-  open: boolean;
-  courtId: string | null;
-  playersPerMatch: number;
-  pending: boolean;
-  onClose: () => void;
-  onStart: (ids: string[]) => void;
-}) {
-  const [picked, setPicked] = useState<string[]>([]);
-
-  // Closing the sheet starts the next pick from empty.
-  if (!open && picked.length > 0) setPicked([]);
-
-  // Collect IDs of players already in upcoming matches or on court
-  const busyIds = new Set<string>();
-  for (const m of upNext) {
-    for (const p of [...m.team_a, ...m.team_b]) busyIds.add(p.id);
-  }
-  for (const c of courts) {
-    if (c.current_match) {
-      for (const p of [...c.current_match.team_a, ...c.current_match.team_b]) busyIds.add(p.id);
-    }
-  }
-
-  const court = courts.find((c) => c.court_id === courtId);
-  const groupName = new Map(groups.map((g) => [g.id, g.name]));
-  // A match stays in one group: the court's, or that of the first player picked.
-  const onlyGroup =
-    groups.length === 0 || allowMixed
-      ? undefined
-      : (court?.group_id ?? queue.participants.find((p) => p.participant_id === picked[0])?.group_id);
-
-  const pool = queue.participants
-    .filter((p) => (p.state === "waiting" || !p.state) && !busyIds.has(p.player.id))
-    .filter((p) => groups.length === 0 || allowMixed || p.group_id)
-    .filter((p) => !onlyGroup || p.group_id === onlyGroup)
-    .map((p) => ({
-      group: p.group_id ? groupName.get(p.group_id) : undefined,
-      id: p.participant_id,
-      name: p.player.name,
-      position: p.position,
-      gamesPlayed: p.games_played,
-    }));
-
-  const courtName = court?.court_name ?? "the court";
-  const isUpcoming = courtId === null;
-  const targetName = isUpcoming ? "the next free court" : courtName;
-
-  const toggle = (id: string) =>
-    setPicked((p) =>
-      p.includes(id) ? p.filter((x) => x !== id) : p.length < playersPerMatch ? [...p, id] : p,
-    );
-  const remaining = playersPerMatch - picked.length;
-
-  // Build team preview
-  const pickedPlayers = picked.map((id) => pool.find((p) => p.id === id)?.name ?? "?");
-  const isDoubles = playersPerMatch === 4;
-
-  return (
-    <Sheet
-      open={open}
-      onClose={() => {
-        setPicked([]);
-        onClose();
-      }}
-      title={isUpcoming ? "Upcoming match" : courtName}
-      description={
-        isUpcoming
-          ? `Pick ${playersPerMatch} players. They play when a court is free.`
-          : isDoubles
-            ? "Pick 4 players. 1st + 4th vs 2nd + 3rd."
-            : `Pick ${playersPerMatch} players.`
-      }
-      footer={
-        <div className="flex flex-col gap-3">
-          {/* Team preview */}
-          {picked.length > 0 && (
-            <div className="rounded-[12px] border border-line/10 bg-court-deep/30 p-3">
-              {isDoubles ? (
-                <div className="flex items-center gap-2 text-sm">
-                  <div className="min-w-0 flex-1">
-                    <p className="mb-0.5 text-2xs font-bold tracking-[0.12em] text-accent uppercase">
-                      Team A
-                    </p>
-                    <p className="truncate font-semibold">
-                      {pickedPlayers[0] ?? "..."}
-                      {pickedPlayers[3] ? ` & ${pickedPlayers[3]}` : ""}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
-                    vs
-                  </span>
-                  <div className="min-w-0 flex-1 text-right">
-                    <p className="mb-0.5 text-2xs font-bold tracking-[0.12em] text-accent uppercase">
-                      Team B
-                    </p>
-                    <p className="truncate font-semibold">
-                      {pickedPlayers[1] ?? "..."}
-                      {pickedPlayers[2] ? ` & ${pickedPlayers[2]}` : ""}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate font-semibold">{pickedPlayers[0] ?? "..."}</span>
-                  <span className="shrink-0 text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
-                    vs
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-right font-semibold">
-                    {pickedPlayers[1] ?? "..."}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-
-          <Button
-            variant="primary"
-            size="lg"
-            className="w-full"
-            disabled={picked.length !== playersPerMatch}
-            loading={pending}
-            onClick={() => onStart(picked)}
-          >
-            {picked.length === playersPerMatch
-              ? isUpcoming
-                ? "Add upcoming match"
-                : `Assign to ${targetName}`
-              : `Pick ${remaining} more player${remaining !== 1 ? "s" : ""}`}
-          </Button>
-        </div>
-      }
-    >
-      {pool.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-10 text-center">
-          <span className="grid size-12 place-items-center rounded-full border border-line-faint bg-court-raised/40">
-            <Users className="size-5 text-line-dim" aria-hidden />
-          </span>
-          <div>
-            <p className="font-semibold">No available players</p>
-            <p className="mt-1 text-sm text-line-dim">
-              All players are currently on court or assigned to upcoming matches.
-            </p>
-          </div>
-        </div>
-      ) : (
-        <ul className="flex flex-col">
-          {pool.map((p) => {
-            const n = picked.indexOf(p.id);
-            const isSelected = n >= 0;
-            return (
-              <li key={p.id}>
-                <label
-                  className={cn(
-                    "flex cursor-pointer items-center gap-3 rounded-[10px] px-2 py-2.5 transition-colors",
-                    isSelected ? "bg-ball/[0.06]" : "hover:bg-court-raised/40",
-                    picked.length >= playersPerMatch && !isSelected && "cursor-not-allowed opacity-40",
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={isSelected}
-                    onChange={() => toggle(p.id)}
-                    disabled={picked.length >= playersPerMatch && !isSelected}
-                  />
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "grid size-8 shrink-0 place-items-center rounded-full border-2 text-sm font-bold font-condensed transition-colors",
-                      isSelected ? "border-ball bg-ball text-ball-ink" : "border-line-faint text-line-dim/40",
-                    )}
-                  >
-                    {isSelected ? n + 1 : p.position > 0 ? p.position : "\u00B7"}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate leading-tight font-semibold">{p.name}</p>
-                    <p className="mt-0.5 text-xs text-line-dim">
-                      {p.position > 0 ? `#${p.position} in line` : "Waiting"}
-                      {p.group && ` · ${p.group}`}
-                      {p.gamesPlayed > 0 && (
-                        <span>
-                          {" "}
-                          &middot; {p.gamesPlayed} {p.gamesPlayed === 1 ? "game" : "games"}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                  {isSelected && (
-                    <span className="shrink-0 text-2xs font-bold tracking-[0.08em] text-accent uppercase">
-                      {isDoubles ? (n === 0 || n === 3 ? "Team A" : "Team B") : n === 0 ? "Left" : "Right"}
-                    </span>
-                  )}
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Sheet>
   );
 }

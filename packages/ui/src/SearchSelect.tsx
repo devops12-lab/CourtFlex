@@ -170,7 +170,7 @@ export function SearchSelect({
               aria-controls={listId}
               aria-activedescendant={filtered[active] ? `${listId}-option-${active}` : undefined}
               autoComplete="off"
-              className="h-11 w-full min-w-0 bg-transparent text-sm text-line placeholder:text-line-dim/70 focus:outline-none"
+              className="h-11 w-full min-w-0 bg-transparent text-sm text-line placeholder:text-line-dim focus:outline-none"
             />
           </div>
           {clearLabel && (

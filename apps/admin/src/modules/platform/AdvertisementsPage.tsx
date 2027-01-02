@@ -17,7 +17,12 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import type { Advertisement, AdvertisementInput, AdvertisementStatus, FeedTaggedPerson } from "@courtflex/api";
+import type {
+  Advertisement,
+  AdvertisementInput,
+  AdvertisementStatus,
+  FeedTaggedPerson,
+} from "@courtflex/api";
 import {
   ApiError,
   useAdminAdvertisements,
@@ -69,7 +74,6 @@ const SAMPLE_BANNERS = [
   { file: "sample-courts.jpg", label: "New courts" },
   { file: "sample-courtside-play.jpg", label: "Courtside play" },
 ].map((sample) => ({ ...sample, src: `${import.meta.env.BASE_URL}samples/ads/${sample.file}` }));
-
 
 function windowCopy(a: Advertisement) {
   const start = `From ${when.format(new Date(a.starts_at))}`;
@@ -199,8 +203,9 @@ export function AdvertisementsPage() {
               </p>
               <h1 className="app-page-title mt-2">Advertisements</h1>
               <p className="mt-1.5 max-w-prose text-sm text-line-dim">
-                The photo carousel at the top of the player home and the community feed, marked Sponsored. A venue can pay for a slot; you set the
-                photo, the line of copy and the link it opens. Banners are 16:9, so a{" "}
+                The photo carousel at the top of the player home and the community feed, marked Sponsored. A
+                venue can pay for a slot; you set the photo, the line of copy and the link it opens. Banners
+                are 16:9, so a{" "}
                 <span className="font-semibold text-line">
                   {PHOTO.width} × {PHOTO.height} px
                 </span>{" "}
@@ -316,6 +321,7 @@ export function AdvertisementsPage() {
         open={!!editing}
         onClose={() => setEditing(null)}
         title={editing === "new" ? "New advertisement post" : editing ? `Edit "${editing.title}"` : ""}
+        guide="Advertisement"
         description="Published as CourtFlex Official on the Community Feed and home carousel."
       >
         {editing && (
@@ -441,7 +447,7 @@ function AdvertisementItem({ a, onEdit }: { a: Advertisement; onEdit: () => void
                   target="_blank"
                   rel="noreferrer"
                   aria-label={`Open ${a.link_url} in a new tab`}
-                  className="inline-flex shrink-0 text-line-dim transition hover:text-accent"
+                  className="grid size-6 shrink-0 place-items-center text-line-dim transition hover:text-accent"
                 >
                   <ArrowUpRight className="size-3.5" aria-hidden />
                 </a>
@@ -723,7 +729,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
         error={err?.field("tags") ?? err?.field("tags.0")}
       />
 
-      <div>
+      <div data-guide="Photo">
         <p className="mb-2 text-sm font-semibold text-line">Photo</p>
         <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-line/12 bg-court-deep">
           {preview && failedPreview !== preview ? (
@@ -874,7 +880,12 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
       </Field>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Sponsor / Advertiser label" hint="Optional brand or venue name." error={err?.field("advertiser")} className="min-w-0">
+        <Field
+          label="Sponsor / Advertiser label"
+          hint="Optional brand or venue name."
+          error={err?.field("advertiser")}
+          className="min-w-0"
+        >
           {(p) => (
             <Input
               {...p}
@@ -885,7 +896,12 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
             />
           )}
         </Field>
-        <Field label="Button label" hint="Defaults to 'Learn more'." error={err?.field("cta_label")} className="min-w-0">
+        <Field
+          label="Button label"
+          hint="Defaults to 'Learn more'."
+          error={err?.field("cta_label")}
+          className="min-w-0"
+        >
           {(p) => (
             <Input
               {...p}
@@ -947,7 +963,12 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
             />
           )}
         </Field>
-        <Field label="Carousel slot" hint="Lower shows first, 0 to 99." error={err?.field("sort_order")} className="sm:max-w-44">
+        <Field
+          label="Carousel slot"
+          hint="Lower shows first, 0 to 99."
+          error={err?.field("sort_order")}
+          className="sm:max-w-44"
+        >
           {(p) => (
             <Input
               {...p}
@@ -966,9 +987,7 @@ function AdvertisementForm({ a, onDone }: { a?: Advertisement; onDone: () => voi
           {err.message}
         </p>
       )}
-      <p className="text-xs text-line-dim">
-        Tagged sponsors are notified once the advertisement is live.
-      </p>
+      <p className="text-xs text-line-dim">Tagged sponsors are notified once the advertisement is live.</p>
       <div className="sticky -bottom-4 z-10 -mx-5 flex flex-wrap items-center gap-2 border-t border-line/12 bg-court-surface/95 px-5 py-3.5 backdrop-blur sm:-bottom-5 sm:-mx-6 sm:px-6">
         <Button
           type="submit"

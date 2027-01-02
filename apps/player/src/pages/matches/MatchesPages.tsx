@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import type { MatchSummary, PersonRef } from "@courtflex/api";
-import { useMe, useMyMatches, usePlayerDirectory } from "@courtflex/api";
+import { useMe, useMyMatches, usePlayerDirectory, pagePath } from "@courtflex/api";
 import {
   cn,
   EmptyState,
@@ -340,7 +340,7 @@ export function MatchCard({ m }: { m: MatchSummary }) {
 
   return (
     <Link
-      to={`/matches/${m.id}`}
+      to={pagePath("matches", m.id)}
       aria-label={`${names(m.teams[0])} versus ${names(m.teams[1])}. ${statusText[m.status]}. ${sourceLabel[source]}${
         name ? `, ${name}` : ""
       }. Open match.`}
@@ -425,44 +425,54 @@ export function MatchCard({ m }: { m: MatchSummary }) {
 
         <dl className="mt-4 grid gap-1.5 border-t border-line/10 pt-3 text-xs text-line-dim sm:grid-cols-2">
           {name && (
-            <div className="flex min-w-0 items-center gap-1.5 sm:col-span-2">
-              <SourceIcon
-                className={cn(
-                  "size-3.5 shrink-0",
-                  source === "open_play"
-                    ? "text-accent"
-                    : source === "tournament"
-                      ? "text-success"
-                      : "text-line-dim",
-                )}
-                aria-hidden
-              />
+            <div className="min-w-0 sm:col-span-2">
               <dt className="sr-only">{sourceLabel[source]}</dt>
-              <dd className="min-w-0 truncate font-semibold text-line/85">
-                {source === "open_play" ? "Session" : source === "tournament" ? "Tournament" : "Played as"}:{" "}
-                {name}
+              <dd className="flex min-w-0 items-center gap-1.5">
+                <SourceIcon
+                  className={cn(
+                    "size-3.5 shrink-0",
+                    source === "open_play"
+                      ? "text-accent"
+                      : source === "tournament"
+                        ? "text-success"
+                        : "text-line-dim",
+                  )}
+                  aria-hidden
+                />
+                <span className="min-w-0 truncate font-semibold text-line/85">
+                  {source === "open_play" ? "Session" : source === "tournament" ? "Tournament" : "Played as"}:{" "}
+                  {name}
+                </span>
               </dd>
             </div>
           )}
-          <div className="flex min-w-0 items-center gap-1.5">
-            <MapPin className="size-3.5 shrink-0 text-success" aria-hidden />
+          <div className="min-w-0">
             <dt className="sr-only">Court</dt>
-            <dd className="min-w-0 truncate">{where}</dd>
+            <dd className="flex min-w-0 items-center gap-1.5">
+              <MapPin className="size-3.5 shrink-0 text-success" aria-hidden />
+              <span className="min-w-0 truncate">{where}</span>
+            </dd>
           </div>
-          <div className="flex min-w-0 items-center gap-1.5">
-            <Clock className="size-3.5 shrink-0" aria-hidden />
+          <div className="min-w-0">
             <dt className="sr-only">Played</dt>
-            <dd className="min-w-0 truncate">{whenFormat.format(new Date(playedAt))}</dd>
+            <dd className="flex min-w-0 items-center gap-1.5">
+              <Clock className="size-3.5 shrink-0" aria-hidden />
+              <span className="min-w-0 truncate">{whenFormat.format(new Date(playedAt))}</span>
+            </dd>
           </div>
-          <div className="flex min-w-0 items-center gap-1.5">
-            <Gauge className="size-3.5 shrink-0" aria-hidden />
+          <div className="min-w-0">
             <dt className="sr-only">Format</dt>
-            <dd className="min-w-0 truncate">{formatText(m)}</dd>
+            <dd className="flex min-w-0 items-center gap-1.5">
+              <Gauge className="size-3.5 shrink-0" aria-hidden />
+              <span className="min-w-0 truncate">{formatText(m)}</span>
+            </dd>
           </div>
-          <div className="flex min-w-0 items-center gap-1.5">
-            <UserRound className="size-3.5 shrink-0" aria-hidden />
+          <div className="min-w-0">
             <dt className="sr-only">Scorer</dt>
-            <dd className="min-w-0 truncate">Scorer: {m.scorer.name}</dd>
+            <dd className="flex min-w-0 items-center gap-1.5">
+              <UserRound className="size-3.5 shrink-0" aria-hidden />
+              <span className="min-w-0 truncate">Scorer: {m.scorer.name}</span>
+            </dd>
           </div>
         </dl>
 
@@ -499,17 +509,20 @@ function MatchPulse({
       {items.map(({ label, value, icon: Icon, tone }) => (
         <div
           key={label}
-          className="flex items-center gap-3 rounded-2xl border border-line/10 bg-court-surface/45 p-3"
+          className="relative flex flex-col-reverse justify-center rounded-2xl border border-line/10 bg-court-surface/45 p-3 pl-14"
         >
-          <span className={cn("grid size-8 shrink-0 place-items-center rounded-xl bg-court-deep/35", tone)}>
-            <Icon className="size-4" aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <dd className="text-xl leading-none font-extrabold font-condensed tabular-nums">{value}</dd>
-            <dt className="mt-1 text-2xs leading-tight font-semibold tracking-[0.06em] text-line-dim uppercase min-[380px]:text-2xs">
-              {label}
-            </dt>
-          </div>
+          <dt className="mt-1 text-2xs leading-tight font-semibold tracking-[0.06em] text-line-dim uppercase min-[380px]:text-2xs">
+            <span
+              className={cn(
+                "absolute top-1/2 left-3 grid size-8 -translate-y-1/2 place-items-center rounded-xl bg-court-deep/35",
+                tone,
+              )}
+            >
+              <Icon className="size-4" aria-hidden />
+            </span>
+            {label}
+          </dt>
+          <dd className="text-xl leading-none font-extrabold font-condensed tabular-nums">{value}</dd>
         </div>
       ))}
     </dl>

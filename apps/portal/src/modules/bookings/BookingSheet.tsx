@@ -115,6 +115,7 @@ export function BookingSheet({
               ? "Refund or correct"
               : who
       }
+      guide={mode === "view" ? "Booking details" : undefined}
       description={b ? `${b.booking_code}. ${sourceLabels[b.source]}.` : undefined}
       footer={footer}
     >

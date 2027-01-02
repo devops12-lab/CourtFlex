@@ -28,9 +28,18 @@ export const subscriptionStatusLabels: Record<(typeof subscriptionStatuses)[numb
   suspended: "Suspended",
 };
 
-const statusLabels = { active: "Active", suspended: "Suspended", unverified: "Email not confirmed", removed: "Removed" } as const;
+const statusLabels = {
+  active: "Active",
+  suspended: "Suspended",
+  unverified: "Email not confirmed",
+  removed: "Removed",
+} as const;
 const rankingLabels = { unranked: "Unranked", provisional: "Provisional", ranked: "Ranked" } as const;
-const staffRoleLabels: Record<string, string> = { manager: "Manager", frontdesk: "Front desk", scorer: "Scorer" };
+const staffRoleLabels: Record<string, string> = {
+  manager: "Manager",
+  frontdesk: "Front desk",
+  scorer: "Umpire / Scorer",
+};
 
 const sortLabels: Record<DirectorySort, string> = {
   name: "Name",
@@ -39,10 +48,19 @@ const sortLabels: Record<DirectorySort, string> = {
   last_active: "Last active",
 };
 
-const units: Record<DirectoryTab, string> = { players: "players", owners: "owners", organizers: "organizers" };
-const clubLabels: Record<DirectoryTab, string> = { players: "Club", owners: "Venue", organizers: "Organization" };
+const units: Record<DirectoryTab, string> = {
+  players: "players",
+  owners: "owners",
+  organizers: "organizers",
+};
+const clubLabels: Record<DirectoryTab, string> = {
+  players: "Club",
+  owners: "Venue",
+  organizers: "Organization",
+};
 
-const pill = "inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap";
+const pill =
+  "inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap";
 
 function StatusPill({ status }: { status: keyof typeof statusLabels }) {
   return (
@@ -77,7 +95,8 @@ function useFilters(tab: DirectoryTab) {
     location: tab === "players" ? read("location") : "",
     club: read("club"),
     plan: tab === "owners" ? read("plan") : "",
-    subscription_status: tab === "owners" ? (read("subscription") as UserDirectoryFilters["subscription_status"]) : "",
+    subscription_status:
+      tab === "owners" ? (read("subscription") as UserDirectoryFilters["subscription_status"]) : "",
     sort: (read("sort") || "name") as DirectorySort,
     page: Math.max(1, Number(read("page")) || 1),
   };
@@ -93,9 +112,17 @@ function useFilters(tab: DirectoryTab) {
       return p;
     });
   const clear = () => setParams(new URLSearchParams({ tab }), { replace: true });
-  const isFiltered = ["q", "status", "verified", "from", "to", "location", "club", "plan", "subscription"].some(
-    (key) => read(key) !== "",
-  );
+  const isFiltered = [
+    "q",
+    "status",
+    "verified",
+    "from",
+    "to",
+    "location",
+    "club",
+    "plan",
+    "subscription",
+  ].some((key) => read(key) !== "");
   return { filters, set, clear, isFiltered };
 }
 
@@ -145,7 +172,11 @@ export function DirectoryView({ tab }: { tab: DirectoryTab }) {
         </Field>
         <Field label="Sort by">
           {(p) => (
-            <Select {...p} value={filters.sort} onChange={(e) => set({ sort: e.target.value === "name" ? "" : e.target.value })}>
+            <Select
+              {...p}
+              value={filters.sort}
+              onChange={(e) => set({ sort: e.target.value === "name" ? "" : e.target.value })}
+            >
               {(Object.keys(sortLabels) as DirectorySort[]).map((key) => (
                 <option key={key} value={key}>
                   {sortLabels[key]}
@@ -169,19 +200,35 @@ export function DirectoryView({ tab }: { tab: DirectoryTab }) {
         )}
         <Field label={clubLabels[tab]}>
           {(p) => (
-            <Input {...p} key={filters.club} maxLength={100} defaultValue={filters.club} onBlur={(e) => set({ club: e.target.value.trim() })} />
+            <Input
+              {...p}
+              key={filters.club}
+              maxLength={100}
+              defaultValue={filters.club}
+              onBlur={(e) => set({ club: e.target.value.trim() })}
+            />
           )}
         </Field>
         {tab === "owners" && (
           <>
             <Field label="Plan" hint="The plan's code, e.g. starter.">
               {(p) => (
-                <Input {...p} key={filters.plan} maxLength={60} defaultValue={filters.plan} onBlur={(e) => set({ plan: e.target.value.trim() })} />
+                <Input
+                  {...p}
+                  key={filters.plan}
+                  maxLength={60}
+                  defaultValue={filters.plan}
+                  onBlur={(e) => set({ plan: e.target.value.trim() })}
+                />
               )}
             </Field>
             <Field label="Subscription">
               {(p) => (
-                <Select {...p} value={filters.subscription_status ?? ""} onChange={(e) => set({ subscription: e.target.value })}>
+                <Select
+                  {...p}
+                  value={filters.subscription_status ?? ""}
+                  onChange={(e) => set({ subscription: e.target.value })}
+                >
                   <option value="">Any</option>
                   {subscriptionStatuses.map((value) => (
                     <option key={value} value={value}>
@@ -203,10 +250,24 @@ export function DirectoryView({ tab }: { tab: DirectoryTab }) {
           )}
         </Field>
         <Field label="Joined from">
-          {(p) => <Input {...p} type="date" value={filters.registered_from} onChange={(e) => set({ from: e.target.value })} />}
+          {(p) => (
+            <Input
+              {...p}
+              type="date"
+              value={filters.registered_from}
+              onChange={(e) => set({ from: e.target.value })}
+            />
+          )}
         </Field>
         <Field label="Joined until">
-          {(p) => <Input {...p} type="date" value={filters.registered_to} onChange={(e) => set({ to: e.target.value })} />}
+          {(p) => (
+            <Input
+              {...p}
+              type="date"
+              value={filters.registered_to}
+              onChange={(e) => set({ to: e.target.value })}
+            />
+          )}
         </Field>
       </div>
 
@@ -252,10 +313,17 @@ export function DirectoryView({ tab }: { tab: DirectoryTab }) {
         />
       ) : (
         <>
-          <ul className={cn("app-card divide-y divide-line/10 overflow-hidden", list.isFetching && "opacity-70")}>
-            {tab === "players" && (rows as DirectoryPlayer[]).map((row) => <PlayerRow key={row.id} row={row} />)}
+          <ul
+            className={cn(
+              "app-card divide-y divide-line/10 overflow-hidden",
+              list.isFetching && "opacity-70",
+            )}
+          >
+            {tab === "players" &&
+              (rows as DirectoryPlayer[]).map((row) => <PlayerRow key={row.id} row={row} />)}
             {tab === "owners" && (rows as DirectoryOwner[]).map((row) => <OwnerRow key={row.id} row={row} />)}
-            {tab === "organizers" && (rows as DirectoryOrganizer[]).map((row) => <OrganizerRow key={row.id} row={row} />)}
+            {tab === "organizers" &&
+              (rows as DirectoryOrganizer[]).map((row) => <OrganizerRow key={row.id} row={row} />)}
           </ul>
           {meta && (
             <Pager
@@ -336,8 +404,12 @@ export function SubscriptionLine({ subscription }: { subscription: SubscriptionS
       <span className="font-semibold">{subscription.plan.name || "Plan"}</span>{" "}
       <span className={cn(subscription.overdue ? "text-signal-red" : "text-line-dim")}>
         · {subscriptionStatusLabels[subscription.status]}
-        {subscription.status === "trialing" && subscription.trial_ends_at ? ` until ${when(subscription.trial_ends_at)}` : ""}
-        {days !== null && subscription.status !== "trialing" ? ` · ${days} ${days === 1 ? "day" : "days"} left` : ""}
+        {subscription.status === "trialing" && subscription.trial_ends_at
+          ? ` until ${when(subscription.trial_ends_at)}`
+          : ""}
+        {days !== null && subscription.status !== "trialing"
+          ? ` · ${days} ${days === 1 ? "day" : "days"} left`
+          : ""}
         {subscription.overdue ? " · overdue" : ""}
       </span>
     </span>
@@ -383,7 +455,10 @@ function OwnerRow({ row }: { row: DirectoryOwner }) {
           ) : (
             <ul aria-label={`Staff of ${row.name}`} className="flex flex-col divide-y divide-line/10">
               {row.staff.map((person) => (
-                <li key={`${person.venue.id}-${person.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                <li
+                  key={`${person.venue.id}-${person.id}`}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm"
+                >
                   <Link to={`/users/${person.id}`} className="font-semibold hover:text-accent">
                     {person.name}
                   </Link>
@@ -391,7 +466,9 @@ function OwnerRow({ row }: { row: DirectoryOwner }) {
                     {staffRoleLabels[person.staff_role] ?? person.staff_role} at {person.venue.name}
                   </span>
                   <StatusPill status={person.status} />
-                  <span className="text-xs text-line-dim sm:ml-auto">Last active {lastSeen(person.last_active_at)}</span>
+                  <span className="text-xs text-line-dim sm:ml-auto">
+                    Last active {lastSeen(person.last_active_at)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -408,7 +485,9 @@ function OrganizerRow({ row }: { row: DirectoryOrganizer }) {
       <Person row={row} />
       <div className="grid shrink-0 grid-cols-3 gap-4 text-sm sm:w-96">
         <span className="block min-w-0">
-          <span className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">Organization</span>
+          <span className="text-2xs font-semibold tracking-[0.1em] text-line-dim uppercase">
+            Organization
+          </span>
           <span className="block truncate font-semibold">{row.organization ?? "None yet"}</span>
         </span>
         <span className="block">

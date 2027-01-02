@@ -10,11 +10,18 @@
 const LOCK_NAME = "courtflex-offline-sync-lock";
 const BROADCAST_CHANNEL = "courtflex-sync-channel";
 
+/** This tab, so it can tell its own messages from another tab's. */
+export const SYNC_TAB_ID = Math.random().toString(36).slice(2);
+
 let inProcessLocked = false;
 
 export interface SyncBroadcastMessage {
   type: "sync_completed" | "queue_updated" | "logout";
   userId?: string;
+  /** The tab that sent it. A tab also hears its own messages. */
+  tabId?: string;
+  /** Whether that sync sent or received anything. */
+  changed?: boolean;
   timestamp: string;
 }
 

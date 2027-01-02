@@ -15,6 +15,7 @@ import {
   type ReadinessState,
 } from "@courtflex/api";
 import { Button, cn, ConfirmSheet, useOnline } from "@courtflex/ui";
+import { savePortalPages } from "../pwa/portal-shell";
 import { useSyncStatus } from "./useSyncStatus";
 
 /**
@@ -95,7 +96,8 @@ export function usePrepareForOffline(input: {
         refreshPages: async () => {
           const own = await refreshEventQueries(qc, [id, ...aliases.split("|").filter(Boolean)]);
           const more = extra ? await extra(qc) : { failed: 0 };
-          return { failed: own.failed + more.failed };
+          const pages = await savePortalPages();
+          return { failed: own.failed + more.failed + pages.failed };
         },
       });
       setReadiness(result);
@@ -187,6 +189,7 @@ export function PrepareOffline({
   return (
     <section
       aria-label={`Offline use: ${title}`}
+      data-guide="offline"
       className={cn(
         "app-panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between",
         className,

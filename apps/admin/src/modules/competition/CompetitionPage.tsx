@@ -716,6 +716,7 @@ function Ratings() {
         open={!!editing}
         onClose={() => setEditing(null)}
         title={editing ? `Correct ${editing.player.name}'s rating` : ""}
+        guide="Correct rating"
       >
         {editing && <AdjustForm row={editing} onDone={() => setEditing(null)} />}
       </Sheet>

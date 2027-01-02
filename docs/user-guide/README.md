@@ -21,6 +21,39 @@ This directory contains the live-verified, multi-device documentation suite for 
 - `05-organizer-user-guide.mp4` (+ `.srt`) — Organizer Portal Guide
 - `06-admin-user-guide.mp4` (+ `.srt`) — Admin Portal Guide
 
+## Open Play Tutorials (`videos/open-play/`)
+
+One video per role, each with captions in the picture and in a `.srt` file. The apps show the same videos under **How it works** on the Open Play pages. They were made after the 4-step form, so where the guides above show Open Play differently, these are right.
+
+- `open-play-players.mp4` — Find a session, register, pay in cash, play, follow the bracket, host a casual game
+- `open-play-owners-and-staff.mp4` — Every input of the form, updating and approvals, fees, check-in, courts, scoring, brackets, what each staff role can do
+- `open-play-organizers.mp4` — Host at a venue or at your own place, run the day, pick the bracket teams
+
+The scripts that make them are in `scripts/documentation/open-play/`. The top of `demo-data.php`, `recorder.mjs` and `render.py` says how to run each one.
+
+## Form Tutorials (`videos/forms/`)
+
+One short video per form, with captions in the picture and in a `.srt` file. The apps show the same videos under **How it works**, on the page and in the side panel of that form.
+
+| Video | For | Shows |
+| :--- | :--- | :--- |
+| `form-staff.mp4` | Owner | Create a manager, front desk or umpire / scorer account, change the role or the sign-in details |
+| `form-courts.mp4` | Owner | Add a court, opening hours, rates |
+| `form-closures.mp4` | Owner | Close a court and open it again |
+| `form-walk-in.mp4` | Owner, staff | Book for someone at the counter |
+| `form-payments.mp4` | Owner, staff | Record a payment, a refund or a correction |
+| `form-venue-settings.mp4` | Owner | Venue profile, booking rules, payment methods |
+| `form-match.mp4` | Everyone who plays or runs matches | Set up a match and keep the score |
+| `form-tournament.mp4` | Owner, organizer | The eight steps, and changing the tournament later |
+| `form-club.mp4` | Organizer | Start a club and update its details |
+| `form-club-plans.mp4` | Organizer | Add and change a membership plan |
+| `form-book-a-court.mp4` | Player | Pick a time, pay, find the booking code |
+| `form-join-a-club.mp4` | Player | The four steps of the join form |
+| `form-admin-users-and-plans.mp4` | Admin | Add and edit users, make a subscription plan |
+| `form-admin-adverts.mp4` | Admin | Publish an advertisement and an announcement |
+
+The scripts that make them are in `scripts/documentation/forms/`. The top of `demo-data.php` and `forms.mjs` says how to run them.
+
 ## Reports & Matrices
 
 - `reports/FINAL-EXPLORATION-REPORT.md`

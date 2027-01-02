@@ -117,7 +117,7 @@ export function VenueModeChoice({
     },
   ];
   return (
-    <fieldset className="min-w-0" disabled={disabled}>
+    <fieldset data-guide="Where is it?" className="min-w-0" disabled={disabled}>
       <legend className="mb-2 text-sm font-medium">Where is it?</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {choices.map(({ value: mode, icon: Icon, label, hint }) => {
@@ -256,7 +256,7 @@ export function EventCourtFields({
   const set = (patch: Partial<EventPlaceDraft>) => onChange({ ...value, ...patch });
 
   return (
-    <fieldset className="min-w-0">
+    <fieldset data-guide="Courts" className="min-w-0">
       <legend className="text-sm font-medium">Courts</legend>
       <p className="mt-0.5 mb-2 text-xs text-line-dim">Name them the way players will know them.</p>
       <ul className="flex flex-col gap-2">

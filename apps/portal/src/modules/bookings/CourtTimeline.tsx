@@ -39,7 +39,15 @@ export function CourtTimeline({
   const pos = (m: number) => `${((m - scale.open) / scale.span) * 100}%`;
 
   return (
-    <div ref={scroller} className="overflow-x-auto rounded-xl">
+    // Focusable, so the keyboard can scroll it even on a day with no bookings.
+    <div
+      ref={scroller}
+      role="region"
+      aria-label="Court timeline"
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll area needs keyboard focus
+      tabIndex={0}
+      className="overflow-x-auto rounded-xl"
+    >
       <div style={{ minWidth: LABEL_W + TRACK_MIN_W }}>
         {/* hour ruler */}
         <div className="flex h-8 text-[0.7rem] text-line-dim">
@@ -76,9 +84,7 @@ export function CourtTimeline({
                 <span className="truncate text-[0.82rem] font-semibold" title={court.name}>
                   {court.name.replace(/\s*\(.*$/, "")}
                 </span>
-                <span className="truncate text-2xs text-line-dim capitalize">
-                  {court.indoor_outdoor}
-                </span>
+                <span className="truncate text-2xs text-line-dim capitalize">{court.indoor_outdoor}</span>
               </div>
               <div className="relative flex-1">
                 {scale.hours.map((m) => (

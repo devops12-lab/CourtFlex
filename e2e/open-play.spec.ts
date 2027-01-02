@@ -170,25 +170,21 @@ test.describe("community hosts", () => {
     await expect(court4).toContainText(firstInLine);
   });
 
-  test("host a session at a venue that doesn't need approval", async ({ page }) => {
+  test("ask a venue for free courts", async ({ page }) => {
     await playerSignIn(page, JAMIE);
-    await page.getByRole("link", { name: "Host a session" }).click();
-    await page.getByLabel("Session name").fill("Tara Pikol in Lucena");
-    await page.getByRole("button", { name: "Next", exact: true }).click();
-    await page.getByLabel("Venue").click();
-    await page.getByRole("option", { name: /Quezon Sports Courts/ }).click();
+    await page.getByRole("link", { name: "Host open play" }).click();
     const date = new Date(Date.now() + 6 * 86_400_000).toISOString().slice(0, 10);
     await page.getByLabel("Or pick a date").fill(date);
-    await page.getByLabel("Starts").selectOption("08:00");
-    await page.getByLabel("Ends").selectOption("10:00");
+    await page.getByLabel("Starts").selectOption({ label: "8:00 AM" });
+    await page.getByLabel("Ends").selectOption({ label: "10:00 AM (2 hrs)" });
     await page.getByRole("button", { name: "Next", exact: true }).click();
-    await page.locator("label", { hasText: "Court B" }).click();
-    await expect(page.getByText(/Court fee: ₱500/)).toBeVisible();
-    for (let step = 3; step < 8; step++)
-      await page.getByRole("button", { name: "Next", exact: true }).click();
-    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await page.getByLabel("Search by venue or city").fill("Quezon Sports");
+    await page.getByLabel(/Court B/).check();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByLabel("Session name").fill("Tara Pikol in Lucena");
+    await page.getByRole("button", { name: "Send for approval" }).click();
     await expect(page.getByRole("heading", { name: "Tara Pikol in Lucena" })).toBeVisible();
-    await expect(page.getByText("You're running this session.")).toBeVisible();
+    await expect(page.getByText("Waiting for the venue")).toBeVisible();
   });
 
   test("approve a member request", async ({ page }) => {
@@ -217,16 +213,14 @@ test.describe("venue staff", () => {
     await openMauban(page);
     await portalGoTo(page, "Open play");
     await page.getByRole("link", { name: "New session" }).click();
-    await page.getByLabel("Session name").fill("Sunrise Drills");
-    await page.getByRole("button", { name: "Next", exact: true }).click();
     const date = new Date(Date.now() + 8 * 86_400_000).toISOString().slice(0, 10);
     await page.getByLabel("Or pick a date").fill(date);
-    await page.getByLabel("Starts").selectOption("06:00");
-    await page.getByLabel("Ends").selectOption("08:00");
+    await page.getByLabel("Starts").selectOption({ label: "6:00 AM" });
+    await page.getByLabel("Ends").selectOption({ label: "8:00 AM (2 hrs)" });
     await page.getByRole("button", { name: "Next", exact: true }).click();
-    await page.locator("label", { hasText: "Court 4" }).click();
-    for (let step = 3; step < 8; step++)
-      await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByLabel(/Court 4/).check();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByLabel("Session name").fill("Sunrise Drills");
     await page.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(page.getByText("Sunrise Drills is open for registration.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sunrise Drills" })).toBeVisible();
@@ -245,7 +239,8 @@ test.describe("venue staff", () => {
     await expect(page.getByRole("heading", { name: "Court board" })).toBeVisible();
     await page.goto("/owner/v/mauban-pickleball-courts/open-play");
     await expect(page.getByRole("heading", { name: "Open play" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "New session" })).toHaveCount(0);
+    // Everyone who works here can host; the owner approves it.
+    await expect(page.getByRole("link", { name: "New session" })).toBeVisible();
     await page.goto("/owner/v/mauban-pickleball-courts/payments");
     await expect(page.getByText("Only owners and managers can see the venue's payments.")).toBeVisible();
   });

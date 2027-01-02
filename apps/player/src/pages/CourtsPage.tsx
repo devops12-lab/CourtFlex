@@ -229,7 +229,7 @@ export function CourtsPage() {
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder="Mauban, Lucena, or venue name…"
-                className="h-12 w-full bg-transparent text-base text-line placeholder:text-line-dim/70 focus:outline-none"
+                className="h-12 w-full bg-transparent text-base text-line placeholder:text-line-dim focus:outline-none"
               />
             </label>
             <Button type="submit" variant="primary" size="lg" className="rounded-xl">

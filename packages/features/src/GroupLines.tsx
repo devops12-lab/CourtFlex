@@ -1,5 +1,5 @@
 import type { DashboardGroup } from "@courtflex/api";
-import { groupLevels } from "./SkillGroupsPanel";
+import { groupLevels } from "./play-styles";
 
 /** Each skill group on the live board: who's waiting, and what stops it from playing. */
 export function GroupLines({

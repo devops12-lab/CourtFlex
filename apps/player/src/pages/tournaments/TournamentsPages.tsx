@@ -5,6 +5,7 @@ import {
   OfflineDrawNote,
   PrepareOffline,
   sportsEventSchema,
+  SeoHead,
   useSeo,
 } from "@courtflex/features";
 import { useState, type ReactNode } from "react";
@@ -415,6 +416,7 @@ export function TournamentPage() {
         <PageBack to={inOrganizer ? "/organizer/tournaments" : "/tournaments"} className="mb-0">
           Tournaments
         </PageBack>
+        {q.error instanceof ApiError && q.error.status === 404 && <SeoHead title="Page Not Found" noIndex />}
         <div className="mx-auto max-w-lg py-10">
           <ErrorState
             message={q.error?.message ?? "This tournament couldn't be opened."}
@@ -917,8 +919,8 @@ function Fact({
       <dd className="mt-1.5 line-clamp-2 text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
         {value}
       </dd>
-      {hint && <p className="mt-0.5 text-[0.7rem] leading-snug text-line-dim">{hint}</p>}
-      {extra}
+      {hint && <dd className="mt-0.5 text-[0.7rem] leading-snug text-line-dim">{hint}</dd>}
+      {extra && <dd>{extra}</dd>}
     </div>
   );
 }

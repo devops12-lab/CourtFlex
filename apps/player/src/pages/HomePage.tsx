@@ -26,6 +26,7 @@ import {
   type PlayerHome,
   type PlayerStats,
   type VenueResult,
+  pagePath,
 } from "@courtflex/api";
 import { cn, PageHeader, SectionHeader, Skeleton } from "@courtflex/ui";
 import { ClubCover, ClubLogo, SessionCard, pesos } from "@courtflex/features";
@@ -182,7 +183,7 @@ export function HomePage() {
 
       <AdCarousel />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(18rem,0.85fr)]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(18rem,0.85fr)]">
         <section aria-labelledby="next-h" className="flex min-w-0 flex-col">
           <SectionHeader
             id="next-h"
@@ -231,7 +232,7 @@ export function HomePage() {
           <div className="home-rail -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-3">
             {nearby.map((s) => (
               <div key={s.id} className="w-[84vw] max-w-[22rem] shrink-0 snap-start sm:w-auto sm:max-w-none">
-                <SessionCard session={s} to={`/sessions/${s.id}`} />
+                <SessionCard session={s} to={pagePath("sessions", s.id)} />
               </div>
             ))}
           </div>
@@ -313,7 +314,8 @@ function CourtLines({ className }: { className?: string }) {
 
 function NextGame({ next }: { next: NonNullable<PlayerHome["next_game"]> }) {
   const date = new Date(next.starts_at);
-  const to = next.kind === "booking" ? `/bookings/${next.booking_id}` : `/sessions/${next.session_id}`;
+  const to =
+    next.kind === "booking" ? pagePath("bookings", next.booking_id) : pagePath("sessions", next.session_id);
   const status =
     next.kind === "booking"
       ? next.payment_status === "paid"

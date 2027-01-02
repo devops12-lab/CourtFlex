@@ -216,7 +216,7 @@ export function NewMatchPage() {
                     ? "Loading courts…"
                     : activeCourts.length === 0
                       ? "This venue has no active courts yet."
-                      : "Leave it blank for a game that isn't on a court."
+                      : "Without a court, you have to be one of the players."
                 }
                 error={err?.field("court_id")}
               >

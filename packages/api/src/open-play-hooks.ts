@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { z } from "zod";
 import { api, ApiError, apiFileUrl } from "./client";
 import {
@@ -610,8 +616,9 @@ export function useCreateSession() {
   });
 }
 
+/** Saves the fields sent. Everything left out keeps its saved value. */
 export function useUpdateSession(id: UUID) {
-  return useOpMutation((input: SessionInput) =>
+  return useOpMutation((input: Partial<SessionInput>) =>
     api<OpenPlaySession>(`/open-play/${id}`, { method: "PATCH", body: input, schema: sessionSchema }),
   );
 }
@@ -761,6 +768,16 @@ export function useTeams(sessionId: UUID | undefined) {
 export function useCreateTeam(sessionId: UUID) {
   return useOpMutation((input: { participant_ids: [UUID, UUID]; name?: string; seed?: number }) =>
     api<OpenPlayTeam>(`/open-play/${sessionId}/teams`, { method: "POST", body: input, schema: teamSchema }),
+  );
+}
+
+/** Pairs everyone who has no partner. Pairs already made stay. */
+export function usePairRest(sessionId: UUID) {
+  return useOpMutation((_: void) =>
+    api(`/open-play/${sessionId}/teams/pair-rest`, {
+      method: "POST",
+      schema: z.object({ made: z.number().int(), left: z.number().int() }),
+    }),
   );
 }
 
@@ -978,6 +995,85 @@ export function useCourtOptions(
     },
     enabled: !!venueId && !!startsAt && !!endsAt && startsAt < endsAt,
     staleTime: 0,
+    retry: false,
+  });
+}
+
+export interface OpenCourt {
+  id: UUID;
+  name: string;
+  indoor_outdoor: "indoor" | "outdoor";
+  /** What the venue charges for the whole time. */
+  price: string;
+  /** The person's own booking already holds it. */
+  booked: boolean;
+  /** The venue has to agree before players can register. */
+  needs_approval: boolean;
+}
+
+export interface OpenCourtVenue {
+  id: UUID;
+  name: string;
+  address: string;
+  city: string;
+  distance_km: number | null;
+  courts: OpenCourt[];
+}
+
+const openCourtsPage = z.object({
+  venues: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      address: z.string(),
+      city: z.string(),
+      distance_km: z.number().nullable(),
+      courts: z.array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          indoor_outdoor: z.enum(["indoor", "outdoor"]),
+          price: z.string(),
+          booked: z.boolean(),
+          needs_approval: z.boolean(),
+        }),
+      ),
+    }),
+  ),
+  page: z.number(),
+  has_more: z.boolean(),
+});
+
+/**
+ * Venues with courts free for a whole time range. The location is rounded to about a
+ * kilometre before it's sent, and neither side saves it.
+ */
+export function useOpenCourtSearch(search: {
+  startsAt: string;
+  endsAt: string;
+  text: string;
+  near: { lat: number; lng: number; radiusKm: number } | null;
+}) {
+  return useInfiniteQuery({
+    queryKey: [...OP, "court-search", search],
+    queryFn: ({ pageParam }) =>
+      api("/open-play/court-search", {
+        query: {
+          starts_at: search.startsAt,
+          ends_at: search.endsAt,
+          q: search.text.trim() || undefined,
+          lat: search.near?.lat.toFixed(2),
+          lng: search.near?.lng.toFixed(2),
+          radius_km: search.near ? String(search.near.radiusKm) : undefined,
+          page: String(pageParam),
+        },
+        schema: openCourtsPage,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.has_more ? last.page + 1 : undefined),
+    enabled: search.startsAt < search.endsAt,
+    staleTime: 0,
+    gcTime: 0,
     retry: false,
   });
 }
@@ -1667,6 +1763,26 @@ export function useGeneratePlayoffTeams(sessionId: UUID, groupId?: UUID | null) 
     api<Record<string, unknown>>(`/open-play/${sessionId}/playoffs/teams`, {
       method: "POST",
       body: { ...payload, ...groupBody(groupId) },
+    }),
+  );
+}
+
+/** The host's own teams, two players each, from everyone who got through. */
+export function useChoosePlayoffTeams(sessionId: UUID, groupId?: UUID | null) {
+  return useOpMutation((teams: UUID[][]) =>
+    api<PlayoffBracketPayload>(`/open-play/${sessionId}/playoffs/teams`, {
+      method: "PUT",
+      body: { teams: teams.map((team) => team.map(Number)), ...groupBody(groupId) },
+    }),
+  );
+}
+
+/** Two players trade places in the draft teams, before the bracket is made. */
+export function useSwapPlayoffPlayers(sessionId: UUID, groupId?: UUID | null) {
+  return useOpMutation((participantIds: [UUID, UUID]) =>
+    api<PlayoffBracketPayload>(`/open-play/${sessionId}/playoffs/teams/swap`, {
+      method: "POST",
+      body: { participant_ids: participantIds.map(Number), ...groupBody(groupId) },
     }),
   );
 }

@@ -286,9 +286,21 @@ export default defineConfig({
             options: {
               cacheName: "courtflex-portal-assets-v1",
               expiration: {
-                maxEntries: 150,
+                // Three portals, each split into one file per page, across a few releases.
+                maxEntries: 600,
                 maxAgeSeconds: 30 * 24 * 60 * 60,
               },
+              plugins: [
+                {
+                  // A server that answers a missing file with the app's page must not have
+                  // that page kept as if it were the file.
+                  cacheWillUpdate: async ({ response }: { response: Response }) =>
+                    response.status === 200 &&
+                    !(response.headers.get("content-type") ?? "").includes("text/html")
+                      ? response
+                      : null,
+                },
+              ],
             },
           },
           {

@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, CalendarPlus, MapPin, Radio, Search, Trophy, Users, X } from "lucide-react";
 import type { OpenPlaySession, SessionStatus } from "@courtflex/api";
-import { formatMoney, formatTime, useMe, useSessions } from "@courtflex/api";
-import { sessionTypeLabels } from "@courtflex/features";
+import { formatMoney, formatTime, useMe, useSessions, pagePath } from "@courtflex/api";
+import { OpenPlayGuide, sessionTypeLabels } from "@courtflex/features";
 import { cn, ErrorState, Input, PaginationBar, Skeleton, usePagination } from "@courtflex/ui";
 import { PageBack } from "../../components/PageBack";
 
@@ -83,7 +83,9 @@ export function OrganizerSessionsPage() {
     filter === "all"
       ? searchedRows
       : filter === "closed"
-        ? searchedRows.filter((s) => s.status === "completed" || s.status === "cancelled" || s.status === "rejected")
+        ? searchedRows.filter(
+            (s) => s.status === "completed" || s.status === "cancelled" || s.status === "rejected",
+          )
         : searchedRows.filter((s) => s.status === filter);
   const pagination = usePagination(visible, 10);
 
@@ -115,6 +117,7 @@ export function OrganizerSessionsPage() {
             {canOrganize && (
               <Link
                 to="/organizer/sessions/new"
+                data-guide="New session"
                 className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-ball px-5 text-sm font-semibold text-ball-ink shadow-[0_10px_24px_-12px_rgb(5_150_105/0.55)] transition hover:bg-ball-bright active:scale-[0.98] sm:w-auto"
               >
                 <CalendarPlus className="size-4" aria-hidden />
@@ -124,7 +127,7 @@ export function OrganizerSessionsPage() {
           </div>
 
           {canOrganize && rows.length > 0 && (
-            <dl className="mt-5 grid gap-2 rounded-2xl sm:grid-cols-3 border border-line/12 bg-court-deep/25 p-2">
+            <dl className="mt-5 grid gap-2 rounded-2xl border border-line/12 bg-court-deep/25 p-2 sm:grid-cols-3">
               <HeroStat icon={CalendarPlus} label="Upcoming" value={open} />
               <HeroStat icon={Radio} label="Live now" value={live} live={live > 0} />
               <HeroStat icon={Users} label="Waiting" value={waiting} />
@@ -132,6 +135,8 @@ export function OrganizerSessionsPage() {
           )}
         </div>
       </section>
+
+      {canOrganize && <OpenPlayGuide page="list" role="organizer" />}
 
       {!canOrganize ? (
         <p className="app-panel mt-5 p-5 text-sm text-line-dim sm:mt-6">
@@ -179,7 +184,7 @@ export function OrganizerSessionsPage() {
                 closed,
               }}
             />
-            <div className="relative w-full sm:max-w-xs">
+            <div data-guide="search" className="relative w-full sm:max-w-xs">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-line-dim"
                 aria-hidden="true"
@@ -223,7 +228,7 @@ export function OrganizerSessionsPage() {
             </div>
           ) : (
             <>
-              <ul className="mt-4 grid gap-3 sm:mt-5 xl:grid-cols-2">
+              <ul data-guide="session list" className="mt-4 grid gap-3 sm:mt-5 xl:grid-cols-2">
                 {(pagination.pageItems ?? []).map((s) => (
                   <li key={s.id} className="min-w-0">
                     <SessionCard session={s} />
@@ -265,6 +270,7 @@ function SessionFilters({
     <div
       className="flex w-full gap-1 rounded-2xl border border-line-faint/80 bg-court-surface/65 p-1.5 shadow-[0_12px_36px_-30px_rgb(0_0_0/0.9)] sm:w-fit sm:rounded-full"
       role="group"
+      data-guide="session filters"
       aria-label="Filter sessions"
     >
       {items.map((item) => {
@@ -369,7 +375,7 @@ function SessionCard({ session }: { session: OpenPlaySession }) {
 
   return (
     <Link
-      to={`/organizer/sessions/${session.id}/run`}
+      to={`/organizer${pagePath("sessions", session.id)}/run`}
       className={cn(
         "app-card app-card-hover group flex h-full flex-col overflow-hidden p-4 sm:p-5",
         live && "border-field/30",

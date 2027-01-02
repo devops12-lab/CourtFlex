@@ -358,7 +358,9 @@ export async function withOfflineQueryCache<T>(
         syncStatus: "synced",
         data: { value: fresh },
       },
-    ]);
+    ]).catch(() => {
+      // The page has its answer. A device that can't store a copy only loses offline reading.
+    });
     return fresh;
   } catch (err) {
     if (isNetworkError(err)) {

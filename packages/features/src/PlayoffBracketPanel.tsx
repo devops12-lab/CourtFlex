@@ -1,30 +1,38 @@
 import { useState } from "react";
-import { Award, CheckCircle2, Lock, Medal, Play, Shuffle, Trophy, Users } from "lucide-react";
+import { Award, CheckCircle2, Medal, Trophy, Users } from "lucide-react";
 import type {
+  AutomationMode,
   PlayoffBracketMatch,
   PlayoffBracketPayload,
   PlayoffBracketRound,
   PlayoffPairingStrategy,
   PlayoffTeamInfo,
+  QualifyingStatusSummary,
   SessionDetail,
   SkillGroup,
 } from "@courtflex/api";
 import {
-  useFreezeQualifying,
+  useChoosePlayoffTeams,
+  useDashboard,
   useGeneratePlayoffBracket,
   useGeneratePlayoffTeams,
   usePlayoffBracket,
   useQualifyingStatus,
+  useSaveSkillGroups,
+  useSwapPlayoffPlayers,
+  useUpdateAutomation,
 } from "@courtflex/api";
-import { Button, cn, ErrorState, Select, Skeleton, useOnline, useToast } from "@courtflex/ui";
+import { Button, cn, ErrorState, Field, Select, Skeleton, useOnline, useToast } from "@courtflex/ui";
 import { AvatarStack } from "./avatar/AvatarStack";
+import { bracketPlan } from "./play-styles";
 import { Chip } from "./SkillGroupCard";
+import { draftsOf } from "./SkillGroupsPanel";
 
 const PAIRING_OPTIONS: Array<{ value: PlayoffPairingStrategy; label: string }> = [
-  { value: "balanced_seed", label: "Balanced Seed (1+8, 2+7, 3+6, 4+5)" },
-  { value: "ranked", label: "Ranked Pairing (1+2, 3+4, 5+6, 7+8)" },
-  { value: "skill_balanced", label: "Skill Balanced (Highest + Lowest Rating)" },
-  { value: "random", label: "Random Seeded Pairing" },
+  { value: "balanced_seed", label: "Best with last" },
+  { value: "ranked", label: "1st with 2nd" },
+  { value: "random", label: "Random draw" },
+  { value: "skill_balanced", label: "Highest rating with lowest" },
 ];
 
 export function PlayoffBracketPanel({
@@ -51,13 +59,14 @@ export function PlayoffBracketPanel({
       ? [{ id: "session", name: "Whole session", group: null }]
       : []),
   ];
-  const current = options.find((o) => o.id === chosen) ?? options[0];
+  const current =
+    options.find((o) => o.id === chosen) ?? options.find((o) => o.id === setup.my_group_id) ?? options[0];
 
   if (!current) {
     return canManage ? (
       <div className="app-panel border-dashed p-8 text-center">
         <Award className="mx-auto size-8 text-line-dim" aria-hidden="true" />
-        <p className="mt-2 text-sm font-semibold text-line">No group has playoffs</p>
+        <p className="mt-2 text-sm font-semibold text-line">No level has a bracket</p>
         <p className="mt-1 text-xs text-line-dim">Turn them on for a group in the Groups tab.</p>
       </div>
     ) : null;
@@ -66,7 +75,7 @@ export function PlayoffBracketPanel({
   return (
     <div className="flex flex-col gap-4">
       {options.length > 1 && (
-        <div role="group" aria-label="Playoffs of" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Bracket of" className="flex flex-wrap gap-2">
           {options.map((option) => (
             <Chip key={option.id} on={option.id === current.id} onClick={() => setChosen(option.id)}>
               {option.name}
@@ -98,46 +107,10 @@ function PlayoffStage({
   openMatch?: (matchId: string) => void;
 }) {
   const online = useOnline();
-  const toast = useToast();
   const isLive = session.status === "live";
 
   const qualQuery = useQualifyingStatus(session.id, true, group?.id);
   const bracketQuery = usePlayoffBracket(session.id, isLive, group?.id);
-
-  const freezeMutation = useFreezeQualifying(session.id, group?.id);
-  const teamsMutation = useGeneratePlayoffTeams(session.id, group?.id);
-  const bracketMutation = useGeneratePlayoffBracket(session.id, group?.id);
-
-  const [pairingStrategy, setPairingStrategy] = useState<PlayoffPairingStrategy>(
-    group?.playoff_config?.pairing_strategy ?? "balanced_seed",
-  );
-  const [qualifyCount, setQualifyCount] = useState<string>(
-    group?.playoff_config?.qualify_count ? String(group.playoff_config.qualify_count) : "",
-  );
-  // Fixed partners and singles players have nobody to be paired with.
-  const needsPairing = session.play_mode !== "singles" && session.team_mode !== "fixed_partners";
-
-  const serverQualifyCount = qualQuery.data?.status?.qualify_count;
-  const activeCount = qualQuery.data?.status?.active_participants_count ?? 0;
-  const serverQualifyMode = qualQuery.data?.status?.qualify_mode;
-
-  // An empty box takes the session's own number as soon as it is known.
-  if (qualifyCount === "") {
-    if (serverQualifyMode === "all_checked_in" && activeCount >= 2) setQualifyCount(String(activeCount));
-    else if (serverQualifyCount != null) setQualifyCount(String(serverQualifyCount));
-  }
-
-  const effectiveQualifyCount = Number(
-    qualifyCount || (activeCount >= 2 ? activeCount : serverQualifyCount || 8),
-  );
-
-  const qualifyOptions = Array.from(
-    new Set([
-      ...(activeCount >= 2 ? [activeCount] : []),
-      ...(qualifyCount ? [Number(qualifyCount)] : []),
-      ...[4, 6, 8, 12, 16, 32].filter((n) => activeCount === 0 || n <= Math.max(activeCount, 4)),
-    ]),
-  ).sort((a, b) => b - a);
 
   if (qualQuery.isPending || bracketQuery.isPending) {
     return (
@@ -159,143 +132,411 @@ function PlayoffStage({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* ── Organizer Playoff Pipeline Controls ── */}
       {manage && !hasBracket && (
-        <section className="app-panel p-4 sm:p-5">
-          <div className="flex flex-col gap-1">
-            <p className="app-eyebrow">Playoff Pipeline</p>
-            <h2 className="text-base font-bold text-line sm:text-lg">
-              {group ? (group.playoff_config?.name ?? `${group.name} playoffs`) : "Playoff Progression"}
-            </h2>
-            <p className="text-sm text-line-dim">
-              Freeze qualifying standings, generate seeded playoff teams, and launch the elimination bracket.
-            </p>
-          </div>
-
-          {qual && (
-            <div className="mt-3.5 flex flex-wrap gap-2">
-              <MetricPill label="Stage" value={qual.competition_stage.replace("_", " ")} />
-              <MetricPill label="Completed qualifying" value={String(qual.completed_qualifying_matches)} />
-              <MetricPill label="Active matches" value={String(qual.active_qualifying_matches)} />
-              {qual.target_games_per_player != null && (
-                <MetricPill
-                  label={`At ${qual.target_games_per_player} games`}
-                  value={`${qual.players_at_target} / ${qual.active_participants_count}`}
-                />
-              )}
-            </div>
-          )}
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="flex flex-col gap-1.5 text-xs font-semibold text-line-dim">
-              Qualifying Players / Teams
-              <Select
-                value={String(effectiveQualifyCount)}
-                onChange={(e) => setQualifyCount(e.target.value)}
-                aria-label="Qualifying count"
-              >
-                {qualifyOptions.map((n) => (
-                  <option key={n} value={String(n)}>
-                    {activeCount > 0 && n === activeCount ? `All ${n} checked-in players` : `Top ${n}`}
-                  </option>
-                ))}
-              </Select>
-              {activeCount > 0 && (
-                <span className="text-[11px] font-normal text-line-dim">
-                  {Math.min(effectiveQualifyCount, activeCount)} of {activeCount} checked-in players will
-                  enter playoffs.
-                </span>
-              )}
-            </label>
-
-            {needsPairing && (
-              <label className="flex flex-col gap-1.5 text-xs font-semibold text-line-dim sm:col-span-2">
-                Playoff Team Pairing Strategy
-                <Select
-                  value={pairingStrategy}
-                  onChange={(e) => setPairingStrategy(e.target.value as PlayoffPairingStrategy)}
-                  aria-label="Playoff pairing strategy"
-                >
-                  {PAIRING_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-            )}
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-2.5 border-t border-line/10 pt-4">
-            <Button
-              variant="secondary"
-              disabled={freezeMutation.isPending || (qual != null && !qual.can_freeze)}
-              onClick={() =>
-                freezeMutation.mutate(
-                  { qualify_count: effectiveQualifyCount },
-                  {
-                    onSuccess: () => toast({ tone: "success", message: "Standings locked." }),
-                    onError: (e) => toast({ tone: "error", message: e.message }),
-                  },
-                )
-              }
-            >
-              <Lock className="size-4" aria-hidden="true" />
-              1. Lock standings
-            </Button>
-
-            <Button
-              variant="secondary"
-              disabled={teamsMutation.isPending}
-              onClick={() =>
-                teamsMutation.mutate(
-                  { pairing_strategy: pairingStrategy, qualify_count: effectiveQualifyCount },
-                  {
-                    onSuccess: () => toast({ tone: "success", message: "Playoff teams are ready." }),
-                    onError: (e) => toast({ tone: "error", message: e.message }),
-                  },
-                )
-              }
-            >
-              <Shuffle className="size-4" aria-hidden="true" />
-              2. Make teams
-            </Button>
-
-            <Button
-              variant="primary"
-              disabled={bracketMutation.isPending}
-              onClick={() =>
-                bracketMutation.mutate(
-                  { pairing_strategy: pairingStrategy, qualify_count: effectiveQualifyCount },
-                  {
-                    onSuccess: () => toast({ tone: "success", message: "The playoff bracket is ready." }),
-                    onError: (e) => toast({ tone: "error", message: e.message }),
-                  },
-                )
-              }
-            >
-              <Play className="size-4" aria-hidden="true" />
-              3. Make bracket
-            </Button>
-          </div>
-        </section>
+        <MakeBracket session={session} group={group} status={qual} teams={bracket.teams} />
       )}
 
-      {hasBracket || bracket.teams.length > 0 ? (
+      {hasBracket || (!manage && bracket.teams.length > 0) ? (
         <PlayoffBracketView bracket={bracket} openMatch={openMatch} />
       ) : (
         !manage && (
           <div className="app-panel border-dashed p-8 text-center">
             <Award className="mx-auto size-8 text-line-dim" aria-hidden="true" />
-            <p className="mt-2 text-sm font-semibold text-line">Playoff bracket not yet generated</p>
-            <p className="mt-1 text-xs text-line-dim">
-              Once qualifying rounds finish, the organizer will freeze standings and publish the playoff
-              bracket here.
+            <p className="mt-2 text-sm font-semibold text-line">
+              {session.status === "completed" ? "The bracket wasn't played" : "No bracket yet"}
             </p>
+            {session.status !== "completed" && (
+              <p className="mt-1 text-xs text-line-dim">It shows here once the regular games are done.</p>
+            )}
           </div>
         )
       )}
     </div>
+  );
+}
+
+const planMode = (mode?: AutomationMode): AutomationMode => (mode === "semi_auto" ? mode : "full_auto");
+
+/** How many go through, then the teams to look over, then the bracket. */
+function MakeBracket({
+  session,
+  group,
+  status,
+  teams,
+}: {
+  session: SessionDetail;
+  group: SkillGroup | null;
+  status?: QualifyingStatusSummary;
+  teams: PlayoffTeamInfo[];
+}) {
+  const toast = useToast();
+  const makeTeams = useGeneratePlayoffTeams(session.id, group?.id);
+  const start = useGeneratePlayoffBracket(session.id, group?.id);
+  const swap = useSwapPlayoffPlayers(session.id, group?.id);
+  const singles = session.play_mode === "singles";
+  const fixed = !singles && session.team_mode === "fixed_partners";
+  const size = singles ? 1 : 2;
+  const noun = singles ? "players" : fixed ? "pairs" : "teams";
+  const here = status?.active_participants_count ?? 0;
+  const most = Math.min(Math.floor(here / size), 64 / size);
+  const config = group ? group.playoff_config : session.setup?.playoff_config;
+  const plan = bracketPlan(
+    config,
+    group ? group.games_per_player : session.setup?.max_qualifying_games,
+    session.play_mode ?? "doubles",
+    !group,
+  );
+  const planned = plan.size;
+
+  const [count, setCount] = useState<string | null>(null);
+  const [pairing, setPairing] = useState<PlayoffPairingStrategy | "host">(
+    plan.teams === "host" ? "host" : (config?.pairing_strategy ?? "balanced_seed"),
+  );
+  const [usesAutomatic, setUsesAutomatic] = useState(false);
+  const [redo, setRedo] = useState(false);
+  const [first, setFirst] = useState<string | null>(null);
+
+  const counts = [2, 4, 8, 16].concat(/^\d+$/.test(planned) ? [Number(planned)] : []);
+  const options = [...new Set(counts)].filter((n) => n < most).sort((a, b) => a - b);
+  const chosen = count ?? (options.includes(Number(planned)) ? planned : "all");
+  const playing = status?.active_qualifying_matches ?? 0;
+  const name = group ? `${group.name} bracket` : "Bracket";
+  const failed = (e: Error) => toast({ tone: "error", message: e.message });
+
+  // Automatic matches keep every court busy, so the host stops them before a bracket: for
+  // this level only, or for the whole session.
+  const automation = useUpdateAutomation(session.id);
+  const saveGroups = useSaveSkillGroups(session.id);
+  const auto = useDashboard(session.id, session.status === "live").data?.session;
+  const stopped = group ? !group.auto_match : !!auto?.automation_paused || auto?.automation_mode === "manual";
+  const setStopped = (stop: boolean) => {
+    const setup = session.skill_groups;
+    if (!group || !setup)
+      return automation.mutate(
+        { automation_paused: stop, ...(stop ? {} : { automation_mode: planMode(auto?.automation_mode) }) },
+        { onError: failed },
+      );
+    saveGroups.mutate(
+      {
+        assignment: setup.assignment,
+        allow_mixed: setup.allow_mixed,
+        groups: draftsOf(setup).map(({ key: _key, ...g }) =>
+          g.id === group.id ? { ...g, auto_match: !stop } : g,
+        ),
+      },
+      { onError: failed },
+    );
+  };
+
+  if (teams.length === 0 || redo)
+    return (
+      <section aria-label={name} className="app-panel flex flex-col gap-4 p-4 sm:p-5">
+        <div>
+          <h2 className="text-base font-bold sm:text-lg">{name}</h2>
+          <p className="text-sm text-line-dim">
+            Make it when the regular games are done. You see the {noun} before anything starts.
+          </p>
+        </div>
+        {most < 2 ? (
+          <p role="status" className="text-sm">
+            A bracket needs at least {size * 2} checked-in players.
+          </p>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Who goes through?">
+                {(p) => (
+                  <Select {...p} value={chosen} onChange={(e) => setCount(e.target.value)}>
+                    {options.map((n) => (
+                      <option key={n} value={String(n)}>
+                        Top {n} {noun}
+                      </option>
+                    ))}
+                    <option value="all">
+                      Everyone ({most} {noun})
+                    </option>
+                  </Select>
+                )}
+              </Field>
+              {!singles && !fixed && (
+                <Field label="Who makes the teams?">
+                  {(p) => (
+                    <Select
+                      {...p}
+                      value={pairing}
+                      onChange={(e) => setPairing(e.target.value as PlayoffPairingStrategy | "host")}
+                    >
+                      <option value="host">I pick the teams</option>
+                      {PAIRING_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+              )}
+            </div>
+            {playing > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-signal-amber/45 bg-signal-amber/8 p-3">
+                <p role="status" className="min-w-0 flex-1 basis-56 text-sm">
+                  {playing === 1 ? "1 game isn't" : `${playing} games aren't`} finished yet.{" "}
+                  {stopped
+                    ? "No new ones start. Finish or cancel what's left, then make the bracket."
+                    : "Stop new games, let these finish, then make the bracket."}
+                </p>
+                <Button
+                  loading={automation.isPending || saveGroups.isPending}
+                  onClick={() => setStopped(!stopped)}
+                >
+                  {stopped ? "Start new games again" : "Stop new games"}
+                </Button>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="lg"
+                variant="primary"
+                loading={makeTeams.isPending}
+                disabled={playing > 0}
+                onClick={() => {
+                  // Cleared now, not when the answer comes: a live update can show the teams
+                  // sooner, and the host may have tapped a player by then.
+                  setFirst(null);
+                  setUsesAutomatic(false);
+                  makeTeams.mutate(
+                    {
+                      ...(singles || fixed || pairing === "host" ? {} : { pairing_strategy: pairing }),
+                      qualify_count: (chosen === "all" ? most : Number(chosen)) * size,
+                    },
+                    {
+                      onSuccess: () => setRedo(false),
+                      onError: failed,
+                    },
+                  );
+                }}
+              >
+                <Trophy className="size-4" aria-hidden />
+                {!singles && !fixed && pairing === "host" ? "Pick the teams" : "Make the bracket"}
+              </Button>
+              {redo && (
+                <Button size="lg" onClick={() => setRedo(false)}>
+                  Keep these {noun}
+                </Button>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+    );
+
+  if (pairing === "host" && !singles && !fixed && !usesAutomatic)
+    return (
+      <PickTeams
+        // Different players going through start the picking over.
+        key={teams
+          .flatMap((t) => t.members.map((m) => m.participant_id))
+          .sort()
+          .join()}
+        name={name}
+        sessionId={session.id}
+        groupId={group?.id}
+        teams={teams}
+        onAutomatic={() => setUsesAutomatic(true)}
+        onAgain={() => setRedo(true)}
+      />
+    );
+
+  const teamOf = (id: string) => teams.find((t) => t.members.some((m) => m.participant_id === id));
+  const picked = first ? teamOf(first)?.members.find((m) => m.participant_id === first) : undefined;
+  const tap = (id: string) => {
+    if (!picked) return setFirst(id);
+    if (id === first) return setFirst(null);
+    swap.mutate([picked.participant_id, id], {
+      onSuccess: () => {
+        setFirst(null);
+        toast({ tone: "success", message: "Players swapped." });
+      },
+      onError: failed,
+    });
+  };
+
+  return (
+    <section aria-label={name} className="app-panel flex flex-col gap-4 p-4 sm:p-5">
+      <div>
+        <h2 className="text-base font-bold sm:text-lg">Check the {noun}</h2>
+        <p role="status" className="text-sm text-line-dim">
+          {fixed
+            ? "Pairs stay together in the bracket."
+            : picked
+              ? `Now tap who trades places with ${picked.name}.`
+              : "To swap two players, tap one and then the other."}
+        </p>
+      </div>
+      <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {teams.map((team) => (
+          <li key={team.id} className="rounded-xl border border-line/12 p-3">
+            <p className="text-xs font-semibold text-line-dim">
+              {singles ? "Seed" : fixed ? "Pair" : "Team"} {team.seed}
+            </p>
+            <div className="mt-1.5 flex flex-col gap-1.5">
+              {team.members.map((m) => {
+                const on = m.participant_id === first;
+                const sameTeam = !!picked && !on && teamOf(picked.participant_id)?.id === team.id;
+                return fixed ? (
+                  <p key={m.participant_id} className="text-sm font-semibold break-words">
+                    {m.name}
+                  </p>
+                ) : (
+                  <button
+                    key={m.participant_id}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={swap.isPending || sameTeam}
+                    onClick={() => tap(m.participant_id)}
+                    className={cn(
+                      "min-h-11 rounded-lg border px-3 py-2 text-left text-sm font-semibold break-words transition-colors focus-visible:outline-2 focus-visible:outline-ball disabled:opacity-50",
+                      on ? "border-ball/55 bg-ball/8" : "border-line/12 enabled:hover:border-line/28",
+                    )}
+                  >
+                    {m.name}
+                  </button>
+                );
+              })}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="lg"
+          variant="primary"
+          loading={start.isPending}
+          disabled={swap.isPending}
+          onClick={() =>
+            // Sending a number of players here would make new teams and undo the swaps. The
+            // bracket can replace this panel before the answer comes, so wait for the promise.
+            start
+              .mutateAsync(undefined)
+              .then(() => toast({ tone: "success", message: "The bracket has started." }), failed)
+          }
+        >
+          Start the bracket
+        </Button>
+        <Button size="lg" disabled={start.isPending} onClick={() => setRedo(true)}>
+          Choose again
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** The host makes the teams by tapping: the first two players are Team 1, the next two Team 2. */
+function PickTeams({
+  name,
+  sessionId,
+  groupId,
+  teams,
+  onAutomatic,
+  onAgain,
+}: {
+  name: string;
+  sessionId: string;
+  groupId?: string;
+  teams: PlayoffTeamInfo[];
+  onAutomatic: () => void;
+  onAgain: () => void;
+}) {
+  const toast = useToast();
+  const choose = useChoosePlayoffTeams(sessionId, groupId);
+  const start = useGeneratePlayoffBracket(sessionId, groupId);
+  const players = teams.flatMap((t) => t.members);
+  // Two places for each team, in the order they fill up.
+  const [places, setPlaces] = useState<Array<string | null>>(() => players.map(() => null));
+  const nameOf = new Map(players.map((p) => [p.participant_id, p.name]));
+  const next = places.indexOf(null);
+  const busy = choose.isPending || start.isPending;
+  const tap = (id: string) =>
+    setPlaces((now) => {
+      // Taking someone out moves nobody else, so the next tap fills their place.
+      if (now.includes(id)) return now.map((p) => (p === id ? null : p));
+      const at = now.indexOf(null);
+      return at < 0 ? now : now.map((p, i) => (i === at ? id : p));
+    });
+  const pairs = Array.from({ length: places.length / 2 }, (_, i) => places.slice(i * 2, i * 2 + 2));
+  const failed = (e: Error) => toast({ tone: "error", message: e.message });
+
+  return (
+    <section aria-label={name} className="app-panel flex flex-col gap-4 p-4 sm:p-5">
+      <div>
+        <h2 className="text-base font-bold sm:text-lg">Pick the teams</h2>
+        <p role="status" className="text-sm text-line-dim">
+          {next < 0
+            ? "Every team is ready."
+            : `Tap ${next % 2 === 0 ? "the first" : "the second"} player for Team ${Math.floor(next / 2) + 1}.`}
+        </p>
+      </div>
+      <div role="group" aria-label="Players who got through" className="grid gap-2 sm:grid-cols-2">
+        {players.map((p) => {
+          const at = places.indexOf(p.participant_id);
+          return (
+            <button
+              key={p.participant_id}
+              type="button"
+              aria-pressed={at >= 0}
+              disabled={busy}
+              onClick={() => tap(p.participant_id)}
+              className={cn(
+                "flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ball disabled:opacity-50",
+                at >= 0 ? "border-ball/55 bg-ball/8" : "border-line/12 enabled:hover:border-line/28",
+              )}
+            >
+              <span className="min-w-0 break-words">{p.name}</span>
+              {at >= 0 && (
+                <span className="shrink-0 rounded-full bg-ball px-2.5 py-1 text-xs font-bold text-ball-ink">
+                  Team {Math.floor(at / 2) + 1}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {pairs.map((pair, i) => (
+          <li key={i} aria-label={`Team ${i + 1}`} className="rounded-xl border border-line/12 p-3 text-sm">
+            <p className="text-xs font-semibold text-line-dim">Team {i + 1}</p>
+            {pair.map((id, n) => (
+              <p key={n} className={cn("mt-1 break-words", id ? "font-semibold" : "text-line-dim")}>
+                {id ? nameOf.get(id) : "Empty"}
+              </p>
+            ))}
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="lg"
+          variant="primary"
+          loading={busy}
+          disabled={next >= 0}
+          onClick={() =>
+            // The bracket can replace this panel before the answer comes, so wait for the promise.
+            choose
+              .mutateAsync(pairs.map((pair) => pair.filter((id): id is string => id !== null)))
+              .then(() => start.mutateAsync(undefined))
+              .then(() => toast({ tone: "success", message: "The bracket has started." }), failed)
+          }
+        >
+          Start the bracket
+        </Button>
+        <Button size="lg" disabled={busy} onClick={onAutomatic}>
+          Use automatic teams
+        </Button>
+        <Button size="lg" variant="ghost" disabled={busy} onClick={onAgain}>
+          Choose again
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -447,15 +688,6 @@ export function PlayoffBracketView({
         </div>
       )}
     </div>
-  );
-}
-
-function MetricPill({ label, value }: { label: string; value: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line/12 bg-court-deep/30 px-2.5 py-1 text-xs text-line-dim">
-      <span>{label}:</span>
-      <strong className="font-semibold text-line capitalize">{value}</strong>
-    </span>
   );
 }
 

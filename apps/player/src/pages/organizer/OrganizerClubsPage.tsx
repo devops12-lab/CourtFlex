@@ -122,17 +122,13 @@ export function OrganizerClubsPage() {
 
                 <dl className="grid grid-cols-2 gap-2 border-t border-line/10 pt-3 text-xs">
                   <div>
-                    <dt className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
-                      Members
-                    </dt>
+                    <dt className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">Members</dt>
                     <dd className="mt-0.5 text-base font-semibold font-condensed tabular-nums">
                       {club.member_count}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">
-                      Upcoming
-                    </dt>
+                    <dt className="text-2xs font-bold tracking-[0.12em] text-line-dim uppercase">Upcoming</dt>
                     <dd className="mt-0.5 text-base font-semibold font-condensed tabular-nums">
                       {club.upcoming_session_count}
                     </dd>
@@ -149,16 +145,14 @@ export function OrganizerClubsPage() {
 
 function HeroStat({ icon: Icon, label, value }: { icon: typeof UsersRound; label: string; value: number }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-3 sm:block">
-        <dt className="flex min-h-6 items-start gap-1.5 text-2xs leading-[1.3] font-bold tracking-[0.12em] text-line-dim uppercase">
-          <Icon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
-          <span>{label}</span>
-        </dt>
-        <dd className="shrink-0 text-2xl leading-none font-extrabold font-condensed tabular-nums sm:mt-1.5">
-          {value}
-        </dd>
-      </div>
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-line/10 bg-court-surface/35 px-3 py-2.5 sm:block">
+      <dt className="flex min-h-6 items-start gap-1.5 text-2xs leading-[1.3] font-bold tracking-[0.12em] text-line-dim uppercase">
+        <Icon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
+        <span>{label}</span>
+      </dt>
+      <dd className="shrink-0 text-2xl leading-none font-extrabold font-condensed tabular-nums sm:mt-1.5">
+        {value}
+      </dd>
     </div>
   );
 }
